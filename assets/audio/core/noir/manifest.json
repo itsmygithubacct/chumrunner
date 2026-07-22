@@ -1,0 +1,463 @@
+{
+  "schema_version": 1,
+  "generator": "cyberpunk_sound_generator",
+  "command": "pack",
+  "format": "mono 44100 Hz signed 16-bit PCM WAV",
+  "audio": {
+    "sample_rate": 44100,
+    "channels": 1,
+    "sample_width": 2,
+    "encoding": "signed PCM WAV"
+  },
+  "seed_scheme": "stable-v2",
+  "source_audio": "optional CC0 key contact and servo movement selected by logical path",
+  "source_licensing": "CC0 1.0",
+  "source_provenance": "generators/cyberpunk_sound_generator/sources/provenance.json",
+  "synthesis": "deterministic procedural electronic DSP with an optional tiny hardware-contact Foley layer",
+  "pack": "core",
+  "provenance": {
+    "source_audio": "optional CC0 key contact and servo movement selected by logical path",
+    "source_licensing": "CC0 1.0",
+    "source_provenance": "generators/cyberpunk_sound_generator/sources/provenance.json",
+    "synthesis": "deterministic procedural electronic DSP with an optional tiny hardware-contact Foley layer"
+  },
+  "artifacts": [
+    {
+      "file": "interface/terminal_key.wav",
+      "cue": "terminal_key",
+      "group": "interface",
+      "seed": 434286219787204616,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [
+        "computer_sounds_generator/sources/key_cc0.wav"
+      ],
+      "duration_seconds": 0.12,
+      "peak_dbfs": -9.0,
+      "rms_dbfs": -24.685,
+      "sha256": "c9ce39a43d777c16636b2a7d355837405834cf9a6bfc5bb46b7f82e631ceb920",
+      "loop": false
+    },
+    {
+      "file": "interface/terminal_confirm.wav",
+      "cue": "terminal_confirm",
+      "group": "interface",
+      "seed": 2526122930118125288,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.32,
+      "peak_dbfs": -6.0,
+      "rms_dbfs": -14.667,
+      "sha256": "1e400ccb45306178a07b71bee2e791ed10b22c94ca5f96a9aecff4f461c7ffb4",
+      "loop": false
+    },
+    {
+      "file": "interface/terminal_error.wav",
+      "cue": "terminal_error",
+      "group": "interface",
+      "seed": 2309437056688782081,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.36,
+      "peak_dbfs": -5.0,
+      "rms_dbfs": -16.644,
+      "sha256": "1792e3c44093b92d6878e7643f6ffee04e675a4c132bfac7cf22a0ffd4250019",
+      "loop": false
+    },
+    {
+      "file": "interface/hologram_open.wav",
+      "cue": "hologram_open",
+      "group": "interface",
+      "seed": 546275477005280102,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.55,
+      "peak_dbfs": -5.0,
+      "rms_dbfs": -13.475,
+      "sha256": "f4dbedc36465884baa95f526f55ec8e4b0f1686ba7797bf3963fa9e5393c3c5a",
+      "loop": false
+    },
+    {
+      "file": "interface/hologram_close.wav",
+      "cue": "hologram_close",
+      "group": "interface",
+      "seed": 2754016390851973965,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.48,
+      "peak_dbfs": -6.0,
+      "rms_dbfs": -14.921,
+      "sha256": "2d19ee984296fc256e0bce4925baee6a9cd9db41e8832bb66c2d917a24b5a17f",
+      "loop": false
+    },
+    {
+      "file": "network/connection_open.wav",
+      "cue": "connection_open",
+      "group": "network",
+      "seed": 7688257825257193908,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.7,
+      "peak_dbfs": -5.0,
+      "rms_dbfs": -17.206,
+      "sha256": "964ceb8af44333fdb035def82e5885e2358abf5ffa5abe92154fb99a09e61d90",
+      "loop": false
+    },
+    {
+      "file": "network/connection_lost.wav",
+      "cue": "connection_lost",
+      "group": "network",
+      "seed": 5274779987503766470,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.58,
+      "peak_dbfs": -4.5,
+      "rms_dbfs": -13.373,
+      "sha256": "9b6519fc5cc37edd093e11ce0ec41f8cdfcb4507d5293e71f22b7b8090977c80",
+      "loop": false
+    },
+    {
+      "file": "network/data_upload.wav",
+      "cue": "data_upload",
+      "group": "network",
+      "seed": 6679904103028544135,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.84,
+      "peak_dbfs": -5.0,
+      "rms_dbfs": -17.909,
+      "sha256": "df4fb070194f137d99cdff33d5fa1ada898f3dc8c3ae14a76c3b09a20e9378dd",
+      "loop": false
+    },
+    {
+      "file": "network/data_download.wav",
+      "cue": "data_download",
+      "group": "network",
+      "seed": 1127984813448440171,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.8,
+      "peak_dbfs": -5.5,
+      "rms_dbfs": -18.656,
+      "sha256": "73920dd6361cdc784b5dd28ee4f05508f0819612d20a9442e0814d3e1393921a",
+      "loop": false
+    },
+    {
+      "file": "network/scan_ping.wav",
+      "cue": "scan_ping",
+      "group": "network",
+      "seed": 4906128335021550612,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.76,
+      "peak_dbfs": -4.0,
+      "rms_dbfs": -14.251,
+      "sha256": "308e7487e3e94e140cf08a149f59735aac980212ee81a9e19f45f1ba2edd1b17",
+      "loop": false
+    },
+    {
+      "file": "security/hack_start.wav",
+      "cue": "hack_start",
+      "group": "security",
+      "seed": 8381100153220575860,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.66,
+      "peak_dbfs": -4.5,
+      "rms_dbfs": -18.565,
+      "sha256": "77ce335ff4e3a0287a34c53ff7caf76b6a640d1c02aad1e00f12d9b1b22f7550",
+      "loop": false
+    },
+    {
+      "file": "security/hack_progress.wav",
+      "cue": "hack_progress",
+      "group": "security",
+      "seed": 3282920523144452186,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.4,
+      "peak_dbfs": -7.0,
+      "rms_dbfs": -20.814,
+      "sha256": "674ad5e37c88ab92b62ad9153a429623d4c4c5f818f9c2d9bda4129e135e8673",
+      "loop": false
+    },
+    {
+      "file": "security/hack_success.wav",
+      "cue": "hack_success",
+      "group": "security",
+      "seed": 7462873908153369780,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.92,
+      "peak_dbfs": -3.5,
+      "rms_dbfs": -12.867,
+      "sha256": "429ff8956e45116b42c9bff0ef9a8bd4f6c889243cf1deab687327fb255e6750",
+      "loop": false
+    },
+    {
+      "file": "security/hack_failure.wav",
+      "cue": "hack_failure",
+      "group": "security",
+      "seed": 9042172138639361139,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.72,
+      "peak_dbfs": -3.0,
+      "rms_dbfs": -15.993,
+      "sha256": "8f9b74ef5ab2baf2490f4967aaf21b1b40d0091405cc7873270320e08f5267b7",
+      "loop": false
+    },
+    {
+      "file": "security/trace_warning.wav",
+      "cue": "trace_warning",
+      "group": "security",
+      "seed": 4555029216002802835,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.88,
+      "peak_dbfs": -2.5,
+      "rms_dbfs": -15.186,
+      "sha256": "020e240934ebdd77c0af05b007d386df723da15022a3953894bda0586ec19eb1",
+      "loop": false
+    },
+    {
+      "file": "cyberware/implant_boot.wav",
+      "cue": "implant_boot",
+      "group": "cyberware",
+      "seed": 3280580014595250481,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 1.05,
+      "peak_dbfs": -4.0,
+      "rms_dbfs": -14.815,
+      "sha256": "f169a6ec1d080c63994bc6faaf322570345dcb6362723ebd96100f73d81e7574",
+      "loop": false
+    },
+    {
+      "file": "cyberware/implant_activate.wav",
+      "cue": "implant_activate",
+      "group": "cyberware",
+      "seed": 5029319194573995852,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [
+        "cyberpunk_sound_generator/sources/derjuli_servo_impulse_03.wav"
+      ],
+      "duration_seconds": 0.62,
+      "peak_dbfs": -3.0,
+      "rms_dbfs": -12.24,
+      "sha256": "c521c3c3fb1bac9f7b968806d7f01221faaa694a6e71611e822ae05b013a6571",
+      "loop": false
+    },
+    {
+      "file": "cyberware/implant_malfunction.wav",
+      "cue": "implant_malfunction",
+      "group": "cyberware",
+      "seed": 7742721035196400673,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.78,
+      "peak_dbfs": -2.5,
+      "rms_dbfs": -17.117,
+      "sha256": "f61debc68288d9060299327defe4050df6d42e3990dd761dd96183e21bdd9fc1",
+      "loop": false
+    },
+    {
+      "file": "cyberware/overclock.wav",
+      "cue": "overclock",
+      "group": "cyberware",
+      "seed": 2434634166858905153,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 1.1,
+      "peak_dbfs": -2.5,
+      "rms_dbfs": -12.679,
+      "sha256": "24324452cbfff5a0abfed06b2652bb1e7aedf7381f5d90e8444a53a537f3be1d",
+      "loop": false
+    },
+    {
+      "file": "cyberware/emp_blast.wav",
+      "cue": "emp_blast",
+      "group": "cyberware",
+      "seed": 2959521744749316217,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.95,
+      "peak_dbfs": -1.5,
+      "rms_dbfs": -13.171,
+      "sha256": "555389cf256138a07c0a57488cea0b732ffe0b8c0e762b33f259c2ee17d61b00",
+      "loop": false
+    },
+    {
+      "file": "world/comms_incoming.wav",
+      "cue": "comms_incoming",
+      "group": "world",
+      "seed": 6141196915803038202,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.86,
+      "peak_dbfs": -5.0,
+      "rms_dbfs": -15.538,
+      "sha256": "be857d530bfeb1a14c0fab4b121264f7b400e976887eb419e661d0d70067c90a",
+      "loop": false
+    },
+    {
+      "file": "world/credits_transfer.wav",
+      "cue": "credits_transfer",
+      "group": "world",
+      "seed": 7897840640488210958,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.6,
+      "peak_dbfs": -5.0,
+      "rms_dbfs": -14.708,
+      "sha256": "ce065c75c121d01229807aba5984e28d7008aa4bf4a4bd438aad8f76cb3e6a68",
+      "loop": false
+    },
+    {
+      "file": "world/objective_update.wav",
+      "cue": "objective_update",
+      "group": "world",
+      "seed": 1544475658329258594,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.72,
+      "peak_dbfs": -5.0,
+      "rms_dbfs": -16.727,
+      "sha256": "9c457ebcf99bb4ea403692da190f063aeea68aee4f6ec1af08ff6e961aa8c9e2",
+      "loop": false
+    },
+    {
+      "file": "world/drone_alert.wav",
+      "cue": "drone_alert",
+      "group": "world",
+      "seed": 11575642166987596,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.95,
+      "peak_dbfs": -2.5,
+      "rms_dbfs": -15.081,
+      "sha256": "6ac5732b5f69d133b9fc4d9b22af7d4c84ce7b9048a731aac9771fac8c9adf3b",
+      "loop": false
+    }
+  ],
+  "asset_catalog": "assets/catalog.json"
+}

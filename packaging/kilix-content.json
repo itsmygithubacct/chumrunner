@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "content": [
+    {
+      "id": "chumrunner",
+      "label": "Chumrunner",
+      "kind": "game",
+      "icon": "",
+      "description": "A crew-driven cyberpunk tactical RPG skeleton.",
+      "source": {
+        "type": "custom"
+      },
+      "binary": "chumrunner",
+      "capabilities": [
+        "kitty-graphics",
+        "keyboard",
+        "audio",
+        "persistent-state"
+      ],
+      "launch": {
+        "mode": "terminal",
+        "preferred_size": "100x35"
+      }
+    }
+  ]
+}
