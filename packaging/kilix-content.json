@@ -8,12 +8,18 @@
       "icon": "",
       "description": "A crew-driven cyberpunk tactical RPG skeleton.",
       "source": {
-        "type": "custom"
+        "type": "git",
+        "repository": "https://github.com/itsmygithubacct/chumrunner",
+        "ref": "ccd420667e7e684dce9723b03afadf7751616fc7"
       },
       "binary": "chumrunner",
+      "build": [
+        "make"
+      ],
+      "dependency_hint": "needs a C compiler, make, and zlib",
       "capabilities": [
         "kitty-graphics",
-        "keyboard",
+        "kitty-keyboard",
         "audio",
         "persistent-state"
       ],
