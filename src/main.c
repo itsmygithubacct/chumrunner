@@ -45,6 +45,18 @@ static void play_event(game_audio *audio, game_event event)
         game_audio_play(audio, GAME_AUDIO_ENCOUNTER);
     else if (event == GAME_EVENT_SAVE)
         game_audio_play(audio, GAME_AUDIO_SAVE);
+    else if (event == GAME_EVENT_ATTACK)
+        game_audio_play(audio, GAME_AUDIO_ATTACK);
+    else if (event == GAME_EVENT_HIT)
+        game_audio_play(audio, GAME_AUDIO_HIT);
+    else if (event == GAME_EVENT_MATRIX)
+        game_audio_play(audio, GAME_AUDIO_MATRIX);
+    else if (event == GAME_EVENT_MATRIX_SUCCESS)
+        game_audio_play(audio, GAME_AUDIO_MATRIX_SUCCESS);
+    else if (event == GAME_EVENT_TRACE)
+        game_audio_play(audio, GAME_AUDIO_TRACE);
+    else if (event == GAME_EVENT_REWARD)
+        game_audio_play(audio, GAME_AUDIO_REWARD);
 }
 
 static bool init_state_store(kilixstate_store *store, const char *base)
@@ -63,7 +75,12 @@ static int selftest(void)
     game_state game;
     uint8_t payload[GAME_SAVE_BYTES];
     char error[160];
+    uint32_t hash;
     int tick;
+    if (!game_genre_selftest(error, sizeof error)) {
+        (void)fprintf(stderr, "FAIL genre: %s\n", error);
+        return EXIT_FAILURE;
+    }
     game_init(&game);
     for (tick = 0; tick < 1200; ++tick) {
         game_autopilot(&game);
@@ -77,10 +94,47 @@ static int selftest(void)
         (void)fprintf(stderr, "FAIL: save encoding\n");
         return EXIT_FAILURE;
     }
-    (void)printf("PASS selftest game=%s ticks=%u steps=%u progress=%d hash=%08x\n",
-                 GAME_PROFILE.id, game.tick, game.steps, game.progress,
-                 kilixstate_crc32(payload, sizeof payload));
+    hash = kilixstate_crc32(payload, sizeof payload);
+    if (hash != GAME_EXPECTED_SELFTEST_CRC) {
+        (void)fprintf(stderr,
+                      "FAIL selftest hash game=%s expected=%08x actual=%08x\n",
+                      GAME_PROFILE.id, GAME_EXPECTED_SELFTEST_CRC, hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf("PASS selftest game=%s ticks=%u steps=%u rep=%d hash=%08x\n",
+                 GAME_PROFILE.id, game.tick, game.steps, game.reputation, hash);
     return EXIT_SUCCESS;
+}
+
+static int campaign_test(void)
+{
+    char error[160];
+    uint32_t hash = 0u;
+    if (!game_campaign_selftest(error, sizeof error, &hash)) {
+        (void)fprintf(stderr, "FAIL campaign: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (hash != GAME_EXPECTED_CAMPAIGN_CRC) {
+        (void)fprintf(stderr,
+                      "FAIL campaign hash expected=%08x actual=%08x\n",
+                      GAME_EXPECTED_CAMPAIGN_CRC, hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf("PASS campaign game=%s missions=%d ticks=50000 hash=%08x\n",
+                 GAME_PROFILE.id, CHUM_MISSION_COUNT, hash);
+    return EXIT_SUCCESS;
+}
+
+static bool write_scenario_render(ki_td_soft_renderer *renderer,
+                                  const char *base_path,
+                                  const char *scenario)
+{
+    char path[1024];
+    int written;
+    if (!renderer || !base_path || !scenario) return false;
+    written = snprintf(path, sizeof path, "%s.%s.ppm", base_path, scenario);
+    if (written < 0 || (size_t)written >= sizeof path) return false;
+    return sr_write_ppm(ki_td_soft_canvas(renderer), path);
 }
 
 static int render_test(const char *path)
@@ -89,9 +143,60 @@ static int render_test(const char *path)
     game_state game;
     uint8_t *rgba;
     uint32_t hash;
+    uint32_t world_hash;
+    uint32_t dialogue_hash;
+    uint32_t matrix_hash;
     int tick;
     if (!path || !ki_td_soft_renderer_init(&renderer, 960, 540))
         return EXIT_FAILURE;
+    game_init(&game);
+    if (!game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    world_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(&renderer, path, "world")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    game_init(&game);
+    game.player_x = 4;
+    game.player_y = 1;
+    (void)game_action(&game);
+    if (!game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    dialogue_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(&renderer, path, "dialogue")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    game_init(&game);
+    game.area_id = 1;
+    game.player_x = 14;
+    game.player_y = 7;
+    game.mission_id = 1;
+    game.mission_phase = 3;
+    (void)game_enter_matrix(&game);
+    (void)game_move(&game, 1, 0);
+    (void)game_move(&game, 1, 0);
+    (void)game_move(&game, 1, 0);
+    if (!game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    matrix_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(&renderer, path, "matrix")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
     game_init(&game);
     for (tick = 0; tick < 240; ++tick) {
         game_autopilot(&game);
@@ -108,9 +213,90 @@ static int render_test(const char *path)
         ki_td_soft_renderer_destroy(&renderer);
         return EXIT_FAILURE;
     }
-    (void)printf("PASS render game=%s size=%dx%d crc=%08x file=%s\n",
-                 GAME_PROFILE.id, renderer.width, renderer.height, hash, path);
+    if (hash != GAME_EXPECTED_RENDER_CRC ||
+        world_hash != GAME_EXPECTED_WORLD_RENDER_CRC ||
+        dialogue_hash != GAME_EXPECTED_DIALOGUE_RENDER_CRC ||
+        matrix_hash != GAME_EXPECTED_MATRIX_RENDER_CRC) {
+        (void)fprintf(stderr,
+                      "FAIL render hashes game=%s tactical=%08x/%08x "
+                      "world=%08x/%08x dialogue=%08x/%08x matrix=%08x/%08x\n",
+                      GAME_PROFILE.id, GAME_EXPECTED_RENDER_CRC, hash,
+                      GAME_EXPECTED_WORLD_RENDER_CRC, world_hash,
+                      GAME_EXPECTED_DIALOGUE_RENDER_CRC, dialogue_hash,
+                      GAME_EXPECTED_MATRIX_RENDER_CRC, matrix_hash);
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    (void)printf("PASS render game=%s size=%dx%d tactical=%08x world=%08x "
+                 "dialogue=%08x matrix=%08x file=%s\n",
+                 GAME_PROFILE.id, renderer.width, renderer.height, hash,
+                 world_hash, dialogue_hash, matrix_hash, path);
     ki_td_soft_renderer_destroy(&renderer);
+    return EXIT_SUCCESS;
+}
+
+static int hex_digit(int character)
+{
+    if (character >= '0' && character <= '9') return character - '0';
+    if (character >= 'a' && character <= 'f') return character - 'a' + 10;
+    if (character >= 'A' && character <= 'F') return character - 'A' + 10;
+    return -1;
+}
+
+static bool load_hex(const char *path, uint8_t *bytes, size_t capacity,
+                     size_t *size)
+{
+    FILE *stream;
+    int high = -1;
+    int character;
+    size_t used = 0u;
+    if (!path || !bytes || !size) return false;
+    stream = fopen(path, "rb");
+    if (!stream) return false;
+    while ((character = fgetc(stream)) != EOF) {
+        int digit = hex_digit(character);
+        if (digit < 0) continue;
+        if (high < 0) high = digit;
+        else {
+            if (used >= capacity) {
+                (void)fclose(stream);
+                return false;
+            }
+            bytes[used++] = (uint8_t)((high << 4) | digit);
+            high = -1;
+        }
+    }
+    if (ferror(stream) || high >= 0 || fclose(stream) != 0) return false;
+    *size = used;
+    return true;
+}
+
+static int fixture_test(const char *directory)
+{
+    static const char *const names[] = {"save-v1.hex", "save-v2.hex"};
+    uint8_t bytes[GAME_SAVE_BYTES];
+    char path[512];
+    game_state game;
+    size_t size;
+    size_t index;
+    if (!directory) return EXIT_FAILURE;
+    for (index = 0u; index < sizeof names / sizeof names[0]; ++index) {
+        (void)snprintf(path, sizeof path, "%s/%s", directory, names[index]);
+        if (!load_hex(path, bytes, sizeof bytes, &size) ||
+            !game_save_decode(&game, bytes, size)) {
+            (void)fprintf(stderr, "FAIL fixture: %s\n", path);
+            return EXIT_FAILURE;
+        }
+        if ((index == 0u && (size != 40u || game.credits != 99 ||
+                             game.reputation != 2)) ||
+            (index == 1u && (size != 160u || game.credits != 123 ||
+                             game.reputation != 2))) {
+            (void)fprintf(stderr, "FAIL fixture values: %s\n", path);
+            return EXIT_FAILURE;
+        }
+    }
+    (void)printf("PASS fixtures game=%s versions=1,2 migrate-to=3\n",
+                 GAME_PROFILE.id);
     return EXIT_SUCCESS;
 }
 
@@ -127,16 +313,19 @@ static int save_test(const char *base_directory)
         return EXIT_FAILURE;
     }
     game_init(&expected);
-    expected.currency = 314;
-    expected.progress = 7;
+    expected.credits = 314;
+    expected.reputation = 7;
+    expected.mission_stage = 2;
+    expected.contact_mask = UINT32_C(1);
     expected.steps = 42u;
-    expected.resource = 11;
+    expected.crew[CHUM_ROLE_DECKER].hp = 61;
+    expected.crew[CHUM_ROLE_DECKER].edge = 2;
     if (game_save_store(&store, &expected) != KILIXSTATE_OK) {
         kilixstate_store_close(&store);
         return EXIT_FAILURE;
     }
     game_init(&loaded);
-    loaded.currency = 0;
+    loaded.credits = 0;
     if (game_load_store(&store, &loaded) != KILIXSTATE_OK ||
         game_save_encode(&expected, expected_bytes) != GAME_SAVE_BYTES ||
         game_save_encode(&loaded, loaded_bytes) != GAME_SAVE_BYTES ||
@@ -187,7 +376,13 @@ static void handle_key(const kittykb_event *event, game_state *game,
         game->quit = true;
         return;
     }
-    if (event->key == KITTYKB_KEY_LEFT || event_letter(event, 'a'))
+    if (!repeat && game->mode == GAME_MODE_DIALOGUE &&
+        event_letter(event, 'y'))
+        result = game_dialogue_choice(game, true);
+    else if (!repeat && game->mode == GAME_MODE_DIALOGUE &&
+             event_letter(event, 'n'))
+        result = game_dialogue_choice(game, false);
+    else if (event->key == KITTYKB_KEY_LEFT || event_letter(event, 'a'))
         result = game_move(game, -1, 0);
     else if (event->key == KITTYKB_KEY_RIGHT || event_letter(event, 'd'))
         result = game_move(game, 1, 0);
@@ -195,11 +390,42 @@ static void handle_key(const kittykb_event *event, game_state *game,
         result = game_move(game, 0, -1);
     else if (event->key == KITTYKB_KEY_DOWN || event_letter(event, 's'))
         result = game_move(game, 0, 1);
+    else if (!repeat && game->mode == GAME_MODE_MATRIX &&
+             kittykb_event_matches_key(event, '1'))
+        result = game_matrix_action(game, CHUM_PROGRAM_SPOOF);
+    else if (!repeat && game->mode == GAME_MODE_MATRIX &&
+             kittykb_event_matches_key(event, '2'))
+        result = game_matrix_action(game, CHUM_PROGRAM_SLEAZE);
+    else if (!repeat && game->mode == GAME_MODE_MATRIX &&
+             kittykb_event_matches_key(event, '3'))
+        result = game_matrix_action(game, CHUM_PROGRAM_SPIKE);
+    else if (!repeat && kittykb_event_matches_key(event, '1'))
+        result = game_tactical_action(game, CHUM_ACTION_SHOOT);
+    else if (!repeat && kittykb_event_matches_key(event, '2'))
+        result = game_tactical_action(game, CHUM_ACTION_ROLE);
+    else if (!repeat && kittykb_event_matches_key(event, '3'))
+        result = game_tactical_action(game, CHUM_ACTION_COVER);
+    else if (!repeat && kittykb_event_matches_key(event, '4'))
+        result = game_tactical_action(game, CHUM_ACTION_SWITCH);
+    else if (!repeat && kittykb_event_matches_key(event, '5'))
+        result = game_tactical_action(game, CHUM_ACTION_OVERWATCH);
+    else if (!repeat && kittykb_event_matches_key(event, '6'))
+        result = game_tactical_action(game, CHUM_ACTION_TARGET);
+    else if (!repeat && kittykb_event_matches_key(event, '7'))
+        result = game_tactical_action(game, CHUM_ACTION_ITEM);
     else if (!repeat && (event->key == KITTYKB_KEY_ENTER ||
                          kittykb_event_matches_key(event, ' ')))
         result = game_action(game);
     else if (!repeat && event_letter(event, 'b'))
         result = game_begin_encounter(game);
+    else if (!repeat && event_letter(event, 'm'))
+        result = game_enter_matrix(game);
+    else if (!repeat && event_letter(event, 'z'))
+        result = game_cycle_loadout(game, CHUM_SLOT_WEAPON);
+    else if (!repeat && event_letter(event, 'x'))
+        result = game_cycle_loadout(game, CHUM_SLOT_ARMOR);
+    else if (!repeat && event_letter(event, 'c'))
+        result = game_cycle_loadout(game, CHUM_SLOT_CYBERWARE);
     else if (!repeat && event->key == KITTYKB_KEY_ESCAPE)
         result = game_back(game);
     else if (!repeat && event->key == KITTYKB_KEY_F5) {
@@ -213,7 +439,10 @@ static void handle_key(const kittykb_event *event, game_state *game,
         if (loaded != KILIXSTATE_OK) set_status(game, "Load", loaded);
         else result = GAME_EVENT_CONFIRM;
     }
-    play_event(audio, result);
+    if (result != GAME_EVENT_NONE && game->mode == GAME_MODE_DIALOGUE)
+        game_audio_play(audio, GAME_AUDIO_DIALOGUE);
+    else
+        play_event(audio, result);
 }
 
 static int run_interactive(void)
@@ -317,7 +546,8 @@ static void usage(const char *program)
 {
     (void)fprintf(stderr,
         "usage: %s [--selftest | --render-test FILE | --save-test DIR | "
-        "--audio-test | --version]\n", program);
+        "--campaign-test | --fixture-test DIR | --audio-test | --version]\n",
+        program);
 }
 
 int main(int argc, char **argv)
@@ -325,14 +555,18 @@ int main(int argc, char **argv)
     install_signals();
     if (argc == 1) return run_interactive();
     if (argc == 2 && strcmp(argv[1], "--selftest") == 0) return selftest();
+    if (argc == 2 && strcmp(argv[1], "--campaign-test") == 0)
+        return campaign_test();
     if (argc == 3 && strcmp(argv[1], "--render-test") == 0)
         return render_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--save-test") == 0)
         return save_test(argv[2]);
+    if (argc == 3 && strcmp(argv[1], "--fixture-test") == 0)
+        return fixture_test(argv[2]);
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.1.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.3.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

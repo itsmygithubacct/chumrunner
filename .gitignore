@@ -1,5 +1,7 @@
 /build/
+/dist/
 /chumrunner
+__pycache__/
+*.py[cod]
 *.o
 *.swp
-__pycache__/

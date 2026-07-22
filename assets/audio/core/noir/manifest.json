@@ -457,6 +457,726 @@
       "rms_dbfs": -15.081,
       "sha256": "6ac5732b5f69d133b9fc4d9b22af7d4c84ce7b9048a731aac9771fac8c9adf3b",
       "loop": false
+    },
+    {
+      "file": "interface/cursor_move.wav",
+      "cue": "cursor_move",
+      "group": "interface",
+      "seed": 6305445788485966380,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.1,
+      "peak_dbfs": -10.0,
+      "rms_dbfs": -17.724,
+      "sha256": "94f968c9411591f48e4e5a7ad51a04b94ec8d0e9b9ddb54191440fc00d78260d",
+      "loop": false
+    },
+    {
+      "file": "interface/menu_cancel.wav",
+      "cue": "menu_cancel",
+      "group": "interface",
+      "seed": 8386028205029773036,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.24,
+      "peak_dbfs": -8.0,
+      "rms_dbfs": -17.107,
+      "sha256": "e1430c9bb3b43024a7f29cf5cb74ef8616e3954ee524f97a66a736e565f6d1f3",
+      "loop": false
+    },
+    {
+      "file": "interface/dialogue_blip.wav",
+      "cue": "dialogue_blip",
+      "group": "interface",
+      "seed": 3779217187788788838,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.08,
+      "peak_dbfs": -13.0,
+      "rms_dbfs": -24.487,
+      "sha256": "3fdc8418191c66eef05c0160fefb095120e9b29b43fc9a107f0cc1519d8662f1",
+      "loop": false
+    },
+    {
+      "file": "world/door_open.wav",
+      "cue": "door_open",
+      "group": "world",
+      "seed": 7288449686056203419,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.72,
+      "peak_dbfs": -5.0,
+      "rms_dbfs": -14.789,
+      "sha256": "29e8a4e4b471220fd2426b5e7fae0f3b50c4fd89a30d17aea413868504f1b2dc",
+      "loop": false
+    },
+    {
+      "file": "world/footstep.wav",
+      "cue": "footstep",
+      "group": "world",
+      "seed": 8016190915432843550,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.24,
+      "peak_dbfs": -9.0,
+      "rms_dbfs": -20.645,
+      "sha256": "bf351384b8282d958a56b0d67a97a64b413cf70ed700f89e0c97f06282993ae6",
+      "loop": false
+    },
+    {
+      "file": "world/transport_arrive.wav",
+      "cue": "transport_arrive",
+      "group": "world",
+      "seed": 2171404385778816837,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.92,
+      "peak_dbfs": -5.0,
+      "rms_dbfs": -15.092,
+      "sha256": "c304ecc3615d2e7e58f8cc815be1c07e319f3ea05bfa50f015a833033f38b848",
+      "loop": false
+    },
+    {
+      "file": "world/purchase.wav",
+      "cue": "purchase",
+      "group": "world",
+      "seed": 8499973643480488263,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.58,
+      "peak_dbfs": -6.0,
+      "rms_dbfs": -14.764,
+      "sha256": "e98ffefa5ce37671220c850603c0a4d72c4b911a3fd472d25a7dde0cf66a26df",
+      "loop": false
+    },
+    {
+      "file": "world/clinic_heal.wav",
+      "cue": "clinic_heal",
+      "group": "world",
+      "seed": 3868117980353578242,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.9,
+      "peak_dbfs": -5.0,
+      "rms_dbfs": -14.89,
+      "sha256": "1679ffa5a5780c4f673fb1d8c6a7f0f6c218b4271e94f664c0525774d30abaa8",
+      "loop": false
+    },
+    {
+      "file": "world/runner_hire.wav",
+      "cue": "runner_hire",
+      "group": "world",
+      "seed": 4134738671677233902,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.96,
+      "peak_dbfs": -4.0,
+      "rms_dbfs": -15.02,
+      "sha256": "10e42326a073b91c753a09b05e6c6470b935afe65f036ec448874ea7324a6831",
+      "loop": false
+    },
+    {
+      "file": "world/safehouse_rest.wav",
+      "cue": "safehouse_rest",
+      "group": "world",
+      "seed": 8532220010225435374,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 1.1,
+      "peak_dbfs": -8.0,
+      "rms_dbfs": -19.024,
+      "sha256": "58427c366b0420f15c847e07c4239501a58ef9c83164be174982df90bf24de0b",
+      "loop": false
+    },
+    {
+      "file": "world/save_game.wav",
+      "cue": "save_game",
+      "group": "world",
+      "seed": 1252477143256170926,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.82,
+      "peak_dbfs": -7.0,
+      "rms_dbfs": -16.728,
+      "sha256": "8fa2e86439d1bc2faf3661f3c6a931eaaacfda195673d8ec71e4e1760d708acc",
+      "loop": false
+    },
+    {
+      "file": "combat/combat_start.wav",
+      "cue": "combat_start",
+      "group": "combat",
+      "seed": 277517265827747500,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.82,
+      "peak_dbfs": -2.5,
+      "rms_dbfs": -19.451,
+      "sha256": "484e0b72541903b28665018f5d5705897adb32bb6c3ebe5cd1e7bac3b96630ed",
+      "loop": false
+    },
+    {
+      "file": "combat/pistol_shot.wav",
+      "cue": "pistol_shot",
+      "group": "combat",
+      "seed": 7970799927404877055,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.42,
+      "peak_dbfs": -1.5,
+      "rms_dbfs": -15.278,
+      "sha256": "5fbcb432e97465bf6766509640ebeca2393a7b3efc3e9981d80cddb82f8e6db2",
+      "loop": false
+    },
+    {
+      "file": "combat/smg_burst.wav",
+      "cue": "smg_burst",
+      "group": "combat",
+      "seed": 4769850013480337494,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.62,
+      "peak_dbfs": -1.0,
+      "rms_dbfs": -15.806,
+      "sha256": "11a233eb0e6613b83132eac9d72df0b6a225b995fe955453ffac2fff886fe6eb",
+      "loop": false
+    },
+    {
+      "file": "combat/rifle_shot.wav",
+      "cue": "rifle_shot",
+      "group": "combat",
+      "seed": 2031453691555222365,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.56,
+      "peak_dbfs": -1.0,
+      "rms_dbfs": -15.689,
+      "sha256": "5271f1f88f801220bfe6a5e675fe158a4f4026964fa4c25c0fd7b2846a0aec22",
+      "loop": false
+    },
+    {
+      "file": "combat/shotgun_blast.wav",
+      "cue": "shotgun_blast",
+      "group": "combat",
+      "seed": 2911605731135818005,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.72,
+      "peak_dbfs": -0.8,
+      "rms_dbfs": -16.461,
+      "sha256": "7a7ad8e282f348bbfcd1594a649d0c89fae72c39dd7cb6dd2607d50fcdcd7881",
+      "loop": false
+    },
+    {
+      "file": "combat/reload.wav",
+      "cue": "reload",
+      "group": "combat",
+      "seed": 165351102795207270,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.76,
+      "peak_dbfs": -6.0,
+      "rms_dbfs": -15.638,
+      "sha256": "a9340e0107eee7d343eb08ff872b2600c102668be9a9950075acaea7e21e2e76",
+      "loop": false
+    },
+    {
+      "file": "combat/dry_fire.wav",
+      "cue": "dry_fire",
+      "group": "combat",
+      "seed": 218299137541035241,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.18,
+      "peak_dbfs": -8.0,
+      "rms_dbfs": -18.266,
+      "sha256": "d9a2e0353f5505be8d05bcacc0966e3621dce108ec57db84a0860f81418759b6",
+      "loop": false
+    },
+    {
+      "file": "combat/melee_swing.wav",
+      "cue": "melee_swing",
+      "group": "combat",
+      "seed": 2254170641631325757,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.38,
+      "peak_dbfs": -4.5,
+      "rms_dbfs": -14.231,
+      "sha256": "3aa567222664de8c011c846669271d5d96bdad409042533c7671c74a40f2b6ad",
+      "loop": false
+    },
+    {
+      "file": "combat/melee_hit.wav",
+      "cue": "melee_hit",
+      "group": "combat",
+      "seed": 6082649908622429024,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.46,
+      "peak_dbfs": -1.5,
+      "rms_dbfs": -14.003,
+      "sha256": "c253825e815c955bfbbb35998a7834e35a570f18484876e9377a89ec053421aa",
+      "loop": false
+    },
+    {
+      "file": "combat/armor_hit.wav",
+      "cue": "armor_hit",
+      "group": "combat",
+      "seed": 8044011340197914949,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.48,
+      "peak_dbfs": -2.0,
+      "rms_dbfs": -14.648,
+      "sha256": "cbaed5cb7d743514966c09fb16a4cc4037b4fe9f57240f9b094118d07c211857",
+      "loop": false
+    },
+    {
+      "file": "combat/grenade_throw.wav",
+      "cue": "grenade_throw",
+      "group": "combat",
+      "seed": 8764974982750754143,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.42,
+      "peak_dbfs": -5.0,
+      "rms_dbfs": -14.734,
+      "sha256": "8fc2cb2a8cc40f088d00524758fb631392c0fd0e8f7f6e618701add1a9e2b16d",
+      "loop": false
+    },
+    {
+      "file": "combat/grenade_explosion.wav",
+      "cue": "grenade_explosion",
+      "group": "combat",
+      "seed": 5829186008888917371,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 1.05,
+      "peak_dbfs": -0.5,
+      "rms_dbfs": -18.12,
+      "sha256": "051640e6d560c0b7cbede2de318519193098388ee0071b2c87c8f58a41956bce",
+      "loop": false
+    },
+    {
+      "file": "combat/ricochet.wav",
+      "cue": "ricochet",
+      "group": "combat",
+      "seed": 2270337077454750037,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.58,
+      "peak_dbfs": -3.0,
+      "rms_dbfs": -16.513,
+      "sha256": "61edc4e30c5037c856ec9db5bd81811a5fd34c36a59bbafe7929f3186301a143",
+      "loop": false
+    },
+    {
+      "file": "combat/runner_downed.wav",
+      "cue": "runner_downed",
+      "group": "combat",
+      "seed": 4810748653457307691,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.86,
+      "peak_dbfs": -2.5,
+      "rms_dbfs": -18.487,
+      "sha256": "9f1559490401950d5109d3d28df867e73188f1f1a4d7c1c5bb69c9e6a31df61b",
+      "loop": false
+    },
+    {
+      "file": "combat/combat_victory.wav",
+      "cue": "combat_victory",
+      "group": "combat",
+      "seed": 8825011630792513284,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 1.06,
+      "peak_dbfs": -2.5,
+      "rms_dbfs": -13.25,
+      "sha256": "37c5d150b8165fe16e48da63b1d0df457138f040f409500243965465085cd0df",
+      "loop": false
+    },
+    {
+      "file": "combat/mission_failure.wav",
+      "cue": "mission_failure",
+      "group": "combat",
+      "seed": 5141840594974214356,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 1.08,
+      "peak_dbfs": -2.0,
+      "rms_dbfs": -20.552,
+      "sha256": "aa3986d65278761d0b44ed7dd7026f9e4ae9c23f20b15c7f5ad2c9e838ad97e4",
+      "loop": false
+    },
+    {
+      "file": "stealth/stealth_detect.wav",
+      "cue": "stealth_detect",
+      "group": "stealth",
+      "seed": 2750568290521620064,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.52,
+      "peak_dbfs": -4.0,
+      "rms_dbfs": -19.338,
+      "sha256": "f84180beb7e398ad299294824aa75b83267e878aaf3c45b6fb96eb73fba4bcc6",
+      "loop": false
+    },
+    {
+      "file": "stealth/alarm_raise.wav",
+      "cue": "alarm_raise",
+      "group": "stealth",
+      "seed": 5910722264550953751,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.96,
+      "peak_dbfs": -1.5,
+      "rms_dbfs": -18.051,
+      "sha256": "19d61d72af7718eaf540631777415d7571900965466553825b17b4fcac5a8049",
+      "loop": false
+    },
+    {
+      "file": "stealth/alarm_clear.wav",
+      "cue": "alarm_clear",
+      "group": "stealth",
+      "seed": 5526908169358004150,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.68,
+      "peak_dbfs": -6.0,
+      "rms_dbfs": -16.373,
+      "sha256": "ba07fe632484a412a22cdc5b47c5908b6bb60fa4b1ffb4336da2456023c62514",
+      "loop": false
+    },
+    {
+      "file": "stealth/lockpick.wav",
+      "cue": "lockpick",
+      "group": "stealth",
+      "seed": 3235133941542937802,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.54,
+      "peak_dbfs": -6.0,
+      "rms_dbfs": -18.132,
+      "sha256": "d30e046942b01a5f57445c6c424fd5ea44d32f03932118c975e99476bf723a25",
+      "loop": false
+    },
+    {
+      "file": "stealth/overwatch_ready.wav",
+      "cue": "overwatch_ready",
+      "group": "stealth",
+      "seed": 8297317728483842121,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.46,
+      "peak_dbfs": -5.0,
+      "rms_dbfs": -19.841,
+      "sha256": "f140eace8c402c41c34a5f7648a14c4f6edea243a5954427bb7eb7a39669db04",
+      "loop": false
+    },
+    {
+      "file": "stealth/escape.wav",
+      "cue": "escape",
+      "group": "stealth",
+      "seed": 357315895629937884,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.92,
+      "peak_dbfs": -3.5,
+      "rms_dbfs": -13.646,
+      "sha256": "abf95f4a5fa376b8e3aef82eb082e51a6b59f811d59a2de8d647a51e89e8a040",
+      "loop": false
+    },
+    {
+      "file": "matrix/jack_in.wav",
+      "cue": "jack_in",
+      "group": "matrix",
+      "seed": 4307704846915768528,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.94,
+      "peak_dbfs": -3.0,
+      "rms_dbfs": -17.584,
+      "sha256": "ae81d56e14ddac778fc66c4a150acd0dbe6483cbb4865060f264be742cb023fc",
+      "loop": false
+    },
+    {
+      "file": "matrix/program_attack.wav",
+      "cue": "program_attack",
+      "group": "matrix",
+      "seed": 5319014743485711185,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.62,
+      "peak_dbfs": -2.0,
+      "rms_dbfs": -15.301,
+      "sha256": "de8187aa961df06375584910f7f22c1e192c3a388f81e64e91bcce1d95d7f2e0",
+      "loop": false
+    },
+    {
+      "file": "matrix/ice_spawn.wav",
+      "cue": "ice_spawn",
+      "group": "matrix",
+      "seed": 7911887338666015057,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.78,
+      "peak_dbfs": -2.0,
+      "rms_dbfs": -15.223,
+      "sha256": "afd1301cef85ef1c73401d3ec45ca4943aad991a8c1dddd5ab6f1e1c24fb2ab1",
+      "loop": false
+    },
+    {
+      "file": "matrix/dumpshock.wav",
+      "cue": "dumpshock",
+      "group": "matrix",
+      "seed": 5920288316959933979,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 1.02,
+      "peak_dbfs": -1.0,
+      "rms_dbfs": -19.359,
+      "sha256": "9c13c3597faabc3ab485dc7ebc2ecd64362eae119a9b40e9a91fb4afda6390fe",
+      "loop": false
+    },
+    {
+      "file": "magic/magic_cast.wav",
+      "cue": "magic_cast",
+      "group": "magic",
+      "seed": 7059844871288289707,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.82,
+      "peak_dbfs": -3.0,
+      "rms_dbfs": -13.68,
+      "sha256": "e2cda32094c377aa88b17745c7dfce8f841873debd38f1307999a933db245e77",
+      "loop": false
+    },
+    {
+      "file": "magic/magic_impact.wav",
+      "cue": "magic_impact",
+      "group": "magic",
+      "seed": 4075502598400413282,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.72,
+      "peak_dbfs": -1.5,
+      "rms_dbfs": -11.852,
+      "sha256": "382d7e29e96f55832d3d601bb0fedee8adfed04d1abb8a695093618e3e47e762",
+      "loop": false
+    },
+    {
+      "file": "magic/magic_drain.wav",
+      "cue": "magic_drain",
+      "group": "magic",
+      "seed": 8023280926049046453,
+      "variation": 1,
+      "options": {
+        "style": "noir",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.88,
+      "peak_dbfs": -2.5,
+      "rms_dbfs": -19.111,
+      "sha256": "a655c22e8bffea6aa68ba7827c129169e9a1ae9567691602503bda6e0e4144c0",
+      "loop": false
     }
   ],
   "asset_catalog": "assets/catalog.json"

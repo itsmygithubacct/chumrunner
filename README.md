@@ -1,22 +1,70 @@
 # Chumrunner
 
-Chumrunner is a runnable skeleton for an original crew-driven cyberpunk RPG.
-It currently demonstrates exploration, a deterministic encounter seam,
-headless simulation, rendering, audio-bank hooks, and crash-safe saves. The
-map, combat rules, story, and art are deliberately small placeholders.
+Chumrunner is a playable, deterministic crew-driven cyberpunk RPG campaign for
+Kitty-compatible terminals. Three operatives take contracts across connected
+district and interior maps, fight positional encounters, coordinate physical
+and matrix actions, make persistent loyalty choices, and extract with durable
+consequences.
 
-## Shared stack
+## Campaign and content
 
-- `kilix-top-down-engine`: viewport fitting, camera shake, framebuffer, and
-  transformed primitives.
-- `kilix-game-kit`: fixed-step clock plus pinned Kitty terminal/input,
-  soft-raster, PCM mixer/bank, and kilix-state libraries.
-- `kilix-content`: validates the local launch/catalog fragment; it is not part
-  of the in-game runtime.
-- `python_sound_generator`: external authoring tool selected through `make
-  audio`; generated manifests retain deterministic and CC0 Foley provenance.
+The included campaign follows three complete contracts across Null Market,
+Azure Transit, and Kestrel Lab. Each has an authored fixer conversation,
+mission site, battlefield, matrix objective, reward, advancement, and
+extraction state. Supportive choices build crew loyalty; pragmatic choices pay
+immediately and alter the final contract payout. Failure and withdrawal also
+leave campaign flags instead of silently resetting the run.
 
-## Build and run
+`content/campaign.json` is the only authoritative source for maps, collision
+tiles, battlefields, the matrix graph, contracts, conversations, items,
+equipment, and enemy archetypes. The strict game-local compiler validates IDs,
+dimensions, tile alphabets, references, ranges, runtime spawn cells, campaign
+routes, and matrix reachability before generating `build/content_generated.h`.
+Generated output is never checked in.
+
+`kilix-content` remains the separate immutable application catalog and
+installer layer. Its local catalog fragment is validated during tests, but it
+does not own game data or runtime logic.
+
+## Crew and tactical systems
+
+- Rook, Cipher, and Patch persist HP, Edge, XP, loyalty, status, weapons,
+  armor, cyberware, and battlefield positions.
+- Exploration spans three connected areas with authored collision, contacts,
+  terminals, mission triggers, locked doors, infiltration cover, and explicit
+  extraction routes.
+- Encounters use a 10x7 grid, three AP, movement collision, range, line of
+  sight, environmental cover, targeting, switching, items, overwatch,
+  suppression, marking, jamming, burning, and hostile pathfinding.
+- Street Enforcers assault, Watch Drones preserve range, Kestrel Guards seek
+  cover, and ICE Hounds prioritize Cipher. Armor, cover, status, and loadouts
+  all participate in damage resolution.
+- A won encounter stabilizes downed operatives at one HP. Withdrawal or a crew
+  wipe records its consequence and reopens the contract fight for another run.
+- Razor Burst marks and pierces armor, Ghost Hack jams a target while
+  suppressing a hostile phase, and Drone Swarm attacks the formation while
+  screening the crew.
+- Matrix runs use a spatial node graph, AP, ICE integrity, persistent trace,
+  Spoof, Sleaze, and Spike. Securing a network objective changes the physical
+  mission state and unlocks extraction.
+- Medpatches, frag charges, AP ammunition, and Edge stims are persistent
+  inventory. Weapons, armor, and cyberware are validated typed loadouts.
+
+## Controls
+
+In the world, use WASD or arrows to move, Enter/Space to talk or use a nearby
+terminal, `M` to jack in, `B` to begin an optional encounter, and `Z`/`X`/`C`
+to cycle the active operative's weapon/armor/cyberware. Dialogue uses `Y` for a
+supportive choice and `N` for a pragmatic choice.
+
+During encounters, WASD/arrows move the active operative for one AP. `1`
+fires, `2` uses the role action, `3` takes cover, `4` switches operative, `5`
+sets overwatch, `6` cycles targets, `7` uses a context-appropriate item, and
+`M` opens a combat-linked matrix run. In the matrix, use WASD/arrows to route,
+`1` for Spoof, `2` for Sleaze, and `3` for Spike. Escape backs out of dialogue
+or matrix mode and withdraws from combat. F5 saves, F9 loads, and Q quits.
+
+## Build, test, and package
 
 ```sh
 git submodule update --init --recursive
@@ -25,10 +73,28 @@ make test
 ./chumrunner
 ```
 
-Controls: WASD or arrows move, Enter/Space acts, B opens the encounter demo,
-Escape withdraws, F5 saves, F9 loads, and Q quits. The game requires a Kitty
-graphics-capable terminal for interactive play; every test is headless.
+Version-3 saves are fixed-width, validated 512-byte payloads. The loader
+explicitly migrates both the prior 160-byte version-2 crew format and the
+original 40-byte version-1 prototype; direct golden fixtures cover both.
 
-`make release-gate` additionally runs all shared-library suites and checks the
-audio provider. `make audio` renders the `cyberpunk/core/noir` sound bank from
-the workspace sound generator.
+`make test` runs genre contracts, enforced deterministic simulation and
+world/dialogue/matrix/tactical render goldens, an actually traversed
+three-contract/50,000-tick campaign test, migration fixtures,
+generated-content freshness, catalog/audio validation, crash-safe save/load,
+and shared-link audits. `make release-gate` adds all shared-library suites,
+strict Clang warnings, ASan/UBSan, sound-provider auditing, a clean rebuild,
+and a deterministic self-contained archive in `dist/` with its SHA-256 file.
+
+The runtime uses ten semantic cues selected from the complete 64-file
+cyberpunk/noir bank. `make audio` remains the explicit authoring operation;
+the checked-in manifest and source ledger retain deterministic and CC0 Foley
+provenance.
+
+## Shared stack
+
+- `kilix-top-down-engine`: viewport fitting, transformed primitives, camera
+  shake, and framebuffer presentation.
+- `kilix-game-kit`: fixed-step timing plus pinned terminal/input, soft-raster,
+  PCM mixer/bank, and crash-safe state libraries.
+- `kilix-content`: distribution metadata and immutable install validation.
+- `python_sound_generator`: external, pinned sound-authoring provider.

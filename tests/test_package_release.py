@@ -1,0 +1,64 @@
+"""Safety and reproducibility contracts for the release packager."""
+
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+import shutil
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location(
+    "chumrunner_package_release", ROOT / "tools/package_release.py"
+)
+assert SPEC is not None and SPEC.loader is not None
+PACKAGE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(PACKAGE)
+
+
+class PackageReleaseTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory()
+        self.base = Path(self.temporary.name)
+        self.root = self.base / "source"
+        self.root.mkdir()
+        for name in PACKAGE.STATIC_FILES:
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("fixture\n", encoding="utf-8")
+        audio = self.root / "assets/audio/core/noir"
+        for index in range(10):
+            (audio / f"cue-{index}.wav").write_bytes(bytes([index]))
+        self.binary = self.root / "chumrunner"
+        self.binary.write_bytes(b"fixture executable\n")
+
+    def tearDown(self) -> None:
+        self.temporary.cleanup()
+
+    def test_archive_is_reproducible_and_auditable(self) -> None:
+        files = PACKAGE.package_files(self.root.resolve(), self.binary.resolve())
+        first = self.base / "first.tar.gz"
+        second = self.base / "second.tar.gz"
+        PACKAGE.create_archive(first, files)
+        PACKAGE.create_archive(second, files)
+        self.assertEqual(first.read_bytes(), second.read_bytes())
+        expected = {
+            (PACKAGE.PREFIX / relative).as_posix()
+            for _, relative, _ in files
+        }
+        PACKAGE.audit_archive(first, expected)
+
+    def test_rejects_input_through_external_parent_symlink(self) -> None:
+        outside = self.base / "outside"
+        outside.mkdir()
+        (outside / "campaign.json").write_text("external\n", encoding="utf-8")
+        shutil.rmtree(self.root / "content")
+        (self.root / "content").symlink_to(outside, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "escapes the source root"):
+            PACKAGE.package_files(self.root.resolve(), self.binary.resolve())
+
+
+if __name__ == "__main__":
+    unittest.main()

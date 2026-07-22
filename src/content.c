@@ -1,0 +1,109 @@
+#include "game.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "content_generated.h"
+
+#define ARRAY_COUNT(values) (sizeof(values) / sizeof((values)[0]))
+
+const chum_area *game_content_area(int index)
+{
+    return index >= 0 && index < CHUM_AREA_COUNT ?
+           &CHUM_GENERATED_AREAS[index] : NULL;
+}
+
+const chum_mission *game_content_mission(int index)
+{
+    return index >= 0 && index < CHUM_MISSION_COUNT ?
+           &CHUM_GENERATED_MISSIONS[index] : NULL;
+}
+
+const chum_dialogue *game_content_dialogue(int index)
+{
+    return index >= 0 && index < CHUM_DIALOGUE_COUNT ?
+           &CHUM_GENERATED_DIALOGUES[index] : NULL;
+}
+
+const chum_item *game_content_item(int index)
+{
+    return index >= 0 && index < CHUM_ITEM_COUNT ?
+           &CHUM_GENERATED_ITEMS[index] : NULL;
+}
+
+const chum_equipment *game_content_equipment(int index)
+{
+    return index >= 0 && index < CHUM_EQUIPMENT_COUNT ?
+           &CHUM_GENERATED_EQUIPMENT[index] : NULL;
+}
+
+const chum_enemy_archetype *game_content_enemy(int index)
+{
+    return index >= 0 && index < CHUM_ENEMY_ARCHETYPE_COUNT ?
+           &CHUM_GENERATED_ENEMIES[index] : NULL;
+}
+
+const chum_battlefield *game_content_battlefield(int index)
+{
+    return index >= 0 && index < CHUM_BATTLEFIELD_COUNT ?
+           &CHUM_GENERATED_BATTLEFIELDS[index] : NULL;
+}
+
+const chum_matrix_map *game_content_matrix(void)
+{
+    return &CHUM_GENERATED_MATRIX;
+}
+
+static bool content_fail(char *error, size_t error_size, const char *message)
+{
+    if (error && error_size) (void)snprintf(error, error_size, "%s", message);
+    return false;
+}
+
+bool game_content_validate(char *error, size_t error_size)
+{
+    int index;
+    int row;
+    int start_count = 0;
+    int objective_count = 0;
+    if (ARRAY_COUNT(CHUM_GENERATED_AREAS) != CHUM_AREA_COUNT ||
+        ARRAY_COUNT(CHUM_GENERATED_MISSIONS) != CHUM_MISSION_COUNT ||
+        ARRAY_COUNT(CHUM_GENERATED_DIALOGUES) != CHUM_DIALOGUE_COUNT ||
+        ARRAY_COUNT(CHUM_GENERATED_ITEMS) != CHUM_ITEM_COUNT ||
+        ARRAY_COUNT(CHUM_GENERATED_EQUIPMENT) != CHUM_EQUIPMENT_COUNT ||
+        ARRAY_COUNT(CHUM_GENERATED_ENEMIES) != CHUM_ENEMY_ARCHETYPE_COUNT ||
+        ARRAY_COUNT(CHUM_GENERATED_BATTLEFIELDS) != CHUM_BATTLEFIELD_COUNT)
+        return content_fail(error, error_size, "compiled content count mismatch");
+    for (index = 0; index < CHUM_AREA_COUNT; ++index) {
+        const chum_area *area = game_content_area(index);
+        if (!area || !area->id || !area->name || area->entry_x < 0 ||
+            area->entry_x >= GAME_WORLD_COLUMNS || area->entry_y < 0 ||
+            area->entry_y >= GAME_WORLD_ROWS)
+            return content_fail(error, error_size, "compiled area metadata invalid");
+        for (row = 0; row < GAME_WORLD_ROWS; ++row)
+            if (!area->world[row] ||
+                strlen(area->world[row]) != GAME_WORLD_COLUMNS)
+                return content_fail(error, error_size, "compiled area dimensions invalid");
+    }
+    for (index = 0; index < CHUM_BATTLEFIELD_COUNT; ++index) {
+        const chum_battlefield *field = game_content_battlefield(index);
+        for (row = 0; row < CHUM_BATTLE_ROWS; ++row)
+            if (!field || !field->rows[row] ||
+                strlen(field->rows[row]) != CHUM_BATTLE_COLUMNS)
+                return content_fail(error, error_size, "compiled battlefield invalid");
+    }
+    for (row = 0; row < CHUM_MATRIX_ROWS; ++row) {
+        const char *tiles = game_content_matrix()->rows[row];
+        int column;
+        if (!tiles || strlen(tiles) != CHUM_MATRIX_COLUMNS)
+            return content_fail(error, error_size, "compiled matrix dimensions invalid");
+        for (column = 0; column < CHUM_MATRIX_COLUMNS; ++column) {
+            if (tiles[column] == 'S') start_count++;
+            if (tiles[column] == 'O') objective_count++;
+        }
+    }
+    if (start_count != 1 || objective_count != 1)
+        return content_fail(error, error_size, "compiled matrix nodes invalid");
+    if (error && error_size) error[0] = '\0';
+    return true;
+}

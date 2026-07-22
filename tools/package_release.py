@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Create and audit the deterministic self-contained Chumrunner archive."""
+
+from __future__ import annotations
+
+import argparse
+import gzip
+import hashlib
+import io
+from pathlib import Path, PurePosixPath
+import tarfile
+import tempfile
+
+
+PREFIX = PurePosixPath("chumrunner-0.3.0")
+STATIC_FILES = (
+    "README.md",
+    "LICENSE",
+    "content/campaign.json",
+    "packaging/kilix-content.json",
+    "assets/audio/source-provenance.json",
+    "assets/audio/core/noir/manifest.json",
+)
+
+
+def package_files(root: Path, binary: Path) -> list[tuple[Path, PurePosixPath, int]]:
+    files = [(binary, PurePosixPath("chumrunner"), 0o755)]
+    files.extend((root / name, PurePosixPath(name), 0o644) for name in STATIC_FILES)
+    audio_root = root / "assets/audio/core/noir"
+    files.extend((path, PurePosixPath(path.relative_to(root).as_posix()), 0o644)
+                 for path in sorted(audio_root.rglob("*.wav")))
+    for source, _, _ in files:
+        if not source.is_file() or source.is_symlink():
+            raise ValueError(f"release input is missing, non-regular, or a link: {source}")
+        try:
+            source.resolve(strict=True).relative_to(root)
+        except ValueError as error:
+            raise ValueError(f"release input escapes the source root: {source}") from error
+    if sum(archive.suffix == ".wav" for _, archive, _ in files) < 10:
+        raise ValueError("release must contain the reviewed runtime WAV bank")
+    return sorted(files, key=lambda item: item[1].as_posix())
+
+
+def create_archive(output: Path, files: list[tuple[Path, PurePosixPath, int]]) -> None:
+    output.parent.mkdir(parents=True, exist_ok=True)
+    temporary = output.with_suffix(output.suffix + ".tmp")
+    with temporary.open("wb") as raw:
+        with gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as compressed:
+            with tarfile.open(fileobj=compressed, mode="w", format=tarfile.PAX_FORMAT) as archive:
+                for source, relative, mode in files:
+                    data = source.read_bytes()
+                    info = tarfile.TarInfo((PREFIX / relative).as_posix())
+                    info.size = len(data)
+                    info.mode = mode
+                    info.uid = 0
+                    info.gid = 0
+                    info.uname = "root"
+                    info.gname = "root"
+                    info.mtime = 0
+                    archive.addfile(info, io.BytesIO(data))
+    temporary.replace(output)
+
+
+def audit_archive(output: Path, expected: set[str]) -> None:
+    with tarfile.open(output, mode="r:gz") as archive:
+        members = archive.getmembers()
+        names = {member.name for member in members}
+        for member in members:
+            path = PurePosixPath(member.name)
+            if path.is_absolute() or ".." in path.parts or not member.isfile():
+                raise ValueError(f"unsafe release member: {member.name}")
+            if member.uid != 0 or member.gid != 0 or member.mtime != 0:
+                raise ValueError(f"nondeterministic metadata: {member.name}")
+        if names != expected:
+            missing = sorted(expected - names)
+            extra = sorted(names - expected)
+            raise ValueError(f"release inventory mismatch missing={missing} extra={extra}")
+        executable = archive.getmember((PREFIX / "chumrunner").as_posix())
+        if executable.mode & 0o111 == 0:
+            raise ValueError("packaged game binary is not executable")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--binary", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--source-root", type=Path, required=True)
+    args = parser.parse_args()
+    root = args.source_root.resolve()
+    binary = args.binary.resolve()
+    files = package_files(root, binary)
+    expected = {(PREFIX / relative).as_posix() for _, relative, _ in files}
+    create_archive(args.output, files)
+    audit_archive(args.output, expected)
+    archive_bytes = args.output.read_bytes()
+    with tempfile.TemporaryDirectory(prefix="chumrunner-repro-",
+                                     dir=args.output.parent) as directory:
+        comparison = Path(directory) / args.output.name
+        create_archive(comparison, files)
+        if comparison.read_bytes() != archive_bytes:
+            raise ValueError("release archive is not byte-for-byte reproducible")
+    digest = hashlib.sha256(archive_bytes).hexdigest()
+    checksum = args.output.with_suffix(args.output.suffix + ".sha256")
+    checksum_temporary = checksum.with_suffix(checksum.suffix + ".tmp")
+    checksum_temporary.write_text(f"{digest}  {args.output.name}\n",
+                                  encoding="ascii")
+    checksum_temporary.replace(checksum)
+    print(f"PASS package files={len(files)} reproducible=yes sha256={digest} "
+          f"archive={args.output}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -14,7 +14,7 @@ KILIX_CONTENT_DIR ?= third_party/kilix-content
 SOUND_GENERATOR_DIR ?= ../../python_sound_generator
 
 override CPPFLAGS += -D_DEFAULT_SOURCE -D_POSIX_C_SOURCE=200809L \
-	$(KILIX_GAME_KIT_CPPFLAGS) $(KILIX_TD_CPPFLAGS)
+	-Ibuild $(KILIX_GAME_KIT_CPPFLAGS) $(KILIX_TD_CPPFLAGS)
 CFLAGS ?= -O2 -g -std=c11 -Wall -Wextra -Wpedantic
 LDLIBS := $(KILIX_GAME_KIT_LDLIBS)
 STRICT_CFLAGS := -O2 -g -std=c11 -Wall -Wextra -Wpedantic -Werror \
@@ -23,8 +23,12 @@ SANITIZE_CFLAGS := -O1 -g -std=c11 -Wall -Wextra -Wpedantic \
 	-fsanitize=address,undefined -fno-omit-frame-pointer
 
 BIN := chumrunner
-SRC := src/main.c src/game.c src/render.c src/audio.c src/profile.c
+SRC := src/main.c src/game.c src/render.c src/audio.c src/profile.c src/content.c
 OBJ := $(patsubst src/%.c,build/%.o,$(SRC))
+
+CONTENT_SOURCE := content/campaign.json
+CONTENT_COMPILER := tools/compile_game_content.py
+CONTENT_GENERATED := build/content_generated.h
 
 AUDIO_PROVIDER := cyberpunk
 AUDIO_STYLE_FLAG := --style
@@ -44,10 +48,15 @@ $(BIN): $(OBJ) $(KILIX_TD_LIBS) $(KILIX_GAME_KIT_LIB)
 build/%.o: src/%.c src/game.h $(KILIX_TD_PUBLIC_HEADERS) | build
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ $<
 
+build/content.o: $(CONTENT_GENERATED)
+
+$(CONTENT_GENERATED): $(CONTENT_SOURCE) $(CONTENT_COMPILER) | build
+	$(PYTHON) $(CONTENT_COMPILER) $(CONTENT_SOURCE) $@
+
 build:
 	mkdir -p $@
 
-test: $(BIN) test-headless test-content test-audio test-link
+test: $(BIN) test-headless test-campaign test-fixtures test-content test-audio test-link
 
 test-headless: $(BIN) | build
 	./$(BIN) --selftest
@@ -56,7 +65,15 @@ test-headless: $(BIN) | build
 	./$(BIN) --save-test "$(abspath build/state-test)"
 	./$(BIN) --audio-test
 
-test-content:
+test-campaign: $(BIN)
+	./$(BIN) --campaign-test
+
+test-fixtures: $(BIN)
+	./$(BIN) --fixture-test tests/fixtures
+
+test-content: $(CONTENT_GENERATED)
+	$(PYTHON) $(CONTENT_COMPILER) $(CONTENT_SOURCE) $(CONTENT_GENERATED) --check
+	$(PYTHON) -m unittest discover -s tests -p 'test_*.py' -v
 	PYTHONPATH="$(KILIX_CONTENT_DIR)/src" $(PYTHON) \
 		tools/validate_catalog.py packaging/kilix-content.json $(BIN)
 
@@ -74,6 +91,8 @@ audio-check:
 	PYTHONPATH="$(SOUND_GENERATOR_DIR)" $(PYTHON) -m python_sound_generator \
 		$(AUDIO_PROVIDER) sources >/dev/null
 	@echo "PASS: $(AUDIO_PROVIDER) audio provider ($(AUDIO_STYLE))"
+
+authoring-gate: audio-check
 
 audio:
 	test -d "$(SOUND_GENERATOR_DIR)/python_sound_generator"
@@ -107,9 +126,21 @@ release-gate:
 	$(MAKE) sanitize
 	$(MAKE) clean
 	$(MAKE) all
+	$(MAKE) dist
+
+DIST_DIR := dist
+DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.3.0.tar.gz
+
+dist: $(BIN) test-package
+
+test-package: $(BIN)
+	$(PYTHON) tools/package_release.py --binary ./$(BIN) \
+		--output $(DIST_ARCHIVE) --source-root .
 
 clean:
-	$(RM) -r build $(BIN)
+	$(RM) -r build $(BIN) $(DIST_DIR)
 
-.PHONY: all test test-headless test-content test-audio test-link audio audio-check \
-	test-shared test-clang sanitize release-gate clean
+
+.PHONY: all test test-headless test-campaign test-fixtures test-content \
+	test-audio test-link audio audio-check test-shared test-clang sanitize \
+	authoring-gate release-gate dist test-package clean

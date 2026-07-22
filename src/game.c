@@ -1,15 +1,79 @@
 #include "game.h"
 
+#include <limits.h>
 #include <stdio.h>
 #include <string.h>
 
-#define GAME_SAVE_MAGIC UINT32_C(0x3147524b)
-#define GAME_SAVE_VERSION UINT32_C(1)
+#define GAME_SAVE_MAGIC UINT32_C(0x4d554843)
+#define GAME_SAVE_VERSION UINT32_C(3)
+#define GAME_V2_BYTES 160u
+#define GAME_V2_VERSION UINT32_C(2)
+#define GAME_LEGACY_MAGIC UINT32_C(0x3147524b)
+#define GAME_LEGACY_BYTES 40u
+#define CHUM_MAX_ACTION_POINTS 3
+#define CHUM_MAX_LOYALTY 10
+#define CHUM_MATRIX_MAX_AP 3
+
+static const char *const CREW_NAMES[CHUM_CREW_COUNT] = {
+    "ROOK", "CIPHER", "PATCH"
+};
+
+static const char *const CREW_ROLES[CHUM_CREW_COUNT] = {
+    "STREET SAMURAI", "DECKER", "RIGGER"
+};
+
+static const char *const CREW_ACTIONS[CHUM_CREW_COUNT] = {
+    "RAZOR BURST", "GHOST HACK", "DRONE SWARM"
+};
+
+const char *game_crew_name(int index)
+{
+    return index >= 0 && index < CHUM_CREW_COUNT ? CREW_NAMES[index] : "?";
+}
+
+const char *game_crew_role_name(int index)
+{
+    return index >= 0 && index < CHUM_CREW_COUNT ? CREW_ROLES[index] : "?";
+}
+
+const char *game_crew_role_action(int index)
+{
+    return index >= 0 && index < CHUM_CREW_COUNT ? CREW_ACTIONS[index] : "?";
+}
+
+const char *game_status_name(chum_status status)
+{
+    static const char *const names[] = {
+        "CLEAR", "MARKED", "JAMMED", "BURNING", "SUPPRESSED"
+    };
+    return status >= CHUM_STATUS_CLEAR && status <= CHUM_STATUS_SUPPRESSED ?
+           names[(int)status] : "?";
+}
 
 static void set_message(game_state *game, const char *message)
 {
-    if (!game) return;
-    (void)snprintf(game->message, sizeof game->message, "%s", message);
+    if (game) (void)snprintf(game->message, sizeof game->message, "%s", message);
+}
+
+static bool fail_test(char *error, size_t error_size, const char *message)
+{
+    if (error && error_size) (void)snprintf(error, error_size, "%s", message);
+    return false;
+}
+
+static int minimum_int(int left, int right)
+{
+    return left < right ? left : right;
+}
+
+static int maximum_int(int left, int right)
+{
+    return left > right ? left : right;
+}
+
+static int absolute_int(int value)
+{
+    return value < 0 ? -value : value;
 }
 
 static uint32_t next_random(game_state *game)
@@ -22,154 +86,1277 @@ static uint32_t next_random(game_state *game)
     return game->rng;
 }
 
-static bool tile_walkable(int x, int y)
+static const chum_area *current_area(const game_state *game)
 {
-    char tile;
-    if (x < 0 || x >= GAME_WORLD_COLUMNS ||
-        y < 0 || y >= GAME_WORLD_ROWS)
-        return false;
-    tile = GAME_PROFILE.world[y][x];
-    return tile != '#' && tile != '~';
+    return game_content_area(game ? game->area_id : -1);
 }
 
-static bool objective_nearby(const game_state *game)
+static char world_tile(const game_state *game, int x, int y)
 {
-    static const int offsets[][2] = {
-        {0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}
-    };
-    size_t index;
-    for (index = 0; index < sizeof offsets / sizeof offsets[0]; ++index) {
-        int x = game->player_x + offsets[index][0];
-        int y = game->player_y + offsets[index][1];
-        if (x >= 0 && x < GAME_WORLD_COLUMNS &&
-            y >= 0 && y < GAME_WORLD_ROWS &&
-            GAME_PROFILE.world[y][x] == 'N')
+    const chum_area *area = current_area(game);
+    if (!area || x < 0 || x >= GAME_WORLD_COLUMNS ||
+        y < 0 || y >= GAME_WORLD_ROWS)
+        return '#';
+    return area->world[y][x];
+}
+
+static bool tile_walkable(const game_state *game, int x, int y)
+{
+    char tile = world_tile(game, x, y);
+    if (tile == '#' || tile == '~') return false;
+    if (tile == 'D' && game->mission_phase < 4) return false;
+    return true;
+}
+
+static bool find_world_tile(const game_state *game, char wanted,
+                            int *found_x, int *found_y)
+{
+    int x;
+    int y;
+    for (y = 0; y < GAME_WORLD_ROWS; ++y) {
+        for (x = 0; x < GAME_WORLD_COLUMNS; ++x) {
+            if (world_tile(game, x, y) != wanted) continue;
+            if (found_x) *found_x = x;
+            if (found_y) *found_y = y;
             return true;
+        }
     }
     return false;
 }
 
+static int nearby_contact(const game_state *game)
+{
+    int x;
+    int y;
+    for (y = 0; y < GAME_WORLD_ROWS; ++y) {
+        for (x = 0; x < GAME_WORLD_COLUMNS; ++x) {
+            if (world_tile(game, x, y) != 'N') continue;
+            if ((absolute_int(x - game->player_x) +
+                 absolute_int(y - game->player_y)) <= 1)
+                return game->area_id;
+        }
+    }
+    return -1;
+}
+
+static int next_living_crew(const game_state *game, int after)
+{
+    int offset;
+    for (offset = 1; offset <= CHUM_CREW_COUNT; ++offset) {
+        int index = (after + offset) % CHUM_CREW_COUNT;
+        if (game->crew[index].hp > 0) return index;
+    }
+    return -1;
+}
+
+static bool crew_alive(const game_state *game)
+{
+    int index;
+    for (index = 0; index < CHUM_CREW_COUNT; ++index)
+        if (game->crew[index].hp > 0) return true;
+    return false;
+}
+
+static bool enemies_alive(const game_state *game)
+{
+    int index;
+    for (index = 0; index < game->enemy_count; ++index)
+        if (game->enemies[index].hp > 0) return true;
+    return false;
+}
+
+static int next_living_enemy(const game_state *game, int after)
+{
+    int offset;
+    if (game->enemy_count <= 0) return -1;
+    for (offset = 1; offset <= game->enemy_count; ++offset) {
+        int index = (after + offset) % game->enemy_count;
+        if (game->enemies[index].hp > 0) return index;
+    }
+    return -1;
+}
+
+static int equipment_power(int id, chum_equipment_slot slot)
+{
+    const chum_equipment *item = game_content_equipment(id);
+    return item && item->slot == slot ? item->power : 0;
+}
+
+static int member_armor(const chum_crew_member *member)
+{
+    return member->armor + equipment_power(member->armor_id, CHUM_SLOT_ARMOR);
+}
+
+static int member_cyberware(const chum_crew_member *member)
+{
+    return member->cyberware +
+           equipment_power(member->cyberware_id, CHUM_SLOT_CYBERWARE);
+}
+
+static int member_weapon_damage(const chum_crew_member *member)
+{
+    return equipment_power(member->weapon_id, CHUM_SLOT_WEAPON);
+}
+
+static int member_weapon_range(const chum_crew_member *member)
+{
+    const chum_equipment *weapon = game_content_equipment(member->weapon_id);
+    return weapon && weapon->slot == CHUM_SLOT_WEAPON ? weapon->range : 4;
+}
+
+static void advance_member(chum_crew_member *member)
+{
+    while (member->xp >= 40) {
+        member->xp -= 40;
+        member->max_hp += 4;
+        member->hp = minimum_int(member->max_hp, member->hp + 12);
+        if (member->max_edge < 7) member->max_edge++;
+        member->edge = minimum_int(member->max_edge, member->edge + 1);
+    }
+}
+
+bool game_equip(game_state *game, int crew_index,
+                chum_equipment_slot slot, int equipment_id)
+{
+    chum_crew_member *member;
+    const chum_equipment *equipment;
+    if (!game || crew_index < 0 || crew_index >= CHUM_CREW_COUNT ||
+        slot < CHUM_SLOT_WEAPON || slot > CHUM_SLOT_CYBERWARE)
+        return false;
+    equipment = game_content_equipment(equipment_id);
+    if (!equipment || equipment->slot != slot) return false;
+    member = &game->crew[crew_index];
+    if (slot == CHUM_SLOT_WEAPON) member->weapon_id = equipment_id;
+    else if (slot == CHUM_SLOT_ARMOR) member->armor_id = equipment_id;
+    else member->cyberware_id = equipment_id;
+    (void)snprintf(game->message, sizeof game->message,
+                   "%s equips %s.", game_crew_name(crew_index),
+                   equipment->name);
+    return true;
+}
+
+game_event game_cycle_loadout(game_state *game, chum_equipment_slot slot)
+{
+    chum_crew_member *member;
+    int current;
+    int offset;
+    if (!game || game->mode != GAME_MODE_WORLD ||
+        slot < CHUM_SLOT_WEAPON || slot > CHUM_SLOT_CYBERWARE)
+        return GAME_EVENT_NONE;
+    member = &game->crew[game->active_crew];
+    current = slot == CHUM_SLOT_WEAPON ? member->weapon_id :
+              (slot == CHUM_SLOT_ARMOR ? member->armor_id :
+                                         member->cyberware_id);
+    for (offset = 1; offset <= CHUM_EQUIPMENT_COUNT; ++offset) {
+        int candidate = (current + offset) % CHUM_EQUIPMENT_COUNT;
+        const chum_equipment *equipment = game_content_equipment(candidate);
+        if (equipment && equipment->slot == slot &&
+            game_equip(game, game->active_crew, slot, candidate))
+            return GAME_EVENT_CONFIRM;
+    }
+    return GAME_EVENT_NONE;
+}
+
+static bool battle_tile_open(const game_state *game, int x, int y)
+{
+    const chum_battlefield *field;
+    if (!game || x < 0 || x >= CHUM_BATTLE_COLUMNS ||
+        y < 0 || y >= CHUM_BATTLE_ROWS)
+        return false;
+    field = game_content_battlefield(game->mission_id >= 0 ?
+                                     game->mission_id : game->area_id);
+    return field && field->rows[y][x] != '#';
+}
+
+static bool battle_occupied(const game_state *game, int x, int y,
+                            int ignored_crew, int ignored_enemy)
+{
+    int index;
+    for (index = 0; index < CHUM_CREW_COUNT; ++index)
+        if (index != ignored_crew && game->crew[index].hp > 0 &&
+            game->crew[index].battle_x == x && game->crew[index].battle_y == y)
+            return true;
+    for (index = 0; index < game->enemy_count; ++index)
+        if (index != ignored_enemy && game->enemies[index].hp > 0 &&
+            game->enemies[index].x == x && game->enemies[index].y == y)
+            return true;
+    return false;
+}
+
+static bool battle_cover_at(const game_state *game, int x, int y)
+{
+    const chum_battlefield *field = game_content_battlefield(
+        game->mission_id >= 0 ? game->mission_id : game->area_id);
+    return field && x >= 0 && x < CHUM_BATTLE_COLUMNS && y >= 0 &&
+           y < CHUM_BATTLE_ROWS && field->rows[y][x] == 'c';
+}
+
+static bool battle_los(const game_state *game, int x0, int y0, int x1, int y1)
+{
+    int dx = absolute_int(x1 - x0);
+    int sx = x0 < x1 ? 1 : -1;
+    int dy = -absolute_int(y1 - y0);
+    int sy = y0 < y1 ? 1 : -1;
+    int error = dx + dy;
+    for (;;) {
+        if (x0 == x1 && y0 == y1) return true;
+        {
+            int doubled = error * 2;
+            if (doubled >= dy) {
+                error += dy;
+                x0 += sx;
+            }
+            if (doubled <= dx) {
+                error += dx;
+                y0 += sy;
+            }
+        }
+        if (x0 == x1 && y0 == y1) return true;
+        if (!battle_tile_open(game, x0, y0)) return false;
+    }
+}
+
+static int battle_distance(int x0, int y0, int x1, int y1)
+{
+    return absolute_int(x1 - x0) + absolute_int(y1 - y0);
+}
+
+static void restore_crew_after_failure(game_state *game)
+{
+    int index;
+    for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+        chum_crew_member *member = &game->crew[index];
+        member->hp = maximum_int(1, member->max_hp / 2);
+        member->edge = minimum_int(member->max_edge, member->edge + 1);
+        member->status = CHUM_STATUS_CLEAR;
+        member->overwatch = 0;
+    }
+    game->active_crew = 0;
+    game->mode = GAME_MODE_WORLD;
+    game->action_points = CHUM_MAX_ACTION_POINTS;
+    game->enemy_count = 0;
+    game->cover = 0;
+    game->enemy_disabled_turns = 0;
+    if (game->mission_phase == 2) game->mission_phase = 1;
+    game->mission_flags |= UINT32_C(1) << 30;
+    if (game->reputation > 0) game->reputation--;
+    set_message(game, "The crew wakes at the safehouse. The failed run persists.");
+}
+
+static void finish_encounter(game_state *game)
+{
+    int index;
+    int reward = 20 + game->reputation * 2;
+    game->mode = GAME_MODE_WORLD;
+    game->credits += reward;
+    game->action_points = CHUM_MAX_ACTION_POINTS;
+    game->cover = 0;
+    game->enemy_disabled_turns = 0;
+    game->inventory[(game->mission_stage + game->area_id) % CHUM_ITEM_COUNT]++;
+    if (game->mission_id >= 0 &&
+        game->area_id == game_content_mission(game->mission_id)->target_area &&
+        game->mission_phase == 2)
+        game->mission_phase = 3;
+    if (game->trace > 8) game->trace -= 8;
+    else game->trace = 0;
+    for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+        chum_crew_member *member = &game->crew[index];
+        if (member->hp > 0) {
+            member->edge = minimum_int(member->max_edge, member->edge + 1);
+            member->xp += 6;
+            advance_member(member);
+        } else {
+            member->hp = 1;
+        }
+        member->status = CHUM_STATUS_CLEAR;
+        member->overwatch = 0;
+    }
+    game->enemy_count = 0;
+    (void)snprintf(game->message, sizeof game->message,
+                   "Site secured. %d credits and field salvage recovered.", reward);
+}
+
+static bool damage_enemy(game_state *game, int enemy_index, int raw_damage,
+                         bool armor_piercing)
+{
+    chum_enemy *enemy;
+    int damage;
+    if (enemy_index < 0 || enemy_index >= game->enemy_count ||
+        game->enemies[enemy_index].hp <= 0)
+        return false;
+    enemy = &game->enemies[enemy_index];
+    damage = raw_damage;
+    if (!armor_piercing) damage -= enemy->armor;
+    if (battle_cover_at(game, enemy->x, enemy->y)) damage -= 2;
+    if (enemy->status == CHUM_STATUS_MARKED) damage += 3;
+    if (damage < 1) damage = 1;
+    enemy->hp -= damage;
+    game->flash_ticks = 5;
+    if (enemy->hp <= 0) {
+        enemy->hp = 0;
+        if (!enemies_alive(game)) {
+            finish_encounter(game);
+            return true;
+        }
+        game->target_enemy = next_living_enemy(game, enemy_index);
+    }
+    return false;
+}
+
+static int nearest_living_crew(const game_state *game, int x, int y)
+{
+    int best = -1;
+    int best_distance = INT_MAX;
+    int index;
+    for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+        const chum_crew_member *member = &game->crew[index];
+        int distance;
+        if (member->hp <= 0) continue;
+        distance = battle_distance(x, y, member->battle_x, member->battle_y);
+        if (distance < best_distance) {
+            best = index;
+            best_distance = distance;
+        }
+    }
+    return best;
+}
+
+static bool trigger_overwatch(game_state *game, int enemy_index)
+{
+    chum_enemy *enemy = &game->enemies[enemy_index];
+    int index;
+    for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+        chum_crew_member *member = &game->crew[index];
+        if (member->hp <= 0 || member->overwatch <= 0) continue;
+        if (battle_distance(member->battle_x, member->battle_y,
+                            enemy->x, enemy->y) <= member_weapon_range(member) &&
+            battle_los(game, member->battle_x, member->battle_y,
+                       enemy->x, enemy->y)) {
+            member->overwatch = 0;
+            if (damage_enemy(game, enemy_index,
+                             member_weapon_damage(member) + 3, false))
+                return true;
+            enemy->status = CHUM_STATUS_SUPPRESSED;
+            return false;
+        }
+    }
+    return false;
+}
+
+static void move_enemy_toward(game_state *game, int enemy_index, int target)
+{
+    int queue_x[CHUM_BATTLE_COLUMNS * CHUM_BATTLE_ROWS];
+    int queue_y[CHUM_BATTLE_COLUMNS * CHUM_BATTLE_ROWS];
+    int previous_x[CHUM_BATTLE_ROWS][CHUM_BATTLE_COLUMNS];
+    int previous_y[CHUM_BATTLE_ROWS][CHUM_BATTLE_COLUMNS];
+    bool visited[CHUM_BATTLE_ROWS][CHUM_BATTLE_COLUMNS] = {{false}};
+    static const int directions[4][2] = {
+        {1, 0}, {0, 1}, {0, -1}, {-1, 0}
+    };
+    chum_enemy *enemy = &game->enemies[enemy_index];
+    const chum_crew_member *member = &game->crew[target];
+    const chum_enemy_archetype *archetype =
+        game_content_enemy(enemy->archetype);
+    int head = 0;
+    int tail = 0;
+    int goal_x = -1;
+    int goal_y = -1;
+    int index;
+
+    if (!archetype) return;
+    queue_x[tail] = enemy->x;
+    queue_y[tail] = enemy->y;
+    tail++;
+    visited[enemy->y][enemy->x] = true;
+    previous_x[enemy->y][enemy->x] = enemy->x;
+    previous_y[enemy->y][enemy->x] = enemy->y;
+    while (head < tail) {
+        int x = queue_x[head];
+        int y = queue_y[head];
+        head++;
+        if ((x != enemy->x || y != enemy->y) &&
+            battle_distance(x, y, member->battle_x, member->battle_y) <=
+                archetype->range &&
+            battle_los(game, x, y, member->battle_x, member->battle_y)) {
+            goal_x = x;
+            goal_y = y;
+            break;
+        }
+        for (index = 0; index < 4; ++index) {
+            int next_x = x + directions[index][0];
+            int next_y = y + directions[index][1];
+            if (next_x < 0 || next_x >= CHUM_BATTLE_COLUMNS ||
+                next_y < 0 || next_y >= CHUM_BATTLE_ROWS ||
+                visited[next_y][next_x] ||
+                !battle_tile_open(game, next_x, next_y) ||
+                battle_occupied(game, next_x, next_y, -1, enemy_index))
+                continue;
+            visited[next_y][next_x] = true;
+            previous_x[next_y][next_x] = x;
+            previous_y[next_y][next_x] = y;
+            queue_x[tail] = next_x;
+            queue_y[tail] = next_y;
+            tail++;
+        }
+    }
+    if (goal_x < 0) return;
+    while (previous_x[goal_y][goal_x] != enemy->x ||
+           previous_y[goal_y][goal_x] != enemy->y) {
+        int next_x = previous_x[goal_y][goal_x];
+        int next_y = previous_y[goal_y][goal_x];
+        goal_x = next_x;
+        goal_y = next_y;
+    }
+    enemy->x = goal_x;
+    enemy->y = goal_y;
+    (void)trigger_overwatch(game, enemy_index);
+}
+
+static bool move_enemy_to_adjacent_cover(game_state *game, int enemy_index)
+{
+    static const int directions[4][2] = {
+        {1, 0}, {0, 1}, {0, -1}, {-1, 0}
+    };
+    chum_enemy *enemy = &game->enemies[enemy_index];
+    int index;
+    for (index = 0; index < 4; ++index) {
+        int next_x = enemy->x + directions[index][0];
+        int next_y = enemy->y + directions[index][1];
+        if (battle_tile_open(game, next_x, next_y) &&
+            battle_cover_at(game, next_x, next_y) &&
+            !battle_occupied(game, next_x, next_y, -1, enemy_index)) {
+            enemy->x = next_x;
+            enemy->y = next_y;
+            (void)trigger_overwatch(game, enemy_index);
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool move_enemy_away(game_state *game, int enemy_index, int target)
+{
+    static const int directions[4][2] = {
+        {1, 0}, {0, 1}, {0, -1}, {-1, 0}
+    };
+    chum_enemy *enemy = &game->enemies[enemy_index];
+    const chum_crew_member *member = &game->crew[target];
+    int current = battle_distance(enemy->x, enemy->y,
+                                  member->battle_x, member->battle_y);
+    int best = current;
+    int best_x = enemy->x;
+    int best_y = enemy->y;
+    int index;
+    for (index = 0; index < 4; ++index) {
+        int next_x = enemy->x + directions[index][0];
+        int next_y = enemy->y + directions[index][1];
+        int distance;
+        if (!battle_tile_open(game, next_x, next_y) ||
+            battle_occupied(game, next_x, next_y, -1, enemy_index))
+            continue;
+        distance = battle_distance(next_x, next_y,
+                                   member->battle_x, member->battle_y);
+        if (distance > best) {
+            best = distance;
+            best_x = next_x;
+            best_y = next_y;
+        }
+    }
+    if (best == current) return false;
+    enemy->x = best_x;
+    enemy->y = best_y;
+    (void)trigger_overwatch(game, enemy_index);
+    return true;
+}
+
+static void damage_crew(game_state *game, int target_index, int raw_damage)
+{
+    chum_crew_member *target = &game->crew[target_index];
+    int damage = raw_damage - member_armor(target);
+    if (battle_cover_at(game, target->battle_x, target->battle_y)) damage -= 2;
+    if (target_index == game->active_crew) damage -= game->cover * 2;
+    if (target->status == CHUM_STATUS_SUPPRESSED) damage += 1;
+    if (damage < 1) damage = 1;
+    target->hp -= damage;
+    game->flash_ticks = 7;
+    if (target->hp <= 0) {
+        int next;
+        target->hp = 0;
+        target->overwatch = 0;
+        next = next_living_crew(game, target_index);
+        if (next >= 0) game->active_crew = next;
+        (void)snprintf(game->message, sizeof game->message,
+                       "%s is down. %s takes point.",
+                       game_crew_name(target_index),
+                       next >= 0 ? game_crew_name(next) : "Nobody");
+    } else {
+        target->status = CHUM_STATUS_SUPPRESSED;
+        (void)snprintf(game->message, sizeof game->message,
+                       "%s takes %d damage and is suppressed.",
+                       game_crew_name(target_index), damage);
+    }
+}
+
+static void enemy_turn(game_state *game)
+{
+    int index;
+    bool disabled = game->enemy_disabled_turns > 0;
+    if (disabled) game->enemy_disabled_turns--;
+    for (index = 0; index < game->enemy_count && game->mode == GAME_MODE_ENCOUNTER;
+         ++index) {
+        chum_enemy *enemy = &game->enemies[index];
+        const chum_enemy_archetype *archetype;
+        int target;
+        int distance;
+        if (enemy->hp <= 0) continue;
+        if (enemy->status == CHUM_STATUS_BURNING) {
+            if (damage_enemy(game, index, 5, true)) break;
+            enemy->status = CHUM_STATUS_MARKED;
+        }
+        if (disabled || enemy->status == CHUM_STATUS_JAMMED ||
+            enemy->status == CHUM_STATUS_SUPPRESSED) {
+            enemy->status = CHUM_STATUS_CLEAR;
+            continue;
+        }
+        archetype = game_content_enemy(enemy->archetype);
+        target = nearest_living_crew(game, enemy->x, enemy->y);
+        if (!archetype || target < 0) break;
+        if (archetype->ai == CHUM_AI_HUNTER &&
+            game->crew[CHUM_ROLE_DECKER].hp > 0)
+            target = CHUM_ROLE_DECKER;
+        distance = battle_distance(enemy->x, enemy->y,
+                                   game->crew[target].battle_x,
+                                   game->crew[target].battle_y);
+        if (archetype->ai == CHUM_AI_COVER &&
+            !battle_cover_at(game, enemy->x, enemy->y) &&
+            move_enemy_to_adjacent_cover(game, index))
+            continue;
+        if (archetype->ai == CHUM_AI_RANGED && distance <= 2 &&
+            move_enemy_away(game, index, target))
+            continue;
+        if (distance <= archetype->range &&
+            battle_los(game, enemy->x, enemy->y,
+                       game->crew[target].battle_x,
+                       game->crew[target].battle_y)) {
+            int damage = archetype->damage +
+                         (int)(next_random(game) % UINT32_C(4));
+            if (game->trace >= 80) damage += 2;
+            if (archetype->ai == CHUM_AI_HUNTER &&
+                target == CHUM_ROLE_DECKER)
+                damage += 3;
+            damage_crew(game, target, damage);
+        } else {
+            move_enemy_toward(game, index, target);
+        }
+        if (!crew_alive(game)) {
+            restore_crew_after_failure(game);
+            return;
+        }
+    }
+    if (game->mode != GAME_MODE_ENCOUNTER) return;
+    game->action_points = CHUM_MAX_ACTION_POINTS;
+    game->combat_round++;
+    game->cover = 0;
+    if (game->trace > 0) game->trace--;
+    for (index = 0; index < CHUM_CREW_COUNT; ++index)
+        if (game->crew[index].status == CHUM_STATUS_SUPPRESSED)
+            game->crew[index].status = CHUM_STATUS_CLEAR;
+    if (disabled)
+        set_message(game, "Cipher's spoof costs every hostile its action.");
+}
+
+static void spend_action_points(game_state *game, int cost)
+{
+    game->action_points -= cost;
+    if (game->action_points <= 0 && game->mode == GAME_MODE_ENCOUNTER)
+        enemy_turn(game);
+}
+
 void game_init(game_state *game)
 {
+    const chum_area *area;
     if (!game) return;
     (void)memset(game, 0, sizeof *game);
-    game->player_x = GAME_PROFILE.start_x;
-    game->player_y = GAME_PROFILE.start_y;
-    game->max_hp = 100;
-    game->hp = game->max_hp;
-    game->max_resource = 24;
-    game->resource = game->max_resource;
-    game->currency = 25;
-    game->rng = UINT32_C(0xc11f00d);
+    game->area_id = 0;
+    area = game_content_area(game->area_id);
+    game->player_x = area ? area->entry_x : 2;
+    game->player_y = area ? area->entry_y : 2;
+    game->credits = 75;
+    game->rng = UINT32_C(0x0c11f00d);
     game->mode = GAME_MODE_WORLD;
-    set_message(game, GAME_PROFILE.objective);
+    game->mission_id = -1;
+    game->dialogue_id = -1;
+    game->action_points = CHUM_MAX_ACTION_POINTS;
+    game->target_enemy = -1;
+    game->matrix_program = CHUM_PROGRAM_SPOOF;
+    game->matrix_return_mode = GAME_MODE_WORLD;
+
+    game->crew[CHUM_ROLE_STREET_SAMURAI] =
+        (chum_crew_member){112, 112, 3, 3, 3, 2, 5, 0, 0, 4, 6,
+                           CHUM_STATUS_CLEAR, 1, 1, 0};
+    game->crew[CHUM_ROLE_DECKER] =
+        (chum_crew_member){76, 76, 5, 5, 1, 4, 5, 0, 1, 3, 5,
+                           CHUM_STATUS_CLEAR, 1, 3, 0};
+    game->crew[CHUM_ROLE_RIGGER] =
+        (chum_crew_member){88, 88, 4, 4, 2, 3, 5, 0, 2, 3, 7,
+                           CHUM_STATUS_CLEAR, 1, 5, 0};
+    game->inventory[0] = 2;
+    game->inventory[1] = 1;
+    game->inventory[2] = 1;
+    game->inventory[3] = 1;
+    set_message(game, "Find Mara in Null Market. Every choice persists.");
 }
 
 void game_update(game_state *game)
 {
+    int index;
     if (!game) return;
     game->tick++;
     if (game->flash_ticks > 0) game->flash_ticks--;
-    if (game->mode == GAME_MODE_ENCOUNTER &&
-        game->tick % UINT32_C(90) == 0 && game->hp < game->max_hp)
-        game->hp++;
+    if (game->mode == GAME_MODE_WORLD && game->tick > 0u &&
+        game->tick % UINT32_C(900) == 0u) {
+        for (index = 0; index < CHUM_CREW_COUNT; ++index)
+            if (game->crew[index].hp > 0)
+                game->crew[index].edge = minimum_int(
+                    game->crew[index].max_edge, game->crew[index].edge + 1);
+    }
 }
 
 game_event game_begin_encounter(game_state *game)
 {
-    if (!game || game->mode == GAME_MODE_ENCOUNTER)
+    static const int enemy_positions[CHUM_ENEMY_MAX][2] = {
+        {8, 1}, {8, 5}, {6, 3}
+    };
+    int index;
+    int preferred;
+    if (!game || game->mode != GAME_MODE_WORLD || !crew_alive(game))
         return GAME_EVENT_NONE;
     game->mode = GAME_MODE_ENCOUNTER;
-    game->enemy_max_hp = 24 + game->progress * 4;
-    if (game->enemy_max_hp > 96) game->enemy_max_hp = 96;
-    game->enemy_hp = game->enemy_max_hp;
+    game->enemy_count = minimum_int(CHUM_ENEMY_MAX,
+                                    2 + game->reputation / 4);
+    for (index = 0; index < game->enemy_count; ++index) {
+        int archetype_id = (game->area_id + game->mission_stage + index) %
+                           CHUM_ENEMY_ARCHETYPE_COUNT;
+        const chum_enemy_archetype *archetype = game_content_enemy(archetype_id);
+        int hp = archetype->hp + game->reputation * 3;
+        game->enemies[index] = (chum_enemy){
+            archetype_id, hp, hp, archetype->armor + game->reputation / 5,
+            CHUM_STATUS_CLEAR, enemy_positions[index][0],
+            enemy_positions[index][1], 1
+        };
+    }
+    for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+        game->crew[index].battle_x = 1;
+        game->crew[index].battle_y = index * 2 + 1;
+        game->crew[index].overwatch = 0;
+        game->crew[index].status = CHUM_STATUS_CLEAR;
+    }
+    preferred = game->reputation % CHUM_CREW_COUNT;
+    game->active_crew = game->crew[preferred].hp > 0 ? preferred :
+                        next_living_crew(game, preferred);
+    game->action_points = CHUM_MAX_ACTION_POINTS;
+    game->target_enemy = 0;
+    game->combat_round = 1;
+    game->cover = 0;
+    game->enemy_disabled_turns = 0;
     game->flash_ticks = 8;
     (void)snprintf(game->message, sizeof game->message,
-                   "%s closes in.", GAME_PROFILE.enemy_name);
+                   "%d hostiles acquire the crew. Move or spend 3 AP.",
+                   game->enemy_count);
     return GAME_EVENT_ENCOUNTER;
 }
+
+static void complete_mission(game_state *game)
+{
+    const chum_mission *mission = game_content_mission(game->mission_id);
+    int index;
+    int reward;
+    if (!mission || game->mission_phase < 4 || !game->extraction_ready) return;
+    reward = mission->reward;
+    if ((game->consequence_flags & (UINT32_C(1) << (unsigned int)game->mission_id)) != 0u)
+        reward += 25;
+    game->credits += reward;
+    game->reputation += 2;
+    game->mission_flags |= UINT32_C(1) << (unsigned int)game->mission_id;
+    game->mission_stage++;
+    for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+        game->crew[index].xp += 20;
+        advance_member(&game->crew[index]);
+    }
+    game->mission_id = -1;
+    game->mission_phase = 0;
+    game->extraction_ready = 0;
+    (void)snprintf(game->message, sizeof game->message,
+                   "Extraction clean. %d credits paid; consequences persist.",
+                   reward);
+}
+
+static game_event transition_area(game_state *game, int direction)
+{
+    int next_area = game->area_id + direction;
+    const chum_area *destination;
+    if (next_area < 0 || next_area >= CHUM_AREA_COUNT) {
+        set_message(game, "The district perimeter is sealed tonight.");
+        return GAME_EVENT_CONFIRM;
+    }
+    if (game->extraction_ready) complete_mission(game);
+    game->area_id = next_area;
+    destination = current_area(game);
+    if (direction > 0) {
+        game->player_x = destination->entry_x;
+        game->player_y = destination->entry_y;
+    } else {
+        int portal_x = destination->entry_x;
+        int portal_y = destination->entry_y;
+        if (find_world_tile(game, '>', &portal_x, &portal_y)) portal_x--;
+        game->player_x = portal_x;
+        game->player_y = portal_y;
+    }
+    (void)snprintf(game->message, sizeof game->message,
+                   "Entered %s. Routes and heat carry across districts.",
+                   destination->name);
+    return GAME_EVENT_CONFIRM;
+}
+
+static game_event move_matrix(game_state *game, int dx, int dy);
+static game_event move_tactical(game_state *game, int dx, int dy);
 
 game_event game_move(game_state *game, int dx, int dy)
 {
     int next_x;
     int next_y;
-    if (!game || game->mode != GAME_MODE_WORLD) return GAME_EVENT_NONE;
+    char tile;
+    const chum_mission *mission;
+    if (!game || absolute_int(dx) + absolute_int(dy) != 1)
+        return GAME_EVENT_NONE;
+    if (game->mode == GAME_MODE_ENCOUNTER)
+        return move_tactical(game, dx, dy);
+    if (game->mode == GAME_MODE_MATRIX)
+        return move_matrix(game, dx, dy);
+    if (game->mode != GAME_MODE_WORLD) return GAME_EVENT_NONE;
     next_x = game->player_x + dx;
     next_y = game->player_y + dy;
-    if (!tile_walkable(next_x, next_y)) {
-        set_message(game, "That route is blocked.");
+    if (!tile_walkable(game, next_x, next_y)) {
+        if (world_tile(game, next_x, next_y) == 'D')
+            set_message(game, "The lab door needs the matrix objective unlocked.");
+        else
+            set_message(game, "That route is blocked by authored collision data.");
         return GAME_EVENT_NONE;
     }
     game->player_x = next_x;
     game->player_y = next_y;
     game->steps++;
-    if (GAME_PROFILE.world[next_y][next_x] == 'N')
-        set_message(game, "A contact is waiting. Press Enter.");
+    tile = world_tile(game, next_x, next_y);
+    if (tile == '>') return transition_area(game, 1);
+    if (tile == '<') return transition_area(game, -1);
+    if (tile == 'E') {
+        if (game->extraction_ready) {
+            complete_mission(game);
+            return GAME_EVENT_REWARD;
+        }
+        set_message(game, "Extraction is cold until the mission objective is secured.");
+        return GAME_EVENT_CONFIRM;
+    }
+    mission = game_content_mission(game->mission_id);
+    if (tile == 'J' && mission && game->mission_phase == 1 &&
+        mission->target_area == game->area_id) {
+        game->mission_phase = 2;
+        return game_begin_encounter(game);
+    }
+    if (tile == 'T')
+        set_message(game, "A matrix jack is live. Press M to enter the network.");
+    else if (tile == 'N')
+        set_message(game, "A contact is waiting. Press Enter to negotiate.");
+    else if (tile == 'c')
+        set_message(game, "Environmental cover mapped for the next engagement.");
     else
         (void)snprintf(game->message, sizeof game->message,
-                       "%s // step %u", GAME_PROFILE.location,
-                       game->steps);
+                       "%s // step %u // heat %d%%", current_area(game)->name,
+                       game->steps, game->trace);
     if (GAME_PROFILE.encounter_stride > 0 && game->steps > 0u &&
         game->steps % (uint32_t)GAME_PROFILE.encounter_stride == 0u)
         return game_begin_encounter(game);
     return GAME_EVENT_CONFIRM;
 }
 
+static game_event move_tactical(game_state *game, int dx, int dy)
+{
+    chum_crew_member *actor;
+    int next_x;
+    int next_y;
+    if (game->active_crew < 0 || game->active_crew >= CHUM_CREW_COUNT ||
+        game->action_points <= 0)
+        return GAME_EVENT_NONE;
+    actor = &game->crew[game->active_crew];
+    next_x = actor->battle_x + dx;
+    next_y = actor->battle_y + dy;
+    if (!battle_tile_open(game, next_x, next_y) ||
+        battle_occupied(game, next_x, next_y, game->active_crew, -1)) {
+        set_message(game, "Tactical movement blocked by terrain or an occupied cell.");
+        return GAME_EVENT_NONE;
+    }
+    actor->battle_x = next_x;
+    actor->battle_y = next_y;
+    game->cover = battle_cover_at(game, next_x, next_y) ? 1 : 0;
+    (void)snprintf(game->message, sizeof game->message,
+                   "%s moves to %d,%d%s.", game_crew_name(game->active_crew),
+                   next_x, next_y, game->cover ? " in cover" : "");
+    spend_action_points(game, 1);
+    return GAME_EVENT_CONFIRM;
+}
+
+game_event game_dialogue_choice(game_state *game, bool supportive)
+{
+    const chum_dialogue *dialogue;
+    chum_crew_member *member;
+    uint32_t bit;
+    if (!game || game->mode != GAME_MODE_DIALOGUE ||
+        game->dialogue_id < 0 || game->dialogue_id >= CHUM_DIALOGUE_COUNT)
+        return GAME_EVENT_NONE;
+    dialogue = game_content_dialogue(game->dialogue_id);
+    member = &game->crew[dialogue->loyalty_crew];
+    bit = UINT32_C(1) << (unsigned int)game->dialogue_id;
+    game->dialogue_flags |= bit;
+    game->contact_mask |= bit;
+    if (supportive) {
+        member->loyalty = minimum_int(CHUM_MAX_LOYALTY,
+                                      member->loyalty + dialogue->loyalty_gain);
+        set_message(game, dialogue->accept);
+    } else {
+        member->loyalty = maximum_int(0, member->loyalty - 2);
+        game->consequence_flags |= dialogue->consequence_bit;
+        game->credits += 20;
+        set_message(game, dialogue->refuse);
+    }
+    if (game->mission_id < 0 && game->mission_stage < CHUM_MISSION_COUNT) {
+        game->mission_id = game->mission_stage;
+        game->mission_phase = 1;
+    }
+    game->dialogue_id = -1;
+    game->mode = GAME_MODE_WORLD;
+    return supportive ? GAME_EVENT_CONFIRM : GAME_EVENT_REWARD;
+}
+
 game_event game_action(game_state *game)
 {
+    int contact;
+    uint32_t bit;
     if (!game) return GAME_EVENT_NONE;
-    if (game->mode == GAME_MODE_WORLD) {
-        if (objective_nearby(game)) {
-            game->progress++;
-            game->currency += 5 + game->progress;
-            game->resource += 2;
-            if (game->resource > game->max_resource)
-                game->resource = game->max_resource;
-            set_message(game, "Objective advanced; prototype reward granted.");
-        } else {
-            set_message(game, "Nothing unusual here yet.");
-        }
+    if (game->mode == GAME_MODE_ENCOUNTER)
+        return game_tactical_action(game, CHUM_ACTION_SHOOT);
+    if (game->mode == GAME_MODE_MATRIX)
+        return game_matrix_action(game, game->matrix_program);
+    if (game->mode == GAME_MODE_DIALOGUE) return GAME_EVENT_NONE;
+    contact = nearby_contact(game);
+    if (contact < 0) {
+        if (world_tile(game, game->player_x, game->player_y) == 'T')
+            return game_enter_matrix(game);
+        set_message(game, "No contact or usable terminal is within reach.");
         return GAME_EVENT_CONFIRM;
     }
+    if (game->mission_stage < CHUM_MISSION_COUNT &&
+        contact != game->mission_stage) {
+        set_message(game,
+                    "This fixer stays dark until the current contract chain advances.");
+        return GAME_EVENT_CONFIRM;
+    }
+    bit = UINT32_C(1) << (unsigned int)contact;
+    if ((game->dialogue_flags & bit) != 0u) {
+        set_message(game, "That conversation is settled; its consequences remain.");
+        return GAME_EVENT_CONFIRM;
+    }
+    game->dialogue_id = contact;
+    game->mode = GAME_MODE_DIALOGUE;
+    set_message(game, game_content_dialogue(contact)->prompt);
+    return GAME_EVENT_CONFIRM;
+}
 
-    {
-        int damage = 7 + game->progress % 5;
-        if (game->resource > 0) {
-            game->resource--;
-            damage += 3;
+static bool target_in_weapon_range(const game_state *game,
+                                   const chum_crew_member *actor,
+                                   const chum_enemy *enemy, int bonus)
+{
+    return battle_distance(actor->battle_x, actor->battle_y,
+                           enemy->x, enemy->y) <=
+               member_weapon_range(actor) + bonus &&
+           battle_los(game, actor->battle_x, actor->battle_y,
+                      enemy->x, enemy->y);
+}
+
+static bool move_active_toward_target(game_state *game)
+{
+    int queue_x[CHUM_BATTLE_COLUMNS * CHUM_BATTLE_ROWS];
+    int queue_y[CHUM_BATTLE_COLUMNS * CHUM_BATTLE_ROWS];
+    int previous_x[CHUM_BATTLE_ROWS][CHUM_BATTLE_COLUMNS];
+    int previous_y[CHUM_BATTLE_ROWS][CHUM_BATTLE_COLUMNS];
+    bool visited[CHUM_BATTLE_ROWS][CHUM_BATTLE_COLUMNS] = {{false}};
+    static const int directions[4][2] = {
+        {1, 0}, {0, 1}, {0, -1}, {-1, 0}
+    };
+    chum_crew_member *actor;
+    chum_enemy *target;
+    int head = 0;
+    int tail = 0;
+    int goal_x = -1;
+    int goal_y = -1;
+    int index;
+    if (!game || game->mode != GAME_MODE_ENCOUNTER ||
+        game->target_enemy < 0 || game->target_enemy >= game->enemy_count)
+        return false;
+    actor = &game->crew[game->active_crew];
+    target = &game->enemies[game->target_enemy];
+    queue_x[tail] = actor->battle_x;
+    queue_y[tail] = actor->battle_y;
+    tail++;
+    visited[actor->battle_y][actor->battle_x] = true;
+    previous_x[actor->battle_y][actor->battle_x] = actor->battle_x;
+    previous_y[actor->battle_y][actor->battle_x] = actor->battle_y;
+    while (head < tail) {
+        int x = queue_x[head];
+        int y = queue_y[head];
+        head++;
+        if ((x != actor->battle_x || y != actor->battle_y) &&
+            battle_distance(x, y, target->x, target->y) <=
+                member_weapon_range(actor) &&
+            battle_los(game, x, y, target->x, target->y)) {
+            goal_x = x;
+            goal_y = y;
+            break;
         }
-        game->enemy_hp -= damage;
-        game->flash_ticks = 5;
-        if (game->enemy_hp <= 0) {
-            game->enemy_hp = 0;
-            game->mode = GAME_MODE_WORLD;
-            game->progress++;
-            game->currency += 8 + game->progress * 2;
-            set_message(game, "Encounter cleared; exploration resumed.");
-            return GAME_EVENT_CONFIRM;
-        }
-        game->hp -= 2 + (int)(next_random(game) % UINT32_C(5));
-        if (game->hp <= 0) {
-            game->hp = game->max_hp / 2;
-            game->mode = GAME_MODE_WORLD;
-            set_message(game, "Prototype recovery returned the party to safety.");
-        } else {
-            (void)snprintf(game->message, sizeof game->message,
-                           "Action dealt %d; hostile has %d HP.",
-                           damage, game->enemy_hp);
+        for (index = 0; index < 4; ++index) {
+            int next_x = x + directions[index][0];
+            int next_y = y + directions[index][1];
+            if (next_x < 0 || next_x >= CHUM_BATTLE_COLUMNS ||
+                next_y < 0 || next_y >= CHUM_BATTLE_ROWS ||
+                visited[next_y][next_x] ||
+                !battle_tile_open(game, next_x, next_y) ||
+                battle_occupied(game, next_x, next_y,
+                                game->active_crew, -1))
+                continue;
+            visited[next_y][next_x] = true;
+            previous_x[next_y][next_x] = x;
+            previous_y[next_y][next_x] = y;
+            queue_x[tail] = next_x;
+            queue_y[tail] = next_y;
+            tail++;
         }
     }
+    if (goal_x < 0) return false;
+    while (previous_x[goal_y][goal_x] != actor->battle_x ||
+           previous_y[goal_y][goal_x] != actor->battle_y) {
+        int next_x = previous_x[goal_y][goal_x];
+        int next_y = previous_y[goal_y][goal_x];
+        goal_x = next_x;
+        goal_y = next_y;
+    }
+    return game_move(game, goal_x - actor->battle_x,
+                     goal_y - actor->battle_y) != GAME_EVENT_NONE;
+}
+
+static game_event use_tactical_item(game_state *game)
+{
+    chum_crew_member *actor = &game->crew[game->active_crew];
+    if (actor->hp < actor->max_hp && game->inventory[0] > 0) {
+        game->inventory[0]--;
+        actor->hp = minimum_int(actor->max_hp,
+                                actor->hp + game_content_item(0)->power);
+        set_message(game, "Medpatch seals trauma and restores 30 HP.");
+    } else if (game->inventory[1] > 0 && game->target_enemy >= 0) {
+        int target = game->target_enemy;
+        game->inventory[1]--;
+        if (damage_enemy(game, target, game_content_item(1)->power, true))
+            return GAME_EVENT_HIT;
+        game->enemies[target].status = CHUM_STATUS_BURNING;
+        set_message(game, "Frag charge burns the target through cover.");
+    } else if (game->inventory[2] > 0 && game->target_enemy >= 0) {
+        int target = game->target_enemy;
+        game->inventory[2]--;
+        if (damage_enemy(game, target,
+                         member_weapon_damage(actor) +
+                         game_content_item(2)->power, true))
+            return GAME_EVENT_HIT;
+        set_message(game, "AP magazine punches through hostile armor.");
+    } else if (game->inventory[3] > 0) {
+        game->inventory[3]--;
+        actor->edge = minimum_int(actor->max_edge,
+                                  actor->edge + game_content_item(3)->power);
+        set_message(game, "Edge stim restores the operative's reserves.");
+    } else {
+        set_message(game, "No useful field item is available.");
+        return GAME_EVENT_NONE;
+    }
+    spend_action_points(game, 1);
     return GAME_EVENT_CONFIRM;
+}
+
+game_event game_tactical_action(game_state *game, chum_action action)
+{
+    chum_crew_member *actor;
+    chum_enemy *target;
+    int cost = 1;
+    int damage;
+    if (!game || game->mode != GAME_MODE_ENCOUNTER ||
+        game->active_crew < 0 || game->active_crew >= CHUM_CREW_COUNT)
+        return GAME_EVENT_NONE;
+    actor = &game->crew[game->active_crew];
+    if (actor->hp <= 0 || game->action_points <= 0) return GAME_EVENT_NONE;
+
+    if (action == CHUM_ACTION_TARGET) {
+        int next = next_living_enemy(game, game->target_enemy);
+        if (next < 0) return GAME_EVENT_NONE;
+        game->target_enemy = next;
+        (void)snprintf(game->message, sizeof game->message,
+                       "Target %d: %s.", next + 1,
+                       game_content_enemy(game->enemies[next].archetype)->name);
+        return GAME_EVENT_CONFIRM;
+    }
+    if (action == CHUM_ACTION_ITEM) return use_tactical_item(game);
+    if (action == CHUM_ACTION_SWITCH) {
+        int next = next_living_crew(game, game->active_crew);
+        if (next < 0 || next == game->active_crew) return GAME_EVENT_NONE;
+        game->active_crew = next;
+        game->cover = battle_cover_at(game, game->crew[next].battle_x,
+                                      game->crew[next].battle_y) ? 1 : 0;
+        (void)snprintf(game->message, sizeof game->message,
+                       "%s rotates in at %d,%d.", game_crew_name(next),
+                       game->crew[next].battle_x, game->crew[next].battle_y);
+        spend_action_points(game, 1);
+        return GAME_EVENT_CONFIRM;
+    }
+    if (action == CHUM_ACTION_COVER) {
+        game->cover = battle_cover_at(game, actor->battle_x,
+                                      actor->battle_y) ? 3 : 2;
+        set_message(game, "The active operative braces in available cover.");
+        spend_action_points(game, 1);
+        return GAME_EVENT_CONFIRM;
+    }
+    if (action == CHUM_ACTION_OVERWATCH) {
+        if (game->action_points < 2) {
+            set_message(game, "Overwatch requires two AP.");
+            return GAME_EVENT_NONE;
+        }
+        actor->overwatch = 1;
+        set_message(game, "Overwatch armed; the next hostile move draws fire.");
+        spend_action_points(game, 2);
+        return GAME_EVENT_CONFIRM;
+    }
+    if (game->target_enemy < 0 || game->target_enemy >= game->enemy_count ||
+        game->enemies[game->target_enemy].hp <= 0)
+        game->target_enemy = next_living_enemy(game, game->target_enemy);
+    if (game->target_enemy < 0) return GAME_EVENT_NONE;
+    target = &game->enemies[game->target_enemy];
+
+    if (action == CHUM_ACTION_ROLE) {
+        cost = 2;
+        if (game->action_points < cost || actor->edge <= 0) {
+            set_message(game, "Role actions require two AP and one Edge.");
+            return GAME_EVENT_NONE;
+        }
+        actor->edge--;
+        if (game->active_crew == CHUM_ROLE_STREET_SAMURAI) {
+            if (!target_in_weapon_range(game, actor, target, 1)) {
+                actor->edge++;
+                set_message(game, "Razor Burst has no line of sight or range.");
+                return GAME_EVENT_NONE;
+            }
+            damage = 17 + member_cyberware(actor) * 2 + actor->loyalty / 3;
+            if (damage_enemy(game, game->target_enemy, damage, true))
+                return GAME_EVENT_HIT;
+            target->status = CHUM_STATUS_MARKED;
+            set_message(game, "Razor Burst pierces armor and marks the target.");
+        } else if (game->active_crew == CHUM_ROLE_DECKER) {
+            game->trace = minimum_int(100, game->trace + 20);
+            damage = 8 + member_cyberware(actor) * 2 + actor->loyalty / 3;
+            if (damage_enemy(game, game->target_enemy, damage, true))
+                return GAME_EVENT_HIT;
+            target->status = CHUM_STATUS_JAMMED;
+            game->enemy_disabled_turns = 1;
+            set_message(game, "Ghost Hack jams the target and spoofs hostile telemetry.");
+        } else {
+            int index;
+            for (index = 0; index < game->enemy_count; ++index) {
+                if (game->enemies[index].hp <= 0) continue;
+                if (damage_enemy(game, index,
+                                 9 + member_cyberware(actor) +
+                                 actor->loyalty / 3, false))
+                    return GAME_EVENT_HIT;
+            }
+            game->cover = 2;
+            set_message(game, "Drone Swarm suppresses the formation and screens the crew.");
+        }
+    } else {
+        if (!target_in_weapon_range(game, actor, target, 0)) {
+            set_message(game, "Target is outside weapon range or line of sight.");
+            return GAME_EVENT_NONE;
+        }
+        damage = member_weapon_damage(actor) +
+                 (int)(next_random(game) % UINT32_C(4));
+        if (actor->status == CHUM_STATUS_SUPPRESSED) damage -= 2;
+        if (damage_enemy(game, game->target_enemy, damage, false))
+            return GAME_EVENT_HIT;
+        (void)snprintf(game->message, sizeof game->message,
+                       "%s fires for %d raw damage.",
+                       game_crew_name(game->active_crew), damage);
+    }
+    spend_action_points(game, cost);
+    return action == CHUM_ACTION_ROLE ? GAME_EVENT_HIT : GAME_EVENT_ATTACK;
+}
+
+static bool matrix_open(int x, int y)
+{
+    const chum_matrix_map *matrix = game_content_matrix();
+    return matrix && x >= 0 && x < CHUM_MATRIX_COLUMNS && y >= 0 &&
+           y < CHUM_MATRIX_ROWS && matrix->rows[y][x] != '#';
+}
+
+static void leave_matrix(game_state *game, const char *message)
+{
+    game->mode = game->matrix_return_mode == GAME_MODE_ENCOUNTER ?
+                 GAME_MODE_ENCOUNTER : GAME_MODE_WORLD;
+    game->matrix_ap = CHUM_MATRIX_MAX_AP;
+    set_message(game, message);
+}
+
+static void matrix_turn(game_state *game)
+{
+    chum_crew_member *decker = &game->crew[CHUM_ROLE_DECKER];
+    int damage;
+    if (game->matrix_ice_hp > 0) {
+        damage = 5 + game->reputation / 2;
+        decker->hp -= damage;
+        if (decker->hp < 1) decker->hp = 1;
+    }
+    game->trace = minimum_int(100, game->trace + 8);
+    game->matrix_ap = CHUM_MATRIX_MAX_AP;
+    if (game->trace >= 100) {
+        decker->hp = maximum_int(1, decker->hp - 12);
+        game->trace = 55;
+        leave_matrix(game, "Black ICE dumpshocks Cipher; the trace consequence persists.");
+    }
+}
+
+game_event game_enter_matrix(game_state *game)
+{
+    int x;
+    int y;
+    if (!game || (game->mode != GAME_MODE_WORLD &&
+                  game->mode != GAME_MODE_ENCOUNTER) ||
+        game->crew[CHUM_ROLE_DECKER].hp <= 0)
+        return GAME_EVENT_NONE;
+    if (game->mode == GAME_MODE_WORLD &&
+        world_tile(game, game->player_x, game->player_y) != 'T') {
+        set_message(game, "Cipher needs a physical terminal to enter the matrix.");
+        return GAME_EVENT_NONE;
+    }
+    game->matrix_return_mode = game->mode;
+    game->mode = GAME_MODE_MATRIX;
+    game->matrix_ice_hp = 30 + game->reputation * 3;
+    game->matrix_progress = 0;
+    game->matrix_ap = CHUM_MATRIX_MAX_AP;
+    game->matrix_program = CHUM_PROGRAM_SPOOF;
+    game->matrix_x = 0;
+    game->matrix_y = 0;
+    for (y = 0; y < CHUM_MATRIX_ROWS; ++y)
+        for (x = 0; x < CHUM_MATRIX_COLUMNS; ++x)
+            if (game_content_matrix()->rows[y][x] == 'S') {
+                game->matrix_x = x;
+                game->matrix_y = y;
+            }
+    set_message(game, "Matrix link open. Reach O; programs spend AP and raise trace.");
+    return GAME_EVENT_MATRIX;
+}
+
+static game_event move_matrix(game_state *game, int dx, int dy)
+{
+    int next_x;
+    int next_y;
+    char node;
+    if (game->matrix_ap <= 0) return GAME_EVENT_NONE;
+    next_x = game->matrix_x + dx;
+    next_y = game->matrix_y + dy;
+    if (!matrix_open(next_x, next_y)) {
+        set_message(game, "That matrix route is blocked by hardened architecture.");
+        return GAME_EVENT_NONE;
+    }
+    game->matrix_x = next_x;
+    game->matrix_y = next_y;
+    game->matrix_ap--;
+    game->trace = minimum_int(100, game->trace + 3);
+    node = game_content_matrix()->rows[next_y][next_x];
+    if (node == 'I') {
+        game->trace = minimum_int(100, game->trace + 10);
+        set_message(game, "ICE node crossed; trace spikes ten percent.");
+    } else if (node == 'O') {
+        game->matrix_progress = maximum_int(game->matrix_progress, 1);
+        set_message(game, "Objective node reached. Run Spoof to secure the payload.");
+    } else {
+        (void)snprintf(game->message, sizeof game->message,
+                       "Matrix node %d,%d // AP %d // trace %d%%.",
+                       next_x, next_y, game->matrix_ap, game->trace);
+    }
+    if (game->matrix_ap <= 0 || game->trace >= 100) matrix_turn(game);
+    return node == 'I' ? GAME_EVENT_TRACE : GAME_EVENT_MATRIX;
+}
+
+game_event game_matrix_action(game_state *game, chum_program program)
+{
+    char node;
+    if (!game || game->mode != GAME_MODE_MATRIX || game->matrix_ap <= 0 ||
+        program < CHUM_PROGRAM_SPOOF || program > CHUM_PROGRAM_SPIKE)
+        return GAME_EVENT_NONE;
+    game->matrix_program = program;
+    node = game_content_matrix()->rows[game->matrix_y][game->matrix_x];
+    if (program == CHUM_PROGRAM_SPOOF) {
+        game->trace = minimum_int(100, game->trace + 8);
+        game->enemy_disabled_turns = 1;
+        if (node == 'O') {
+            game->matrix_progress = 2;
+            if (game->mission_id >= 0 && game->mission_phase >= 3) {
+                game->mission_phase = 4;
+                game->extraction_ready = 1;
+                game->mission_flags |= UINT32_C(1) <<
+                    (unsigned int)(game->mission_id + 8);
+            }
+            leave_matrix(game, "Objective spoofed. Physical extraction is now live.");
+            return GAME_EVENT_MATRIX_SUCCESS;
+        }
+        set_message(game, "Spoof suppresses one hostile phase but raises trace.");
+    } else if (program == CHUM_PROGRAM_SLEAZE) {
+        game->trace = maximum_int(0, game->trace - 18);
+        set_message(game, "Sleaze scrubs eighteen percent trace from the route.");
+    } else {
+        game->trace = minimum_int(100, game->trace + 12);
+        game->matrix_ice_hp -= 16 + member_cyberware(&game->crew[CHUM_ROLE_DECKER]);
+        if (game->matrix_ice_hp < 0) game->matrix_ice_hp = 0;
+        set_message(game, game->matrix_ice_hp == 0 ?
+                    "Spike crashes the ICE process." :
+                    "Spike damages ICE but broadcasts Cipher's signature.");
+    }
+    game->matrix_ap--;
+    if (game->matrix_ap <= 0 || game->trace >= 100) matrix_turn(game);
+    return program == CHUM_PROGRAM_SLEAZE ? GAME_EVENT_MATRIX : GAME_EVENT_TRACE;
 }
 
 game_event game_back(game_state *game)
 {
     if (!game) return GAME_EVENT_NONE;
+    if (game->mode == GAME_MODE_DIALOGUE) {
+        game->dialogue_id = -1;
+        game->mode = GAME_MODE_WORLD;
+        set_message(game, "Conversation deferred; no choice was recorded.");
+        return GAME_EVENT_CONFIRM;
+    }
+    if (game->mode == GAME_MODE_MATRIX) {
+        leave_matrix(game, "Cipher jacks out before the objective is secured.");
+        return GAME_EVENT_CONFIRM;
+    }
     if (game->mode == GAME_MODE_ENCOUNTER) {
         game->mode = GAME_MODE_WORLD;
-        game->hp -= 3;
-        if (game->hp < 1) game->hp = 1;
-        set_message(game, "The party withdrew from the encounter.");
+        game->credits = game->credits > 12 ? game->credits - 12 : 0;
+        game->enemy_count = 0;
+        game->cover = 0;
+        if (game->mission_phase == 2) game->mission_phase = 1;
+        game->mission_flags |= UINT32_C(1) << 29;
+        set_message(game, "The crew burns twelve credits escaping; the job remains open.");
         return GAME_EVENT_CONFIRM;
     }
     game->quit = true;
@@ -184,43 +1371,188 @@ void game_autopilot(game_state *game)
     unsigned int direction;
     unsigned int attempt;
     if (!game) return;
+    if (game->mode == GAME_MODE_DIALOGUE) {
+        (void)game_dialogue_choice(game, true);
+        return;
+    }
+    if (game->mode == GAME_MODE_MATRIX) {
+        if (game->matrix_x < CHUM_MATRIX_COLUMNS - 1)
+            (void)game_move(game, 1, 0);
+        else
+            (void)game_matrix_action(game, CHUM_PROGRAM_SPOOF);
+        return;
+    }
     if (game->mode == GAME_MODE_ENCOUNTER) {
-        if (game->tick % UINT32_C(4) == 0u) (void)game_action(game);
+        chum_crew_member *actor = &game->crew[game->active_crew];
+        chum_enemy *enemy = game->target_enemy >= 0 ?
+                            &game->enemies[game->target_enemy] : NULL;
+        if (enemy && !target_in_weapon_range(game, actor, enemy, 0))
+            (void)move_active_toward_target(game);
+        else if (game->action_points >= 2 && actor->edge > 0)
+            (void)game_tactical_action(game, CHUM_ACTION_ROLE);
+        else
+            (void)game_tactical_action(game, CHUM_ACTION_SHOOT);
         return;
     }
     direction = (unsigned int)((game->tick / UINT32_C(12)) % UINT32_C(4));
-    for (attempt = 0; attempt < 4u; ++attempt) {
-        unsigned int selected = (direction + attempt) % 4u;
+    for (attempt = 0u; attempt < 4u; ++attempt) {
+        unsigned int selected = (direction + attempt) % UINT32_C(4);
         int old_x = game->player_x;
         int old_y = game->player_y;
         (void)game_move(game, directions[selected][0], directions[selected][1]);
         if (old_x != game->player_x || old_y != game->player_y) break;
     }
-    if (game->tick > 0u && game->tick % UINT32_C(120) == 0u)
+    if (game->tick > 0u && game->tick % UINT32_C(180) == 0u)
         (void)game_begin_encounter(game);
+}
+
+static bool tactical_positions_valid(const game_state *game)
+{
+    int first;
+    int second;
+    for (first = 0; first < CHUM_CREW_COUNT; ++first) {
+        const chum_crew_member *member = &game->crew[first];
+        if (member->hp <= 0) continue;
+        if (!battle_tile_open(game, member->battle_x, member->battle_y))
+            return false;
+        for (second = first + 1; second < CHUM_CREW_COUNT; ++second)
+            if (game->crew[second].hp > 0 &&
+                game->crew[second].battle_x == member->battle_x &&
+                game->crew[second].battle_y == member->battle_y)
+                return false;
+        for (second = 0; second < game->enemy_count; ++second)
+            if (game->enemies[second].hp > 0 &&
+                game->enemies[second].x == member->battle_x &&
+                game->enemies[second].y == member->battle_y)
+                return false;
+    }
+    for (first = 0; first < game->enemy_count; ++first) {
+        const chum_enemy *enemy = &game->enemies[first];
+        if (enemy->hp <= 0) continue;
+        if (!battle_tile_open(game, enemy->x, enemy->y)) return false;
+        for (second = first + 1; second < game->enemy_count; ++second)
+            if (game->enemies[second].hp > 0 &&
+                game->enemies[second].x == enemy->x &&
+                game->enemies[second].y == enemy->y)
+                return false;
+    }
+    return true;
 }
 
 bool game_validate(const game_state *game, char *error, size_t error_size)
 {
-    int row;
     const char *message = NULL;
+    int index;
+    bool living = false;
     if (!game) message = "state pointer is null";
-    for (row = 0; !message && row < GAME_WORLD_ROWS; ++row)
-        if (!GAME_PROFILE.world[row] ||
-            strlen(GAME_PROFILE.world[row]) != GAME_WORLD_COLUMNS)
-            message = "profile map dimensions are invalid";
-    if (!message && !tile_walkable(game->player_x, game->player_y))
-        message = "player occupies a blocked tile";
-    if (!message && (game->hp < 1 || game->hp > game->max_hp))
-        message = "HP is outside its bounds";
-    if (!message && (game->resource < 0 ||
-                     game->resource > game->max_resource))
-        message = "resource is outside its bounds";
-    if (!message && (game->currency < 0 || game->progress < 0))
-        message = "progress counters are negative";
-    if (!message && game->mode != GAME_MODE_WORLD &&
-        game->mode != GAME_MODE_ENCOUNTER)
+    if (!message && !game_content_validate(NULL, 0u))
+        message = "compiled content is invalid";
+    if (!message && (game->area_id < 0 || game->area_id >= CHUM_AREA_COUNT ||
+                     !tile_walkable(game, game->player_x, game->player_y)))
+        message = "world position or area is invalid";
+    if (!message && (game->credits < 0 || game->reputation < 0 ||
+                     game->mission_stage < 0 ||
+                     game->mission_stage > CHUM_MISSION_COUNT))
+        message = "career counters are invalid";
+    if (!message && (game->mission_id < -1 ||
+                     game->mission_id >= CHUM_MISSION_COUNT ||
+                     game->mission_phase < 0 || game->mission_phase > 4 ||
+                     (game->mission_id < 0 && game->mission_phase != 0)))
+        message = "mission state is invalid";
+    if (!message && (game->dialogue_id < -1 ||
+                     game->dialogue_id >= CHUM_DIALOGUE_COUNT))
+        message = "dialogue state is invalid";
+    for (index = 0; !message && index < CHUM_ITEM_COUNT; ++index)
+        if (game->inventory[index] < 0 || game->inventory[index] > 99)
+            message = "inventory quantity is invalid";
+    if (!message && (game->active_crew < 0 ||
+                     game->active_crew >= CHUM_CREW_COUNT ||
+                     game->action_points < 0 ||
+                     game->action_points > CHUM_MAX_ACTION_POINTS))
+        message = "active crew or action points are invalid";
+    for (index = 0; !message && index < CHUM_CREW_COUNT; ++index) {
+        const chum_crew_member *member = &game->crew[index];
+        const chum_equipment *weapon = game_content_equipment(member->weapon_id);
+        const chum_equipment *armor = game_content_equipment(member->armor_id);
+        const chum_equipment *cyber = game_content_equipment(member->cyberware_id);
+        if (member->max_hp < 1 || member->hp < 0 || member->hp > member->max_hp)
+            message = "crew HP is invalid";
+        else if (member->max_edge < 1 || member->edge < 0 ||
+                 member->edge > member->max_edge)
+            message = "crew Edge is invalid";
+        else if (member->armor < 0 || member->armor > 12 ||
+                 member->cyberware < 0 || member->cyberware > 12 ||
+                 member->loyalty < 0 || member->loyalty > CHUM_MAX_LOYALTY ||
+                 member->xp < 0 || member->xp >= 40)
+            message = "crew advancement is invalid";
+        else if (!weapon || weapon->slot != CHUM_SLOT_WEAPON ||
+                 !armor || armor->slot != CHUM_SLOT_ARMOR ||
+                 !cyber || cyber->slot != CHUM_SLOT_CYBERWARE)
+            message = "crew loadout is invalid";
+        else if (member->status < CHUM_STATUS_CLEAR ||
+                 member->status > CHUM_STATUS_SUPPRESSED ||
+                 member->overwatch < 0 || member->overwatch > 1)
+            message = "crew tactical state is invalid";
+        else if (member->battle_x < 0 || member->battle_x >= CHUM_BATTLE_COLUMNS ||
+                 member->battle_y < 0 || member->battle_y >= CHUM_BATTLE_ROWS)
+            message = "crew battle position is invalid";
+        if (member->hp > 0) living = true;
+    }
+    if (!message && !living) message = "the entire crew is down";
+    if (!message && (game->mode < GAME_MODE_WORLD ||
+                     game->mode > GAME_MODE_DIALOGUE))
         message = "game mode is invalid";
+    if (!message && ((game->mode == GAME_MODE_DIALOGUE) !=
+                     (game->dialogue_id >= 0)))
+        message = "dialogue mode is inconsistent";
+    if (!message && (game->trace < 0 || game->trace > 100 ||
+                     game->cover < 0 || game->cover > 3 ||
+                     game->enemy_disabled_turns < 0 ||
+                     game->enemy_disabled_turns > 1 ||
+                     game->enemy_count < 0 || game->enemy_count > CHUM_ENEMY_MAX ||
+                     game->combat_round < 0 || game->flash_ticks < 0 ||
+                     game->flash_ticks > 8))
+        message = "tactical counters are invalid";
+    for (index = 0; !message && index < game->enemy_count; ++index) {
+        const chum_enemy *enemy = &game->enemies[index];
+        if (!game_content_enemy(enemy->archetype) || enemy->max_hp < 1 ||
+            enemy->hp < 0 || enemy->hp > enemy->max_hp || enemy->armor < 0 ||
+            enemy->status < CHUM_STATUS_CLEAR ||
+            enemy->status > CHUM_STATUS_SUPPRESSED ||
+            enemy->x < 0 || enemy->x >= CHUM_BATTLE_COLUMNS ||
+            enemy->y < 0 || enemy->y >= CHUM_BATTLE_ROWS ||
+            enemy->alert < 0 || enemy->alert > 1)
+            message = "enemy tactical state is invalid";
+    }
+    if (!message && (game->matrix_return_mode != GAME_MODE_WORLD &&
+                     game->matrix_return_mode != GAME_MODE_ENCOUNTER))
+        message = "matrix return mode is invalid";
+    if (!message && (game->extraction_ready < 0 ||
+                     game->extraction_ready > 1 ||
+                     (game->extraction_ready != 0 &&
+                      (game->mission_id < 0 || game->mission_phase != 4))))
+        message = "extraction state is invalid";
+    if (!message &&
+        (game->mode == GAME_MODE_ENCOUNTER ||
+         (game->mode == GAME_MODE_MATRIX &&
+          game->matrix_return_mode == GAME_MODE_ENCOUNTER)) &&
+        (game->enemy_count < 1 || !enemies_alive(game) ||
+         game->target_enemy < 0 || game->target_enemy >= game->enemy_count ||
+         game->enemies[game->target_enemy].hp <= 0 ||
+         !tactical_positions_valid(game)))
+        message = "active encounter is invalid";
+    if (!message && (game->matrix_x < 0 ||
+                     game->matrix_x >= CHUM_MATRIX_COLUMNS ||
+                     game->matrix_y < 0 ||
+                     game->matrix_y >= CHUM_MATRIX_ROWS ||
+                     game->matrix_ice_hp < 0 || game->matrix_progress < 0 ||
+                     game->matrix_progress > 2 || game->matrix_ap < 0 ||
+                     game->matrix_ap > CHUM_MATRIX_MAX_AP ||
+                     game->matrix_program < CHUM_PROGRAM_SPOOF ||
+                     game->matrix_program > CHUM_PROGRAM_SPIKE ||
+                     (game->mode == GAME_MODE_MATRIX &&
+                      !matrix_open(game->matrix_x, game->matrix_y))))
+        message = "matrix state is invalid";
     if (message && error && error_size)
         (void)snprintf(error, error_size, "%s", message);
     else if (!message && error && error_size)
@@ -244,41 +1576,305 @@ static uint32_t get_u32(const uint8_t *bytes)
            (uint32_t)bytes[3] << 24;
 }
 
+static void write_u32(uint8_t *payload, size_t *offset, uint32_t value)
+{
+    put_u32(payload + *offset, value);
+    *offset += 4u;
+}
+
+static void write_int(uint8_t *payload, size_t *offset, int value)
+{
+    put_u32(payload + *offset, (uint32_t)(int32_t)value);
+    *offset += 4u;
+}
+
+static bool read_int(const uint8_t *payload, size_t size,
+                     size_t *offset, int *value)
+{
+    int32_t decoded;
+    if (*offset > size || size - *offset < 4u) return false;
+    decoded = (int32_t)get_u32(payload + *offset);
+    *offset += 4u;
+    *value = (int)decoded;
+    return true;
+}
+
+static bool read_u32(const uint8_t *payload, size_t size,
+                     size_t *offset, uint32_t *value)
+{
+    if (*offset > size || size - *offset < 4u) return false;
+    *value = get_u32(payload + *offset);
+    *offset += 4u;
+    return true;
+}
+
 size_t game_save_encode(const game_state *game,
                         uint8_t payload[GAME_SAVE_BYTES])
 {
-    if (!game || !payload) return 0u;
-    put_u32(payload + 0u, GAME_SAVE_MAGIC);
-    put_u32(payload + 4u, GAME_SAVE_VERSION);
-    put_u32(payload + 8u, (uint32_t)game->player_x);
-    put_u32(payload + 12u, (uint32_t)game->player_y);
-    put_u32(payload + 16u, (uint32_t)game->hp);
-    put_u32(payload + 20u, (uint32_t)game->resource);
-    put_u32(payload + 24u, (uint32_t)game->currency);
-    put_u32(payload + 28u, (uint32_t)game->progress);
-    put_u32(payload + 32u, game->steps);
-    put_u32(payload + 36u, game->rng);
-    return GAME_SAVE_BYTES;
+    size_t offset = 0u;
+    int index;
+    if (!game || !payload || !game_validate(game, NULL, 0u)) return 0u;
+    (void)memset(payload, 0, GAME_SAVE_BYTES);
+    write_u32(payload, &offset, GAME_SAVE_MAGIC);
+    write_u32(payload, &offset, GAME_SAVE_VERSION);
+#define WRITE_STATE_INT(field) write_int(payload, &offset, game->field)
+    WRITE_STATE_INT(player_x); WRITE_STATE_INT(player_y);
+    WRITE_STATE_INT(credits); WRITE_STATE_INT(reputation);
+    WRITE_STATE_INT(mission_stage);
+    write_u32(payload, &offset, game->contact_mask);
+    write_u32(payload, &offset, game->steps);
+    write_u32(payload, &offset, game->tick);
+    write_u32(payload, &offset, game->rng);
+    write_int(payload, &offset, (int)game->mode);
+    WRITE_STATE_INT(area_id); WRITE_STATE_INT(mission_id);
+    WRITE_STATE_INT(mission_phase);
+    write_u32(payload, &offset, game->mission_flags);
+    write_u32(payload, &offset, game->dialogue_flags);
+    write_u32(payload, &offset, game->consequence_flags);
+    WRITE_STATE_INT(dialogue_id);
+    for (index = 0; index < CHUM_ITEM_COUNT; ++index)
+        write_int(payload, &offset, game->inventory[index]);
+    for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+        const chum_crew_member *member = &game->crew[index];
+        write_int(payload, &offset, member->hp);
+        write_int(payload, &offset, member->max_hp);
+        write_int(payload, &offset, member->edge);
+        write_int(payload, &offset, member->max_edge);
+        write_int(payload, &offset, member->armor);
+        write_int(payload, &offset, member->cyberware);
+        write_int(payload, &offset, member->loyalty);
+        write_int(payload, &offset, member->xp);
+        write_int(payload, &offset, member->weapon_id);
+        write_int(payload, &offset, member->armor_id);
+        write_int(payload, &offset, member->cyberware_id);
+        write_int(payload, &offset, (int)member->status);
+        write_int(payload, &offset, member->battle_x);
+        write_int(payload, &offset, member->battle_y);
+        write_int(payload, &offset, member->overwatch);
+    }
+    WRITE_STATE_INT(active_crew); WRITE_STATE_INT(action_points);
+    WRITE_STATE_INT(target_enemy); WRITE_STATE_INT(enemy_count);
+    for (index = 0; index < CHUM_ENEMY_MAX; ++index) {
+        const chum_enemy *enemy = &game->enemies[index];
+        write_int(payload, &offset, enemy->archetype);
+        write_int(payload, &offset, enemy->hp);
+        write_int(payload, &offset, enemy->max_hp);
+        write_int(payload, &offset, enemy->armor);
+        write_int(payload, &offset, (int)enemy->status);
+        write_int(payload, &offset, enemy->x);
+        write_int(payload, &offset, enemy->y);
+        write_int(payload, &offset, enemy->alert);
+    }
+    WRITE_STATE_INT(trace); WRITE_STATE_INT(combat_round);
+    WRITE_STATE_INT(cover); WRITE_STATE_INT(enemy_disabled_turns);
+    WRITE_STATE_INT(flash_ticks); WRITE_STATE_INT(matrix_x);
+    WRITE_STATE_INT(matrix_y); WRITE_STATE_INT(matrix_ice_hp);
+    WRITE_STATE_INT(matrix_progress); WRITE_STATE_INT(matrix_ap);
+    write_int(payload, &offset, (int)game->matrix_program);
+    write_int(payload, &offset, (int)game->matrix_return_mode);
+    WRITE_STATE_INT(extraction_ready);
+#undef WRITE_STATE_INT
+    return offset <= GAME_SAVE_BYTES ? GAME_SAVE_BYTES : 0u;
+}
+
+static bool decode_legacy(game_state *game, const uint8_t *payload,
+                          size_t payload_size)
+{
+    game_state restored;
+    if (payload_size != GAME_LEGACY_BYTES ||
+        get_u32(payload) != GAME_LEGACY_MAGIC ||
+        get_u32(payload + 4u) != UINT32_C(1) ||
+        get_u32(payload + 8u) > (uint32_t)INT_MAX ||
+        get_u32(payload + 12u) > (uint32_t)INT_MAX ||
+        get_u32(payload + 16u) > (uint32_t)INT_MAX ||
+        get_u32(payload + 20u) > (uint32_t)INT_MAX ||
+        get_u32(payload + 24u) > (uint32_t)INT_MAX ||
+        get_u32(payload + 28u) > (uint32_t)INT_MAX)
+        return false;
+    game_init(&restored);
+    restored.player_x = (int)get_u32(payload + 8u);
+    restored.player_y = (int)get_u32(payload + 12u);
+    restored.crew[0].hp = minimum_int((int)get_u32(payload + 16u),
+                                      restored.crew[0].max_hp);
+    restored.crew[0].edge = minimum_int((int)get_u32(payload + 20u),
+                                        restored.crew[0].max_edge);
+    restored.credits = (int)get_u32(payload + 24u);
+    restored.reputation = (int)get_u32(payload + 28u);
+    restored.mission_stage = minimum_int(CHUM_MISSION_COUNT,
+                                         restored.reputation);
+    restored.steps = get_u32(payload + 32u);
+    restored.rng = get_u32(payload + 36u);
+    set_message(&restored, "Version-1 save migrated to the production campaign.");
+    if (!game_validate(&restored, NULL, 0u)) return false;
+    *game = restored;
+    return true;
+}
+
+static bool decode_v2(game_state *game, const uint8_t *payload,
+                      size_t payload_size)
+{
+    game_state restored;
+    size_t offset = 8u;
+    int mode;
+    int old_enemy_hp;
+    int old_enemy_max;
+    int old_enemy_armor;
+    int index;
+    if (payload_size != GAME_V2_BYTES ||
+        get_u32(payload) != GAME_SAVE_MAGIC ||
+        get_u32(payload + 4u) != GAME_V2_VERSION)
+        return false;
+    game_init(&restored);
+    if (!read_int(payload, payload_size, &offset, &restored.player_x) ||
+        !read_int(payload, payload_size, &offset, &restored.player_y) ||
+        !read_int(payload, payload_size, &offset, &restored.credits) ||
+        !read_int(payload, payload_size, &offset, &restored.reputation) ||
+        !read_int(payload, payload_size, &offset, &restored.mission_stage) ||
+        !read_u32(payload, payload_size, &offset, &restored.contact_mask) ||
+        !read_u32(payload, payload_size, &offset, &restored.steps) ||
+        !read_u32(payload, payload_size, &offset, &restored.tick) ||
+        !read_u32(payload, payload_size, &offset, &restored.rng) ||
+        !read_int(payload, payload_size, &offset, &mode) ||
+        !read_int(payload, payload_size, &offset, &restored.active_crew) ||
+        !read_int(payload, payload_size, &offset, &restored.action_points) ||
+        !read_int(payload, payload_size, &offset, &old_enemy_hp) ||
+        !read_int(payload, payload_size, &offset, &old_enemy_max) ||
+        !read_int(payload, payload_size, &offset, &old_enemy_armor) ||
+        !read_int(payload, payload_size, &offset, &restored.trace) ||
+        !read_int(payload, payload_size, &offset, &restored.combat_round) ||
+        !read_int(payload, payload_size, &offset, &restored.cover) ||
+        !read_int(payload, payload_size, &offset, &restored.enemy_disabled_turns) ||
+        !read_int(payload, payload_size, &offset, &restored.flash_ticks))
+        return false;
+    for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+        chum_crew_member *member = &restored.crew[index];
+        if (!read_int(payload, payload_size, &offset, &member->hp) ||
+            !read_int(payload, payload_size, &offset, &member->max_hp) ||
+            !read_int(payload, payload_size, &offset, &member->edge) ||
+            !read_int(payload, payload_size, &offset, &member->max_edge) ||
+            !read_int(payload, payload_size, &offset, &member->armor) ||
+            !read_int(payload, payload_size, &offset, &member->cyberware))
+            return false;
+    }
+    if (offset != GAME_V2_BYTES) return false;
+    restored.mission_stage = minimum_int(restored.mission_stage,
+                                         CHUM_MISSION_COUNT);
+    if (mode == (int)GAME_MODE_ENCOUNTER && old_enemy_hp > 0 &&
+        old_enemy_max >= old_enemy_hp) {
+        restored.mode = GAME_MODE_ENCOUNTER;
+        restored.enemy_count = 1;
+        restored.target_enemy = 0;
+        restored.enemies[0] = (chum_enemy){
+            0, old_enemy_hp, old_enemy_max, old_enemy_armor,
+            CHUM_STATUS_CLEAR, 8, 3, 1
+        };
+    } else {
+        restored.mode = GAME_MODE_WORLD;
+        restored.action_points = CHUM_MAX_ACTION_POINTS;
+        restored.enemy_count = 0;
+        restored.target_enemy = -1;
+    }
+    set_message(&restored, "Version-2 crew save migrated with loadouts and campaign state.");
+    if (!game_validate(&restored, NULL, 0u)) return false;
+    *game = restored;
+    return true;
 }
 
 bool game_save_decode(game_state *game, const uint8_t *payload,
                       size_t payload_size)
 {
     game_state restored;
-    if (!game || !payload || payload_size != GAME_SAVE_BYTES ||
-        get_u32(payload + 0u) != GAME_SAVE_MAGIC ||
+    size_t offset = 8u;
+    int mode;
+    int index;
+    uint32_t unused;
+    if (!game || !payload) return false;
+    if (payload_size == GAME_LEGACY_BYTES)
+        return decode_legacy(game, payload, payload_size);
+    if (payload_size == GAME_V2_BYTES)
+        return decode_v2(game, payload, payload_size);
+    if (payload_size != GAME_SAVE_BYTES ||
+        get_u32(payload) != GAME_SAVE_MAGIC ||
         get_u32(payload + 4u) != GAME_SAVE_VERSION)
         return false;
     game_init(&restored);
-    restored.player_x = (int)get_u32(payload + 8u);
-    restored.player_y = (int)get_u32(payload + 12u);
-    restored.hp = (int)get_u32(payload + 16u);
-    restored.resource = (int)get_u32(payload + 20u);
-    restored.currency = (int)get_u32(payload + 24u);
-    restored.progress = (int)get_u32(payload + 28u);
-    restored.steps = get_u32(payload + 32u);
-    restored.rng = get_u32(payload + 36u);
-    set_message(&restored, "Save loaded; exploration resumed.");
+#define READ_STATE_INT(field) read_int(payload, payload_size, &offset, &restored.field)
+    if (!READ_STATE_INT(player_x) || !READ_STATE_INT(player_y) ||
+        !READ_STATE_INT(credits) || !READ_STATE_INT(reputation) ||
+        !READ_STATE_INT(mission_stage) ||
+        !read_u32(payload, payload_size, &offset, &restored.contact_mask) ||
+        !read_u32(payload, payload_size, &offset, &restored.steps) ||
+        !read_u32(payload, payload_size, &offset, &restored.tick) ||
+        !read_u32(payload, payload_size, &offset, &restored.rng) ||
+        !read_int(payload, payload_size, &offset, &mode) ||
+        !READ_STATE_INT(area_id) || !READ_STATE_INT(mission_id) ||
+        !READ_STATE_INT(mission_phase) ||
+        !read_u32(payload, payload_size, &offset, &restored.mission_flags) ||
+        !read_u32(payload, payload_size, &offset, &restored.dialogue_flags) ||
+        !read_u32(payload, payload_size, &offset, &restored.consequence_flags) ||
+        !READ_STATE_INT(dialogue_id))
+        return false;
+    restored.mode = (game_mode)mode;
+    for (index = 0; index < CHUM_ITEM_COUNT; ++index)
+        if (!read_int(payload, payload_size, &offset,
+                      &restored.inventory[index])) return false;
+    for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+        chum_crew_member *member = &restored.crew[index];
+        int status;
+        if (!read_int(payload, payload_size, &offset, &member->hp) ||
+            !read_int(payload, payload_size, &offset, &member->max_hp) ||
+            !read_int(payload, payload_size, &offset, &member->edge) ||
+            !read_int(payload, payload_size, &offset, &member->max_edge) ||
+            !read_int(payload, payload_size, &offset, &member->armor) ||
+            !read_int(payload, payload_size, &offset, &member->cyberware) ||
+            !read_int(payload, payload_size, &offset, &member->loyalty) ||
+            !read_int(payload, payload_size, &offset, &member->xp) ||
+            !read_int(payload, payload_size, &offset, &member->weapon_id) ||
+            !read_int(payload, payload_size, &offset, &member->armor_id) ||
+            !read_int(payload, payload_size, &offset, &member->cyberware_id) ||
+            !read_int(payload, payload_size, &offset, &status) ||
+            !read_int(payload, payload_size, &offset, &member->battle_x) ||
+            !read_int(payload, payload_size, &offset, &member->battle_y) ||
+            !read_int(payload, payload_size, &offset, &member->overwatch))
+            return false;
+        member->status = (chum_status)status;
+    }
+    if (!READ_STATE_INT(active_crew) || !READ_STATE_INT(action_points) ||
+        !READ_STATE_INT(target_enemy) || !READ_STATE_INT(enemy_count))
+        return false;
+    for (index = 0; index < CHUM_ENEMY_MAX; ++index) {
+        chum_enemy *enemy = &restored.enemies[index];
+        int status;
+        if (!read_int(payload, payload_size, &offset, &enemy->archetype) ||
+            !read_int(payload, payload_size, &offset, &enemy->hp) ||
+            !read_int(payload, payload_size, &offset, &enemy->max_hp) ||
+            !read_int(payload, payload_size, &offset, &enemy->armor) ||
+            !read_int(payload, payload_size, &offset, &status) ||
+            !read_int(payload, payload_size, &offset, &enemy->x) ||
+            !read_int(payload, payload_size, &offset, &enemy->y) ||
+            !read_int(payload, payload_size, &offset, &enemy->alert))
+            return false;
+        enemy->status = (chum_status)status;
+    }
+    if (!READ_STATE_INT(trace) || !READ_STATE_INT(combat_round) ||
+        !READ_STATE_INT(cover) || !READ_STATE_INT(enemy_disabled_turns) ||
+        !READ_STATE_INT(flash_ticks) || !READ_STATE_INT(matrix_x) ||
+        !READ_STATE_INT(matrix_y) || !READ_STATE_INT(matrix_ice_hp) ||
+        !READ_STATE_INT(matrix_progress) || !READ_STATE_INT(matrix_ap) ||
+        !read_int(payload, payload_size, &offset, &mode))
+        return false;
+    restored.matrix_program = (chum_program)mode;
+    if (!read_int(payload, payload_size, &offset, &mode) ||
+        !READ_STATE_INT(extraction_ready))
+        return false;
+    restored.matrix_return_mode = (game_mode)mode;
+#undef READ_STATE_INT
+    while (offset < GAME_SAVE_BYTES) {
+        if (!read_u32(payload, payload_size, &offset, &unused) || unused != 0u)
+            return false;
+    }
+    restored.quit = false;
+    set_message(&restored, "Production campaign restored.");
     if (!game_validate(&restored, NULL, 0u)) return false;
     *game = restored;
     return true;
@@ -303,4 +1899,453 @@ kilixstate_result game_load_store(kilixstate_store *store,
     if (result != KILIXSTATE_OK) return result;
     return game_save_decode(game, payload, size) ?
            KILIXSTATE_OK : KILIXSTATE_CORRUPT;
+}
+
+static void create_v2_fixture(uint8_t payload[GAME_V2_BYTES])
+{
+    size_t offset = 0u;
+    int index;
+    game_state game;
+    game_init(&game);
+    (void)memset(payload, 0, GAME_V2_BYTES);
+    write_u32(payload, &offset, GAME_SAVE_MAGIC);
+    write_u32(payload, &offset, GAME_V2_VERSION);
+    write_int(payload, &offset, 2); write_int(payload, &offset, 2);
+    write_int(payload, &offset, 123); write_int(payload, &offset, 2);
+    write_int(payload, &offset, 1); write_u32(payload, &offset, 1u);
+    write_u32(payload, &offset, 42u); write_u32(payload, &offset, 77u);
+    write_u32(payload, &offset, UINT32_C(0x12345678));
+    write_int(payload, &offset, (int)GAME_MODE_WORLD);
+    write_int(payload, &offset, 1); write_int(payload, &offset, 3);
+    write_int(payload, &offset, 0); write_int(payload, &offset, 0);
+    write_int(payload, &offset, 0); write_int(payload, &offset, 12);
+    write_int(payload, &offset, 3); write_int(payload, &offset, 0);
+    write_int(payload, &offset, 0); write_int(payload, &offset, 0);
+    for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+        const chum_crew_member *member = &game.crew[index];
+        write_int(payload, &offset, member->hp);
+        write_int(payload, &offset, member->max_hp);
+        write_int(payload, &offset, member->edge);
+        write_int(payload, &offset, member->max_edge);
+        write_int(payload, &offset, member->armor);
+        write_int(payload, &offset, member->cyberware);
+    }
+}
+
+bool game_genre_selftest(char *error, size_t error_size)
+{
+    game_state game;
+    game_state restored;
+    uint8_t payload[GAME_SAVE_BYTES];
+    uint8_t v2[GAME_V2_BYTES];
+    uint8_t legacy[GAME_LEGACY_BYTES] = {0};
+    int loyalty;
+    int old_x;
+    int enemy_hp;
+    if (!game_content_validate(error, error_size)) return false;
+
+    game_init(&game);
+    game.area_id = 1; game.player_x = 5; game.player_y = 1;
+    if (game_action(&game) == GAME_EVENT_NONE ||
+        game.mode != GAME_MODE_WORLD || game.dialogue_flags != 0u)
+        return fail_test(error, error_size,
+                         "out-of-sequence fixer was not gated");
+
+    game_init(&game);
+    game.player_x = 4; game.player_y = 1;
+    if (game_action(&game) == GAME_EVENT_NONE || game.mode != GAME_MODE_DIALOGUE)
+        return fail_test(error, error_size, "dialogue did not open");
+    loyalty = game.crew[CHUM_ROLE_DECKER].loyalty;
+    if (game_dialogue_choice(&game, true) == GAME_EVENT_NONE ||
+        game.mission_id != 0 || game.mission_phase != 1 ||
+        game.crew[CHUM_ROLE_DECKER].loyalty <= loyalty)
+        return fail_test(error, error_size, "loyalty/mission choice failed");
+    if (!game_equip(&game, 0, CHUM_SLOT_WEAPON, 2) ||
+        game.crew[0].weapon_id != 2 ||
+        game_equip(&game, 0, CHUM_SLOT_ARMOR, 2))
+        return fail_test(error, error_size, "loadout validation failed");
+
+    game.mission_phase = 2;
+    if (game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER)
+        return fail_test(error, error_size, "encounter did not start");
+    old_x = game.crew[game.active_crew].battle_x;
+    if (game_move(&game, 1, 0) == GAME_EVENT_NONE ||
+        game.crew[game.active_crew].battle_x != old_x + 1 ||
+        game.action_points != 2)
+        return fail_test(error, error_size, "spatial AP movement failed");
+    game.enemies[game.target_enemy].x = 5;
+    game.enemies[game.target_enemy].y = 1;
+    enemy_hp = game.enemies[game.target_enemy].hp;
+    if (game_tactical_action(&game, CHUM_ACTION_SHOOT) == GAME_EVENT_NONE ||
+        game.enemies[game.target_enemy].hp >= enemy_hp)
+        return fail_test(error, error_size, "ranged/LOS attack failed");
+    if (game_tactical_action(&game, CHUM_ACTION_TARGET) == GAME_EVENT_NONE ||
+        game.target_enemy != 1)
+        return fail_test(error, error_size, "target cycling failed");
+
+    game_init(&game);
+    (void)game_begin_encounter(&game);
+    game.active_crew = CHUM_ROLE_DECKER;
+    enemy_hp = game.enemies[0].hp;
+    if (game_tactical_action(&game, CHUM_ACTION_ROLE) == GAME_EVENT_NONE ||
+        game.trace == 0 || game.enemy_disabled_turns != 1 ||
+        game.enemies[0].status != CHUM_STATUS_JAMMED ||
+        game.enemies[0].hp >= enemy_hp)
+        return fail_test(error, error_size, "physical/matrix coordination failed");
+
+    game_init(&game);
+    (void)game_begin_encounter(&game);
+    if (game_tactical_action(&game, CHUM_ACTION_OVERWATCH) == GAME_EVENT_NONE ||
+        game.crew[0].overwatch != 1 || game.action_points != 1)
+        return fail_test(error, error_size, "overwatch failed");
+    game.crew[0].hp -= 20;
+    if (game_tactical_action(&game, CHUM_ACTION_ITEM) == GAME_EVENT_NONE ||
+        game.inventory[0] != 1)
+        return fail_test(error, error_size, "inventory use failed");
+
+    game_init(&game);
+    game.mission_id = 0;
+    (void)game_begin_encounter(&game);
+    game.enemy_count = 1;
+    game.enemies[0].x = 4;
+    game.enemies[0].y = 6;
+    game.crew[0].battle_x = 4;
+    game.crew[0].battle_y = 2;
+    old_x = game.enemies[0].x;
+    move_enemy_toward(&game, 0, 0);
+    if (game.enemies[0].x == old_x && game.enemies[0].y == 6)
+        return fail_test(error, error_size,
+                         "hostile pathfinding stalled behind cover");
+    game.enemies[0].x = 4;
+    game.enemies[0].y = 2;
+    game.crew[0].battle_x = 1;
+    game.crew[0].battle_y = 1;
+    game.enemies[0].status = CHUM_STATUS_SUPPRESSED;
+    enemy_hp = game.crew[0].hp;
+    enemy_turn(&game);
+    if (game.crew[0].hp != enemy_hp ||
+        game.enemies[0].status != CHUM_STATUS_CLEAR)
+        return fail_test(error, error_size,
+                         "suppression did not cancel the hostile action");
+
+    game_init(&game);
+    game.mission_id = 0;
+    game.mission_phase = 2;
+    (void)game_begin_encounter(&game);
+    if (game_back(&game) == GAME_EVENT_NONE ||
+        game.mode != GAME_MODE_WORLD || game.mission_phase != 1)
+        return fail_test(error, error_size,
+                         "withdrawal left the contract encounter unrestartable");
+    game.mission_phase = 2;
+    restore_crew_after_failure(&game);
+    if (game.mission_phase != 1)
+        return fail_test(error, error_size,
+                         "crew wipe left the contract encounter unrestartable");
+
+    game_init(&game);
+    (void)game_begin_encounter(&game);
+    game.crew[CHUM_ROLE_DECKER].hp = 0;
+    finish_encounter(&game);
+    if (game.crew[CHUM_ROLE_DECKER].hp != 1)
+        return fail_test(error, error_size,
+                         "victory did not stabilize a downed decker");
+
+    game_init(&game);
+    game.area_id = 1; game.player_x = 14; game.player_y = 7;
+    game.mission_id = 1; game.mission_phase = 3;
+    if (game_enter_matrix(&game) != GAME_EVENT_MATRIX)
+        return fail_test(error, error_size, "matrix entry failed");
+    while (game.mode == GAME_MODE_MATRIX && game.matrix_x < 6)
+        (void)game_move(&game, 1, 0);
+    if (game.mode != GAME_MODE_MATRIX ||
+        game_matrix_action(&game, CHUM_PROGRAM_SPOOF) !=
+            GAME_EVENT_MATRIX_SUCCESS ||
+        game.mission_phase != 4 || !game.extraction_ready)
+        return fail_test(error, error_size, "matrix objective failed");
+
+    if (game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, payload, sizeof payload) ||
+        restored.mission_phase != game.mission_phase ||
+        restored.inventory[0] != game.inventory[0])
+        return fail_test(error, error_size, "v3 save round-trip failed");
+    payload[4] = UINT8_C(99);
+    if (game_save_decode(&restored, payload, sizeof payload))
+        return fail_test(error, error_size, "unknown save version accepted");
+    if (game_save_decode(&restored, payload, sizeof payload - 4u))
+        return fail_test(error, error_size, "truncated v3 save accepted");
+    payload[4] = (uint8_t)GAME_SAVE_VERSION;
+    payload[GAME_SAVE_BYTES - 1u] = UINT8_C(1);
+    if (game_save_decode(&restored, payload, sizeof payload))
+        return fail_test(error, error_size, "nonzero v3 reserved data accepted");
+    create_v2_fixture(v2);
+    if (!game_save_decode(&restored, v2, sizeof v2) ||
+        restored.credits != 123 || restored.reputation != 2 ||
+        restored.crew[1].weapon_id != 1)
+        return fail_test(error, error_size, "v2 migration failed");
+    put_u32(legacy, GAME_LEGACY_MAGIC);
+    put_u32(legacy + 4u, UINT32_C(1));
+    put_u32(legacy + 8u, UINT32_C(2));
+    put_u32(legacy + 12u, UINT32_C(2));
+    put_u32(legacy + 16u, UINT32_C(80));
+    put_u32(legacy + 20u, UINT32_C(3));
+    put_u32(legacy + 24u, UINT32_C(99));
+    put_u32(legacy + 28u, UINT32_C(2));
+    put_u32(legacy + 32u, UINT32_C(12));
+    put_u32(legacy + 36u, UINT32_C(7));
+    if (!game_save_decode(&restored, legacy, sizeof legacy) ||
+        restored.credits != 99 || restored.reputation != 2)
+        return fail_test(error, error_size, "v1 migration failed");
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
+static bool resolve_scripted_encounter(game_state *game)
+{
+    int guard = 0;
+    while (game->mode == GAME_MODE_ENCOUNTER && guard++ < 1000) {
+        chum_crew_member *actor = &game->crew[game->active_crew];
+        chum_enemy *enemy = &game->enemies[game->target_enemy];
+        if (!target_in_weapon_range(game, actor, enemy, 0)) {
+            if (!move_active_toward_target(game)) return false;
+        } else if (actor->edge > 0 && game->action_points >= 2) {
+            (void)game_tactical_action(game, CHUM_ACTION_ROLE);
+        } else {
+            (void)game_tactical_action(game, CHUM_ACTION_SHOOT);
+        }
+    }
+    return game->mode == GAME_MODE_WORLD;
+}
+
+static bool route_world_to(game_state *game, char wanted)
+{
+    static const int directions[4][2] = {
+        {1, 0}, {0, 1}, {0, -1}, {-1, 0}
+    };
+    int route_guard;
+    for (route_guard = 0; route_guard < 2000; ++route_guard) {
+        int queue_x[GAME_WORLD_COLUMNS * GAME_WORLD_ROWS];
+        int queue_y[GAME_WORLD_COLUMNS * GAME_WORLD_ROWS];
+        int previous_x[GAME_WORLD_ROWS][GAME_WORLD_COLUMNS];
+        int previous_y[GAME_WORLD_ROWS][GAME_WORLD_COLUMNS];
+        bool visited[GAME_WORLD_ROWS][GAME_WORLD_COLUMNS] = {{false}};
+        int head = 0;
+        int tail = 0;
+        int goal_x = -1;
+        int goal_y = -1;
+        int index;
+        int previous_area;
+
+        if (game->mode == GAME_MODE_ENCOUNTER) {
+            if (!resolve_scripted_encounter(game)) return false;
+            continue;
+        }
+        if (game->mode != GAME_MODE_WORLD) return false;
+        if (world_tile(game, game->player_x, game->player_y) == wanted)
+            return true;
+        queue_x[tail] = game->player_x;
+        queue_y[tail] = game->player_y;
+        tail++;
+        visited[game->player_y][game->player_x] = true;
+        previous_x[game->player_y][game->player_x] = game->player_x;
+        previous_y[game->player_y][game->player_x] = game->player_y;
+        while (head < tail) {
+            int x = queue_x[head];
+            int y = queue_y[head];
+            head++;
+            if (world_tile(game, x, y) == wanted) {
+                goal_x = x;
+                goal_y = y;
+                break;
+            }
+            for (index = 0; index < 4; ++index) {
+                int next_x = x + directions[index][0];
+                int next_y = y + directions[index][1];
+                if (next_x < 0 || next_x >= GAME_WORLD_COLUMNS ||
+                    next_y < 0 || next_y >= GAME_WORLD_ROWS ||
+                    visited[next_y][next_x] ||
+                    !tile_walkable(game, next_x, next_y))
+                    continue;
+                visited[next_y][next_x] = true;
+                previous_x[next_y][next_x] = x;
+                previous_y[next_y][next_x] = y;
+                queue_x[tail] = next_x;
+                queue_y[tail] = next_y;
+                tail++;
+            }
+        }
+        if (goal_x < 0) return false;
+        while (previous_x[goal_y][goal_x] != game->player_x ||
+               previous_y[goal_y][goal_x] != game->player_y) {
+            int next_x = previous_x[goal_y][goal_x];
+            int next_y = previous_y[goal_y][goal_x];
+            goal_x = next_x;
+            goal_y = next_y;
+        }
+        previous_area = game->area_id;
+        (void)game_move(game, goal_x - game->player_x,
+                        goal_y - game->player_y);
+        if (game->mode == GAME_MODE_ENCOUNTER && wanted == 'J' &&
+            game->mission_phase == 2 &&
+            world_tile(game, game->player_x, game->player_y) == 'J')
+            return true;
+        if (game->area_id != previous_area)
+            return wanted == '<' || wanted == '>';
+    }
+    return false;
+}
+
+static bool travel_to_area(game_state *game, int target_area)
+{
+    int guard = 0;
+    while (game->area_id != target_area && guard++ < CHUM_AREA_COUNT) {
+        int previous_area = game->area_id;
+        char portal = target_area > game->area_id ? '>' : '<';
+        if (!route_world_to(game, portal) ||
+            game->area_id == previous_area)
+            return false;
+    }
+    return game->area_id == target_area;
+}
+
+static bool route_matrix_objective(game_state *game)
+{
+    static const int directions[4][2] = {
+        {1, 0}, {0, 1}, {0, -1}, {-1, 0}
+    };
+    int route_guard;
+    for (route_guard = 0; route_guard < 200; ++route_guard) {
+        int queue_x[CHUM_MATRIX_COLUMNS * CHUM_MATRIX_ROWS];
+        int queue_y[CHUM_MATRIX_COLUMNS * CHUM_MATRIX_ROWS];
+        int previous_x[CHUM_MATRIX_ROWS][CHUM_MATRIX_COLUMNS];
+        int previous_y[CHUM_MATRIX_ROWS][CHUM_MATRIX_COLUMNS];
+        bool visited[CHUM_MATRIX_ROWS][CHUM_MATRIX_COLUMNS] = {{false}};
+        int head = 0;
+        int tail = 0;
+        int goal_x = -1;
+        int goal_y = -1;
+        int index;
+
+        if (game->mode != GAME_MODE_MATRIX) return false;
+        if (game_content_matrix()->rows[game->matrix_y][game->matrix_x] == 'O')
+            return true;
+        if (game->trace >= 65) {
+            (void)game_matrix_action(game, CHUM_PROGRAM_SLEAZE);
+            continue;
+        }
+        queue_x[tail] = game->matrix_x;
+        queue_y[tail] = game->matrix_y;
+        tail++;
+        visited[game->matrix_y][game->matrix_x] = true;
+        previous_x[game->matrix_y][game->matrix_x] = game->matrix_x;
+        previous_y[game->matrix_y][game->matrix_x] = game->matrix_y;
+        while (head < tail) {
+            int x = queue_x[head];
+            int y = queue_y[head];
+            head++;
+            if (game_content_matrix()->rows[y][x] == 'O') {
+                goal_x = x;
+                goal_y = y;
+                break;
+            }
+            for (index = 0; index < 4; ++index) {
+                int next_x = x + directions[index][0];
+                int next_y = y + directions[index][1];
+                if (next_x < 0 || next_x >= CHUM_MATRIX_COLUMNS ||
+                    next_y < 0 || next_y >= CHUM_MATRIX_ROWS ||
+                    visited[next_y][next_x] || !matrix_open(next_x, next_y))
+                    continue;
+                visited[next_y][next_x] = true;
+                previous_x[next_y][next_x] = x;
+                previous_y[next_y][next_x] = y;
+                queue_x[tail] = next_x;
+                queue_y[tail] = next_y;
+                tail++;
+            }
+        }
+        if (goal_x < 0) return false;
+        while (previous_x[goal_y][goal_x] != game->matrix_x ||
+               previous_y[goal_y][goal_x] != game->matrix_y) {
+            int next_x = previous_x[goal_y][goal_x];
+            int next_y = previous_y[goal_y][goal_x];
+            goal_x = next_x;
+            goal_y = next_y;
+        }
+        (void)game_move(game, goal_x - game->matrix_x,
+                        goal_y - game->matrix_y);
+    }
+    return false;
+}
+
+static bool run_campaign_script(game_state *game)
+{
+    int mission_index;
+    for (mission_index = 0; mission_index < CHUM_MISSION_COUNT;
+         ++mission_index) {
+        const chum_mission *mission;
+        if (!travel_to_area(game, mission_index) ||
+            !route_world_to(game, 'N'))
+            return false;
+        if (game_action(game) == GAME_EVENT_NONE ||
+            game_dialogue_choice(game, mission_index != 1) == GAME_EVENT_NONE)
+            return false;
+        mission = game_content_mission(game->mission_id);
+        if (!mission || !travel_to_area(game, mission->target_area) ||
+            !route_world_to(game, 'J') ||
+            game->mode != GAME_MODE_ENCOUNTER ||
+            !resolve_scripted_encounter(game))
+            return false;
+        if (game->mode != GAME_MODE_WORLD || game->mission_phase != 3)
+            return false;
+        if (!route_world_to(game, 'T') ||
+            game_enter_matrix(game) != GAME_EVENT_MATRIX)
+            return false;
+        if (!route_matrix_objective(game) || game->mode != GAME_MODE_MATRIX ||
+            game_matrix_action(game, CHUM_PROGRAM_SPOOF) !=
+                GAME_EVENT_MATRIX_SUCCESS)
+            return false;
+        if (!route_world_to(game, game->area_id == 1 ? '<' : 'E'))
+            return false;
+        if (game->mission_stage != mission_index + 1 || game->mission_id != -1)
+            return false;
+    }
+    return true;
+}
+
+bool game_campaign_selftest(char *error, size_t error_size, uint32_t *hash)
+{
+    game_state first;
+    game_state second;
+    uint8_t first_bytes[GAME_SAVE_BYTES];
+    uint8_t second_bytes[GAME_SAVE_BYTES];
+    int tick;
+    game_init(&first);
+    game_init(&second);
+    if (!run_campaign_script(&first)) {
+        if (error && error_size)
+            (void)snprintf(error, error_size,
+                           "campaign path failed stage=%d mission=%d phase=%d "
+                           "mode=%d area=%d: %.64s",
+                           first.mission_stage, first.mission_id,
+                           first.mission_phase, (int)first.mode,
+                           first.area_id, first.message);
+        return false;
+    }
+    if (!run_campaign_script(&second))
+        return fail_test(error, error_size,
+                         "second deterministic campaign path failed");
+    for (tick = 0; tick < 50000; ++tick) {
+        game_update(&first);
+        game_update(&second);
+        if (tick % 250 == 0 &&
+            (!game_validate(&first, error, error_size) ||
+             !game_validate(&second, error, error_size)))
+            return false;
+    }
+    if (game_save_encode(&first, first_bytes) != GAME_SAVE_BYTES ||
+        game_save_encode(&second, second_bytes) != GAME_SAVE_BYTES ||
+        memcmp(first_bytes, second_bytes, GAME_SAVE_BYTES) != 0)
+        return fail_test(error, error_size, "long campaign is nondeterministic");
+    if (hash) *hash = kilixstate_crc32(first_bytes, sizeof first_bytes);
+    if (error && error_size) error[0] = '\0';
+    return true;
 }

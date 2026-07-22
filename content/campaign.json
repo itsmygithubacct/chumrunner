@@ -1,0 +1,154 @@
+{
+  "schema_version": 1,
+  "areas": [
+    {
+      "id": "null-market",
+      "name": "NULL MARKET",
+      "entry": [2, 2],
+      "map": [
+        "####################",
+        "#...N..............#",
+        "#.P....c......~....#",
+        "#..####.......~....#",
+        "#........J.........#",
+        "#.....c............#",
+        "#..~~~.......####..#",
+        "#..~~~.............#",
+        "#........N.........#",
+        "#.....######.......#",
+        "#.................>#",
+        "####################"
+      ]
+    },
+    {
+      "id": "azure-transit",
+      "name": "AZURE TRANSIT",
+      "entry": [2, 10],
+      "map": [
+        "####################",
+        "#....N.....c.......#",
+        "#..######......~~..#",
+        "#...............~..#",
+        "#...c.....J........#",
+        "#........####......#",
+        "#..~~..............#",
+        "#..~~....c....T....#",
+        "#......######......#",
+        "#..................#",
+        "#<................>#",
+        "####################"
+      ]
+    },
+    {
+      "id": "kestrel-lab",
+      "name": "KESTREL LAB",
+      "entry": [2, 10],
+      "map": [
+        "####################",
+        "#..N.......#......E#",
+        "#..####.c..#..###..#",
+        "#.........T#.......#",
+        "#..######..#..J....#",
+        "#.....c....D.......#",
+        "#..#######.#..###..#",
+        "#..........#.......#",
+        "#..c.......#####...#",
+        "#..................#",
+        "#<.................#",
+        "####################"
+      ]
+    }
+  ],
+  "missions": [
+    {
+      "id": "glass-ledger",
+      "name": "GLASS LEDGER",
+      "brief": "Steal Kestrel's payroll ledger without burning the source.",
+      "objective": "Reach the Kestrel terminal, breach it, then extract.",
+      "target_area": 2,
+      "reward": 140
+    },
+    {
+      "id": "ghost-carriage",
+      "name": "GHOST CARRIAGE",
+      "brief": "Tag the covert transit carriage and erase its passenger list.",
+      "objective": "Infiltrate Azure Transit and clear its matrix objective.",
+      "target_area": 1,
+      "reward": 110
+    },
+    {
+      "id": "mercy-protocol",
+      "name": "MERCY PROTOCOL",
+      "brief": "Extract a whistleblower from the laboratory's east wing.",
+      "objective": "Secure the lab floor, preserve the witness, and extract.",
+      "target_area": 2,
+      "reward": 175
+    }
+  ],
+  "dialogues": [
+    {
+      "id": "mara-velle",
+      "speaker": "MARA VELLE",
+      "prompt": "Clean plan or loud insurance? Y: clean / N: paid backup",
+      "accept": "Mara trusts the crew with a quiet route and a clean conscience.",
+      "refuse": "Mara fronts hazard pay; the neighborhood remembers the bargain.",
+      "loyalty_crew": 1,
+      "loyalty_gain": 2,
+      "consequence_bit": 0
+    },
+    {
+      "id": "uncle-static",
+      "speaker": "UNCLE STATIC",
+      "prompt": "Share the transit intel? Y: share / N: hoard it",
+      "accept": "Static opens a maintenance route and Cipher approves.",
+      "refuse": "The data sells well, but Cipher clocks the betrayal.",
+      "loyalty_crew": 1,
+      "loyalty_gain": 2,
+      "consequence_bit": 1
+    },
+    {
+      "id": "doctor-pale",
+      "speaker": "DOCTOR PALE",
+      "prompt": "Protect the witness? Y: promise / N: no guarantees",
+      "accept": "The doctor marks a safe extraction path for the witness.",
+      "refuse": "A corporate bounty appears; Patch does not celebrate.",
+      "loyalty_crew": 2,
+      "loyalty_gain": 3,
+      "consequence_bit": 2
+    }
+  ],
+  "items": [
+    {"id": "medpatch", "name": "MEDPATCH", "kind": "consumable", "power": 30},
+    {"id": "frag-charge", "name": "FRAG CHARGE", "kind": "consumable", "power": 22},
+    {"id": "ap-ammo", "name": "AP AMMO", "kind": "consumable", "power": 8},
+    {"id": "edge-stim", "name": "EDGE STIM", "kind": "consumable", "power": 2}
+  ],
+  "equipment": [
+    {"id": "predator", "name": "PREDATOR", "slot": "weapon", "power": 13, "range": 6},
+    {"id": "needle-smg", "name": "NEEDLE SMG", "slot": "weapon", "power": 10, "range": 5},
+    {"id": "drone-rifle", "name": "DRONE RIFLE", "slot": "weapon", "power": 11, "range": 7},
+    {"id": "mesh-coat", "name": "MESH COAT", "slot": "armor", "power": 2, "range": 0},
+    {"id": "dermal-plate", "name": "DERMAL PLATE", "slot": "armor", "power": 3, "range": 0},
+    {"id": "ghost-link", "name": "GHOST LINK", "slot": "cyberware", "power": 3, "range": 0},
+    {"id": "reflex-rig", "name": "REFLEX RIG", "slot": "cyberware", "power": 4, "range": 0},
+    {"id": "control-rig", "name": "CONTROL RIG", "slot": "cyberware", "power": 3, "range": 0}
+  ],
+  "enemies": [
+    {"id": "street-enforcer", "name": "STREET ENFORCER", "hp": 38, "armor": 2, "damage": 9, "range": 5, "ai": "assault"},
+    {"id": "watch-drone", "name": "WATCH DRONE", "hp": 28, "armor": 1, "damage": 7, "range": 7, "ai": "ranged"},
+    {"id": "kestrel-guard", "name": "KESTREL GUARD", "hp": 48, "armor": 4, "damage": 11, "range": 5, "ai": "cover"},
+    {"id": "ice-hound", "name": "ICE HOUND", "hp": 34, "armor": 3, "damage": 10, "range": 6, "ai": "hunter"}
+  ],
+  "battlefields": [
+    ["..........", "..c....#..", ".....c.#..", ".c........", "....#.....", "....#..c..", ".........."],
+    ["...#......", ".c.#..c...", "...#......", "..........", "..c...#...", "......#c..", ".........."],
+    ["..#....c..", "..#.......", ".....#....", ".c...#..c.", ".....#....", "..c.......", ".........."]
+  ],
+  "matrix": [
+    ".......",
+    ".##.##.",
+    "S..I..O",
+    ".##.##.",
+    "......."
+  ]
+}

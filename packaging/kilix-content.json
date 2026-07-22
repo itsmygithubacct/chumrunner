@@ -6,7 +6,7 @@
       "label": "Chumrunner",
       "kind": "game",
       "icon": "",
-      "description": "A crew-driven cyberpunk tactical RPG skeleton.",
+      "description": "A crew-driven cyberpunk tactical RPG campaign.",
       "source": {
         "type": "git",
         "repository": "https://github.com/itsmygithubacct/chumrunner",

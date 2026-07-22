@@ -9,11 +9,25 @@ Keep each generated `manifest.json` with the selected WAV files. It records
 the deterministic seed, output checksum, logical source names, and Foley
 provenance. `source-provenance.json` is the provider's exported ledger of
 source URLs or owning-ledger references, creators, licenses, master hashes,
-excerpt hashes, and conversion details. The runtime currently looks for:
+excerpt hashes, and conversion details. The runtime selects these reviewed
+semantic cues from the generated 64-file bank:
 
 - `core/noir/interface/terminal_confirm.wav`
-- `core/noir/security/hack_start.wav`
-- `core/noir/world/objective_update.wav`
+- `core/noir/combat/combat_start.wav`
+- `core/noir/world/save_game.wav`
+- `core/noir/combat/pistol_shot.wav`
+- `core/noir/combat/melee_hit.wav`
+- `core/noir/matrix/program_attack.wav`
+- `core/noir/security/hack_success.wav`
+- `core/noir/security/trace_warning.wav`
+- `core/noir/world/credits_transfer.wav`
+- `core/noir/interface/dialogue_blip.wav`
+
+The remaining authored cues form the production reserve for weapon variants,
+reload and dry-fire feedback, explosives, stealth alarms, lockpicking,
+overwatch, runner state, transport, clinics, safehouses, matrix threats, and
+street magic. Gameplay code refers only to semantic roles; individual renders
+can therefore be remixed or replaced without changing combat logic.
 
 Missing files are intentionally silent so a source-only checkout still builds,
 tests, and runs.

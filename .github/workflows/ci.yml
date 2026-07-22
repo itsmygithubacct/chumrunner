@@ -1,0 +1,42 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  release-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out Chumrunner and immutable submodules
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          submodules: recursive
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Install the native build toolchain
+        run: sudo apt-get update && sudo apt-get install -y build-essential clang zlib1g-dev
+      - name: Check out the pinned sound authoring provider
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: itsmygithubacct/python-sound-generator
+          ref: 5a385c6d569fe41ae1770328047a46273489b74d
+          path: python_sound_generator
+      - name: Run the complete release gate
+        env:
+          SOUND_GENERATOR_DIR: ${{ github.workspace }}/python_sound_generator
+        run: make release-gate
+      - name: Upload deterministic release archive
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: chumrunner-release
+          path: |
+            dist/chumrunner-0.3.0.tar.gz
+            dist/chumrunner-0.3.0.tar.gz.sha256
+          if-no-files-found: error
