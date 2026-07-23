@@ -35,6 +35,8 @@ static void play_event(game_audio *audio, game_event event)
         game_audio_play(audio, GAME_AUDIO_TRACE);
     else if (event == GAME_EVENT_REWARD)
         game_audio_play(audio, GAME_AUDIO_REWARD);
+    else if (event == GAME_EVENT_CINEMATIC)
+        game_audio_play(audio, GAME_AUDIO_DIALOGUE);
 }
 
 static bool init_state_store(kilixstate_store *store, const char *base)
@@ -213,6 +215,121 @@ static int render_test(const char *path)
     return EXIT_SUCCESS;
 }
 
+static int cinematic_test(const char *path)
+{
+    ki_td_soft_renderer renderer = {0};
+    game_state game;
+    uint8_t *rgba;
+    uint32_t first_hash;
+    uint32_t final_hash;
+    uint32_t reduced_hash;
+    uint32_t journal_hash;
+    uint32_t missing_hash;
+    const chum_cinematic *cinematic;
+    if (!path || !ki_td_soft_renderer_init(&renderer, 960, 540))
+        return EXIT_FAILURE;
+    game_init(&game);
+    if (game_cinematic_start(&game, 0) != GAME_EVENT_CINEMATIC ||
+        !game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    first_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(&renderer, path, "first")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    cinematic = game_content_cinematic(game.cinematic_id);
+    if (!cinematic || cinematic->caption_count == 0u) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    game.cinematic_page = (int)cinematic->caption_count - 1;
+    game.cinematic_elapsed_ticks = 180u;
+    if (!game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    final_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(&renderer, path, "final")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    (void)game_cinematic_toggle_reduced_motion(&game);
+    if (!game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    reduced_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(&renderer, path, "reduced")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    game_init(&game);
+    game.cinematic_seen_mask = UINT32_C(0x0000000f);
+    if (game_open_journal(&game) == GAME_EVENT_NONE ||
+        !game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    journal_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(&renderer, path, "journal")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    game_init(&game);
+    if (game_cinematic_start(&game, 0) != GAME_EVENT_CINEMATIC) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    cinematic = game_content_cinematic(game.cinematic_id);
+    game.cinematic_page = cinematic ?
+        (int)cinematic->caption_count - 1 : 0;
+    game_graphics_shutdown();
+    if (!game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    missing_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(&renderer, path, "missing")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    if (first_hash != GAME_EXPECTED_CINEMATIC_FIRST_CRC ||
+        final_hash != GAME_EXPECTED_CINEMATIC_FINAL_CRC ||
+        reduced_hash != GAME_EXPECTED_CINEMATIC_REDUCED_CRC ||
+        journal_hash != GAME_EXPECTED_CINEMATIC_JOURNAL_CRC ||
+        missing_hash != GAME_EXPECTED_CINEMATIC_MISSING_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL cinematic hashes first=%08x/%08x final=%08x/%08x "
+            "reduced=%08x/%08x journal=%08x/%08x missing=%08x/%08x\n",
+            GAME_EXPECTED_CINEMATIC_FIRST_CRC, first_hash,
+            GAME_EXPECTED_CINEMATIC_FINAL_CRC, final_hash,
+            GAME_EXPECTED_CINEMATIC_REDUCED_CRC, reduced_hash,
+            GAME_EXPECTED_CINEMATIC_JOURNAL_CRC, journal_hash,
+            GAME_EXPECTED_CINEMATIC_MISSING_CRC, missing_hash);
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS cinematic game=%s size=%dx%d first=%08x final=%08x "
+        "reduced=%08x journal=%08x missing=%08x base=%s\n",
+        GAME_PROFILE.id, renderer.width, renderer.height, first_hash,
+        final_hash, reduced_hash, journal_hash, missing_hash, path);
+    ki_td_soft_renderer_destroy(&renderer);
+    return EXIT_SUCCESS;
+}
+
 static int hex_digit(int character)
 {
     if (character >= '0' && character <= '9') return character - '0';
@@ -251,7 +368,9 @@ static bool load_hex(const char *path, uint8_t *bytes, size_t capacity,
 
 static int fixture_test(const char *directory)
 {
-    static const char *const names[] = {"save-v1.hex", "save-v2.hex"};
+    static const char *const names[] = {
+        "save-v1.hex", "save-v2.hex", "save-v3.hex"
+    };
     uint8_t bytes[GAME_SAVE_BYTES];
     char path[512];
     game_state game;
@@ -268,12 +387,17 @@ static int fixture_test(const char *directory)
         if ((index == 0u && (size != 40u || game.credits != 99 ||
                              game.reputation != 2)) ||
             (index == 1u && (size != 160u || game.credits != 123 ||
-                             game.reputation != 2))) {
+                             game.reputation != 2)) ||
+            (index == 2u && (size != GAME_SAVE_BYTES ||
+                             game.credits != 207 ||
+                             game.reputation != 4 ||
+                             game.cinematic_seen_mask != 0u ||
+                             game.cinematic_id != -1))) {
             (void)fprintf(stderr, "FAIL fixture values: %s\n", path);
             return EXIT_FAILURE;
         }
     }
-    (void)printf("PASS fixtures game=%s versions=1,2 migrate-to=3\n",
+    (void)printf("PASS fixtures game=%s versions=1,2,3 migrate-to=4\n",
                  GAME_PROFILE.id);
     return EXIT_SUCCESS;
 }
@@ -347,11 +471,56 @@ static void handle_key(const kittykb_event *event, game_state *game,
 {
     bool repeat = event->action == KITTYKB_ACTION_REPEAT;
     game_event result = GAME_EVENT_NONE;
+    if (game->mode == GAME_MODE_CINEMATIC && event_letter(event, 's')) {
+        result = game_cinematic_set_skip_held(
+            game, event->action != KITTYKB_ACTION_RELEASE);
+        if (event->action == KITTYKB_ACTION_PRESS)
+            play_event(audio, result);
+        return;
+    }
     if (event->action == KITTYKB_ACTION_RELEASE) return;
     if ((event_letter(event, 'c') &&
          (event->modifiers & KITTYKB_MOD_CTRL) != 0u) ||
         event_letter(event, 'q')) {
         game->quit = true;
+        return;
+    }
+    if (game->mode == GAME_MODE_CINEMATIC) {
+        if (!repeat && (event->key == KITTYKB_KEY_ENTER ||
+                        kittykb_event_matches_key(event, ' ')))
+            result = game_cinematic_advance(game);
+        else if (!repeat && event_letter(event, 'm'))
+            result = game_cinematic_toggle_reduced_motion(game);
+        else if (!repeat && event->key == KITTYKB_KEY_ESCAPE)
+            result = game_cinematic_skip(game);
+        else if (!repeat && event->key == KITTYKB_KEY_F5) {
+            kilixstate_result saved = store_ready ?
+                game_save_store(store, game) : KILIXSTATE_NOT_INITIALIZED;
+            set_status(game, "Save", saved);
+            if (saved == KILIXSTATE_OK) result = GAME_EVENT_SAVE;
+        } else if (!repeat && event->key == KITTYKB_KEY_F9) {
+            kilixstate_result loaded = store_ready ?
+                game_load_store(store, game) : KILIXSTATE_NOT_INITIALIZED;
+            if (loaded != KILIXSTATE_OK) set_status(game, "Load", loaded);
+            else result = GAME_EVENT_CONFIRM;
+        }
+        play_event(audio, result);
+        return;
+    }
+    if (game->mode == GAME_MODE_JOURNAL) {
+        if (event->key == KITTYKB_KEY_UP || event_letter(event, 'w'))
+            result = game_journal_move(game, -1);
+        else if (event->key == KITTYKB_KEY_DOWN || event_letter(event, 's'))
+            result = game_journal_move(game, 1);
+        else if (!repeat && (event->key == KITTYKB_KEY_ENTER ||
+                             kittykb_event_matches_key(event, ' ')))
+            result = game_journal_replay(game);
+        else if (!repeat && event_letter(event, 'm'))
+            result = game_cinematic_toggle_reduced_motion(game);
+        else if (!repeat && (event->key == KITTYKB_KEY_ESCAPE ||
+                             event_letter(event, 'j')))
+            result = game_back(game);
+        play_event(audio, result);
         return;
     }
     if (!repeat && game->mode == GAME_MODE_DIALOGUE &&
@@ -394,6 +563,8 @@ static void handle_key(const kittykb_event *event, game_state *game,
     else if (!repeat && (event->key == KITTYKB_KEY_ENTER ||
                          kittykb_event_matches_key(event, ' ')))
         result = game_action(game);
+    else if (!repeat && event_letter(event, 'j'))
+        result = game_open_journal(game);
     else if (!repeat && event_letter(event, 'b'))
         result = game_begin_encounter(game);
     else if (!repeat && event_letter(event, 'm'))
@@ -432,6 +603,7 @@ static int run_interactive(void)
     ki_td_soft_renderer renderer = {0};
     game_audio audio;
     game_state game;
+    kilixstate_result load_result = KILIXSTATE_NOT_INITIALIZED;
     bool store_ready;
     bool failed = false;
     int width;
@@ -440,7 +612,9 @@ static int run_interactive(void)
 
     game_init(&game);
     store_ready = init_state_store(&store, NULL);
-    if (store_ready) (void)game_load_store(&store, &game);
+    if (store_ready) load_result = game_load_store(&store, &game);
+    if (load_result != KILIXSTATE_OK)
+        (void)game_cinematic_start(&game, 0);
     (void)game_audio_init(&audio, true);
 
     kittyts_session_init(&terminal_session);
@@ -536,8 +710,9 @@ static int run_interactive(void)
 static void usage(const char *program)
 {
     (void)fprintf(stderr,
-        "usage: %s [--selftest | --render-test FILE | --save-test DIR | "
-        "--campaign-test | --fixture-test DIR | --audio-test | --version]\n",
+        "usage: %s [--selftest | --render-test FILE | "
+        "--cinematic-test FILE | --save-test DIR | --campaign-test | "
+        "--fixture-test DIR | --audio-test | --version]\n",
         program);
 }
 
@@ -550,6 +725,8 @@ int main(int argc, char **argv)
         return campaign_test();
     if (argc == 3 && strcmp(argv[1], "--render-test") == 0)
         return render_test(argv[2]);
+    if (argc == 3 && strcmp(argv[1], "--cinematic-test") == 0)
+        return cinematic_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--save-test") == 0)
         return save_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--fixture-test") == 0)

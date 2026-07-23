@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "content_generated.h"
+#include "cinematics_generated.h"
 
 #define ARRAY_COUNT(values) (sizeof(values) / sizeof((values)[0]))
 
@@ -54,6 +55,17 @@ const chum_matrix_map *game_content_matrix(void)
     return &CHUM_GENERATED_MATRIX;
 }
 
+const chum_cinematic *game_content_cinematic(int index)
+{
+    return index >= 0 && index < CHUM_GENERATED_CINEMATIC_COUNT ?
+           &CHUM_GENERATED_CINEMATICS[index] : NULL;
+}
+
+int game_content_cinematic_count(void)
+{
+    return CHUM_GENERATED_CINEMATIC_COUNT;
+}
+
 static bool content_fail(char *error, size_t error_size, const char *message)
 {
     if (error && error_size) (void)snprintf(error, error_size, "%s", message);
@@ -72,7 +84,11 @@ bool game_content_validate(char *error, size_t error_size)
         ARRAY_COUNT(CHUM_GENERATED_ITEMS) != CHUM_ITEM_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_EQUIPMENT) != CHUM_EQUIPMENT_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_ENEMIES) != CHUM_ENEMY_ARCHETYPE_COUNT ||
-        ARRAY_COUNT(CHUM_GENERATED_BATTLEFIELDS) != CHUM_BATTLEFIELD_COUNT)
+        ARRAY_COUNT(CHUM_GENERATED_BATTLEFIELDS) != CHUM_BATTLEFIELD_COUNT ||
+        ARRAY_COUNT(CHUM_GENERATED_CINEMATICS) !=
+            CHUM_GENERATED_CINEMATIC_COUNT ||
+        CHUM_GENERATED_CINEMATIC_COUNT < 1 ||
+        CHUM_GENERATED_CINEMATIC_COUNT > CHUM_CINEMATIC_MAX)
         return content_fail(error, error_size, "compiled content count mismatch");
     for (index = 0; index < CHUM_AREA_COUNT; ++index) {
         const chum_area *area = game_content_area(index);
@@ -104,6 +120,31 @@ bool game_content_validate(char *error, size_t error_size)
     }
     if (start_count != 1 || objective_count != 1)
         return content_fail(error, error_size, "compiled matrix nodes invalid");
+    for (index = 0; index < CHUM_GENERATED_CINEMATIC_COUNT; ++index) {
+        const chum_cinematic *cinematic = game_content_cinematic(index);
+        size_t caption;
+        if (!cinematic || !cinematic->id || !cinematic->image ||
+            !cinematic->trigger_text_id || !cinematic->journal_replay_key ||
+            !cinematic->title || !cinematic->chapter ||
+            !cinematic->story_beat || !cinematic->alt_text ||
+            !cinematic->captions || cinematic->caption_count < 1u ||
+            cinematic->caption_count > 8u)
+            return content_fail(error, error_size,
+                                "compiled cinematic metadata invalid");
+        for (caption = 0u; caption < cinematic->caption_count; ++caption) {
+            const chum_cinematic_caption *page =
+                &cinematic->captions[caption];
+            size_t line;
+            if (!page->speaker || page->line_count < 1u ||
+                page->line_count > CHUM_CINEMATIC_CAPTION_LINES)
+                return content_fail(error, error_size,
+                                    "compiled cinematic caption invalid");
+            for (line = 0u; line < page->line_count; ++line)
+                if (!page->lines[line])
+                    return content_fail(error, error_size,
+                                        "compiled cinematic line invalid");
+        }
+    }
     if (error && error_size) error[0] = '\0';
     return true;
 }

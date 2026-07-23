@@ -5,7 +5,9 @@
 #include <string.h>
 
 #define GAME_SAVE_MAGIC UINT32_C(0x4d554843)
-#define GAME_SAVE_VERSION UINT32_C(3)
+#define GAME_SAVE_VERSION UINT32_C(4)
+#define GAME_V3_VERSION UINT32_C(3)
+#define GAME_V3_STATE_BYTES 436u
 #define GAME_V2_BYTES 160u
 #define GAME_V2_VERSION UINT32_C(2)
 #define GAME_LEGACY_MAGIC UINT32_C(0x3147524b)
@@ -13,6 +15,8 @@
 #define CHUM_MAX_ACTION_POINTS 3
 #define CHUM_MAX_LOYALTY 10
 #define CHUM_MATRIX_MAX_AP 3
+#define CHUM_CINEMATIC_SKIP_TICKS 45
+#define CHUM_STANDARD_ATTACK_TICKS 12
 
 static const char *const CREW_NAMES[CHUM_CREW_COUNT] = {
     "ROOK", "CIPHER", "PATCH"
@@ -53,6 +57,14 @@ const char *game_status_name(chum_status status)
 static void set_message(game_state *game, const char *message)
 {
     if (game) (void)snprintf(game->message, sizeof game->message, "%s", message);
+}
+
+static void clear_standard_attack(game_state *game)
+{
+    if (!game) return;
+    game->standard_attack_ticks = 0;
+    game->standard_attack_actor = -1;
+    game->standard_attack_target = -1;
 }
 
 static bool fail_test(char *error, size_t error_size, const char *message)
@@ -215,6 +227,19 @@ static int member_weapon_damage(const chum_crew_member *member)
     return equipment_power(member->weapon_id, CHUM_SLOT_WEAPON);
 }
 
+int game_standard_attack_raw_damage(game_state *game, int crew_index)
+{
+    const chum_crew_member *member;
+    int damage;
+    if (!game || crew_index < 0 || crew_index >= CHUM_CREW_COUNT)
+        return 0;
+    member = &game->crew[crew_index];
+    damage = member_weapon_damage(member) +
+             (int)(next_random(game) % UINT32_C(4));
+    if (member->status == CHUM_STATUS_SUPPRESSED) damage -= 2;
+    return damage;
+}
+
 static int member_weapon_range(const chum_crew_member *member)
 {
     const chum_equipment *weapon = game_content_equipment(member->weapon_id);
@@ -354,6 +379,7 @@ static void restore_crew_after_failure(game_state *game)
     game->enemy_count = 0;
     game->cover = 0;
     game->enemy_disabled_turns = 0;
+    clear_standard_attack(game);
     if (game->mission_phase == 2) game->mission_phase = 1;
     game->mission_flags |= UINT32_C(1) << 30;
     if (game->reputation > 0) game->reputation--;
@@ -369,6 +395,7 @@ static void finish_encounter(game_state *game)
     game->action_points = CHUM_MAX_ACTION_POINTS;
     game->cover = 0;
     game->enemy_disabled_turns = 0;
+    clear_standard_attack(game);
     game->inventory[(game->mission_stage + game->area_id) % CHUM_ITEM_COUNT]++;
     if (game->mission_id >= 0 &&
         game->area_id == game_content_mission(game->mission_id)->target_area &&
@@ -707,6 +734,10 @@ void game_init(game_state *game)
     game->target_enemy = -1;
     game->matrix_program = CHUM_PROGRAM_SPOOF;
     game->matrix_return_mode = GAME_MODE_WORLD;
+    clear_standard_attack(game);
+    game->cinematic_id = -1;
+    game->cinematic_return_mode = GAME_MODE_WORLD;
+    game->cinematic_journal_cursor = -1;
 
     game->crew[CHUM_ROLE_STREET_SAMURAI] =
         (chum_crew_member){112, 112, 3, 3, 3, 2, 5, 0, 0, 4, 6,
@@ -724,12 +755,195 @@ void game_init(game_state *game)
     set_message(game, "Find Mara in Null Market. Every choice persists.");
 }
 
+static uint32_t cinematic_bit(int cinematic_id)
+{
+    return cinematic_id >= 0 && cinematic_id < 32 ?
+           UINT32_C(1) << (unsigned int)cinematic_id : 0u;
+}
+
+static int latest_seen_cinematic(const game_state *game)
+{
+    int index;
+    if (!game) return -1;
+    for (index = game_content_cinematic_count() - 1; index >= 0; --index)
+        if ((game->cinematic_seen_mask & cinematic_bit(index)) != 0u)
+            return index;
+    return -1;
+}
+
+static game_event finish_cinematic(game_state *game, bool skipped)
+{
+    const chum_cinematic *cinematic;
+    game_mode destination;
+    if (!game || game->mode != GAME_MODE_CINEMATIC)
+        return GAME_EVENT_NONE;
+    cinematic = game_content_cinematic(game->cinematic_id);
+    destination = game->cinematic_return_mode;
+    if (cinematic)
+        game->cinematic_seen_mask |= cinematic_bit(game->cinematic_id);
+    if (destination != GAME_MODE_WORLD && destination != GAME_MODE_JOURNAL)
+        destination = GAME_MODE_WORLD;
+    game->mode = destination;
+    game->cinematic_id = -1;
+    game->cinematic_page = 0;
+    game->cinematic_elapsed_ticks = 0u;
+    game->cinematic_skip_held = 0;
+    game->cinematic_skip_ticks = 0;
+    set_message(game, skipped ?
+                "Cinematic skipped. Replay remains available in the journal." :
+                "Cinematic complete. Replay added to the journal.");
+    return GAME_EVENT_CONFIRM;
+}
+
+game_event game_cinematic_start(game_state *game, int cinematic_id)
+{
+    const chum_cinematic *cinematic = game_content_cinematic(cinematic_id);
+    game_mode return_mode;
+    if (!game || !cinematic ||
+        (game->mode != GAME_MODE_WORLD && game->mode != GAME_MODE_JOURNAL))
+        return GAME_EVENT_NONE;
+    return_mode = game->mode;
+    game->mode = GAME_MODE_CINEMATIC;
+    game->cinematic_id = cinematic_id;
+    game->cinematic_page = 0;
+    game->cinematic_return_mode = return_mode;
+    game->cinematic_elapsed_ticks = 0u;
+    game->cinematic_skip_held = 0;
+    game->cinematic_skip_ticks = 0;
+    (void)snprintf(game->message, sizeof game->message,
+                   "Cinematic: %.70s", cinematic->title);
+    return GAME_EVENT_CINEMATIC;
+}
+
+game_event game_cinematic_advance(game_state *game)
+{
+    const chum_cinematic *cinematic;
+    if (!game || game->mode != GAME_MODE_CINEMATIC)
+        return GAME_EVENT_NONE;
+    cinematic = game_content_cinematic(game->cinematic_id);
+    if (!cinematic) return finish_cinematic(game, false);
+    if ((size_t)(game->cinematic_page + 1) < cinematic->caption_count) {
+        game->cinematic_page++;
+        game->cinematic_elapsed_ticks = 0u;
+        game->cinematic_skip_held = 0;
+        game->cinematic_skip_ticks = 0;
+        return GAME_EVENT_CONFIRM;
+    }
+    return finish_cinematic(game, false);
+}
+
+game_event game_cinematic_skip(game_state *game)
+{
+    const chum_cinematic *cinematic;
+    if (!game || game->mode != GAME_MODE_CINEMATIC)
+        return GAME_EVENT_NONE;
+    cinematic = game_content_cinematic(game->cinematic_id);
+    if (cinematic && !cinematic->skippable) {
+        set_message(game, "This story scene must be advanced one page at a time.");
+        return GAME_EVENT_NONE;
+    }
+    return finish_cinematic(game, true);
+}
+
+game_event game_cinematic_set_skip_held(game_state *game, bool held)
+{
+    const chum_cinematic *cinematic;
+    if (!game || game->mode != GAME_MODE_CINEMATIC)
+        return GAME_EVENT_NONE;
+    cinematic = game_content_cinematic(game->cinematic_id);
+    if (held && cinematic && !cinematic->skippable) {
+        game->cinematic_skip_held = 0;
+        game->cinematic_skip_ticks = 0;
+        set_message(game, "This story scene must be advanced one page at a time.");
+        return GAME_EVENT_NONE;
+    }
+    game->cinematic_skip_held = held ? 1 : 0;
+    if (!held) game->cinematic_skip_ticks = 0;
+    return GAME_EVENT_CONFIRM;
+}
+
+game_event game_cinematic_toggle_reduced_motion(game_state *game)
+{
+    if (!game || (game->mode != GAME_MODE_CINEMATIC &&
+                  game->mode != GAME_MODE_JOURNAL))
+        return GAME_EVENT_NONE;
+    game->cinematic_reduced_motion =
+        game->cinematic_reduced_motion ? 0 : 1;
+    set_message(game, game->cinematic_reduced_motion ?
+                "Reduced motion enabled for story scenes." :
+                "Subtle story-scene camera motion enabled.");
+    return GAME_EVENT_CONFIRM;
+}
+
+game_event game_open_journal(game_state *game)
+{
+    int latest;
+    if (!game || game->mode != GAME_MODE_WORLD)
+        return GAME_EVENT_NONE;
+    latest = latest_seen_cinematic(game);
+    if (latest < 0) {
+        set_message(game, "No cinematic memories have been recorded yet.");
+        return GAME_EVENT_CONFIRM;
+    }
+    game->cinematic_journal_cursor = latest;
+    game->mode = GAME_MODE_JOURNAL;
+    set_message(game, "Cinematic journal opened.");
+    return GAME_EVENT_CONFIRM;
+}
+
+game_event game_journal_move(game_state *game, int direction)
+{
+    int count;
+    int offset;
+    int start;
+    if (!game || game->mode != GAME_MODE_JOURNAL ||
+        (direction != -1 && direction != 1))
+        return GAME_EVENT_NONE;
+    count = game_content_cinematic_count();
+    start = game->cinematic_journal_cursor;
+    for (offset = 1; offset <= count; ++offset) {
+        int candidate = (start + direction * offset) % count;
+        if (candidate < 0) candidate += count;
+        if ((game->cinematic_seen_mask & cinematic_bit(candidate)) != 0u) {
+            game->cinematic_journal_cursor = candidate;
+            return GAME_EVENT_CONFIRM;
+        }
+    }
+    return GAME_EVENT_NONE;
+}
+
+game_event game_journal_replay(game_state *game)
+{
+    if (!game || game->mode != GAME_MODE_JOURNAL ||
+        (game->cinematic_seen_mask &
+         cinematic_bit(game->cinematic_journal_cursor)) == 0u)
+        return GAME_EVENT_NONE;
+    return game_cinematic_start(game, game->cinematic_journal_cursor);
+}
+
 void game_update(game_state *game)
 {
     int index;
     if (!game) return;
     game->tick++;
     if (game->flash_ticks > 0) game->flash_ticks--;
+    if (game->standard_attack_ticks > 0) {
+        game->standard_attack_ticks--;
+        if (game->standard_attack_ticks == 0)
+            clear_standard_attack(game);
+    }
+    if (game->walk_ticks > 0u) {
+        game->walk_ticks--;
+        game->walk_phase++;
+    }
+    if (game->mode == GAME_MODE_CINEMATIC) {
+        game->cinematic_elapsed_ticks++;
+        if (game->cinematic_skip_held) {
+            game->cinematic_skip_ticks++;
+            if (game->cinematic_skip_ticks >= CHUM_CINEMATIC_SKIP_TICKS)
+                (void)game_cinematic_skip(game);
+        }
+    }
     if (game->mode == GAME_MODE_WORLD && game->tick > 0u &&
         game->tick % UINT32_C(900) == 0u) {
         for (index = 0; index < CHUM_CREW_COUNT; ++index)
@@ -749,6 +963,7 @@ game_event game_begin_encounter(game_state *game)
     if (!game || game->mode != GAME_MODE_WORLD || !crew_alive(game))
         return GAME_EVENT_NONE;
     game->mode = GAME_MODE_ENCOUNTER;
+    clear_standard_attack(game);
     game->enemy_count = minimum_int(CHUM_ENEMY_MAX,
                                     2 + game->reputation / 4);
     for (index = 0; index < game->enemy_count; ++index) {
@@ -786,6 +1001,7 @@ game_event game_begin_encounter(game_state *game)
 static void complete_mission(game_state *game)
 {
     const chum_mission *mission = game_content_mission(game->mission_id);
+    int completed_mission = game->mission_id;
     int index;
     int reward;
     if (!mission || game->mission_phase < 4 || !game->extraction_ready) return;
@@ -806,6 +1022,7 @@ static void complete_mission(game_state *game)
     (void)snprintf(game->message, sizeof game->message,
                    "Extraction clean. %d credits paid; consequences persist.",
                    reward);
+    (void)game_cinematic_start(game, completed_mission + 1);
 }
 
 static game_event transition_area(game_state *game, int direction)
@@ -838,6 +1055,20 @@ static game_event transition_area(game_state *game, int direction)
 static game_event move_matrix(game_state *game, int dx, int dy);
 static game_event move_tactical(game_state *game, int dx, int dy);
 
+static void face_movement(game_state *game, int dx, int dy)
+{
+    game_player_facing facing = game->player_facing;
+    if (dx < 0) facing = GAME_PLAYER_LEFT;
+    else if (dx > 0) facing = GAME_PLAYER_RIGHT;
+    else if (dy < 0) facing = GAME_PLAYER_UP;
+    else if (dy > 0) facing = GAME_PLAYER_DOWN;
+    if (facing != game->player_facing) {
+        game->player_facing = facing;
+        game->walk_ticks = 0u;
+        game->walk_phase = 0u;
+    }
+}
+
 game_event game_move(game_state *game, int dx, int dy)
 {
     int next_x;
@@ -850,7 +1081,10 @@ game_event game_move(game_state *game, int dx, int dy)
         return move_tactical(game, dx, dy);
     if (game->mode == GAME_MODE_MATRIX)
         return move_matrix(game, dx, dy);
+    if (game->mode == GAME_MODE_JOURNAL)
+        return dy != 0 ? game_journal_move(game, dy) : GAME_EVENT_NONE;
     if (game->mode != GAME_MODE_WORLD) return GAME_EVENT_NONE;
+    face_movement(game, dx, dy);
     next_x = game->player_x + dx;
     next_y = game->player_y + dy;
     if (!tile_walkable(game, next_x, next_y)) {
@@ -863,6 +1097,7 @@ game_event game_move(game_state *game, int dx, int dy)
     game->player_x = next_x;
     game->player_y = next_y;
     game->steps++;
+    game->walk_ticks = 12u;
     tile = world_tile(game, next_x, next_y);
     if (tile == '>') return transition_area(game, 1);
     if (tile == '<') return transition_area(game, -1);
@@ -999,6 +1234,10 @@ game_event game_action(game_state *game)
     int contact;
     uint32_t bit;
     if (!game) return GAME_EVENT_NONE;
+    if (game->mode == GAME_MODE_CINEMATIC)
+        return game_cinematic_advance(game);
+    if (game->mode == GAME_MODE_JOURNAL)
+        return game_journal_replay(game);
     if (game->mode == GAME_MODE_ENCOUNTER)
         return game_tactical_action(game, CHUM_ACTION_SHOOT);
     if (game->mode == GAME_MODE_MATRIX)
@@ -1245,9 +1484,11 @@ game_event game_tactical_action(game_state *game, chum_action action)
             set_message(game, "Target is outside weapon range or line of sight.");
             return GAME_EVENT_NONE;
         }
-        damage = member_weapon_damage(actor) +
-                 (int)(next_random(game) % UINT32_C(4));
-        if (actor->status == CHUM_STATUS_SUPPRESSED) damage -= 2;
+        damage = game_standard_attack_raw_damage(
+            game, game->active_crew);
+        game->standard_attack_ticks = CHUM_STANDARD_ATTACK_TICKS;
+        game->standard_attack_actor = game->active_crew;
+        game->standard_attack_target = game->target_enemy;
         if (damage_enemy(game, game->target_enemy, damage, false))
             return GAME_EVENT_HIT;
         (void)snprintf(game->message, sizeof game->message,
@@ -1396,6 +1637,13 @@ game_event game_matrix_action(game_state *game, chum_program program)
 game_event game_back(game_state *game)
 {
     if (!game) return GAME_EVENT_NONE;
+    if (game->mode == GAME_MODE_CINEMATIC)
+        return game_cinematic_skip(game);
+    if (game->mode == GAME_MODE_JOURNAL) {
+        game->mode = GAME_MODE_WORLD;
+        set_message(game, "Cinematic journal closed.");
+        return GAME_EVENT_CONFIRM;
+    }
     if (game->mode == GAME_MODE_DIALOGUE) {
         game->dialogue_id = -1;
         game->mode = GAME_MODE_WORLD;
@@ -1411,6 +1659,7 @@ game_event game_back(game_state *game)
         game->credits = game->credits > 12 ? game->credits - 12 : 0;
         game->enemy_count = 0;
         game->cover = 0;
+        clear_standard_attack(game);
         if (game->mission_phase == 2) game->mission_phase = 1;
         game->mission_flags |= UINT32_C(1) << 29;
         set_message(game, "The crew burns twelve credits escaping; the job remains open.");
@@ -1428,6 +1677,14 @@ void game_autopilot(game_state *game)
     unsigned int direction;
     unsigned int attempt;
     if (!game) return;
+    if (game->mode == GAME_MODE_CINEMATIC) {
+        (void)game_cinematic_advance(game);
+        return;
+    }
+    if (game->mode == GAME_MODE_JOURNAL) {
+        (void)game_back(game);
+        return;
+    }
     if (game->mode == GAME_MODE_DIALOGUE) {
         (void)game_dialogue_choice(game, true);
         return;
@@ -1499,8 +1756,14 @@ static bool tactical_positions_valid(const game_state *game)
 bool game_validate(const game_state *game, char *error, size_t error_size)
 {
     const char *message = NULL;
+    const chum_cinematic *cinematic = NULL;
+    uint32_t valid_cinematic_mask;
+    int cinematic_count = game_content_cinematic_count();
     int index;
     bool living = false;
+    valid_cinematic_mask =
+        cinematic_count >= 32 ? UINT32_MAX :
+        (UINT32_C(1) << (unsigned int)cinematic_count) - UINT32_C(1);
     if (!game) message = "state pointer is null";
     if (!message && !game_content_validate(NULL, 0u))
         message = "compiled content is invalid";
@@ -1557,11 +1820,52 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
     }
     if (!message && !living) message = "the entire crew is down";
     if (!message && (game->mode < GAME_MODE_WORLD ||
-                     game->mode > GAME_MODE_DIALOGUE))
+                     game->mode > GAME_MODE_JOURNAL))
         message = "game mode is invalid";
+    if (!message &&
+        (game->player_facing < GAME_PLAYER_DOWN ||
+         game->player_facing > GAME_PLAYER_UP ||
+         game->walk_ticks > 12u))
+        message = "player movement presentation is invalid";
     if (!message && ((game->mode == GAME_MODE_DIALOGUE) !=
                      (game->dialogue_id >= 0)))
         message = "dialogue mode is inconsistent";
+    if (!message && (game->cinematic_seen_mask & ~valid_cinematic_mask) != 0u)
+        message = "cinematic history contains unknown scenes";
+    if (!message && (game->cinematic_reduced_motion < 0 ||
+                     game->cinematic_reduced_motion > 1 ||
+                     game->cinematic_skip_held < 0 ||
+                     game->cinematic_skip_held > 1 ||
+                     game->cinematic_skip_ticks < 0 ||
+                     game->cinematic_skip_ticks > CHUM_CINEMATIC_SKIP_TICKS))
+        message = "cinematic accessibility state is invalid";
+    if (!message && game->mode == GAME_MODE_CINEMATIC) {
+        cinematic = game_content_cinematic(game->cinematic_id);
+        if (!cinematic || game->cinematic_page < 0 ||
+            (size_t)game->cinematic_page >= cinematic->caption_count ||
+            (game->cinematic_return_mode != GAME_MODE_WORLD &&
+             game->cinematic_return_mode != GAME_MODE_JOURNAL))
+            message = "active cinematic state is invalid";
+    }
+    if (!message && game->mode != GAME_MODE_CINEMATIC &&
+        (game->cinematic_id != -1 || game->cinematic_page != 0 ||
+         game->cinematic_elapsed_ticks != 0u ||
+         game->cinematic_skip_held != 0 ||
+         game->cinematic_skip_ticks != 0))
+        message = "inactive cinematic state is inconsistent";
+    if (!message && game->cinematic_journal_cursor != -1 &&
+        (game->cinematic_journal_cursor < 0 ||
+         game->cinematic_journal_cursor >= cinematic_count ||
+         (game->cinematic_seen_mask &
+          cinematic_bit(game->cinematic_journal_cursor)) == 0u))
+        message = "cinematic journal cursor is invalid";
+    if (!message && game->mode == GAME_MODE_JOURNAL &&
+        game->cinematic_journal_cursor < 0)
+        message = "cinematic journal has no selected scene";
+    if (!message && game->mode == GAME_MODE_CINEMATIC &&
+        game->cinematic_return_mode == GAME_MODE_JOURNAL &&
+        game->cinematic_journal_cursor < 0)
+        message = "cinematic replay return state is invalid";
     if (!message && (game->trace < 0 || game->trace > 100 ||
                      game->cover < 0 || game->cover > 3 ||
                      game->enemy_disabled_turns < 0 ||
@@ -1570,6 +1874,19 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
                      game->combat_round < 0 || game->flash_ticks < 0 ||
                      game->flash_ticks > 8))
         message = "tactical counters are invalid";
+    if (!message &&
+        (game->standard_attack_ticks < 0 ||
+         game->standard_attack_ticks > CHUM_STANDARD_ATTACK_TICKS ||
+         (game->standard_attack_ticks == 0 &&
+          (game->standard_attack_actor != -1 ||
+           game->standard_attack_target != -1)) ||
+         (game->standard_attack_ticks > 0 &&
+          (game->mode != GAME_MODE_ENCOUNTER ||
+           game->standard_attack_actor < 0 ||
+           game->standard_attack_actor >= CHUM_CREW_COUNT ||
+           game->standard_attack_target < 0 ||
+           game->standard_attack_target >= game->enemy_count))))
+        message = "standard attack presentation is invalid";
     for (index = 0; !message && index < game->enemy_count; ++index) {
         const chum_enemy *enemy = &game->enemies[index];
         if (!game_content_enemy(enemy->archetype) || enemy->max_hp < 1 ||
@@ -1730,6 +2047,12 @@ size_t game_save_encode(const game_state *game,
     write_int(payload, &offset, (int)game->matrix_program);
     write_int(payload, &offset, (int)game->matrix_return_mode);
     WRITE_STATE_INT(extraction_ready);
+    WRITE_STATE_INT(cinematic_id); WRITE_STATE_INT(cinematic_page);
+    write_int(payload, &offset, (int)game->cinematic_return_mode);
+    WRITE_STATE_INT(cinematic_journal_cursor);
+    write_u32(payload, &offset, game->cinematic_elapsed_ticks);
+    write_u32(payload, &offset, game->cinematic_seen_mask);
+    WRITE_STATE_INT(cinematic_reduced_motion);
 #undef WRITE_STATE_INT
     return offset <= GAME_SAVE_BYTES ? GAME_SAVE_BYTES : 0u;
 }
@@ -1837,8 +2160,9 @@ static bool decode_v2(game_state *game, const uint8_t *payload,
     return true;
 }
 
-static bool decode_v3(game_state *game, const uint8_t *payload,
-                      size_t payload_size)
+static bool decode_production(game_state *game, const uint8_t *payload,
+                              size_t payload_size, uint32_t version,
+                              bool has_cinematics)
 {
     game_state restored;
     size_t offset = 8u;
@@ -1848,7 +2172,7 @@ static bool decode_v3(game_state *game, const uint8_t *payload,
     if (!game || !payload) return false;
     if (payload_size != GAME_SAVE_BYTES ||
         get_u32(payload) != GAME_SAVE_MAGIC ||
-        get_u32(payload + 4u) != GAME_SAVE_VERSION)
+        get_u32(payload + 4u) != version)
         return false;
     game_init(&restored);
 #define READ_STATE_INT(field) read_int(payload, payload_size, &offset, &restored.field)
@@ -1921,16 +2245,46 @@ static bool decode_v3(game_state *game, const uint8_t *payload,
         !READ_STATE_INT(extraction_ready))
         return false;
     restored.matrix_return_mode = (game_mode)mode;
+    if (offset != GAME_V3_STATE_BYTES) return false;
+    if (has_cinematics) {
+        if (!READ_STATE_INT(cinematic_id) ||
+            !READ_STATE_INT(cinematic_page) ||
+            !read_int(payload, payload_size, &offset, &mode) ||
+            !READ_STATE_INT(cinematic_journal_cursor) ||
+            !read_u32(payload, payload_size, &offset,
+                      &restored.cinematic_elapsed_ticks) ||
+            !read_u32(payload, payload_size, &offset,
+                      &restored.cinematic_seen_mask) ||
+            !READ_STATE_INT(cinematic_reduced_motion))
+            return false;
+        restored.cinematic_return_mode = (game_mode)mode;
+    }
 #undef READ_STATE_INT
     while (offset < GAME_SAVE_BYTES) {
         if (!read_u32(payload, payload_size, &offset, &unused) || unused != 0u)
             return false;
     }
     restored.quit = false;
-    set_message(&restored, "Production campaign restored.");
+    set_message(&restored, has_cinematics ?
+                "Campaign and cinematic journal restored." :
+                "Version-3 campaign migrated with an empty cinematic journal.");
     if (!game_validate(&restored, NULL, 0u)) return false;
     *game = restored;
     return true;
+}
+
+static bool decode_v3(game_state *game, const uint8_t *payload,
+                      size_t payload_size)
+{
+    return decode_production(
+        game, payload, payload_size, GAME_V3_VERSION, false);
+}
+
+static bool decode_v4(game_state *game, const uint8_t *payload,
+                      size_t payload_size)
+{
+    return decode_production(
+        game, payload, payload_size, GAME_SAVE_VERSION, true);
 }
 
 typedef struct save_decode_context {
@@ -1966,13 +2320,21 @@ static bool migrate_v3(kilixstate_reader *reader, void *context)
         decode_v3(decode->game, decode->payload, decode->payload_size));
 }
 
+static bool migrate_v4(kilixstate_reader *reader, void *context)
+{
+    save_decode_context *decode = context;
+    return finish_migration(reader,
+        decode_v4(decode->game, decode->payload, decode->payload_size));
+}
+
 bool game_save_decode(game_state *game, const uint8_t *payload,
                       size_t payload_size)
 {
     static const kilixstate_migration migrations[] = {
         {UINT32_C(1), GAME_LEGACY_BYTES - 4u, false, migrate_v1},
         {UINT32_C(2), GAME_V2_BYTES - 4u, false, migrate_v2},
-        {GAME_SAVE_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v3}
+        {GAME_V3_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v3},
+        {GAME_SAVE_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v4}
     };
     save_decode_context context = {game, payload, payload_size};
     if (!game || !payload || payload_size < 8u) return false;
@@ -2039,12 +2401,76 @@ bool game_genre_selftest(char *error, size_t error_size)
     game_state game;
     game_state restored;
     uint8_t payload[GAME_SAVE_BYTES];
+    uint8_t v3[GAME_SAVE_BYTES];
     uint8_t v2[GAME_V2_BYTES];
     uint8_t legacy[GAME_LEGACY_BYTES] = {0};
     int loyalty;
     int old_x;
     int enemy_hp;
+    int tick;
     if (!game_content_validate(error, error_size)) return false;
+
+    game_init(&game);
+    for (tick = 0; tick < 8; ++tick) {
+        int damage = game_standard_attack_raw_damage(
+            &game, CHUM_ROLE_STREET_SAMURAI);
+        if (damage < 13 || damage > 16)
+            return fail_test(error, error_size,
+                             "Predator standard-attack range drifted");
+    }
+
+    game_init(&game);
+    if (game_cinematic_start(&game, 0) != GAME_EVENT_CINEMATIC ||
+        game.mode != GAME_MODE_CINEMATIC || game.cinematic_id != 0 ||
+        game.cinematic_page != 0)
+        return fail_test(error, error_size,
+                         "new-campaign cinematic did not start");
+    if (game_cinematic_advance(&game) == GAME_EVENT_NONE ||
+        game.cinematic_page != 1 ||
+        game_cinematic_advance(&game) == GAME_EVENT_NONE ||
+        game.cinematic_page != 2 ||
+        game_cinematic_advance(&game) == GAME_EVENT_NONE ||
+        game.mode != GAME_MODE_WORLD ||
+        (game.cinematic_seen_mask & cinematic_bit(0)) == 0u)
+        return fail_test(error, error_size,
+                         "cinematic manual advance did not complete");
+    if (game_open_journal(&game) == GAME_EVENT_NONE ||
+        game.mode != GAME_MODE_JOURNAL ||
+        game_journal_replay(&game) != GAME_EVENT_CINEMATIC ||
+        game.cinematic_return_mode != GAME_MODE_JOURNAL ||
+        game_cinematic_toggle_reduced_motion(&game) == GAME_EVENT_NONE ||
+        !game.cinematic_reduced_motion)
+        return fail_test(error, error_size,
+                         "cinematic journal replay or reduced motion failed");
+    game.cinematic_page = 1;
+    game.cinematic_elapsed_ticks = 17u;
+    if (game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, payload, sizeof payload) ||
+        restored.mode != GAME_MODE_CINEMATIC ||
+        restored.cinematic_id != 0 || restored.cinematic_page != 1 ||
+        restored.cinematic_elapsed_ticks != 17u ||
+        !restored.cinematic_reduced_motion ||
+        restored.cinematic_return_mode != GAME_MODE_JOURNAL)
+        return fail_test(error, error_size,
+                         "cinematic save-safe page state failed");
+    if (game_cinematic_skip(&restored) == GAME_EVENT_NONE ||
+        restored.mode != GAME_MODE_JOURNAL ||
+        game_back(&restored) == GAME_EVENT_NONE ||
+        restored.mode != GAME_MODE_WORLD)
+        return fail_test(error, error_size,
+                         "cinematic replay did not return through journal");
+
+    game_init(&game);
+    if (game_cinematic_start(&game, 1) != GAME_EVENT_CINEMATIC ||
+        game_cinematic_set_skip_held(&game, true) == GAME_EVENT_NONE)
+        return fail_test(error, error_size,
+                         "cinematic hold-to-skip did not arm");
+    for (tick = 0; tick < CHUM_CINEMATIC_SKIP_TICKS; ++tick)
+        game_update(&game);
+    if (game.mode != GAME_MODE_WORLD ||
+        (game.cinematic_seen_mask & cinematic_bit(1)) == 0u)
+        return fail_test(error, error_size,
+                         "cinematic hold-to-skip did not complete");
 
     game_init(&game);
     game.area_id = 1; game.player_x = 5; game.player_y = 1;
@@ -2079,8 +2505,14 @@ bool game_genre_selftest(char *error, size_t error_size)
     game.enemies[game.target_enemy].y = 1;
     enemy_hp = game.enemies[game.target_enemy].hp;
     if (game_tactical_action(&game, CHUM_ACTION_SHOOT) == GAME_EVENT_NONE ||
-        game.enemies[game.target_enemy].hp >= enemy_hp)
+        game.enemies[game.target_enemy].hp >= enemy_hp ||
+        game.standard_attack_ticks != 12 ||
+        game.standard_attack_actor != game.active_crew)
         return fail_test(error, error_size, "ranged/LOS attack failed");
+    game_update(&game);
+    if (game.standard_attack_ticks != 11)
+        return fail_test(error, error_size,
+                         "standard-attack pose did not advance");
     if (game_tactical_action(&game, CHUM_ACTION_TARGET) == GAME_EVENT_NONE ||
         game.target_enemy != 1)
         return fail_test(error, error_size, "target cycling failed");
@@ -2169,16 +2601,24 @@ bool game_genre_selftest(char *error, size_t error_size)
         !game_save_decode(&restored, payload, sizeof payload) ||
         restored.mission_phase != game.mission_phase ||
         restored.inventory[0] != game.inventory[0])
-        return fail_test(error, error_size, "v3 save round-trip failed");
+        return fail_test(error, error_size, "v4 save round-trip failed");
+    (void)memcpy(v3, payload, sizeof v3);
+    put_u32(v3 + 4u, GAME_V3_VERSION);
+    (void)memset(v3 + GAME_V3_STATE_BYTES, 0,
+                 GAME_SAVE_BYTES - GAME_V3_STATE_BYTES);
+    if (!game_save_decode(&restored, v3, sizeof v3) ||
+        restored.cinematic_seen_mask != 0u ||
+        restored.cinematic_id != -1)
+        return fail_test(error, error_size, "v3 migration failed");
     payload[4] = UINT8_C(99);
     if (game_save_decode(&restored, payload, sizeof payload))
         return fail_test(error, error_size, "unknown save version accepted");
     if (game_save_decode(&restored, payload, sizeof payload - 4u))
-        return fail_test(error, error_size, "truncated v3 save accepted");
+        return fail_test(error, error_size, "truncated v4 save accepted");
     payload[4] = (uint8_t)GAME_SAVE_VERSION;
     payload[GAME_SAVE_BYTES - 1u] = UINT8_C(1);
     if (game_save_decode(&restored, payload, sizeof payload))
-        return fail_test(error, error_size, "nonzero v3 reserved data accepted");
+        return fail_test(error, error_size, "nonzero v4 reserved data accepted");
     create_v2_fixture(v2);
     if (!game_save_decode(&restored, v2, sizeof v2) ||
         restored.credits != 123 || restored.reputation != 2 ||
@@ -2286,6 +2726,9 @@ static bool route_world_to(game_state *game, char wanted)
         previous_area = game->area_id;
         (void)game_move(game, goal_x - game->player_x,
                         goal_y - game->player_y);
+        if (game->mode == GAME_MODE_CINEMATIC &&
+            world_tile(game, game->player_x, game->player_y) == wanted)
+            return true;
         if (game->mode == GAME_MODE_ENCOUNTER && wanted == 'J' &&
             game->mission_phase == 2 &&
             world_tile(game, game->player_x, game->player_y) == 'J')
@@ -2406,6 +2849,14 @@ static bool run_campaign_script(game_state *game)
                 GAME_EVENT_MATRIX_SUCCESS)
             return false;
         if (!route_world_to(game, game->area_id == 1 ? '<' : 'E'))
+            return false;
+        if (game->mode != GAME_MODE_CINEMATIC ||
+            game->cinematic_id != mission_index + 1)
+            return false;
+        while (game->mode == GAME_MODE_CINEMATIC)
+            (void)game_cinematic_advance(game);
+        if ((game->cinematic_seen_mask &
+             cinematic_bit(mission_index + 1)) == 0u)
             return false;
         if (game->mission_stage != mission_index + 1 || game->mission_id != -1)
             return false;

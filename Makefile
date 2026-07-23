@@ -47,6 +47,9 @@ OBJ := $(patsubst src/%.c,build/%.o,$(SRC))
 CONTENT_SOURCE := content/campaign.json
 CONTENT_COMPILER := tools/compile_game_content.py
 CONTENT_GENERATED := build/content_generated.h
+CINEMATIC_SOURCE := assets/graphics/cinematics/index.json
+CINEMATIC_COMPILER := tools/compile_cinematic_index.py
+CINEMATIC_GENERATED := build/cinematics_generated.h
 
 AUDIO_PROVIDER := cyberpunk
 AUDIO_STYLE_FLAG := --style
@@ -74,10 +77,13 @@ build/%.o: src/%.c src/game.h $(KILIX_TD_PUBLIC_HEADERS) \
 	$(KILIX_WORLD_ROOT)/include/kilix_world_top_down.h | build
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ $<
 
-build/content.o: $(CONTENT_GENERATED)
+build/content.o: $(CONTENT_GENERATED) $(CINEMATIC_GENERATED)
 
 $(CONTENT_GENERATED): $(CONTENT_SOURCE) $(CONTENT_COMPILER) | build
 	$(PYTHON) $(CONTENT_COMPILER) $(CONTENT_SOURCE) $@
+
+$(CINEMATIC_GENERATED): $(CINEMATIC_SOURCE) $(CINEMATIC_COMPILER) | build
+	$(PYTHON) $(CINEMATIC_COMPILER) $(CINEMATIC_SOURCE) $@
 
 build:
 	mkdir -p $@
@@ -88,6 +94,7 @@ test: $(BIN) test-headless test-campaign test-fixtures test-content test-audio \
 test-headless: $(BIN) | build
 	./$(BIN) --selftest
 	./$(BIN) --render-test build/skeleton.ppm
+	./$(BIN) --cinematic-test build/cinematic
 	mkdir -p build/state-test
 	./$(BIN) --save-test "$(abspath build/state-test)"
 	./$(BIN) --audio-test
@@ -98,8 +105,10 @@ test-campaign: $(BIN)
 test-fixtures: $(BIN)
 	./$(BIN) --fixture-test tests/fixtures
 
-test-content: $(CONTENT_GENERATED)
+test-content: $(CONTENT_GENERATED) $(CINEMATIC_GENERATED)
 	$(PYTHON) $(CONTENT_COMPILER) $(CONTENT_SOURCE) $(CONTENT_GENERATED) --check
+	$(PYTHON) $(CINEMATIC_COMPILER) $(CINEMATIC_SOURCE) \
+		$(CINEMATIC_GENERATED) --check
 	$(PYTHON) -m unittest discover -s tests -p 'test_*.py' -v
 	PYTHONPATH="$(KILIX_GAME_TOOLS_PYTHONPATH)" $(PYTHON) \
 		-m kilix_game_tools validate-catalog packaging/kilix-content.json $(BIN)

@@ -31,21 +31,37 @@
 #define CHUM_BATTLE_ROWS 7
 #define CHUM_MATRIX_COLUMNS 7
 #define CHUM_MATRIX_ROWS 5
+#define CHUM_CINEMATIC_MAX 32
+#define CHUM_CINEMATIC_CAPTION_LINES 2
 
 /* Updated only after deterministic release-gate output is reviewed. */
-#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0xa9b2b126)
-#define GAME_EXPECTED_RENDER_CRC UINT32_C(0xf985c538)
-#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0xc642efe8)
-#define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0x8fb1a0f1)
-#define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0x57a250ba)
-#define GAME_EXPECTED_MATRIX_RENDER_CRC UINT32_C(0x4f99081b)
+#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x0731a62d)
+#define GAME_EXPECTED_RENDER_CRC UINT32_C(0xcaa3ca3a)
+#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0xc9170ea9)
+#define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0xee28ea32)
+#define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0x9e3ee67d)
+#define GAME_EXPECTED_MATRIX_RENDER_CRC UINT32_C(0xaaa4c917)
+#define GAME_EXPECTED_CINEMATIC_FIRST_CRC UINT32_C(0x4396dc4d)
+#define GAME_EXPECTED_CINEMATIC_FINAL_CRC UINT32_C(0x7078d9a6)
+#define GAME_EXPECTED_CINEMATIC_REDUCED_CRC UINT32_C(0x5969d086)
+#define GAME_EXPECTED_CINEMATIC_JOURNAL_CRC UINT32_C(0xca0138f7)
+#define GAME_EXPECTED_CINEMATIC_MISSING_CRC UINT32_C(0x36dec5cf)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
     GAME_MODE_ENCOUNTER = 1,
     GAME_MODE_MATRIX = 2,
-    GAME_MODE_DIALOGUE = 3
+    GAME_MODE_DIALOGUE = 3,
+    GAME_MODE_CINEMATIC = 4,
+    GAME_MODE_JOURNAL = 5
 } game_mode;
+
+typedef enum game_player_facing {
+    GAME_PLAYER_DOWN = 0,
+    GAME_PLAYER_LEFT = 1,
+    GAME_PLAYER_RIGHT = 2,
+    GAME_PLAYER_UP = 3
+} game_player_facing;
 
 typedef enum game_event {
     GAME_EVENT_NONE = 0,
@@ -57,7 +73,8 @@ typedef enum game_event {
     GAME_EVENT_MATRIX = 6,
     GAME_EVENT_MATRIX_SUCCESS = 7,
     GAME_EVENT_TRACE = 8,
-    GAME_EVENT_REWARD = 9
+    GAME_EVENT_REWARD = 9,
+    GAME_EVENT_CINEMATIC = 10
 } game_event;
 
 typedef enum game_audio_cue {
@@ -176,6 +193,26 @@ typedef struct chum_matrix_map {
     const char *rows[CHUM_MATRIX_ROWS];
 } chum_matrix_map;
 
+typedef struct chum_cinematic_caption {
+    const char *speaker;
+    const char *lines[CHUM_CINEMATIC_CAPTION_LINES];
+    size_t line_count;
+} chum_cinematic_caption;
+
+typedef struct chum_cinematic {
+    const char *id;
+    const char *image;
+    const char *trigger_text_id;
+    const char *journal_replay_key;
+    const char *title;
+    const char *chapter;
+    const char *story_beat;
+    const char *alt_text;
+    const chum_cinematic_caption *captions;
+    size_t caption_count;
+    bool skippable;
+} chum_cinematic;
+
 typedef struct game_profile {
     const char *id;
     const char *title;
@@ -233,6 +270,9 @@ typedef struct game_state {
     uint32_t contact_mask;
     uint32_t steps;
     uint32_t tick;
+    game_player_facing player_facing;
+    uint32_t walk_ticks;
+    uint32_t walk_phase;
     uint32_t rng;
     game_mode mode;
 
@@ -256,6 +296,9 @@ typedef struct game_state {
     int cover;
     int enemy_disabled_turns;
     int flash_ticks;
+    int standard_attack_ticks;
+    int standard_attack_actor;
+    int standard_attack_target;
 
     int matrix_x;
     int matrix_y;
@@ -265,6 +308,16 @@ typedef struct game_state {
     chum_program matrix_program;
     game_mode matrix_return_mode;
     int extraction_ready;
+
+    int cinematic_id;
+    int cinematic_page;
+    game_mode cinematic_return_mode;
+    int cinematic_journal_cursor;
+    uint32_t cinematic_elapsed_ticks;
+    uint32_t cinematic_seen_mask;
+    int cinematic_reduced_motion;
+    int cinematic_skip_held;
+    int cinematic_skip_ticks;
 
     bool quit;
     char message[96];
@@ -284,6 +337,8 @@ const chum_equipment *game_content_equipment(int index);
 const chum_enemy_archetype *game_content_enemy(int index);
 const chum_battlefield *game_content_battlefield(int index);
 const chum_matrix_map *game_content_matrix(void);
+const chum_cinematic *game_content_cinematic(int index);
+int game_content_cinematic_count(void);
 bool game_content_validate(char *error, size_t error_size);
 
 const char *game_crew_name(int index);
@@ -297,6 +352,7 @@ game_event game_move(game_state *game, int dx, int dy);
 game_event game_action(game_state *game);
 game_event game_dialogue_choice(game_state *game, bool supportive);
 game_event game_tactical_action(game_state *game, chum_action action);
+int game_standard_attack_raw_damage(game_state *game, int crew_index);
 game_event game_matrix_action(game_state *game, chum_program program);
 game_event game_enter_matrix(game_state *game);
 game_event game_begin_encounter(game_state *game);
@@ -304,6 +360,14 @@ game_event game_back(game_state *game);
 bool game_equip(game_state *game, int crew_index,
                 chum_equipment_slot slot, int equipment_id);
 game_event game_cycle_loadout(game_state *game, chum_equipment_slot slot);
+game_event game_cinematic_start(game_state *game, int cinematic_id);
+game_event game_cinematic_advance(game_state *game);
+game_event game_cinematic_skip(game_state *game);
+game_event game_cinematic_set_skip_held(game_state *game, bool held);
+game_event game_cinematic_toggle_reduced_motion(game_state *game);
+game_event game_open_journal(game_state *game);
+game_event game_journal_move(game_state *game, int direction);
+game_event game_journal_replay(game_state *game);
 void game_autopilot(game_state *game);
 bool game_validate(const game_state *game, char *error, size_t error_size);
 bool game_genre_selftest(char *error, size_t error_size);

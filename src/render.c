@@ -5,6 +5,7 @@
 
 #include <limits.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #define MAP_X 20.0f
@@ -16,11 +17,243 @@
 #define BATTLE_TILE_W 14.0f
 #define BATTLE_TILE_H 13.0f
 #define GAME_BACKDROP_COUNT 4
+#define CHARACTER_CELL 222u
+#define ROOK_MOTION_VARIANT_COUNT 5
+#define GAME_GRAPHICS_CACHE_BYTES (128u * 1024u * 1024u)
+#define CINEMATIC_MOTION_TICKS 180u
+
+typedef enum rook_motion_variant {
+    ROOK_MOTION_DOWN_A = 0,
+    ROOK_MOTION_DOWN_B = 1,
+    ROOK_MOTION_UP_STEP = 2,
+    ROOK_MOTION_MIRRORED_SIDE = 3,
+    ROOK_MOTION_MIRRORED_WALK = 4
+} rook_motion_variant;
+
+typedef struct sprite_metrics {
+    int left;
+    int right;
+    int top;
+    int bottom;
+    double spine_x;
+} sprite_metrics;
 
 static kilix_asset_cache game_graphics_cache;
 static kilix_asset_manifest game_graphics_manifest;
 static const kilix_asset_image *game_backdrops[GAME_BACKDROP_COUNT];
+static const kilix_asset_image *game_cinematics[CHUM_CINEMATIC_MAX];
+static const kilix_asset_image *game_characters;
+static kilix_asset_atlas game_character_atlas;
+static uint8_t *game_rook_motion_pixels;
+static ki_td_rgba8 game_rook_motion_cells[ROOK_MOTION_VARIANT_COUNT];
 static bool game_graphics_cache_ready;
+
+static bool character_cell(int column, int row, ki_td_rgba8 *image)
+{
+    kilix_asset_region region;
+    if (image) *image = (ki_td_rgba8){0};
+    if (!image || column < 0 || column >= 8 ||
+        row < 0 || row >= CHUM_CREW_COUNT)
+        return false;
+    region = kilix_asset_atlas_cell(
+        &game_character_atlas, (uint32_t)column, (uint32_t)row);
+    if (!kilix_asset_region_is_valid(&region) ||
+        region.width > (uint32_t)INT_MAX ||
+        region.height > (uint32_t)INT_MAX)
+        return false;
+    *image = ki_td_rgba8_make(region.pixels, (int)region.width,
+                              (int)region.height);
+    image->stride = region.stride;
+    return ki_td_rgba8_is_valid(image);
+}
+
+static bool rook_cell(int column, ki_td_rgba8 *image)
+{
+    return character_cell(column, CHUM_ROLE_STREET_SAMURAI, image);
+}
+
+static bool measure_sprite(const ki_td_rgba8 *image, sprite_metrics *metrics)
+{
+    uint64_t spine_total = 0u;
+    uint64_t spine_pixels = 0u;
+    int y;
+    if (!ki_td_rgba8_is_valid(image) || !metrics) return false;
+    metrics->left = image->width;
+    metrics->right = -1;
+    metrics->top = image->height;
+    metrics->bottom = -1;
+    for (y = 0; y < image->height; ++y) {
+        const uint8_t *pixels =
+            image->pixels + (size_t)y * image->stride;
+        int x;
+        for (x = 0; x < image->width; ++x) {
+            if (pixels[(size_t)x * 4u + 3u] < UINT8_C(8)) continue;
+            if (x < metrics->left) metrics->left = x;
+            if (x > metrics->right) metrics->right = x;
+            if (y < metrics->top) metrics->top = y;
+            if (y > metrics->bottom) metrics->bottom = y;
+        }
+    }
+    if (metrics->bottom < metrics->top ||
+        metrics->right < metrics->left)
+        return false;
+    {
+        int upper_bottom =
+            metrics->top + (metrics->bottom - metrics->top + 1) * 2 / 5;
+        for (y = metrics->top; y <= upper_bottom; ++y) {
+            const uint8_t *pixels =
+                image->pixels + (size_t)y * image->stride;
+            int x;
+            for (x = metrics->left; x <= metrics->right; ++x) {
+                if (pixels[(size_t)x * 4u + 3u] < UINT8_C(8)) continue;
+                spine_total += (uint64_t)(unsigned int)x;
+                ++spine_pixels;
+            }
+        }
+    }
+    metrics->spine_x = spine_pixels > 0u ?
+        (double)spine_total / (double)spine_pixels :
+        ((double)metrics->left + (double)metrics->right) * 0.5;
+    return true;
+}
+
+static void copy_cell(uint8_t *destination, const ki_td_rgba8 *source)
+{
+    int y;
+    for (y = 0; y < source->height; ++y)
+        (void)memcpy(
+            destination + (size_t)y * CHARACTER_CELL * 4u,
+            source->pixels + (size_t)y * source->stride,
+            (size_t)CHARACTER_CELL * 4u);
+}
+
+static bool build_leg_motion_cell(uint8_t *destination,
+                                  const ki_td_rgba8 *base,
+                                  const ki_td_rgba8 *step,
+                                  bool mirror_step)
+{
+    sprite_metrics base_metrics;
+    sprite_metrics step_metrics;
+    int half_width;
+    int left;
+    int right;
+    int split;
+    int step_split;
+    int offset_y;
+    int y;
+    if (!destination || !measure_sprite(base, &base_metrics) ||
+        !measure_sprite(step, &step_metrics))
+        return false;
+    copy_cell(destination, base);
+    half_width =
+        (base_metrics.right - base_metrics.left + 1) * 31 / 100;
+    if (half_width < 24) half_width = 24;
+    left = (int)(base_metrics.spine_x + 0.5) - half_width;
+    right = (int)(base_metrics.spine_x + 0.5) + half_width;
+    if (left < 0) left = 0;
+    if (right >= (int)CHARACTER_CELL)
+        right = (int)CHARACTER_CELL - 1;
+    split = base_metrics.bottom -
+        (base_metrics.bottom - base_metrics.top + 1) * 34 / 100;
+    step_split = step_metrics.bottom -
+        (step_metrics.bottom - step_metrics.top + 1) * 34 / 100;
+    offset_y = base_metrics.bottom - step_metrics.bottom;
+    for (y = split; y < (int)CHARACTER_CELL; ++y) {
+        int source_y = y - offset_y;
+        int x;
+        for (x = left; x <= right; ++x) {
+            uint8_t *output =
+                destination +
+                ((size_t)y * CHARACTER_CELL + (size_t)x) * 4u;
+            double aligned_x =
+                (double)x - base_metrics.spine_x + step_metrics.spine_x;
+            int source_x;
+            (void)memset(output, 0, 4u);
+            if (mirror_step)
+                aligned_x = step_metrics.spine_x -
+                            (aligned_x - step_metrics.spine_x);
+            source_x = (int)(aligned_x + 0.5);
+            if (source_y < step_split || source_y < 0 ||
+                source_y >= step->height || source_x < 0 ||
+                source_x >= step->width)
+                continue;
+            (void)memcpy(
+                output,
+                step->pixels + (size_t)source_y * step->stride +
+                    (size_t)source_x * 4u,
+                4u);
+        }
+    }
+    return true;
+}
+
+static bool build_full_mirror(uint8_t *destination,
+                              const ki_td_rgba8 *source)
+{
+    uint32_t y;
+    if (!destination || !ki_td_rgba8_is_valid(source)) return false;
+    for (y = 0u; y < CHARACTER_CELL; ++y) {
+        uint32_t x;
+        for (x = 0u; x < CHARACTER_CELL; ++x) {
+            const uint8_t *pixel =
+                source->pixels + (size_t)y * source->stride +
+                (size_t)(CHARACTER_CELL - 1u - x) * 4u;
+            uint8_t *output =
+                destination +
+                ((size_t)y * CHARACTER_CELL + (size_t)x) * 4u;
+            (void)memcpy(output, pixel, 4u);
+        }
+    }
+    return true;
+}
+
+static bool build_rook_motion_cells(void)
+{
+    const size_t cell_bytes =
+        (size_t)CHARACTER_CELL * CHARACTER_CELL * 4u;
+    ki_td_rgba8 cells[6];
+    int column;
+    int variant;
+    game_rook_motion_pixels =
+        malloc(cell_bytes * ROOK_MOTION_VARIANT_COUNT);
+    if (!game_rook_motion_pixels) return false;
+    for (column = 0; column < 6; ++column)
+        if (!rook_cell(column, &cells[column])) return false;
+    for (variant = 0; variant < ROOK_MOTION_VARIANT_COUNT; ++variant) {
+        uint8_t *destination =
+            game_rook_motion_pixels + (size_t)variant * cell_bytes;
+        bool built;
+        if (variant == ROOK_MOTION_DOWN_A)
+            built = build_leg_motion_cell(
+                destination, &cells[0], &cells[1], false);
+        else if (variant == ROOK_MOTION_DOWN_B)
+            built = build_leg_motion_cell(
+                destination, &cells[0], &cells[2], false);
+        else if (variant == ROOK_MOTION_UP_STEP)
+            built = build_leg_motion_cell(
+                destination, &cells[3], &cells[3], true);
+        else
+            built = build_full_mirror(
+                destination,
+                &cells[variant == ROOK_MOTION_MIRRORED_SIDE ? 4 : 5]);
+        if (!built) return false;
+        game_rook_motion_cells[variant] =
+            ki_td_rgba8_make(destination, (int)CHARACTER_CELL,
+                             (int)CHARACTER_CELL);
+    }
+    return true;
+}
+
+static bool rook_motion_variant_cell(rook_motion_variant variant,
+                                     ki_td_rgba8 *image)
+{
+    if (image) *image = (ki_td_rgba8){0};
+    if (!image || variant < ROOK_MOTION_DOWN_A ||
+        variant > ROOK_MOTION_MIRRORED_WALK)
+        return false;
+    *image = game_rook_motion_cells[variant];
+    return ki_td_rgba8_is_valid(image);
+}
 
 bool game_graphics_init(void)
 {
@@ -33,6 +266,7 @@ bool game_graphics_init(void)
     kilix_asset_locator locator;
     kilix_asset_limits limits;
     char path[512];
+    const kilix_asset_manifest_atlas *characters;
     int index;
 
     game_graphics_shutdown();
@@ -42,9 +276,11 @@ bool game_graphics_init(void)
     kilix_asset_limits_init(&limits);
     limits.max_file_bytes = 8u * 1024u * 1024u;
     limits.max_image_bytes = 16u * 1024u * 1024u;
-    limits.max_dimension = 1024u;
-    if (!kilix_asset_cache_init(&game_graphics_cache, GAME_BACKDROP_COUNT,
-                                4u * 1024u * 1024u))
+    limits.max_dimension = 2048u;
+    if (!kilix_asset_cache_init(
+            &game_graphics_cache,
+            (size_t)GAME_BACKDROP_COUNT + CHUM_CINEMATIC_MAX + 1u,
+            GAME_GRAPHICS_CACHE_BYTES))
         return false;
     game_graphics_cache_ready = true;
     if (kilix_asset_resolve(&locator, "assets/graphics/manifest.json",
@@ -70,12 +306,51 @@ bool game_graphics_init(void)
             return false;
         }
     }
+    characters = kilix_asset_manifest_find_atlas(
+        &game_graphics_manifest, "characters");
+    if (!characters || characters->columns != 8u ||
+        characters->rows != 4u || characters->width != 1776u ||
+        characters->height != 888u ||
+        characters->cell_width != CHARACTER_CELL ||
+        characters->cell_height != CHARACTER_CELL ||
+        kilix_asset_resolve(&locator, characters->path, path,
+                            sizeof path) != KILIX_ASSET_OK ||
+        kilix_asset_cache_load_png(&game_graphics_cache, path, &limits,
+                                   &game_characters) != KILIX_ASSET_OK ||
+        !kilix_asset_atlas_init_grid(&game_character_atlas,
+                                     game_characters, 8u, 4u) ||
+        !build_rook_motion_cells()) {
+        game_graphics_shutdown();
+        return false;
+    }
+    limits.max_file_bytes = 16u * 1024u * 1024u;
+    limits.max_image_bytes = 8u * 1024u * 1024u;
+    for (index = 0; index < game_content_cinematic_count() &&
+                    index < CHUM_CINEMATIC_MAX; ++index) {
+        const chum_cinematic *cinematic = game_content_cinematic(index);
+        const kilix_asset_image *image = NULL;
+        if (!cinematic ||
+            kilix_asset_resolve(&locator, cinematic->image, path,
+                                sizeof path) != KILIX_ASSET_OK ||
+            kilix_asset_cache_load_png(&game_graphics_cache, path, &limits,
+                                       &image) != KILIX_ASSET_OK ||
+            !image || image->width != 1280u || image->height != 720u)
+            continue;
+        game_cinematics[index] = image;
+    }
     return true;
 }
 
 void game_graphics_shutdown(void)
 {
+    free(game_rook_motion_pixels);
+    game_rook_motion_pixels = NULL;
+    (void)memset(game_rook_motion_cells, 0,
+                 sizeof game_rook_motion_cells);
+    game_characters = NULL;
+    (void)memset(&game_character_atlas, 0, sizeof game_character_atlas);
     (void)memset(game_backdrops, 0, sizeof game_backdrops);
+    (void)memset(game_cinematics, 0, sizeof game_cinematics);
     kilix_asset_manifest_clear(&game_graphics_manifest);
     if (game_graphics_cache_ready)
         kilix_asset_cache_clear(&game_graphics_cache);
@@ -148,6 +423,101 @@ static kilix_ui_style game_ui_style(uint32_t panel, uint32_t border)
     return style;
 }
 
+static bool sprite_anchor(const ki_td_rgba8 *image, float *anchor_x,
+                          float *anchor_y)
+{
+    uint64_t head_x_total = 0u;
+    uint64_t head_pixels = 0u;
+    int top;
+    int bottom;
+    int y;
+    if (!ki_td_rgba8_is_valid(image) || !anchor_x || !anchor_y)
+        return false;
+    top = image->height;
+    bottom = -1;
+    for (y = 0; y < image->height; ++y) {
+        const uint8_t *row =
+            image->pixels + (size_t)y * image->stride;
+        int x;
+        for (x = 0; x < image->width; ++x) {
+            if (row[(size_t)x * 4u + 3u] < UINT8_C(8)) continue;
+            if (y < top) top = y;
+            if (y > bottom) bottom = y;
+        }
+    }
+    if (bottom < top) return false;
+    {
+        int head_bottom = top + (bottom - top + 1) * 2 / 5;
+        for (y = top; y <= head_bottom; ++y) {
+            const uint8_t *row =
+                image->pixels + (size_t)y * image->stride;
+            int x;
+            for (x = 0; x < image->width; ++x) {
+                if (row[(size_t)x * 4u + 3u] < UINT8_C(8)) continue;
+                head_x_total += (uint64_t)(unsigned int)x;
+                ++head_pixels;
+            }
+        }
+    }
+    *anchor_x = head_pixels > 0u ?
+        (float)((double)head_x_total / (double)head_pixels) :
+        (float)image->width * 0.5f;
+    *anchor_y = (float)bottom;
+    return true;
+}
+
+static bool draw_foot_anchored(ki_td_soft_renderer *renderer,
+                               const ki_td_view *view,
+                               const ki_td_rgba8 *image,
+                               float foot_x, float foot_y,
+                               int width, int height, float alpha)
+{
+    float anchor_x;
+    float anchor_y;
+    if (!sprite_anchor(image, &anchor_x, &anchor_y)) return false;
+    ki_td_soft_rgba_resized(
+        renderer, view,
+        foot_x - anchor_x * (float)width / (float)image->width,
+        foot_y - anchor_y * (float)height / (float)image->height,
+        image, width, height, alpha);
+    return true;
+}
+
+static bool rook_motion_cell(const game_state *game, ki_td_rgba8 *image)
+{
+    static const int side_columns[] = {4, 5, 4, 5};
+    bool moving = game->walk_ticks > 0u;
+    int phase = (int)((game->walk_phase / 3u) % 4u);
+    int column;
+    bool mirrored = false;
+    rook_motion_variant variant = ROOK_MOTION_DOWN_A;
+    if (game->player_facing == GAME_PLAYER_DOWN) {
+        if (!moving || (phase & 1) == 0)
+            column = 0;
+        else
+            return rook_motion_variant_cell(
+                phase == 1 ? ROOK_MOTION_DOWN_A :
+                             ROOK_MOTION_DOWN_B,
+                image);
+    }
+    else if (game->player_facing == GAME_PLAYER_UP) {
+        column = 3;
+        if (moving && (phase & 1) != 0)
+            return rook_motion_variant_cell(
+                ROOK_MOTION_UP_STEP, image);
+    } else {
+        column = moving ? side_columns[phase] : 4;
+        /* Rook's authored side pose faces left. */
+        mirrored = game->player_facing == GAME_PLAYER_RIGHT;
+    }
+    if (mirrored) {
+        variant = column == 4 ? ROOK_MOTION_MIRRORED_SIDE :
+                                ROOK_MOTION_MIRRORED_WALK;
+        return rook_motion_variant_cell(variant, image);
+    }
+    return rook_cell(column, image);
+}
+
 static void draw_world(ki_td_soft_renderer *renderer,
                        const ki_td_view *view, const game_state *game)
 {
@@ -205,16 +575,22 @@ static void draw_world(ki_td_soft_renderer *renderer,
                                        GAME_PROFILE.background, 1.0f);
         }
     }
-    ki_td_soft_fill_circle(renderer, view,
-                           have_player_rect ?
-                               player_rect.x + player_rect.width * 0.5f :
-                               MAP_X + (float)game->player_x * TILE_W +
-                                   TILE_W * 0.5f,
-                           have_player_rect ?
-                               player_rect.y + player_rect.height * 0.5f :
-                               MAP_Y + (float)game->player_y * TILE_H +
-                                   TILE_H * 0.5f,
-                           4.2f, GAME_PROFILE.player, 1.0f);
+    {
+        float px = have_player_rect ?
+            player_rect.x + player_rect.width * 0.5f :
+            MAP_X + (float)game->player_x * TILE_W + TILE_W * 0.5f;
+        float py = have_player_rect ?
+            player_rect.y + player_rect.height * 0.5f :
+            MAP_Y + (float)game->player_y * TILE_H + TILE_H * 0.5f;
+        ki_td_rgba8 rook;
+        ki_td_soft_fill_ellipse(renderer, view, px, py + 5.0f,
+                                7.0f, 2.5f, UINT32_C(0x05070c), 0.65f);
+        if (!rook_motion_cell(game, &rook) ||
+            !draw_foot_anchored(renderer, view, &rook, px, py + 5.0f,
+                                22, 22, 1.0f))
+            ki_td_soft_fill_circle(renderer, view, px, py,
+                                   4.2f, GAME_PROFILE.player, 1.0f);
+    }
 }
 
 static void draw_tactical(ki_td_soft_renderer *renderer,
@@ -252,13 +628,22 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
     }
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
         const chum_crew_member *member = &game->crew[index];
+        float px;
+        float py;
+        ki_td_rgba8 operative;
         if (member->hp <= 0) continue;
+        px = BATTLE_X + (float)member->battle_x * BATTLE_TILE_W + 6.0f;
+        py = BATTLE_Y + (float)member->battle_y * BATTLE_TILE_H + 8.0f;
         ki_td_soft_fill_circle(renderer, world_view,
-            BATTLE_X + (float)member->battle_x * BATTLE_TILE_W + 6.0f,
-            BATTLE_Y + (float)member->battle_y * BATTLE_TILE_H + 6.0f,
+            px, py - 2.0f,
             index == game->active_crew ? 4.8f : 3.5f,
             index == game->active_crew ? GAME_PROFILE.player :
                                          GAME_PROFILE.accent, 1.0f);
+        if (game->standard_attack_ticks > 0 &&
+            game->standard_attack_actor == index &&
+            character_cell(6, index, &operative))
+            (void)draw_foot_anchored(renderer, world_view, &operative,
+                                     px, py + 4.0f, 22, 22, 1.0f);
     }
     for (index = 0; index < game->enemy_count; ++index) {
         const chum_enemy *enemy = &game->enemies[index];
@@ -365,6 +750,134 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
         "[Y] SUPPORTIVE   [N] PRAGMATIC");
 }
 
+static void draw_cinematic(ki_td_soft_renderer *renderer,
+                           const ki_td_view *view,
+                           const game_state *game)
+{
+    const chum_cinematic *cinematic =
+        game_content_cinematic(game->cinematic_id);
+    const kilix_asset_image *asset = NULL;
+    const chum_cinematic_caption *caption;
+    ki_td_rgba8 image;
+    ki_td_rgba8 crop;
+    kilix_ui_style style =
+        game_ui_style(GAME_PROFILE.background, GAME_PROFILE.accent);
+    sr_canvas *canvas = ki_td_soft_canvas(renderer);
+    char chapter[96];
+    char prompt[96];
+    int crop_x = 0;
+    int crop_y = 0;
+    int crop_width;
+    int crop_height;
+    uint32_t progress;
+    if (!cinematic || game->cinematic_page < 0 ||
+        (size_t)game->cinematic_page >= cinematic->caption_count)
+        return;
+    if (game->cinematic_id >= 0 &&
+        game->cinematic_id < CHUM_CINEMATIC_MAX)
+        asset = game_cinematics[game->cinematic_id];
+    if (kilix_asset_image_is_valid(asset) &&
+        asset->width <= (uint32_t)INT_MAX &&
+        asset->height <= (uint32_t)INT_MAX) {
+        image = ki_td_rgba8_make(asset->pixels, (int)asset->width,
+                                 (int)asset->height);
+        image.stride = asset->stride;
+        crop_width = image.width;
+        crop_height = image.height;
+        if (!game->cinematic_reduced_motion) {
+            progress = game->cinematic_elapsed_ticks;
+            if (progress > CINEMATIC_MOTION_TICKS)
+                progress = CINEMATIC_MOTION_TICKS;
+            crop_x = (int)(48u * progress / CINEMATIC_MOTION_TICKS);
+            crop_y = (int)(27u * progress / CINEMATIC_MOTION_TICKS);
+            crop_width -= crop_x * 2;
+            crop_height -= crop_y * 2;
+        }
+        crop = ki_td_rgba8_subimage(&image, crop_x, crop_y,
+                                    crop_width, crop_height);
+        ki_td_soft_rgba_resized(renderer, view, 0.0f, 0.0f, &crop,
+                                GAME_LOGICAL_WIDTH, 180, 1.0f);
+    } else {
+        ki_td_soft_fill_rect(renderer, view, 0.0f, 0.0f,
+                             GAME_LOGICAL_WIDTH, 180.0f,
+                             GAME_PROFILE.panel, 1.0f);
+        draw_backdrop(renderer, view, game);
+        text_at(canvas, view, 87.0f, 82.0f, "ILLUSTRATION UNAVAILABLE",
+                GAME_PROFILE.text, 1);
+    }
+    ki_td_soft_fill_rect(renderer, view, 0.0f, 0.0f,
+                         GAME_LOGICAL_WIDTH, 25.0f,
+                         GAME_PROFILE.background, 0.82f);
+    (void)snprintf(chapter, sizeof chapter, "%s // %s",
+                   cinematic->title, cinematic->chapter);
+    text_at(canvas, view, 8.0f, 7.0f, chapter, GAME_PROFILE.accent, 1);
+
+    caption = &cinematic->captions[game->cinematic_page];
+    style.row_height = 16;
+    style.padding = 6;
+    style.panel_alpha = 0.94f;
+    if ((size_t)(game->cinematic_page + 1) < cinematic->caption_count)
+        (void)snprintf(prompt, sizeof prompt,
+                       "ENTER %d/%zu  HOLD S SKIP  M",
+                       game->cinematic_page + 1, cinematic->caption_count);
+    else
+        (void)snprintf(prompt, sizeof prompt,
+                       "ENTER CLOSE %d/%zu  HOLD S SKIP  M",
+                       game->cinematic_page + 1, cinematic->caption_count);
+    kilix_ui_draw_dialogue(
+        renderer, view, (ki_td_rect){8, 142, 304, 90}, &style, NULL, NULL,
+        caption->speaker, caption->lines, caption->line_count, prompt);
+}
+
+static void draw_journal(ki_td_soft_renderer *renderer,
+                         const ki_td_view *view,
+                         const game_state *game)
+{
+    const char *items[CHUM_CINEMATIC_MAX];
+    bool enabled[CHUM_CINEMATIC_MAX];
+    kilix_ui_focus focus;
+    kilix_ui_style style =
+        game_ui_style(GAME_PROFILE.panel, GAME_PROFILE.accent);
+    sr_canvas *canvas = ki_td_soft_canvas(renderer);
+    const chum_cinematic *selected;
+    char detail[128];
+    int count = game_content_cinematic_count();
+    int index;
+    if (count < 1 || count > CHUM_CINEMATIC_MAX) return;
+    for (index = 0; index < count; ++index) {
+        const chum_cinematic *cinematic = game_content_cinematic(index);
+        items[index] = cinematic ? cinematic->title : "UNKNOWN";
+        enabled[index] =
+            (game->cinematic_seen_mask &
+             (UINT32_C(1) << (unsigned int)index)) != 0u;
+    }
+    style.row_height = 16;
+    style.padding = 5;
+    style.panel_alpha = 0.96f;
+    kilix_ui_focus_init(&focus, (size_t)count,
+                        count < 8 ? (size_t)count : 8u);
+    focus.selected = (size_t)game->cinematic_journal_cursor;
+    if (focus.selected >= focus.page_size)
+        focus.first_visible = focus.selected - focus.page_size + 1u;
+    kilix_ui_draw_panel(renderer, view, (ki_td_rect){8, 7, 304, 226},
+                        &style, NULL);
+    text_at(canvas, view, 18.0f, 16.0f, "CINEMATIC JOURNAL",
+            GAME_PROFILE.accent, 2);
+    kilix_ui_draw_list(renderer, view, (ki_td_rect){18, 43, 284, 148},
+                       &style, NULL, &focus, items, enabled, (size_t)count);
+    selected = game_content_cinematic(game->cinematic_journal_cursor);
+    if (selected) {
+        (void)snprintf(detail, sizeof detail, "%.46s", selected->chapter);
+        text_at(canvas, view, 20.0f, 196.0f, detail, GAME_PROFILE.text, 1);
+        (void)snprintf(detail, sizeof detail, "%.46s",
+                       selected->story_beat);
+        text_at(canvas, view, 20.0f, 207.0f, detail, GAME_PROFILE.text, 1);
+    }
+    text_at(canvas, view, 20.0f, 220.0f,
+            "UP/DOWN SELECT   ENTER REPLAY   ESC CLOSE",
+            GAME_PROFILE.accent, 1);
+}
+
 bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
 {
     ki_td_fit_spec spec;
@@ -390,12 +903,20 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
     spec.minimum_scale = 0.5f;
     if (!ki_td_view_fit(&ui_view, &spec)) return false;
     world_view = ui_view;
+    ki_td_soft_clear(renderer, GAME_PROFILE.background);
+    if (game->mode == GAME_MODE_CINEMATIC) {
+        draw_cinematic(renderer, &ui_view, game);
+        return ki_td_soft_pack_rgba(renderer) != NULL;
+    }
+    if (game->mode == GAME_MODE_JOURNAL) {
+        draw_journal(renderer, &ui_view, game);
+        return ki_td_soft_pack_rgba(renderer) != NULL;
+    }
     if (game->flash_ticks > 0) {
         int x = ki_td_shake_axis(game->tick, 5.0f, UINT32_C(0x43));
         int y = ki_td_shake_axis(game->tick, 4.0f, UINT32_C(0xa7));
         ki_td_view_set_offset(&world_view, x, y);
     }
-    ki_td_soft_clear(renderer, GAME_PROFILE.background);
     frame_style = game_ui_style(GAME_PROFILE.panel, GAME_PROFILE.wall);
     header_style = game_ui_style(GAME_PROFILE.background,
                                  GAME_PROFILE.accent);
@@ -445,7 +966,7 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
             GAME_PROFILE.player, 1);
     if (game->mode == GAME_MODE_WORLD)
         text_at(canvas, &ui_view, 22.0f, 212.0f,
-                "WASD MOVE ENTER TALK M JACK Z/X/C LOADOUT F5/F9 SAVE/LOAD Q QUIT",
+                "WASD MOVE ENTER TALK J JOURNAL M JACK Z/X/C GEAR F5/F9 SAVE/LOAD",
                 GAME_PROFILE.text, 1);
     else if (game->mode == GAME_MODE_ENCOUNTER)
         text_at(canvas, &ui_view, 22.0f, 212.0f,

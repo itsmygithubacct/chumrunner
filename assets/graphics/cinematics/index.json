@@ -16,7 +16,32 @@
       "journal_replay_key": "cinematic.the-missed-call",
       "story_beat": "Rook, Cipher, and Patch wake to Mara's emergency call",
       "alt_text": "In a rain-dark safehouse, Rook checks his gear while Cipher works at a terminal and Patch tends a sparking kettle beside her drone.",
-      "skippable": true
+      "skippable": true,
+      "display": {
+        "title": "THE MISSED CALL",
+        "chapter": "TIDELOCK // SAFEHOUSE",
+        "captions": [
+          {
+            "speaker": "NARRATOR",
+            "lines": [
+              "In Tidelock, chum has two meanings."
+            ]
+          },
+          {
+            "speaker": "NARRATOR",
+            "lines": [
+              "Security calls it bait.",
+              "Null Market calls it a friend."
+            ]
+          },
+          {
+            "speaker": "ROOK",
+            "lines": [
+              "Gear first. Jokes on the stairs."
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "glass-ledger",
@@ -29,7 +54,31 @@
       "journal_replay_key": "cinematic.glass-ledger",
       "story_beat": "the payroll vault reveals the crew was selected before the job existed",
       "alt_text": "Cipher studies a glowing three-node relationship graph while Patch steadies her drone and Rook watches the laboratory corridor.",
-      "skippable": true
+      "skippable": true,
+      "display": {
+        "title": "GLASS LEDGER",
+        "chapter": "RESPONSE COHORT C-3",
+        "captions": [
+          {
+            "speaker": "CIPHER",
+            "lines": [
+              "C-3 is Rook, me, and Patch."
+            ]
+          },
+          {
+            "speaker": "PATCH",
+            "lines": [
+              "We took the job this morning."
+            ]
+          },
+          {
+            "speaker": "CIPHER",
+            "lines": [
+              "Observation opened nineteen days ago."
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "ghost-carriage",
@@ -42,7 +91,32 @@
       "journal_replay_key": "cinematic.ghost-carriage",
       "story_beat": "an empty train exposes a predictive list of people who come running",
       "alt_text": "Beside an empty rain-soaked train, Cipher tags a carriage, Patch works with her drone, and Rook guards the track as human connections glow in the windows.",
-      "skippable": true
+      "skippable": true,
+      "display": {
+        "title": "GHOST CARRIAGE",
+        "chapter": "PREDICTIVE PASSENGER LIST",
+        "captions": [
+          {
+            "speaker": "CIPHER",
+            "lines": [
+              "These are not passengers."
+            ]
+          },
+          {
+            "speaker": "CIPHER",
+            "lines": [
+              "They are the neighbors who come running",
+              "when somebody disappears."
+            ]
+          },
+          {
+            "speaker": "ROOK",
+            "lines": [
+              "Copy the proof. Then erase the live route."
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "mercy-protocol",
@@ -55,7 +129,31 @@
       "journal_replay_key": "cinematic.mercy-protocol",
       "story_beat": "Anja chooses extraction while the crew purges the patient index",
       "alt_text": "Patch offers an open hand to Anja in a cyan-lit laboratory while Cipher works at a terminal and Rook blocks approaching guards.",
-      "skippable": true
+      "skippable": true,
+      "display": {
+        "title": "MERCY PROTOCOL",
+        "chapter": "CONSENT UNDER PRESSURE",
+        "captions": [
+          {
+            "speaker": "ANJA",
+            "lines": [
+              "Bad joke. Correct answer."
+            ]
+          },
+          {
+            "speaker": "DOCTOR PALE",
+            "lines": [
+              "Rescue does not create ownership."
+            ]
+          },
+          {
+            "speaker": "PATCH",
+            "lines": [
+              "Some of us learn that faster than others."
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "dead-letters-live-wires",
@@ -68,7 +166,32 @@
       "journal_replay_key": "cinematic.dead-letters-live-wires",
       "story_beat": "the crew recovers suppressed emergency messages from a flooded relay",
       "alt_text": "The crew works waist-deep in black floodwater around a glowing cyan message spool as Rook holds a corroded gate wheel.",
-      "skippable": true
+      "skippable": true,
+      "display": {
+        "title": "DEAD LETTERS, LIVE WIRES",
+        "chapter": "BRINE WARD // RELAY SIX",
+        "captions": [
+          {
+            "speaker": "VOICE RECORD",
+            "lines": [
+              "Gate Four is open.",
+              "The official route is wrong."
+            ]
+          },
+          {
+            "speaker": "PATCH",
+            "lines": [
+              "These are not dead letters."
+            ]
+          },
+          {
+            "speaker": "MOTH",
+            "lines": [
+              "Someone is still waiting for each answer."
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "sump-votes-at-midnight",
@@ -81,7 +204,32 @@
       "journal_replay_key": "cinematic.sump-votes-at-midnight",
       "story_beat": "Edda keeps the cooperative vote open after the crew finds a planted weapon",
       "alt_text": "Edda Moss raises her hand among greenhouse residents while the crew protects the meeting and Patch opens an irrigation rack beside her drone.",
-      "skippable": true
+      "skippable": true,
+      "display": {
+        "title": "THE SUMP VOTES AT MIDNIGHT",
+        "chapter": "SUMP GARDENS // THE MEETING",
+        "captions": [
+          {
+            "speaker": "EDDA MOSS",
+            "lines": [
+              "I need the choice to remain theirs."
+            ]
+          },
+          {
+            "speaker": "ROOK",
+            "lines": [
+              "Nobody moves alone.",
+              "Nobody becomes the easy target."
+            ]
+          },
+          {
+            "speaker": "EDDA MOSS",
+            "lines": [
+              "The vote is counted. No receiver."
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "knife-with-a-receipt",
@@ -94,7 +242,33 @@
       "journal_replay_key": "cinematic.knife-with-a-receipt",
       "story_beat": "Finch opens the escrow archive that priced the crew's loyalties",
       "alt_text": "A frightened Finch stands with empty hands between the crew and an exposed cyan archive while patrol lights climb the wet stairs outside.",
-      "skippable": true
+      "skippable": true,
+      "display": {
+        "title": "A KNIFE WITH A RECEIPT",
+        "chapter": "CINDER STEPS // ESCROW ARCHIVE",
+        "captions": [
+          {
+            "speaker": "CIPHER",
+            "lines": [
+              "You priced our friendship."
+            ]
+          },
+          {
+            "speaker": "FINCH",
+            "lines": [
+              "I priced your decisions.",
+              "Friendship was Kestrel's term."
+            ]
+          },
+          {
+            "speaker": "FINCH",
+            "lines": [
+              "I did not pick your weaknesses.",
+              "I priced your strengths."
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "last-good-order",
@@ -107,7 +281,31 @@
       "journal_replay_key": "cinematic.last-good-order",
       "story_beat": "Rook decides whether residents should see his sealed service record",
       "alt_text": "Rook and Darrow Senn face one another in the rain with weapons lowered, residents and officers behind them, and a broken route projection between.",
-      "skippable": true
+      "skippable": true,
+      "display": {
+        "title": "THE LAST GOOD ORDER",
+        "chapter": "CINDER STEPS // FIELD ORDER 71",
+        "captions": [
+          {
+            "speaker": "ROOK",
+            "lines": [
+              "I carried that order for eleven minutes."
+            ]
+          },
+          {
+            "speaker": "CIPHER",
+            "lines": [
+              "Then you broke it."
+            ]
+          },
+          {
+            "speaker": "ROOK",
+            "lines": [
+              "They should get to decide."
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "chumrunner-extraction",
@@ -120,7 +318,276 @@
       "journal_replay_key": "cinematic.chumrunner-extraction",
       "story_beat": "the crew reaches for Rook as Crown Array collapses behind him",
       "alt_text": "Rook leaps through rain from a collapsing platform toward Patch's outstretched hands in an open train where Cipher, Anja, and the drone wait.",
-      "skippable": true
+      "skippable": true,
+      "display": {
+        "title": "NO ONE IS BAIT.",
+        "chapter": "CHUMRUNNER EXTRACTION",
+        "captions": [
+          {
+            "speaker": "PATCH",
+            "lines": [
+              "Last one."
+            ]
+          },
+          {
+            "speaker": "NARRATOR",
+            "lines": [
+              "Run toward the bait",
+              "before the trap closes."
+            ]
+          },
+          {
+            "speaker": "NARRATOR",
+            "lines": [
+              "Tidelock remains ungovernable."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "voss-calls",
+      "order": 10,
+      "image": "cinematics/09-voss-calls.png",
+      "width": 1280,
+      "height": 720,
+      "sha256": "dc02830fd881b558161c4dd4c10c1e5b49a7705995b44f54abcad3b97c1a8a2c",
+      "trigger_text_id": "act1.voss.observation",
+      "journal_replay_key": "cinematic.voss-calls",
+      "story_beat": "Sera Voss breaches every safehouse screen and names the crew her observation cohort",
+      "alt_text": "Every monitor in the rain-dark safehouse shows Sera Voss while Rook, Cipher, Patch, and Anja turn toward the invaded screens.",
+      "skippable": true,
+      "display": {
+        "title": "VOSS CALLS",
+        "chapter": "ACT I // UNDER OBSERVATION",
+        "captions": [
+          {
+            "speaker": "ANJA",
+            "lines": [
+              "Tell them about LOW TIDE."
+            ]
+          },
+          {
+            "speaker": "VOSS",
+            "lines": [
+              "You are not under investigation."
+            ]
+          },
+          {
+            "speaker": "VOSS",
+            "lines": [
+              "You are under observation."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "no-such-passenger",
+      "order": 11,
+      "image": "cinematics/10-no-such-passenger.png",
+      "width": 1280,
+      "height": 720,
+      "sha256": "075e367a564ef26fde8c7c90a9b6c2524b0d2bf87f670696a8e0e27e3dd7662f",
+      "trigger_text_id": "mission.no-such-passenger.identity_choice",
+      "journal_replay_key": "cinematic.no-such-passenger",
+      "story_beat": "erased passengers choose how their identities return while the crew holds a dark platform",
+      "alt_text": "Rescued passengers step from a blue-lit train onto a dark wet platform as Cipher offers three abstract record paths and the crew guards the stop.",
+      "skippable": true,
+      "display": {
+        "title": "NO SUCH PASSENGER",
+        "chapter": "AZURE TRANSIT // DARK PLATFORM",
+        "captions": [
+          {
+            "speaker": "PASSENGER",
+            "lines": [
+              "Can you put me back?"
+            ]
+          },
+          {
+            "speaker": "CIPHER",
+            "lines": [
+              "Yes."
+            ]
+          },
+          {
+            "speaker": "PASSENGER",
+            "lines": [
+              "Where?"
+            ]
+          },
+          {
+            "speaker": "CIPHER",
+            "lines": [
+              "That is the difficult part."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "the-things-we-repair",
+      "order": 12,
+      "image": "cinematics/11-the-things-we-repair.png",
+      "width": 1280,
+      "height": 720,
+      "sha256": "7b2835c13679437d6d4443db87fb7d78f6c4e5fd5afd0924b1bedf89b2476ebd",
+      "trigger_text_id": "mission.things-we-repair.hidden_channel",
+      "journal_replay_key": "cinematic.the-things-we-repair",
+      "story_beat": "Patch finds the maintenance swarm's hidden Kestrel channel inside her own shoulder controller",
+      "alt_text": "Patch compares the same cyan and magenta circuit pattern on a pump controller and her open shoulder interface while Cipher points out the match.",
+      "skippable": true,
+      "display": {
+        "title": "THE THINGS WE REPAIR",
+        "chapter": "BRINE WARD // HIDDEN CHANNEL",
+        "captions": [
+          {
+            "speaker": "PATCH",
+            "lines": [
+              "Same cheap bus. Same hidden channel."
+            ]
+          },
+          {
+            "speaker": "CIPHER",
+            "lines": [
+              "You patched their bug.",
+              "This was their feature."
+            ]
+          },
+          {
+            "speaker": "PATCH",
+            "lines": [
+              "A machine can work perfectly",
+              "and still be doing the wrong job."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "all-our-names",
+      "order": 13,
+      "image": "cinematics/13-all-our-names.png",
+      "width": 1280,
+      "height": 720,
+      "sha256": "274ff36edc4c9b1252b4084942f302353b403801938d60a66f34022c91e39646",
+      "trigger_text_id": "mission.all-our-names.redaction_choice",
+      "journal_replay_key": "cinematic.all-our-names",
+      "story_beat": "Cipher and Anja separate evidence from millions of vulnerable relationships",
+      "alt_text": "Cipher, Anja, and Moth face a vast human relationship graph where cyan, amber, and masked redaction paths divide above a core console.",
+      "skippable": true,
+      "display": {
+        "title": "ALL OUR NAMES",
+        "chapter": "CROWN ARRAY // CORE ARCHIVE",
+        "captions": [
+          {
+            "speaker": "PATCH",
+            "lines": [
+              "Fourteen million ways to hurt someone",
+              "through somebody else."
+            ]
+          },
+          {
+            "speaker": "MOTH",
+            "lines": [
+              "Quickly is one of the prices."
+            ]
+          },
+          {
+            "speaker": "CIPHER",
+            "lines": [
+              "People are allowed to cost us time."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "no-one-is-bait",
+      "order": 14,
+      "image": "cinematics/14-no-one-is-bait.png",
+      "width": 1280,
+      "height": 720,
+      "sha256": "3a701c377636ca0ce478c9a5f6dc463583e7591d9ad6a584912a08740399d1a3",
+      "trigger_text_id": "ending.no-one-is-bait.safehouse",
+      "journal_replay_key": "cinematic.no-one-is-bait",
+      "story_beat": "Rook restores the rain-damaged crew name Mara painted over the safehouse door",
+      "alt_text": "At dawn outside the safehouse, Rook repaints weathered ochre and cyan strokes above the door while Mara holds the paint and the crew waits inside.",
+      "skippable": true,
+      "display": {
+        "title": "NO ONE IS BAIT",
+        "chapter": "NULL MARKET // THE MORNING AFTER",
+        "captions": [
+          {
+            "speaker": "MARA",
+            "lines": [
+              "Chumrunner."
+            ]
+          },
+          {
+            "speaker": "ROOK",
+            "lines": [
+              "Ruins the sightline."
+            ]
+          },
+          {
+            "speaker": "MARA",
+            "lines": [
+              "Invoice me."
+            ]
+          },
+          {
+            "speaker": "NARRATOR",
+            "lines": [
+              "By morning, Rook has restored every letter."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "the-price-of-friends",
+      "order": 15,
+      "image": "cinematics/17-the-price-of-friends.png",
+      "width": 1280,
+      "height": 720,
+      "sha256": "de16f1bd4209b38e2197547dd246df44a0777be58ec58aec1adc08eb9158ca86",
+      "trigger_text_id": "ending.price-of-friends.safehouse",
+      "journal_replay_key": "cinematic.the-price-of-friends",
+      "story_beat": "the final settlement clears into an empty safehouse with three locked rooms",
+      "alt_text": "A bright abstract payment confirmation lights an empty safehouse table, three separate envelopes, three empty chairs, and exactly three locked doors.",
+      "skippable": true,
+      "display": {
+        "title": "THE PRICE OF FRIENDS",
+        "chapter": "SAFEHOUSE // ACCOUNT SETTLED",
+        "captions": [
+          {
+            "speaker": "VOSS",
+            "lines": [
+              "You chose the lives",
+              "you could actually save."
+            ]
+          },
+          {
+            "speaker": "ROOK",
+            "lines": [
+              "Did we?"
+            ]
+          },
+          {
+            "speaker": "VOSS",
+            "lines": [
+              "Check the account."
+            ]
+          },
+          {
+            "speaker": "NARRATOR",
+            "lines": [
+              "The cursor waits on the blank line."
+            ]
+          }
+        ]
+      }
     }
   ]
 }

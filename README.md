@@ -54,8 +54,9 @@ does not own game data or runtime logic.
 
 In the world, use WASD or arrows to move, Enter/Space to talk or use a nearby
 terminal, `M` to jack in, `B` to begin an optional encounter, and `Z`/`X`/`C`
-to cycle the active operative's weapon/armor/cyberware. Dialogue uses `Y` for a
-supportive choice and `N` for a pragmatic choice.
+to cycle the active operative's weapon/armor/cyberware. `J` opens the cinematic
+journal. Dialogue uses `Y` for a supportive choice and `N` for a pragmatic
+choice.
 
 During encounters, WASD/arrows move the active operative for one AP. `1`
 fires, `2` uses the role action, `3` takes cover, `4` switches operative, `5`
@@ -63,6 +64,12 @@ sets overwatch, `6` cycles targets, `7` uses a context-appropriate item, and
 `M` opens a combat-linked matrix run. In the matrix, use WASD/arrows to route,
 `1` for Spoof, `2` for Sleaze, and `3` for Spike. Escape backs out of dialogue
 or matrix mode and withdraws from combat. F5 saves, F9 loads, and Q quits.
+
+During an illustrated cinematic, Enter or Space advances the current caption
+page, holding `S` skips after a short confirmation delay, `M` toggles reduced
+motion, and Escape skips immediately. In the journal, use the arrows to select
+a previously seen scene, Enter or Space to replay it, `M` to toggle reduced
+motion, and Escape or `J` to return.
 
 ## Build, test, and package
 
@@ -73,18 +80,22 @@ make test
 ./chumrunner
 ```
 
-Version-3 saves are fixed-width, validated 512-byte payloads. The loader
-explicitly migrates both the prior 160-byte version-2 crew format and the
-original 40-byte version-1 prototype through the shared bounded migration
-dispatcher; direct golden fixtures cover both.
+Version-4 saves are fixed-width, validated 512-byte payloads and preserve
+active cinematic progress, seen scenes, journal selection, and reduced-motion
+preference. The loader explicitly migrates the prior 512-byte version-3
+campaign format, 160-byte version-2 crew format, and original 40-byte version-1
+prototype through the shared bounded migration dispatcher; direct golden
+fixtures cover all three.
 
 `make test` runs genre contracts, enforced deterministic simulation and
 world/dialogue/matrix/tactical render goldens, an actually traversed
 three-contract/50,000-tick campaign test, migration fixtures,
-generated-content freshness, catalog/audio validation, crash-safe save/load,
-and shared-link audits. `make release-gate` adds all shared-library suites,
-strict Clang warnings, ASan/UBSan, sound-provider auditing, a clean rebuild,
-and a deterministic self-contained archive in `dist/` with its SHA-256 file.
+generated-content freshness, deterministic cinematic and journal captures,
+cinematic trigger/replay/fallback coverage, catalog/audio validation,
+crash-safe save/load, and shared-link audits. `make release-gate` adds all
+shared-library suites, strict Clang warnings, ASan/UBSan, sound-provider
+auditing, a clean rebuild, and a deterministic self-contained archive in
+`dist/` with its SHA-256 file.
 
 The runtime uses game-kit's semantic audio buses for ten cues selected from the
 complete 64-file cyberpunk/noir bank. `make audio` remains the explicit authoring operation;
@@ -97,14 +108,19 @@ provenance.
 environment tiles, inventory/effects, dialogue portraits, interface components,
 and four encounter backdrops. Generated masters remain under `source/`;
 chroma-cleaned, grid-exact runtime sheets live under `atlases/`. Each backdrop
-is also exported as a 320x180 PNG and load-ready P6 PPM. Nine illustrated
+is also exported as a 320x180 PNG and load-ready P6 PPM. Fifteen illustrated
 1280x720 story plates and their stable scene index live under `cinematics/`.
 
 The runtime resolves the versioned graphics manifest with `kilix-assets`, then
-loads and caches the four PNG backdrops for world, tactical, dialogue, and
-Matrix presentation. The deterministic geometric renderer remains a readable
-gameplay overlay and missing-asset fallback. `CHUMRUNNER_ASSET_ROOT` can point
-at an alternate package root.
+loads and caches the four PNG backdrops, Rook's character atlas, and the story
+plates. The native cinematic player adds authored caption pages, subtle camera
+motion, reduced motion, delayed skip, save/resume, replay from the journal, and
+a readable missing-illustration fallback. World movement keeps Rook
+foot-anchored and registers walk-pose legs beneath a stable torso; the single
+back pose alternates only its lower-body region so his sword and coat no longer
+jump from side to side. The deterministic geometric renderer remains a
+readable gameplay overlay and missing-asset fallback.
+`CHUMRUNNER_ASSET_ROOT` can point at an alternate package root.
 
 `make test-graphics` verifies dimensions, alpha contracts, grid labels,
 provenance, safe paths, and every SHA-256 in the graphics manifest. The cinema
