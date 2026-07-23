@@ -553,6 +553,7 @@ static void usage(const char *program)
 int main(int argc, char **argv)
 {
     install_signals();
+    if (game_graphics_init()) (void)atexit(game_graphics_shutdown);
     if (argc == 1) return run_interactive();
     if (argc == 2 && strcmp(argv[1], "--selftest") == 0) return selftest();
     if (argc == 2 && strcmp(argv[1], "--campaign-test") == 0)

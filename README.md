@@ -98,6 +98,10 @@ and four encounter backdrops. Generated masters remain under `source/`;
 chroma-cleaned, grid-exact runtime sheets live under `atlases/`. Each backdrop
 is also exported as a 320x180 PNG and load-ready P6 PPM.
 
+The runtime loads the four PPM backdrops for world, tactical, dialogue, and
+Matrix presentation, with the deterministic geometric renderer retained as a
+readable gameplay overlay and missing-asset fallback.
+
 `make test-graphics` verifies dimensions, alpha contracts, grid labels,
 provenance, safe paths, and every SHA-256 in the graphics manifest. Release
 archives include the manifest, cleaned atlases, and runtime bitmaps, but omit

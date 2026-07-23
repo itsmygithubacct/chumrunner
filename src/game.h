@@ -31,11 +31,11 @@
 
 /* Updated only after deterministic release-gate output is reviewed. */
 #define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0xa9b2b126)
-#define GAME_EXPECTED_RENDER_CRC UINT32_C(0xccf3605d)
+#define GAME_EXPECTED_RENDER_CRC UINT32_C(0x9a4ff7af)
 #define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0xc642efe8)
-#define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0x049b8d63)
-#define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0xc8554b27)
-#define GAME_EXPECTED_MATRIX_RENDER_CRC UINT32_C(0x5d59dd4c)
+#define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0x8c363b9e)
+#define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0x29b71c20)
+#define GAME_EXPECTED_MATRIX_RENDER_CRC UINT32_C(0xca051c89)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -323,6 +323,8 @@ void game_audio_shutdown(game_audio *audio);
 bool game_audio_selftest(void);
 bool game_audio_assets_selftest(size_t *loaded_cues);
 
+bool game_graphics_init(void);
+void game_graphics_shutdown(void);
 bool game_render(ki_td_soft_renderer *renderer, const game_state *game);
 
 #endif

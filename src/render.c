@@ -10,6 +10,60 @@
 #define BATTLE_Y 48.0f
 #define BATTLE_TILE_W 14.0f
 #define BATTLE_TILE_H 13.0f
+#define GAME_BACKDROP_COUNT 4
+
+static sr_canvas game_backdrops[GAME_BACKDROP_COUNT];
+
+bool game_graphics_init(void)
+{
+    static const char *const paths[GAME_BACKDROP_COUNT] = {
+        "assets/graphics/bitmaps/backdrops/null-market.ppm",
+        "assets/graphics/bitmaps/backdrops/azure-transit.ppm",
+        "assets/graphics/bitmaps/backdrops/kestrel-lab.ppm",
+        "assets/graphics/bitmaps/backdrops/hostile-matrix.ppm"
+    };
+    int index;
+    game_graphics_shutdown();
+    for (index = 0; index < GAME_BACKDROP_COUNT; ++index) {
+        if (!sr_load_ppm(&game_backdrops[index], paths[index]) ||
+            game_backdrops[index].w != 320 ||
+            game_backdrops[index].h != 180) {
+            game_graphics_shutdown();
+            return false;
+        }
+    }
+    return true;
+}
+
+void game_graphics_shutdown(void)
+{
+    int index;
+    for (index = 0; index < GAME_BACKDROP_COUNT; ++index)
+        sr_canvas_free(&game_backdrops[index]);
+}
+
+static void draw_backdrop(ki_td_soft_renderer *renderer,
+                          const ki_td_view *view, const game_state *game)
+{
+    const sr_canvas *backdrop;
+    int index;
+    int x;
+    int y;
+    int right;
+    int bottom;
+    if (!renderer || !view || !game) return;
+    index = game->mode == GAME_MODE_MATRIX ? 3 : game->area_id;
+    if (index < 0 || index >= GAME_BACKDROP_COUNT) return;
+    backdrop = &game_backdrops[index];
+    if (!backdrop->px) return;
+    x = ki_td_screen_x(view, 12.0f);
+    y = ki_td_screen_y(view, 30.0f);
+    right = ki_td_screen_x(view, 308.0f);
+    bottom = ki_td_screen_y(view, 196.0f);
+    if (right <= x || bottom <= y) return;
+    sr_blit_scaled(ki_td_soft_canvas(renderer), backdrop, x, y,
+                   right - x, bottom - y, 1.0f);
+}
 
 static uint32_t tile_color(char tile)
 {
@@ -51,6 +105,8 @@ static void draw_world(ki_td_soft_renderer *renderer,
         for (x = 0; x < GAME_WORLD_COLUMNS; ++x) {
             char tile = area->world[y][x];
             uint32_t color = tile_color(tile);
+            float alpha = tile == '.' ? 0.48f :
+                          (tile == '#' ? 0.80f : 0.68f);
             float px = MAP_X + (float)x * TILE_W;
             float py = MAP_Y + (float)y * TILE_H;
             if (tile == 'N' &&
@@ -63,7 +119,7 @@ static void draw_world(ki_td_soft_renderer *renderer,
                 color = GAME_PROFILE.wall;
             ki_td_soft_fill_rect(renderer, view, px, py,
                                  TILE_W - 1.0f, TILE_H - 1.0f,
-                                 color, 1.0f);
+                                 color, alpha);
             if (tile == 'N' || tile == 'T' || tile == 'J' || tile == 'E')
                 ki_td_soft_fill_circle(renderer, view,
                                        px + TILE_W * 0.5f,
@@ -90,17 +146,19 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
     int y;
     int index;
     ki_td_soft_fill_rect(renderer, world_view, 16.0f, 34.0f,
-                         288.0f, 130.0f, GAME_PROFILE.panel, 1.0f);
+                         288.0f, 130.0f, GAME_PROFILE.panel, 0.58f);
     for (y = 0; y < CHUM_BATTLE_ROWS; ++y) {
         for (x = 0; x < CHUM_BATTLE_COLUMNS; ++x) {
             uint32_t color = field->rows[y][x] == '#' ? GAME_PROFILE.wall :
                              (field->rows[y][x] == 'c' ?
                               UINT32_C(0x32707a) : GAME_PROFILE.ground);
+            float alpha = field->rows[y][x] == '#' ? 0.88f :
+                          (field->rows[y][x] == 'c' ? 0.72f : 0.58f);
             ki_td_soft_fill_rect(renderer, world_view,
                                  BATTLE_X + (float)x * BATTLE_TILE_W,
                                  BATTLE_Y + (float)y * BATTLE_TILE_H,
                                  BATTLE_TILE_W - 1.0f,
-                                 BATTLE_TILE_H - 1.0f, color, 1.0f);
+                                 BATTLE_TILE_H - 1.0f, color, alpha);
         }
     }
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
@@ -161,7 +219,7 @@ static void draw_matrix(ki_td_soft_renderer *renderer,
     int x;
     int y;
     ki_td_soft_fill_rect(renderer, world_view, 26.0f, 36.0f,
-                         268.0f, 126.0f, UINT32_C(0x071b28), 1.0f);
+                         268.0f, 126.0f, UINT32_C(0x071b28), 0.58f);
     for (y = 0; y < CHUM_MATRIX_ROWS; ++y) {
         for (x = 0; x < CHUM_MATRIX_COLUMNS; ++x) {
             char node = game_content_matrix()->rows[y][x];
@@ -172,7 +230,7 @@ static void draw_matrix(ki_td_soft_renderer *renderer,
             float px = 45.0f + (float)x * 32.0f;
             float py = 48.0f + (float)y * 19.0f;
             ki_td_soft_fill_rect(renderer, world_view, px, py,
-                                 27.0f, 14.0f, color, 1.0f);
+                                 27.0f, 14.0f, color, 0.78f);
             if (node != '#')
                 ki_td_soft_fill_circle(renderer, world_view,
                                        px + 13.0f, py + 7.0f, 2.0f,
@@ -243,6 +301,7 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
                          GAME_PROFILE.panel, 1.0f);
     ki_td_soft_fill_rect(renderer, &ui_view, 12.0f, 10.0f, 296.0f, 20.0f,
                          GAME_PROFILE.background, 1.0f);
+    draw_backdrop(renderer, &world_view, game);
     draw_world(renderer, &world_view, game);
     if (game->mode == GAME_MODE_ENCOUNTER)
         draw_tactical(renderer, &world_view, &ui_view, game);
