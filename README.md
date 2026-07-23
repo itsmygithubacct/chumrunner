@@ -90,6 +90,19 @@ cyberpunk/noir bank. `make audio` remains the explicit authoring operation;
 the checked-in manifest and source ledger retain deterministic and CC0 Foley
 provenance.
 
+## Graphics pack
+
+`assets/graphics/` contains seven clean-room pixel-art sheets: crew, enemies,
+environment tiles, inventory/effects, dialogue portraits, interface components,
+and four encounter backdrops. Generated masters remain under `source/`;
+chroma-cleaned, grid-exact runtime sheets live under `atlases/`. Each backdrop
+is also exported as a 320x180 PNG and load-ready P6 PPM.
+
+`make test-graphics` verifies dimensions, alpha contracts, grid labels,
+provenance, safe paths, and every SHA-256 in the graphics manifest. Release
+archives include the manifest, cleaned atlases, and runtime bitmaps, but omit
+the larger authoring masters.
+
 ## Shared stack
 
 - `kilix-top-down-engine`: viewport fitting, transformed primitives, camera

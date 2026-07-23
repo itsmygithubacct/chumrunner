@@ -31,6 +31,18 @@ class PackageReleaseTests(unittest.TestCase):
         audio = self.root / "assets/audio/core/noir"
         for index in range(10):
             (audio / f"cue-{index}.wav").write_bytes(bytes([index]))
+        atlases = self.root / "assets/graphics/atlases"
+        atlases.mkdir(parents=True)
+        for name in (
+            "backdrops", "characters", "enemies", "environment", "interface",
+            "items-effects", "portraits",
+        ):
+            (atlases / f"{name}.png").write_bytes(b"fixture png\n")
+        backdrops = self.root / "assets/graphics/bitmaps/backdrops"
+        backdrops.mkdir(parents=True)
+        for name in ("null-market", "azure-transit", "kestrel-lab", "hostile-matrix"):
+            (backdrops / f"{name}.png").write_bytes(b"fixture png\n")
+            (backdrops / f"{name}.ppm").write_bytes(b"fixture ppm\n")
         self.binary = self.root / "chumrunner"
         self.binary.write_bytes(b"fixture executable\n")
 

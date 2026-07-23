@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "game": "chumrunner",
+  "generated_at": "2026-07-22",
+  "generator": {
+    "name": "OpenAI built-in image generation",
+    "mode": "generation and reference-guided generation",
+    "postprocess": "border-sampled chroma removal, despill, and nearest-neighbor grid normalization"
+  },
+  "provenance": {
+    "clean_room": true,
+    "copyrighted_game_assets_used_as_references": false,
+    "statement": "Generated exclusively from original Chumrunner concepts."
+  },
+  "atlases": [
+    {
+      "id": "backdrops",
+      "path": "assets/graphics/atlases/backdrops.png",
+      "source": "assets/graphics/source/backdrops.png",
+      "sha256": "552d4cc4a536346e259c474d73c1c507ca431a5c872f019eac131df795fdd92e",
+      "alpha_required": false,
+      "grid": {"columns": 2, "rows": 2, "width": 1254, "height": 1254, "cell_width": 627, "cell_height": 627},
+      "row_labels": ["top", "bottom"],
+      "column_labels": ["left", "right"],
+      "prompt_brief": "Null Market, Azure Transit, Kestrel Lab, and hostile Matrix encounter scenes."
+    },
+    {
+      "id": "characters",
+      "path": "assets/graphics/atlases/characters.png",
+      "source": "assets/graphics/source/characters-chroma.png",
+      "sha256": "439e1d9acf454cf76ce14f2f426a6c1715691d2081531ae464cb7ff6ddd39cf1",
+      "alpha_required": true,
+      "grid": {"columns": 8, "rows": 4, "width": 1776, "height": 888, "cell_width": 222, "cell_height": 222},
+      "row_labels": ["rook", "cipher", "patch", "null-market-fixer"],
+      "column_labels": ["front-idle", "front-walk-a", "front-walk-b", "back-idle", "left-idle", "left-walk", "right-action", "hurt"],
+      "prompt_brief": "Original near-future crew and fixer, eight-direction/action animation contract."
+    },
+    {
+      "id": "enemies",
+      "path": "assets/graphics/atlases/enemies.png",
+      "source": "assets/graphics/source/enemies-chroma.png",
+      "sha256": "9e1c0b277fc2b3f8a2db4628d5be5068e15502bb0ad032b20a1ed1f7279bd52a",
+      "alpha_required": true,
+      "grid": {"columns": 8, "rows": 4, "width": 1776, "height": 888, "cell_width": 222, "cell_height": 222},
+      "row_labels": ["street-enforcer", "watch-drone", "kestrel-guard", "ice-hound"],
+      "column_labels": ["idle", "move-a", "move-b", "side", "attack", "hit", "disabled", "defeated"],
+      "prompt_brief": "Four campaign enemy families with complete tactical pose states."
+    },
+    {
+      "id": "environment",
+      "path": "assets/graphics/atlases/environment.png",
+      "source": "assets/graphics/source/environment.png",
+      "sha256": "3fcb67a1db1625f4eb37d7679bec2269a769df4547b84f9cb81ea5f282c495a0",
+      "alpha_required": false,
+      "grid": {"columns": 8, "rows": 4, "width": 1776, "height": 888, "cell_width": 222, "cell_height": 222},
+      "row_labels": ["null-market", "azure-transit", "kestrel-lab", "shared-tactical-props"],
+      "column_labels": ["tile-01", "tile-02", "tile-03", "tile-04", "tile-05", "tile-06", "tile-07", "tile-08"],
+      "prompt_brief": "Thirty-two opaque top-down floor, wall, fixture, and prop tiles."
+    },
+    {
+      "id": "interface",
+      "path": "assets/graphics/atlases/interface.png",
+      "source": "assets/graphics/source/interface-chroma.png",
+      "sha256": "824f3c0fd6baa678a493b58e7920a3fbb3abdfaef6bb1bfa1956f88b39570b80",
+      "alpha_required": true,
+      "grid": {"columns": 8, "rows": 4, "width": 1776, "height": 888, "cell_width": 222, "cell_height": 222},
+      "row_labels": ["nine-slice-top", "nine-slice-bottom-and-slots", "cursors-and-bars", "controls"],
+      "column_labels": ["slot-01", "slot-02", "slot-03", "slot-04", "slot-05", "slot-06", "slot-07", "slot-08"],
+      "prompt_brief": "Cyan-and-amber nine-slice pieces, slots, cursors, meters, and controls."
+    },
+    {
+      "id": "items-effects",
+      "path": "assets/graphics/atlases/items-effects.png",
+      "source": "assets/graphics/source/items-effects-chroma.png",
+      "sha256": "d1eda9457edd03af1a3cebd4685929a52cc7021b6b2ae95602171931b24a1495",
+      "alpha_required": true,
+      "grid": {"columns": 8, "rows": 4, "width": 1776, "height": 888, "cell_width": 222, "cell_height": 222},
+      "row_labels": ["inventory", "equipment", "tactical-effects", "matrix-and-status"],
+      "column_labels": ["slot-01", "slot-02", "slot-03", "slot-04", "slot-05", "slot-06", "slot-07", "slot-08"],
+      "prompt_brief": "Campaign inventory, cyberware, weapons, combat effects, and Matrix statuses."
+    },
+    {
+      "id": "portraits",
+      "path": "assets/graphics/atlases/portraits.png",
+      "source": "assets/graphics/source/portraits-chroma.png",
+      "sha256": "3e2791b322279e8521250a9b3e89c2bbe31a293afd1f8a8bbdf8cde3c6cc127b",
+      "alpha_required": true,
+      "grid": {"columns": 4, "rows": 2, "width": 1776, "height": 888, "cell_width": 444, "cell_height": 444},
+      "row_labels": ["neutral", "high-stakes"],
+      "column_labels": ["rook", "cipher", "patch", "null-market-fixer"],
+      "prompt_brief": "Identity-consistent crew and fixer dialogue portraits."
+    }
+  ],
+  "bitmaps": [
+    {"id": "azure-transit", "png": "assets/graphics/bitmaps/backdrops/azure-transit.png", "ppm": "assets/graphics/bitmaps/backdrops/azure-transit.ppm", "width": 320, "height": 180, "sha256_png": "fb31c39ffb831c5b97725f682f3698781c1b1812e24a6b40f2e5b2979a5b4894", "sha256_ppm": "108ffdee3ead631c388c5a4f10d995f9aaafe77134335439a0863e5f1d96dbce"},
+    {"id": "hostile-matrix", "png": "assets/graphics/bitmaps/backdrops/hostile-matrix.png", "ppm": "assets/graphics/bitmaps/backdrops/hostile-matrix.ppm", "width": 320, "height": 180, "sha256_png": "326cc6ef13954c4574ced9124adab930978e9ca55b76d64880c9e14841f88796", "sha256_ppm": "d93031855356c574c0e8cc5946f1e2e44d63b2ebc0eef01dceaf1929590b4ec4"},
+    {"id": "kestrel-lab", "png": "assets/graphics/bitmaps/backdrops/kestrel-lab.png", "ppm": "assets/graphics/bitmaps/backdrops/kestrel-lab.ppm", "width": 320, "height": 180, "sha256_png": "b6031d3a33d8c1d9f9704464c9f4a3824ab073af91e2efe5a4075d53ace8b3e5", "sha256_ppm": "785384a25f5539724faf3250c526fe8cdcb3338420144b8952bfe3af975d7533"},
+    {"id": "null-market", "png": "assets/graphics/bitmaps/backdrops/null-market.png", "ppm": "assets/graphics/bitmaps/backdrops/null-market.ppm", "width": 320, "height": 180, "sha256_png": "79940249edcfae12ac9ec1ce74299e75eb189da24fbcdbda80a7e12abcf28c03", "sha256_ppm": "6a4c4d253db4b7574fef75181e8cce8667580f0d3b29d26a7ebe526f14308523"}
+  ]
+}

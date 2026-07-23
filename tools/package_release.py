@@ -20,6 +20,8 @@ STATIC_FILES = (
     "packaging/kilix-content.json",
     "assets/audio/source-provenance.json",
     "assets/audio/core/noir/manifest.json",
+    "assets/graphics/README.md",
+    "assets/graphics/manifest.json",
 )
 
 
@@ -29,6 +31,16 @@ def package_files(root: Path, binary: Path) -> list[tuple[Path, PurePosixPath, i
     audio_root = root / "assets/audio/core/noir"
     files.extend((path, PurePosixPath(path.relative_to(root).as_posix()), 0o644)
                  for path in sorted(audio_root.rglob("*.wav")))
+    graphics_roots = (
+        root / "assets/graphics/atlases",
+        root / "assets/graphics/bitmaps",
+    )
+    files.extend(
+        (path, PurePosixPath(path.relative_to(root).as_posix()), 0o644)
+        for graphics_root in graphics_roots
+        for path in sorted(graphics_root.rglob("*"))
+        if path.is_file()
+    )
     for source, _, _ in files:
         if not source.is_file() or source.is_symlink():
             raise ValueError(f"release input is missing, non-regular, or a link: {source}")
@@ -38,6 +50,8 @@ def package_files(root: Path, binary: Path) -> list[tuple[Path, PurePosixPath, i
             raise ValueError(f"release input escapes the source root: {source}") from error
     if sum(archive.suffix == ".wav" for _, archive, _ in files) < 10:
         raise ValueError("release must contain the reviewed runtime WAV bank")
+    if sum(archive.suffix == ".png" for _, archive, _ in files) < 11:
+        raise ValueError("release must contain the reviewed graphics pack")
     return sorted(files, key=lambda item: item[1].as_posix())
 
 

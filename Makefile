@@ -38,6 +38,7 @@ AUDIO_FOLEY_MIX ?= 0.35
 AUDIO_OUTPUT_DIR := assets/audio/core/$(AUDIO_STYLE)
 AUDIO_MANIFEST := $(AUDIO_OUTPUT_DIR)/manifest.json
 AUDIO_LEDGER := assets/audio/source-provenance.json
+GRAPHICS_MANIFEST := assets/graphics/manifest.json
 
 all: $(BIN)
 
@@ -56,7 +57,8 @@ $(CONTENT_GENERATED): $(CONTENT_SOURCE) $(CONTENT_COMPILER) | build
 build:
 	mkdir -p $@
 
-test: $(BIN) test-headless test-campaign test-fixtures test-content test-audio test-link
+test: $(BIN) test-headless test-campaign test-fixtures test-content test-audio \
+	test-graphics test-link
 
 test-headless: $(BIN) | build
 	./$(BIN) --selftest
@@ -79,6 +81,9 @@ test-content: $(CONTENT_GENERATED)
 
 test-audio:
 	$(PYTHON) tools/validate_audio.py $(AUDIO_MANIFEST) $(AUDIO_LEDGER)
+
+test-graphics:
+	$(PYTHON) tools/validate_graphics.py $(GRAPHICS_MANIFEST)
 
 test-link: $(BIN)
 	NM=$(NM) tools/verify_shared_link.sh ./$(BIN)
@@ -133,7 +138,7 @@ DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.3.0.tar.gz
 
 dist: $(BIN) test-package
 
-test-package: $(BIN)
+test-package: $(BIN) test-graphics
 	$(PYTHON) tools/package_release.py --binary ./$(BIN) \
 		--output $(DIST_ARCHIVE) --source-root .
 
@@ -142,5 +147,5 @@ clean:
 
 
 .PHONY: all test test-headless test-campaign test-fixtures test-content \
-	test-audio test-link audio audio-check test-shared test-clang sanitize \
+	test-audio test-graphics test-link audio audio-check test-shared test-clang sanitize \
 	authoring-gate release-gate dist test-package clean
