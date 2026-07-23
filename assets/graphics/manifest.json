@@ -12,6 +12,7 @@
     "copyrighted_game_assets_used_as_references": false,
     "statement": "Generated exclusively from original Chumrunner concepts."
   },
+  "cinematic_index": "assets/graphics/cinematics/index.json",
   "atlases": [
     {
       "id": "backdrops",

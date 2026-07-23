@@ -47,6 +47,10 @@ class PackageReleaseTests(unittest.TestCase):
         for name in ("null-market", "azure-transit", "kestrel-lab", "hostile-matrix"):
             (backdrops / f"{name}.png").write_bytes(b"fixture png\n")
             (backdrops / f"{name}.ppm").write_bytes(b"fixture ppm\n")
+        cinematics = self.root / "assets/graphics/cinematics"
+        cinematics.mkdir(parents=True)
+        (cinematics / "index.json").write_text("fixture index\n", encoding="utf-8")
+        (cinematics / "00-the-missed-call.png").write_bytes(b"fixture cinema png\n")
         self.binary = self.root / "chumrunner"
         self.binary.write_bytes(b"fixture executable\n")
 
@@ -64,6 +68,17 @@ class PackageReleaseTests(unittest.TestCase):
             (PACKAGE.PREFIX / relative).as_posix()
             for _, relative, _ in files
         }
+        self.assertIn(
+            (
+                PACKAGE.PREFIX
+                / "assets/graphics/cinematics/00-the-missed-call.png"
+            ).as_posix(),
+            expected,
+        )
+        self.assertIn(
+            (PACKAGE.PREFIX / "assets/graphics/cinematics/index.json").as_posix(),
+            expected,
+        )
         PACKAGE.audit_archive(first, expected)
 
     def test_rejects_input_through_external_parent_symlink(self) -> None:

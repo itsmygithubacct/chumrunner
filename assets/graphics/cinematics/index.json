@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "canvas": {
+    "width": 1280,
+    "height": 720
+  },
+  "scenes": [
+    {
+      "id": "the-missed-call",
+      "order": 1,
+      "image": "cinematics/00-the-missed-call.png",
+      "width": 1280,
+      "height": 720,
+      "sha256": "05dd365dede878268d077595f02ad6177138bb7922eb45034786fee0ebb7b9d1",
+      "trigger_text_id": "intro.safehouse.missed_call",
+      "journal_replay_key": "cinematic.the-missed-call",
+      "story_beat": "Rook, Cipher, and Patch wake to Mara's emergency call",
+      "alt_text": "In a rain-dark safehouse, Rook checks his gear while Cipher works at a terminal and Patch tends a sparking kettle beside her drone.",
+      "skippable": true
+    },
+    {
+      "id": "glass-ledger",
+      "order": 2,
+      "image": "cinematics/01-glass-ledger.png",
+      "width": 1280,
+      "height": 720,
+      "sha256": "8abf1971e0bea2077bc1525eb7f01b786e74c0979f91a8fefff0892b8e05dbc5",
+      "trigger_text_id": "mission.glass-ledger.cohort_reveal",
+      "journal_replay_key": "cinematic.glass-ledger",
+      "story_beat": "the payroll vault reveals the crew was selected before the job existed",
+      "alt_text": "Cipher studies a glowing three-node relationship graph while Patch steadies her drone and Rook watches the laboratory corridor.",
+      "skippable": true
+    },
+    {
+      "id": "ghost-carriage",
+      "order": 3,
+      "image": "cinematics/02-ghost-carriage.png",
+      "width": 1280,
+      "height": 720,
+      "sha256": "956e691acf33d5cf10343bb7714880314ce3da8b8052ee90a4101041eefbb8c0",
+      "trigger_text_id": "mission.ghost-carriage.predictive_list",
+      "journal_replay_key": "cinematic.ghost-carriage",
+      "story_beat": "an empty train exposes a predictive list of people who come running",
+      "alt_text": "Beside an empty rain-soaked train, Cipher tags a carriage, Patch works with her drone, and Rook guards the track as human connections glow in the windows.",
+      "skippable": true
+    },
+    {
+      "id": "mercy-protocol",
+      "order": 4,
+      "image": "cinematics/03-mercy-protocol.png",
+      "width": 1280,
+      "height": 720,
+      "sha256": "151d3fa49a537f29a74c3cbf7657a166c53d0732d1ecbaa4b6bfa65c55814603",
+      "trigger_text_id": "mission.mercy-protocol.anja_consent",
+      "journal_replay_key": "cinematic.mercy-protocol",
+      "story_beat": "Anja chooses extraction while the crew purges the patient index",
+      "alt_text": "Patch offers an open hand to Anja in a cyan-lit laboratory while Cipher works at a terminal and Rook blocks approaching guards.",
+      "skippable": true
+    },
+    {
+      "id": "dead-letters-live-wires",
+      "order": 5,
+      "image": "cinematics/04-dead-letters-live-wires.png",
+      "width": 1280,
+      "height": 720,
+      "sha256": "895c527462d142312635c3d0a26359d195de9c5a84961eaedc3508e6bbd7ac2a",
+      "trigger_text_id": "mission.dead-letters.spool_recovered",
+      "journal_replay_key": "cinematic.dead-letters-live-wires",
+      "story_beat": "the crew recovers suppressed emergency messages from a flooded relay",
+      "alt_text": "The crew works waist-deep in black floodwater around a glowing cyan message spool as Rook holds a corroded gate wheel.",
+      "skippable": true
+    },
+    {
+      "id": "sump-votes-at-midnight",
+      "order": 6,
+      "image": "cinematics/05-sump-votes-at-midnight.png",
+      "width": 1280,
+      "height": 720,
+      "sha256": "8f5b5282797d734ab9d2d02e9611513ef5c2ef26c6ebbd08b05fc827e28dbef2",
+      "trigger_text_id": "mission.sump-vote.vote_held",
+      "journal_replay_key": "cinematic.sump-votes-at-midnight",
+      "story_beat": "Edda keeps the cooperative vote open after the crew finds a planted weapon",
+      "alt_text": "Edda Moss raises her hand among greenhouse residents while the crew protects the meeting and Patch opens an irrigation rack beside her drone.",
+      "skippable": true
+    },
+    {
+      "id": "knife-with-a-receipt",
+      "order": 7,
+      "image": "cinematics/06-knife-with-a-receipt.png",
+      "width": 1280,
+      "height": 720,
+      "sha256": "541a9bf2b7120ad964b9814beb725dca6fa4b862a2f889e626f16ce182013289",
+      "trigger_text_id": "mission.finch.provenance_reveal",
+      "journal_replay_key": "cinematic.knife-with-a-receipt",
+      "story_beat": "Finch opens the escrow archive that priced the crew's loyalties",
+      "alt_text": "A frightened Finch stands with empty hands between the crew and an exposed cyan archive while patrol lights climb the wet stairs outside.",
+      "skippable": true
+    },
+    {
+      "id": "last-good-order",
+      "order": 8,
+      "image": "cinematics/07-last-good-order.png",
+      "width": 1280,
+      "height": 720,
+      "sha256": "008b6e6675431d316d70bd877ccb4a83ed64ce1cc1e30af27601b57653439e5b",
+      "trigger_text_id": "mission.last-good-order.record_choice",
+      "journal_replay_key": "cinematic.last-good-order",
+      "story_beat": "Rook decides whether residents should see his sealed service record",
+      "alt_text": "Rook and Darrow Senn face one another in the rain with weapons lowered, residents and officers behind them, and a broken route projection between.",
+      "skippable": true
+    },
+    {
+      "id": "chumrunner-extraction",
+      "order": 9,
+      "image": "cinematics/08-chumrunner-extraction.png",
+      "width": 1280,
+      "height": 720,
+      "sha256": "ed62b3ab3943ab63f797bc83265e2c4a9bfb3de3b6a9e7a19bcf669e99aa1654",
+      "trigger_text_id": "finale.crown-array.extraction",
+      "journal_replay_key": "cinematic.chumrunner-extraction",
+      "story_beat": "the crew reaches for Rook as Crown Array collapses behind him",
+      "alt_text": "Rook leaps through rain from a collapsing platform toward Patch's outstretched hands in an open train where Cipher, Anja, and the drone wait.",
+      "skippable": true
+    }
+  ]
+}

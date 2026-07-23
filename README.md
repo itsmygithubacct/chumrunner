@@ -97,7 +97,8 @@ provenance.
 environment tiles, inventory/effects, dialogue portraits, interface components,
 and four encounter backdrops. Generated masters remain under `source/`;
 chroma-cleaned, grid-exact runtime sheets live under `atlases/`. Each backdrop
-is also exported as a 320x180 PNG and load-ready P6 PPM.
+is also exported as a 320x180 PNG and load-ready P6 PPM. Nine illustrated
+1280x720 story plates and their stable scene index live under `cinematics/`.
 
 The runtime resolves the versioned graphics manifest with `kilix-assets`, then
 loads and caches the four PNG backdrops for world, tactical, dialogue, and
@@ -106,9 +107,11 @@ gameplay overlay and missing-asset fallback. `CHUMRUNNER_ASSET_ROOT` can point
 at an alternate package root.
 
 `make test-graphics` verifies dimensions, alpha contracts, grid labels,
-provenance, safe paths, and every SHA-256 in the graphics manifest. Release
-archives include the manifest, cleaned atlases, and runtime bitmaps, but omit
-the larger authoring masters.
+provenance, safe paths, and every SHA-256 in the graphics manifest. The cinema
+builder separately validates every indexed story plate, trigger link, declared
+dimension, and checksum. Release archives include the manifest, cleaned
+atlases, runtime bitmaps, and cinematic plates, but omit the larger authoring
+masters.
 
 ## Shared stack
 
