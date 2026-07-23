@@ -23,11 +23,37 @@ STATIC_FILES = (
     "assets/graphics/README.md",
     "assets/graphics/manifest.json",
 )
+LICENSE_FILES = (
+    ("third_party/kilix-game-kit/LICENSE", "licenses/kilix-game-kit.txt"),
+    ("third_party/kilix-top-down-engine/LICENSE", "licenses/kilix-top-down-engine.txt"),
+    ("third_party/kilix-assets/LICENSE", "licenses/kilix-assets.txt"),
+    ("third_party/kilix-ui/LICENSE", "licenses/kilix-ui.txt"),
+    ("third_party/kilix-story/LICENSE", "licenses/kilix-story.txt"),
+    ("third_party/kilix-game-kit/third_party/kilix-state/LICENSE",
+     "licenses/kilix-state.txt"),
+    ("third_party/kilix-game-kit/third_party/pcm-mixer/LICENSE",
+     "licenses/pcm-mixer.txt"),
+    ("third_party/kilix-game-kit/third_party/soft-raster/LICENSE",
+     "licenses/soft-raster.txt"),
+    ("third_party/kilix-game-kit/third_party/kitty-terminal-session/LICENSE",
+     "licenses/kitty-terminal-session.txt"),
+    ("third_party/kilix-game-kit/third_party/kitty-terminal-session/"
+     "third_party/kitty-framebuffer/LICENSE", "licenses/kitty-framebuffer.txt"),
+    ("third_party/kilix-game-kit/third_party/kitty-terminal-session/"
+     "third_party/kitty-input/LICENSE", "licenses/kitty-input.txt"),
+    ("third_party/kilix-game-kit/third_party/kitty-terminal-session/"
+     "third_party/kitty-input/third_party/kitty_keyboard/LICENSE",
+     "licenses/kitty-keyboard.txt"),
+)
 
 
 def package_files(root: Path, binary: Path) -> list[tuple[Path, PurePosixPath, int]]:
     files = [(binary, PurePosixPath("chumrunner"), 0o755)]
     files.extend((root / name, PurePosixPath(name), 0o644) for name in STATIC_FILES)
+    files.extend(
+        (root / source, PurePosixPath(destination), 0o644)
+        for source, destination in LICENSE_FILES
+    )
     audio_root = root / "assets/audio/core/noir"
     files.extend((path, PurePosixPath(path.relative_to(root).as_posix()), 0o644)
                  for path in sorted(audio_root.rglob("*.wav")))

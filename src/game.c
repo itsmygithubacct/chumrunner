@@ -905,29 +905,69 @@ static game_event move_tactical(game_state *game, int dx, int dy)
     return GAME_EVENT_CONFIRM;
 }
 
+static uint32_t story_bit_index(uint32_t mask)
+{
+    uint32_t index = 0u;
+    while (index < 32u && (mask & (UINT32_C(1) << index)) == 0u) ++index;
+    return index;
+}
+
 game_event game_dialogue_choice(game_state *game, bool supportive)
 {
     const chum_dialogue *dialogue;
     chum_crew_member *member;
-    uint32_t bit;
+    kilix_story_action actions[4];
+    kilix_story_state story;
+    uint64_t flags[2];
+    int32_t loyalty;
+    size_t action_count = 0u;
+    bool grant_refusal_credit = false;
     if (!game || game->mode != GAME_MODE_DIALOGUE ||
         game->dialogue_id < 0 || game->dialogue_id >= CHUM_DIALOGUE_COUNT)
         return GAME_EVENT_NONE;
     dialogue = game_content_dialogue(game->dialogue_id);
+    if (!dialogue) return GAME_EVENT_NONE;
     member = &game->crew[dialogue->loyalty_crew];
-    bit = UINT32_C(1) << (unsigned int)game->dialogue_id;
-    game->dialogue_flags |= bit;
-    game->contact_mask |= bit;
+    flags[0] = (uint64_t)game->dialogue_flags |
+               (uint64_t)game->contact_mask << 32;
+    flags[1] = game->consequence_flags;
+    loyalty = member->loyalty;
+    if (kilix_story_state_bind(&story, flags, 2u, &loyalty, 1u) !=
+        KILIX_STORY_OK)
+        return GAME_EVENT_NONE;
+    actions[action_count++] = (kilix_story_action){
+        KILIX_STORY_ACTION_SET_FLAG, (uint32_t)game->dialogue_id, 0
+    };
+    actions[action_count++] = (kilix_story_action){
+        KILIX_STORY_ACTION_SET_FLAG,
+        UINT32_C(32) + (uint32_t)game->dialogue_id, 0
+    };
     if (supportive) {
-        member->loyalty = minimum_int(CHUM_MAX_LOYALTY,
-                                      member->loyalty + dialogue->loyalty_gain);
+        loyalty = minimum_int(CHUM_MAX_LOYALTY,
+                              member->loyalty + dialogue->loyalty_gain);
         set_message(game, dialogue->accept);
     } else {
-        member->loyalty = maximum_int(0, member->loyalty - 2);
-        game->consequence_flags |= dialogue->consequence_bit;
-        game->credits += 20;
+        loyalty = maximum_int(0, member->loyalty - 2);
+        if (dialogue->consequence_bit != 0u) {
+            actions[action_count++] = (kilix_story_action){
+                KILIX_STORY_ACTION_SET_FLAG,
+                UINT32_C(64) + story_bit_index(dialogue->consequence_bit), 0
+            };
+        }
+        grant_refusal_credit = true;
         set_message(game, dialogue->refuse);
     }
+    actions[action_count++] = (kilix_story_action){
+        KILIX_STORY_ACTION_SET_COUNTER, 0u, loyalty
+    };
+    if (kilix_story_apply_actions(&story, actions, action_count) !=
+        KILIX_STORY_OK)
+        return GAME_EVENT_NONE;
+    game->dialogue_flags = (uint32_t)flags[0];
+    game->contact_mask = (uint32_t)(flags[0] >> 32);
+    game->consequence_flags = (uint32_t)flags[1];
+    member->loyalty = loyalty;
+    if (grant_refusal_credit) game->credits += 20;
     if (game->mission_id < 0 && game->mission_stage < CHUM_MISSION_COUNT) {
         game->mission_id = game->mission_stage;
         game->mission_phase = 1;
@@ -1780,7 +1820,7 @@ static bool decode_v2(game_state *game, const uint8_t *payload,
     return true;
 }
 
-bool game_save_decode(game_state *game, const uint8_t *payload,
+static bool decode_v3(game_state *game, const uint8_t *payload,
                       size_t payload_size)
 {
     game_state restored;
@@ -1789,10 +1829,6 @@ bool game_save_decode(game_state *game, const uint8_t *payload,
     int index;
     uint32_t unused;
     if (!game || !payload) return false;
-    if (payload_size == GAME_LEGACY_BYTES)
-        return decode_legacy(game, payload, payload_size);
-    if (payload_size == GAME_V2_BYTES)
-        return decode_v2(game, payload, payload_size);
     if (payload_size != GAME_SAVE_BYTES ||
         get_u32(payload) != GAME_SAVE_MAGIC ||
         get_u32(payload + 4u) != GAME_SAVE_VERSION)
@@ -1878,6 +1914,55 @@ bool game_save_decode(game_state *game, const uint8_t *payload,
     if (!game_validate(&restored, NULL, 0u)) return false;
     *game = restored;
     return true;
+}
+
+typedef struct save_decode_context {
+    game_state *game;
+    const uint8_t *payload;
+    size_t payload_size;
+} save_decode_context;
+
+static bool finish_migration(kilixstate_reader *reader, bool decoded)
+{
+    return decoded &&
+           kilixstate_skip(reader, kilixstate_reader_remaining(reader));
+}
+
+static bool migrate_v1(kilixstate_reader *reader, void *context)
+{
+    save_decode_context *decode = context;
+    return finish_migration(reader,
+        decode_legacy(decode->game, decode->payload, decode->payload_size));
+}
+
+static bool migrate_v2(kilixstate_reader *reader, void *context)
+{
+    save_decode_context *decode = context;
+    return finish_migration(reader,
+        decode_v2(decode->game, decode->payload, decode->payload_size));
+}
+
+static bool migrate_v3(kilixstate_reader *reader, void *context)
+{
+    save_decode_context *decode = context;
+    return finish_migration(reader,
+        decode_v3(decode->game, decode->payload, decode->payload_size));
+}
+
+bool game_save_decode(game_state *game, const uint8_t *payload,
+                      size_t payload_size)
+{
+    static const kilixstate_migration migrations[] = {
+        {UINT32_C(1), GAME_LEGACY_BYTES - 4u, false, migrate_v1},
+        {UINT32_C(2), GAME_V2_BYTES - 4u, false, migrate_v2},
+        {GAME_SAVE_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v3}
+    };
+    save_decode_context context = {game, payload, payload_size};
+    if (!game || !payload || payload_size < 8u) return false;
+    return kilixstate_migrate(
+               payload + 4u, payload_size - 4u,
+               migrations, sizeof migrations / sizeof migrations[0],
+               &context, NULL) == KILIXSTATE_CODEC_OK;
 }
 
 kilixstate_result game_save_store(kilixstate_store *store,

@@ -2,6 +2,7 @@
 #define CHUMRUNNER_GAME_H
 
 #include "kilix_game_kit.h"
+#include "kilix_story.h"
 #include "kilix_top_down.h"
 
 #include <stdbool.h>
@@ -31,11 +32,11 @@
 
 /* Updated only after deterministic release-gate output is reviewed. */
 #define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0xa9b2b126)
-#define GAME_EXPECTED_RENDER_CRC UINT32_C(0x9a4ff7af)
+#define GAME_EXPECTED_RENDER_CRC UINT32_C(0xf985c538)
 #define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0xc642efe8)
-#define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0x8c363b9e)
-#define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0x29b71c20)
-#define GAME_EXPECTED_MATRIX_RENDER_CRC UINT32_C(0xca051c89)
+#define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0x8fb1a0f1)
+#define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0x57a250ba)
+#define GAME_EXPECTED_MATRIX_RENDER_CRC UINT32_C(0x4f99081b)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -268,9 +269,7 @@ typedef struct game_state {
 } game_state;
 
 typedef struct game_audio {
-    pcmmix mixer;
-    pcmmix_bank bank;
-    bool running;
+    kilix_game_audio runtime;
 } game_audio;
 
 extern const game_profile GAME_PROFILE;
@@ -319,6 +318,7 @@ kilixstate_result game_load_store(kilixstate_store *store,
 
 bool game_audio_init(game_audio *audio, bool live);
 void game_audio_play(game_audio *audio, game_audio_cue cue);
+void game_audio_update(game_audio *audio, float seconds);
 void game_audio_shutdown(game_audio *audio);
 bool game_audio_selftest(void);
 bool game_audio_assets_selftest(size_t *loaded_cues);

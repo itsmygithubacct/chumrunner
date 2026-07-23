@@ -1,6 +1,11 @@
 #include "game.h"
 
+#include "kilix_assets.h"
+#include "kilix_ui.h"
+
+#include <limits.h>
 #include <stdio.h>
+#include <string.h>
 
 #define MAP_X 20.0f
 #define MAP_Y 38.0f
@@ -12,22 +17,55 @@
 #define BATTLE_TILE_H 13.0f
 #define GAME_BACKDROP_COUNT 4
 
-static sr_canvas game_backdrops[GAME_BACKDROP_COUNT];
+static kilix_asset_cache game_graphics_cache;
+static kilix_asset_manifest game_graphics_manifest;
+static const kilix_asset_image *game_backdrops[GAME_BACKDROP_COUNT];
+static bool game_graphics_cache_ready;
 
 bool game_graphics_init(void)
 {
-    static const char *const paths[GAME_BACKDROP_COUNT] = {
-        "assets/graphics/bitmaps/backdrops/null-market.ppm",
-        "assets/graphics/bitmaps/backdrops/azure-transit.ppm",
-        "assets/graphics/bitmaps/backdrops/kestrel-lab.ppm",
-        "assets/graphics/bitmaps/backdrops/hostile-matrix.ppm"
+    static const char *const ids[GAME_BACKDROP_COUNT] = {
+        "null-market",
+        "azure-transit",
+        "kestrel-lab",
+        "hostile-matrix"
     };
+    kilix_asset_locator locator;
+    kilix_asset_limits limits;
+    char path[512];
     int index;
+
     game_graphics_shutdown();
+    kilix_asset_locator_init(&locator);
+    locator.environment_variable = "CHUMRUNNER_ASSET_ROOT";
+    locator.source_root = ".";
+    kilix_asset_limits_init(&limits);
+    limits.max_file_bytes = 8u * 1024u * 1024u;
+    limits.max_image_bytes = 16u * 1024u * 1024u;
+    limits.max_dimension = 1024u;
+    if (!kilix_asset_cache_init(&game_graphics_cache, GAME_BACKDROP_COUNT,
+                                4u * 1024u * 1024u))
+        return false;
+    game_graphics_cache_ready = true;
+    if (kilix_asset_resolve(&locator, "assets/graphics/manifest.json",
+                            path, sizeof path) != KILIX_ASSET_OK ||
+        kilix_asset_manifest_load_json(&game_graphics_manifest, path,
+                                       1024u * 1024u) != KILIX_ASSET_OK ||
+        !game_graphics_manifest.game ||
+        strcmp(game_graphics_manifest.game, "chumrunner") != 0) {
+        game_graphics_shutdown();
+        return false;
+    }
     for (index = 0; index < GAME_BACKDROP_COUNT; ++index) {
-        if (!sr_load_ppm(&game_backdrops[index], paths[index]) ||
-            game_backdrops[index].w != 320 ||
-            game_backdrops[index].h != 180) {
+        const kilix_asset_manifest_bitmap *bitmap =
+            kilix_asset_manifest_find_bitmap(&game_graphics_manifest,
+                                             ids[index]);
+        if (!bitmap || bitmap->width != 320u || bitmap->height != 180u ||
+            kilix_asset_resolve(&locator, bitmap->path, path,
+                                sizeof path) != KILIX_ASSET_OK ||
+            kilix_asset_cache_load_png(&game_graphics_cache, path, &limits,
+                                       &game_backdrops[index]) !=
+                KILIX_ASSET_OK) {
             game_graphics_shutdown();
             return false;
         }
@@ -37,32 +75,33 @@ bool game_graphics_init(void)
 
 void game_graphics_shutdown(void)
 {
-    int index;
-    for (index = 0; index < GAME_BACKDROP_COUNT; ++index)
-        sr_canvas_free(&game_backdrops[index]);
+    (void)memset(game_backdrops, 0, sizeof game_backdrops);
+    kilix_asset_manifest_clear(&game_graphics_manifest);
+    if (game_graphics_cache_ready)
+        kilix_asset_cache_clear(&game_graphics_cache);
+    (void)memset(&game_graphics_cache, 0, sizeof game_graphics_cache);
+    game_graphics_cache_ready = false;
 }
 
 static void draw_backdrop(ki_td_soft_renderer *renderer,
                           const ki_td_view *view, const game_state *game)
 {
-    const sr_canvas *backdrop;
+    const kilix_asset_image *backdrop;
+    ki_td_rgba8 image;
     int index;
-    int x;
-    int y;
-    int right;
-    int bottom;
     if (!renderer || !view || !game) return;
     index = game->mode == GAME_MODE_MATRIX ? 3 : game->area_id;
     if (index < 0 || index >= GAME_BACKDROP_COUNT) return;
-    backdrop = &game_backdrops[index];
-    if (!backdrop->px) return;
-    x = ki_td_screen_x(view, 12.0f);
-    y = ki_td_screen_y(view, 30.0f);
-    right = ki_td_screen_x(view, 308.0f);
-    bottom = ki_td_screen_y(view, 196.0f);
-    if (right <= x || bottom <= y) return;
-    sr_blit_scaled(ki_td_soft_canvas(renderer), backdrop, x, y,
-                   right - x, bottom - y, 1.0f);
+    backdrop = game_backdrops[index];
+    if (!kilix_asset_image_is_valid(backdrop) ||
+        backdrop->width > (uint32_t)INT_MAX ||
+        backdrop->height > (uint32_t)INT_MAX)
+        return;
+    image = ki_td_rgba8_make(backdrop->pixels, (int)backdrop->width,
+                             (int)backdrop->height);
+    image.stride = backdrop->stride;
+    ki_td_soft_rgba_resized(renderer, view, 12.0f, 30.0f, &image,
+                            296, 166, 1.0f);
 }
 
 static uint32_t tile_color(char tile)
@@ -93,6 +132,20 @@ static void text_at(sr_canvas *canvas, const ki_td_view *view,
 {
     sr_text_shadow(canvas, (float)ki_td_screen_x(view, x),
                    (float)ki_td_screen_y(view, y), text, color, 1.0f, scale);
+}
+
+static kilix_ui_style game_ui_style(uint32_t panel, uint32_t border)
+{
+    kilix_ui_style style;
+    kilix_ui_style_init(&style);
+    style.panel_color = panel;
+    style.border_color = border;
+    style.text_color = GAME_PROFILE.text;
+    style.muted_color = GAME_PROFILE.wall;
+    style.accent_color = GAME_PROFILE.accent;
+    style.meter_color = GAME_PROFILE.player;
+    style.panel_alpha = 0.98f;
+    return style;
 }
 
 static void draw_world(ki_td_soft_renderer *renderer,
@@ -141,6 +194,11 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
     const chum_battlefield *field = game_content_battlefield(
         game->mission_id >= 0 ? game->mission_id : game->area_id);
     sr_canvas *canvas = ki_td_soft_canvas(renderer);
+    kilix_ui_focus party_focus;
+    kilix_ui_party_member party[CHUM_CREW_COUNT];
+    kilix_ui_style party_style =
+        game_ui_style(GAME_PROFILE.panel, GAME_PROFILE.accent);
+    char loyalty[CHUM_CREW_COUNT][16];
     char label[96];
     int x;
     int y;
@@ -182,31 +240,40 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
             index == game->target_enemy ? GAME_PROFILE.enemy :
                                           UINT32_C(0xa82d5b), 1.0f);
     }
-    text_at(canvas, ui_view, 171.0f, 43.0f, "CREW", GAME_PROFILE.accent, 1);
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
         const chum_crew_member *member = &game->crew[index];
-        (void)snprintf(label, sizeof label, "%s %d/%d E%d L%d %s",
-                       game_crew_name(index), member->hp, member->max_hp,
-                       member->edge, member->loyalty,
-                       game_status_name(member->status));
-        text_at(canvas, ui_view, 171.0f, 55.0f + (float)index * 15.0f,
-                label, index == game->active_crew ? GAME_PROFILE.player :
-                                                   GAME_PROFILE.text, 1);
+        (void)snprintf(loyalty[index], sizeof loyalty[index], "L%d",
+                       member->loyalty);
+        party[index] = (kilix_ui_party_member){
+            game_crew_name(index), loyalty[index],
+            member->status == CHUM_STATUS_CLEAR ? "OK" :
+                game_status_name(member->status), "H",
+            (float)member->hp, (float)member->max_hp, "E",
+            (float)member->edge, (float)member->max_edge, member->hp > 0
+        };
     }
-    text_at(canvas, ui_view, 171.0f, 103.0f, "HOSTILES", GAME_PROFILE.enemy, 1);
+    party_style.row_height = 11;
+    party_style.padding = 2;
+    party_style.panel_alpha = 0.82f;
+    kilix_ui_focus_init(&party_focus, CHUM_CREW_COUNT, CHUM_CREW_COUNT);
+    party_focus.selected = (size_t)game->active_crew;
+    kilix_ui_draw_party(renderer, ui_view, (ki_td_rect){164, 36, 140, 72},
+                        &party_style, NULL, &party_focus,
+                        party, CHUM_CREW_COUNT);
+    text_at(canvas, ui_view, 171.0f, 111.0f, "HOSTILES", GAME_PROFILE.enemy, 1);
     for (index = 0; index < game->enemy_count; ++index) {
         const chum_enemy *enemy = &game->enemies[index];
         (void)snprintf(label, sizeof label, "%d:%s %d/%d", index + 1,
                        game_status_name(enemy->status), enemy->hp,
                        enemy->max_hp);
-        text_at(canvas, ui_view, 171.0f, 115.0f + (float)index * 11.0f,
+        text_at(canvas, ui_view, 171.0f, 122.0f + (float)index * 10.0f,
                 label, index == game->target_enemy ? GAME_PROFILE.enemy :
                                                      GAME_PROFILE.text, 1);
     }
     (void)snprintf(label, sizeof label, "ROUND %d AP %d COVER %d TRACE %d%%",
                    game->combat_round, game->action_points,
                    game->cover, game->trace);
-    text_at(canvas, ui_view, 25.0f, 145.0f, label, GAME_PROFILE.accent, 1);
+    text_at(canvas, ui_view, 25.0f, 151.0f, label, GAME_PROFILE.accent, 1);
 }
 
 static void draw_matrix(ki_td_soft_renderer *renderer,
@@ -254,19 +321,17 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
                           const game_state *game)
 {
     const chum_dialogue *dialogue = game_content_dialogue(game->dialogue_id);
-    sr_canvas *canvas = ki_td_soft_canvas(renderer);
+    const char *lines[1];
+    kilix_ui_style style =
+        game_ui_style(GAME_PROFILE.background, GAME_PROFILE.accent);
+    (void)world_view;
     if (!dialogue) return;
-    ki_td_soft_fill_rect(renderer, world_view, 28.0f, 54.0f,
-                         264.0f, 90.0f, GAME_PROFILE.panel, 1.0f);
-    ki_td_soft_fill_rect(renderer, world_view, 34.0f, 60.0f,
-                         252.0f, 78.0f, GAME_PROFILE.background, 1.0f);
-    text_at(canvas, ui_view, 43.0f, 68.0f, dialogue->speaker,
-            GAME_PROFILE.accent, 2);
-    text_at(canvas, ui_view, 43.0f, 91.0f, dialogue->prompt,
-            GAME_PROFILE.text, 1);
-    text_at(canvas, ui_view, 43.0f, 116.0f,
-            "Y SUPPORTIVE: LOYALTY   N PRAGMATIC: PAY + CONSEQUENCE",
-            GAME_PROFILE.player, 1);
+    style.row_height = 22;
+    lines[0] = dialogue->prompt;
+    kilix_ui_draw_dialogue(
+        renderer, ui_view, (ki_td_rect){28, 54, 264, 90}, &style, NULL,
+        NULL, dialogue->speaker, lines, 1u,
+        "[Y] SUPPORTIVE   [N] PRAGMATIC");
 }
 
 bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
@@ -280,6 +345,9 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
     char status[160];
     char message[80];
     char mission_line[96];
+    kilix_ui_style frame_style;
+    kilix_ui_style header_style;
+    kilix_ui_style status_style;
     if (!renderer || !game ||
         !ki_td_fit_spec_init(&spec, GAME_LOGICAL_WIDTH,
                              GAME_LOGICAL_HEIGHT,
@@ -297,10 +365,15 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
         ki_td_view_set_offset(&world_view, x, y);
     }
     ki_td_soft_clear(renderer, GAME_PROFILE.background);
-    ki_td_soft_fill_rect(renderer, &ui_view, 8.0f, 6.0f, 304.0f, 226.0f,
-                         GAME_PROFILE.panel, 1.0f);
-    ki_td_soft_fill_rect(renderer, &ui_view, 12.0f, 10.0f, 296.0f, 20.0f,
-                         GAME_PROFILE.background, 1.0f);
+    frame_style = game_ui_style(GAME_PROFILE.panel, GAME_PROFILE.wall);
+    header_style = game_ui_style(GAME_PROFILE.background,
+                                 GAME_PROFILE.accent);
+    status_style = game_ui_style(GAME_PROFILE.background,
+                                 GAME_PROFILE.wall);
+    kilix_ui_draw_panel(renderer, &ui_view, (ki_td_rect){8, 6, 304, 226},
+                        &frame_style, NULL);
+    kilix_ui_draw_panel(renderer, &ui_view, (ki_td_rect){12, 10, 296, 20},
+                        &header_style, NULL);
     draw_backdrop(renderer, &world_view, game);
     draw_world(renderer, &world_view, game);
     if (game->mode == GAME_MODE_ENCOUNTER)
@@ -310,8 +383,8 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
     else if (game->mode == GAME_MODE_DIALOGUE)
         draw_dialogue(renderer, &world_view, &ui_view, game);
 
-    ki_td_soft_fill_rect(renderer, &ui_view, 16.0f, 166.0f,
-                         288.0f, 60.0f, GAME_PROFILE.background, 0.98f);
+    kilix_ui_draw_panel(renderer, &ui_view, (ki_td_rect){16, 166, 288, 60},
+                        &status_style, NULL);
     canvas = ki_td_soft_canvas(renderer);
     text_at(canvas, &ui_view, 18.0f, 10.0f, GAME_PROFILE.title,
             GAME_PROFILE.accent, title_scale(&ui_view));

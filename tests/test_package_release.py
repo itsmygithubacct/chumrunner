@@ -28,6 +28,10 @@ class PackageReleaseTests(unittest.TestCase):
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("fixture\n", encoding="utf-8")
+        for source, _ in PACKAGE.LICENSE_FILES:
+            path = self.root / source
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("fixture license\n", encoding="utf-8")
         audio = self.root / "assets/audio/core/noir"
         for index in range(10):
             (audio / f"cue-{index}.wav").write_bytes(bytes([index]))

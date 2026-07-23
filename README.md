@@ -75,7 +75,8 @@ make test
 
 Version-3 saves are fixed-width, validated 512-byte payloads. The loader
 explicitly migrates both the prior 160-byte version-2 crew format and the
-original 40-byte version-1 prototype; direct golden fixtures cover both.
+original 40-byte version-1 prototype through the shared bounded migration
+dispatcher; direct golden fixtures cover both.
 
 `make test` runs genre contracts, enforced deterministic simulation and
 world/dialogue/matrix/tactical render goldens, an actually traversed
@@ -85,8 +86,8 @@ and shared-link audits. `make release-gate` adds all shared-library suites,
 strict Clang warnings, ASan/UBSan, sound-provider auditing, a clean rebuild,
 and a deterministic self-contained archive in `dist/` with its SHA-256 file.
 
-The runtime uses ten semantic cues selected from the complete 64-file
-cyberpunk/noir bank. `make audio` remains the explicit authoring operation;
+The runtime uses game-kit's semantic audio buses for ten cues selected from the
+complete 64-file cyberpunk/noir bank. `make audio` remains the explicit authoring operation;
 the checked-in manifest and source ledger retain deterministic and CC0 Foley
 provenance.
 
@@ -98,9 +99,11 @@ and four encounter backdrops. Generated masters remain under `source/`;
 chroma-cleaned, grid-exact runtime sheets live under `atlases/`. Each backdrop
 is also exported as a 320x180 PNG and load-ready P6 PPM.
 
-The runtime loads the four PPM backdrops for world, tactical, dialogue, and
-Matrix presentation, with the deterministic geometric renderer retained as a
-readable gameplay overlay and missing-asset fallback.
+The runtime resolves the versioned graphics manifest with `kilix-assets`, then
+loads and caches the four PNG backdrops for world, tactical, dialogue, and
+Matrix presentation. The deterministic geometric renderer remains a readable
+gameplay overlay and missing-asset fallback. `CHUMRUNNER_ASSET_ROOT` can point
+at an alternate package root.
 
 `make test-graphics` verifies dimensions, alpha contracts, grid labels,
 provenance, safe paths, and every SHA-256 in the graphics manifest. Release
@@ -113,5 +116,10 @@ the larger authoring masters.
   shake, and framebuffer presentation.
 - `kilix-game-kit`: fixed-step timing plus pinned terminal/input, soft-raster,
   PCM mixer/bank, and crash-safe state libraries.
+- `kilix-assets`: safe asset-root resolution, manifest validation, shared PNG
+  caching, and atlas descriptors.
+- `kilix-ui`: shared panels, dialogue composition, meters, lists, and prompts.
+- `kilix-story`: transactional flags and counters for dialogue consequences.
 - `kilix-content`: distribution metadata and immutable install validation.
+- `kilix-game-tools`: shared catalog, audio, and graphics release validation.
 - `python_sound_generator`: external, pinned sound-authoring provider.
