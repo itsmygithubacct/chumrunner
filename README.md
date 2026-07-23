@@ -113,7 +113,9 @@ the larger authoring masters.
 ## Shared stack
 
 - `kilix-top-down-engine`: viewport fitting, transformed primitives, camera
-  shake, and framebuffer presentation.
+  shake, visible-cell culling, and framebuffer presentation.
+- `kilix-world`: shared grid passability, deterministic tactical sight lines,
+  and top-down cell geometry.
 - `kilix-game-kit`: fixed-step timing plus pinned terminal/input, soft-raster,
   PCM mixer/bank, and crash-safe state libraries.
 - `kilix-assets`: safe asset-root resolution, manifest validation, shared PNG

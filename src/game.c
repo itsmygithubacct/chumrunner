@@ -100,12 +100,29 @@ static char world_tile(const game_state *game, int x, int y)
     return area->world[y][x];
 }
 
+static bool world_cell_walkable(void *context, kilix_world_cell cell)
+{
+    const game_state *game = context;
+    char tile = world_tile(game, (int)cell.x, (int)cell.y);
+    if (tile == '#' || tile == '~') return false;
+    return tile != 'D' || game->mission_phase >= 4;
+}
+
+static bool game_world_grid_init(const game_state *game,
+                                 kilix_world_grid *grid)
+{
+    return game && grid &&
+           kilix_world_grid_init(
+               grid, GAME_WORLD_COLUMNS, GAME_WORLD_ROWS, (void *)game,
+               world_cell_walkable, NULL, NULL) == KILIX_WORLD_OK;
+}
+
 static bool tile_walkable(const game_state *game, int x, int y)
 {
-    char tile = world_tile(game, x, y);
-    if (tile == '#' || tile == '~') return false;
-    if (tile == 'D' && game->mission_phase < 4) return false;
-    return true;
+    kilix_world_grid grid;
+    return game_world_grid_init(game, &grid) &&
+           kilix_world_cell_walkable(
+               &grid, (kilix_world_cell){(int32_t)x, (int32_t)y});
 }
 
 static bool find_world_tile(const game_state *game, char wanted,
@@ -291,29 +308,29 @@ static bool battle_cover_at(const game_state *game, int x, int y)
            y < CHUM_BATTLE_ROWS && field->rows[y][x] == 'c';
 }
 
+static bool battle_cell_walkable(void *context, kilix_world_cell cell)
+{
+    return battle_tile_open(context, (int)cell.x, (int)cell.y);
+}
+
+static bool battle_cell_opaque(void *context, kilix_world_cell cell)
+{
+    return !battle_cell_walkable(context, cell);
+}
+
 static bool battle_los(const game_state *game, int x0, int y0, int x1, int y1)
 {
-    int dx = absolute_int(x1 - x0);
-    int sx = x0 < x1 ? 1 : -1;
-    int dy = -absolute_int(y1 - y0);
-    int sy = y0 < y1 ? 1 : -1;
-    int error = dx + dy;
-    for (;;) {
-        if (x0 == x1 && y0 == y1) return true;
-        {
-            int doubled = error * 2;
-            if (doubled >= dy) {
-                error += dy;
-                x0 += sx;
-            }
-            if (doubled <= dx) {
-                error += dx;
-                y0 += sy;
-            }
-        }
-        if (x0 == x1 && y0 == y1) return true;
-        if (!battle_tile_open(game, x0, y0)) return false;
-    }
+    kilix_world_grid grid;
+    bool visible = false;
+    if (!game ||
+        kilix_world_grid_init(
+            &grid, CHUM_BATTLE_COLUMNS, CHUM_BATTLE_ROWS, (void *)game,
+            battle_cell_walkable, NULL, battle_cell_opaque) != KILIX_WORLD_OK)
+        return false;
+    return kilix_world_line_of_sight(
+               &grid, (kilix_world_cell){(int32_t)x0, (int32_t)y0},
+               (kilix_world_cell){(int32_t)x1, (int32_t)y1},
+               false, &visible) == KILIX_WORLD_OK && visible;
 }
 
 static int battle_distance(int x0, int y0, int x1, int y1)

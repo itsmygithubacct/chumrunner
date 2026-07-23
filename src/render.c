@@ -152,10 +152,35 @@ static void draw_world(ki_td_soft_renderer *renderer,
                        const ki_td_view *view, const game_state *game)
 {
     const chum_area *area = game_content_area(game->area_id);
+    ki_td_cell_bounds visible = {
+        0, 0, GAME_WORLD_COLUMNS, GAME_WORLD_ROWS
+    };
+    kilix_world_grid grid;
+    kilix_world_td_layout layout;
+    kilix_world_td_rect player_rect;
+    bool have_player_rect;
     int x;
     int y;
-    for (y = 0; y < GAME_WORLD_ROWS; ++y) {
-        for (x = 0; x < GAME_WORLD_COLUMNS; ++x) {
+    (void)ki_td_view_visible_cells(
+        view, (ki_td_rect){0, 0, renderer->width, renderer->height},
+        MAP_X, MAP_Y, (int)TILE_W, (int)TILE_H,
+        GAME_WORLD_COLUMNS, GAME_WORLD_ROWS, 1, &visible);
+    have_player_rect =
+        kilix_world_grid_init(
+            &grid, GAME_WORLD_COLUMNS, GAME_WORLD_ROWS, NULL,
+            NULL, NULL, NULL) == KILIX_WORLD_OK &&
+        kilix_world_td_layout_init(
+            &layout, MAP_X, MAP_Y, TILE_W, TILE_H) &&
+        kilix_world_td_cell_rect(
+            &grid, &layout,
+            (kilix_world_cell){
+                (int32_t)game->player_x, (int32_t)game->player_y
+            },
+            0.0f, &player_rect) == KILIX_WORLD_OK;
+    for (y = visible.first_row;
+         y < visible.first_row + visible.row_count; ++y) {
+        for (x = visible.first_column;
+             x < visible.first_column + visible.column_count; ++x) {
             char tile = area->world[y][x];
             uint32_t color = tile_color(tile);
             float alpha = tile == '.' ? 0.48f :
@@ -181,8 +206,14 @@ static void draw_world(ki_td_soft_renderer *renderer,
         }
     }
     ki_td_soft_fill_circle(renderer, view,
-                           MAP_X + (float)game->player_x * TILE_W + TILE_W * 0.5f,
-                           MAP_Y + (float)game->player_y * TILE_H + TILE_H * 0.5f,
+                           have_player_rect ?
+                               player_rect.x + player_rect.width * 0.5f :
+                               MAP_X + (float)game->player_x * TILE_W +
+                                   TILE_W * 0.5f,
+                           have_player_rect ?
+                               player_rect.y + player_rect.height * 0.5f :
+                               MAP_Y + (float)game->player_y * TILE_H +
+                                   TILE_H * 0.5f,
                            4.2f, GAME_PROFILE.player, 1.0f);
 }
 
