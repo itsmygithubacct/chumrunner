@@ -103,7 +103,9 @@ bool game_content_validate(char *error, size_t error_size)
         if (!interlude || !interlude->id || !interlude->title ||
             interlude->trigger_after_mission < 0 ||
             interlude->trigger_after_mission >= CHUM_MISSION_COUNT ||
-            !game_content_cinematic(interlude->next_cinematic) ||
+            interlude->next_cinematic < -1 ||
+            (interlude->next_cinematic >= 0 &&
+             !game_content_cinematic(interlude->next_cinematic)) ||
             !interlude->pages || interlude->page_count < 1u ||
             interlude->page_count > 8u)
             return content_fail(error, error_size,
@@ -120,6 +122,19 @@ bool game_content_validate(char *error, size_t error_size)
                     return content_fail(error, error_size,
                                         "compiled interlude line invalid");
         }
+    }
+    for (index = 0; index < CHUM_MISSION_COUNT; ++index) {
+        const chum_mission *mission = game_content_mission(index);
+        if (!mission || !mission->id || !mission->name || !mission->brief ||
+            !mission->objective || !mission->matrix_success ||
+            mission->target_area < 0 ||
+            mission->target_area >= CHUM_AREA_COUNT ||
+            mission->reward < 1 ||
+            !game_content_cinematic(mission->cinematic_id) ||
+            mission->cinematic_trigger < CHUM_STORY_TRIGGER_COMPLETION ||
+            mission->cinematic_trigger > CHUM_STORY_TRIGGER_MATRIX)
+            return content_fail(error, error_size,
+                                "compiled mission metadata invalid");
     }
     for (index = 0; index < CHUM_AREA_COUNT; ++index) {
         const chum_area *area = game_content_area(index);

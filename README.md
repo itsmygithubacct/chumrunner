@@ -8,24 +8,27 @@ consequences.
 
 ## Campaign and content
 
-The included campaign follows five complete contracts across Null Market,
-Azure Transit, Kestrel Lab, flooded Relay Six in Brine Ward, and the Sump
-Gardens cooperative. Each has an authored contact conversation, mission site,
-battlefield, matrix objective, reward, advancement, and extraction state. The
-Act I break reveals LOW TIDE and connects directly to Voss's safehouse call
-before two playable Act II jobs. In Sump Gardens, protecting the threatened
-vote unlocks its illustrated outcome; evacuating the meeting records Kestrel's
-receiver without showing a contradictory victory scene. Supportive choices
-build crew loyalty; pragmatic choices pay immediately and alter contract
-payouts. Failure and withdrawal also leave campaign flags instead of silently
-resetting the run.
+The included campaign follows six complete contracts across Null Market,
+Azure Transit, Kestrel Lab, flooded Relay Six in Brine Ward, the Sump Gardens
+cooperative, and Cinder Steps. Each has an authored contact conversation,
+mission site, battlefield, matrix objective, reward, advancement, and
+extraction state. The Act I break reveals LOW TIDE and connects directly to
+Voss's safehouse call before three playable Act II jobs. In Sump Gardens,
+protecting the threatened vote unlocks its illustrated outcome; evacuating the
+meeting records Kestrel's receiver without showing a contradictory victory
+scene. Cinder Steps makes the crew choose how Finch's witness package survives
+the curfew, then closes Act II with Voss offering to make the pursuit stop.
+Supportive choices build crew loyalty; pragmatic choices pay immediately and
+alter contract payouts. Failure and withdrawal also leave campaign flags
+instead of silently resetting the run.
 
 `content/campaign.json` is the only authoritative source for maps, collision
 tiles, battlefields, the matrix graph, contracts, conversations, items,
-equipment, and enemy archetypes. The strict game-local compiler validates IDs,
-dimensions, tile alphabets, references, ranges, runtime spawn cells, campaign
-routes, and matrix reachability before generating `build/content_generated.h`.
-Generated output is never checked in.
+equipment, enemy archetypes, matrix-success text, and mission-to-cinematic
+trigger policy. The strict game-local compiler validates IDs, dimensions, tile
+alphabets, references, ranges, runtime spawn cells, campaign routes, cinematic
+policy, and matrix reachability before generating
+`build/content_generated.h`. Generated output is never checked in.
 
 `kilix-content` remains the separate immutable application catalog and
 installer layer. Its local catalog fragment is validated during tests, but it
@@ -35,7 +38,7 @@ does not own game data or runtime logic.
 
 - Rook, Cipher, and Patch persist HP, Edge, XP, loyalty, status, weapons,
   armor, cyberware, and battlefield positions.
-- Exploration spans five connected areas with authored collision, contacts,
+- Exploration spans six connected areas with authored collision, contacts,
   terminals, mission triggers, locked doors, infiltration cover, and explicit
   extraction routes.
 - Encounters use a 10x7 grid, three AP, movement collision, range, line of
@@ -43,9 +46,12 @@ does not own game data or runtime logic.
   suppression, marking, jamming, burning, and hostile pathfinding.
 - Street Enforcers assault, Watch Drones preserve range, Kestrel Guards seek
   cover, and ICE Hounds prioritize Cipher. Armor, cover, status, and loadouts
-  all participate in damage resolution.
+  all participate in damage resolution. Each archetype uses its authored atlas
+  row, including attack and jammed poses.
 - A won encounter stabilizes downed operatives at one HP. Withdrawal or a crew
   wipe records its consequence and reopens the contract fight for another run.
+- Null Market's safehouse offers paid recovery: action on `P` spends 20 credits
+  to restore substantial HP, one Edge, and clear field status when needed.
 - Razor Burst marks and pierces armor, Ghost Hack jams a target while
   suppressing a hostile phase, and Drone Swarm attacks the formation while
   screening the crew.
@@ -58,16 +64,19 @@ does not own game data or runtime logic.
 ## Controls
 
 In the world, use WASD or arrows to move, Enter/Space to talk or use a nearby
-terminal, `M` to jack in, `B` to begin an optional encounter, and `Z`/`X`/`C`
-to cycle the active operative's weapon/armor/cyberware. `J` opens the cinematic
-journal. Dialogue uses `Y` for a supportive choice and `N` for a pragmatic
-choice.
+terminal, rest while standing on Null Market's `P` safehouse tile, `M` to jack
+in, `B` to begin an optional encounter, and `Z`/`X`/`C` to cycle the active
+operative's weapon/armor/cyberware. `J` opens the cinematic journal. Dialogue
+uses `Y` for a supportive choice and `N` for a pragmatic choice.
 
 During encounters, WASD/arrows move the active operative for one AP. `1`
 enters Fire targeting and raises the visible sight. The preview shows hit
 chance, final damage range, armor, cover, range, and line of sight. `6` cycles
 targets, Enter/Space or `Z` confirms the displayed shot, and Escape cancels
 targeting before it withdraws from combat.
+Confirmed crew attacks show a short muzzle trace and direction-aware recoil;
+hostile attacks expose their source, target, projectile path, hit response,
+and damage message.
 `2` uses the role action, `3` takes cover, `4` switches operative, `5`
 sets overwatch, `7` uses a context-appropriate item, and
 `M` opens a combat-linked matrix run. In the matrix, use WASD/arrows to route,
@@ -79,8 +88,9 @@ page, holding `S` skips after a short confirmation delay, `M` toggles reduced
 motion, and Escape skips immediately. In the journal, use the arrows to select
 a previously seen scene, Enter or Space to replay it, `M` to toggle reduced
 motion, and Escape or `J` to return.
-The text-led Act I interlude advances with Enter or Space and connects to its
-illustrated call automatically; Escape skips directly to that call.
+Text-led interludes advance with Enter or Space. The Act I break connects to
+its illustrated call automatically; the Act II break returns the crew to the
+world after Voss's offer.
 
 ## Build, test, and package
 
@@ -100,15 +110,21 @@ version-3 campaign format, 160-byte version-2 crew format, and original
 direct golden fixtures cover all four.
 
 `make test` runs genre contracts, enforced deterministic simulation and
-world/dialogue/matrix/tactical/Brine Ward/Sump Gardens/interlude render
-goldens, an actually traversed five-contract/50,000-tick campaign test,
-migration fixtures,
-generated-content freshness, deterministic cinematic and journal captures,
-cinematic trigger/replay/fallback coverage, catalog/audio validation,
-crash-safe save/load, and shared-link audits. `make release-gate` adds all
-shared-library suites, strict Clang warnings, ASan/UBSan, sound-provider
-auditing, a clean rebuild, and a deterministic self-contained archive in
-`dist/` with its SHA-256 file.
+world/dialogue/matrix/tactical/crew-recoil/hostile-attack/Brine Ward/Sump
+Gardens/Cinder Steps/two interlude render goldens, an actually traversed
+six-contract/50,000-tick campaign test, migration fixtures, generated-content
+freshness, deterministic cinematic and journal captures, cinematic
+trigger/replay/fallback coverage, catalog/audio validation, crash-safe
+save/load, and shared-link audits.
+`make release-gate` adds all shared-library suites, strict Clang warnings,
+ASan/UBSan, sound-provider auditing, a clean rebuild, and a deterministic
+self-contained archive in `dist/` with its SHA-256 file.
+
+`packaging/full-parity-profile.json` is the machine-readable status ledger for
+all 73 required P0/P1 requirements. `make profile` validates its locked ID and
+priority set, evidence paths, and honest DONE/PARTIAL/MISSING totals.
+`make profile-complete` is the final completion gate; it deliberately remains
+red while any required item is partial or missing.
 
 The runtime uses game-kit's semantic audio buses for ten cues selected from the
 complete 64-file cyberpunk/noir bank. `make audio` remains the explicit authoring operation;
@@ -125,10 +141,10 @@ is also exported as a 320x180 PNG and load-ready P6 PPM. Fifteen illustrated
 1280x720 story plates and their stable scene index live under `cinematics/`.
 
 The runtime resolves the versioned graphics manifest with `kilix-assets`, then
-loads and caches the four PNG backdrops, Rook's character atlas, and the story
-plates. Brine Ward and Sump Gardens reuse their authored story plates beneath
-the gameplay overlay, while the LOW TIDE interlude uses the safehouse plate.
-The native
+loads and caches the four PNG backdrops, crew and enemy character atlases, and
+the story plates. Brine Ward, Sump Gardens, and Cinder Steps reuse their
+authored story plates beneath the gameplay overlay, while both act breaks use
+the safehouse plate. The native
 cinematic player adds authored caption pages, subtle camera motion, reduced
 motion, delayed skip, save/resume, replay from the journal, and a readable
 missing-illustration fallback. World movement keeps Rook

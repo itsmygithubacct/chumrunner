@@ -123,12 +123,16 @@ static int render_test(const char *path)
     game_state game;
     uint8_t *rgba;
     uint32_t hash;
+    uint32_t recoil_hash;
+    uint32_t enemy_attack_hash;
     uint32_t world_hash;
     uint32_t dialogue_hash;
     uint32_t matrix_hash;
     uint32_t brine_hash;
     uint32_t sump_hash;
+    uint32_t cinder_hash;
     uint32_t interlude_hash;
+    uint32_t act2_interlude_hash;
     int tick;
     if (!path || !ki_td_soft_renderer_init(&renderer, 960, 540))
         return EXIT_FAILURE;
@@ -221,6 +225,26 @@ static int render_test(const char *path)
     }
 
     game_init(&game);
+    game.area_id = 5;
+    game.player_x = 2;
+    game.player_y = 10;
+    game.mission_stage = 5;
+    game.mission_id = 5;
+    game.mission_phase = 1;
+    (void)snprintf(game.message, sizeof game.message,
+                   "Curfew lights climb Cinder Steps behind Finch.");
+    if (!game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    cinder_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(&renderer, path, "cinder")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    game_init(&game);
     game.mission_stage = 3;
     if (game_cinematic_start(&game, 3) != GAME_EVENT_CINEMATIC) {
         ki_td_soft_renderer_destroy(&renderer);
@@ -242,11 +266,36 @@ static int render_test(const char *path)
     }
 
     game_init(&game);
+    game.mission_stage = 6;
+    if (game_cinematic_start(&game, 6) != GAME_EVENT_CINEMATIC) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    game.cinematic_page =
+        (int)game_content_cinematic(6)->caption_count - 1;
+    if (game_cinematic_advance(&game) == GAME_EVENT_NONE ||
+        game.mode != GAME_MODE_INTERLUDE ||
+        !game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    act2_interlude_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(&renderer, path, "act2-interlude")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    game_init(&game);
     for (tick = 0; tick < 240; ++tick) {
         game_autopilot(&game);
         game_update(&game);
     }
     (void)game_begin_encounter(&game);
+    game.enemy_attack_ticks = 0;
+    game.enemy_attack_actor = -1;
+    game.enemy_attack_target = -1;
+    game.enemy_attack_damage = 0;
     game.enemies[game.target_enemy].x = 5;
     game.enemies[game.target_enemy].y =
         game.crew[game.active_crew].battle_y;
@@ -255,6 +304,10 @@ static int render_test(const char *path)
         ki_td_soft_renderer_destroy(&renderer);
         return EXIT_FAILURE;
     }
+    game.enemy_attack_ticks = CHUM_ENEMY_ATTACK_TICKS;
+    game.enemy_attack_actor = 0;
+    game.enemy_attack_target = game.active_crew;
+    game.enemy_attack_damage = 5;
     if (!game_render(&renderer, &game)) {
         ki_td_soft_renderer_destroy(&renderer);
         return EXIT_FAILURE;
@@ -265,34 +318,96 @@ static int render_test(const char *path)
         ki_td_soft_renderer_destroy(&renderer);
         return EXIT_FAILURE;
     }
+    game.enemy_attack_ticks = 0;
+    game.enemy_attack_actor = -1;
+    game.enemy_attack_target = -1;
+    game.enemy_attack_damage = 0;
+    if (game_tactical_action(&game, CHUM_ACTION_FIRE) == GAME_EVENT_NONE ||
+        !game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    recoil_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(&renderer, path, "recoil")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    game_init(&game);
+    if (game_begin_encounter(&game) == GAME_EVENT_NONE) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    game.enemy_count = 1;
+    game.target_enemy = 0;
+    game.active_crew = 0;
+    game.action_points = 1;
+    game.crew[0].battle_x = 4;
+    game.crew[0].battle_y = 2;
+    game.crew[1].battle_x = 1;
+    game.crew[1].battle_y = 5;
+    game.crew[2].battle_x = 1;
+    game.crew[2].battle_y = 6;
+    game.enemies[0].x = 6;
+    game.enemies[0].y = 2;
+    if (game_tactical_action(&game, CHUM_ACTION_COVER) == GAME_EVENT_NONE ||
+        game.enemy_attack_ticks != CHUM_ENEMY_ATTACK_TICKS ||
+        !game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    enemy_attack_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(&renderer, path, "enemy-attack")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
     if (hash != GAME_EXPECTED_RENDER_CRC ||
+        recoil_hash != GAME_EXPECTED_RECOIL_RENDER_CRC ||
+        enemy_attack_hash != GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC ||
         world_hash != GAME_EXPECTED_WORLD_RENDER_CRC ||
         dialogue_hash != GAME_EXPECTED_DIALOGUE_RENDER_CRC ||
         matrix_hash != GAME_EXPECTED_MATRIX_RENDER_CRC ||
         brine_hash != GAME_EXPECTED_BRINE_RENDER_CRC ||
         sump_hash != GAME_EXPECTED_SUMP_RENDER_CRC ||
-        interlude_hash != GAME_EXPECTED_INTERLUDE_RENDER_CRC) {
+        cinder_hash != GAME_EXPECTED_CINDER_RENDER_CRC ||
+        interlude_hash != GAME_EXPECTED_INTERLUDE_RENDER_CRC ||
+        act2_interlude_hash != GAME_EXPECTED_ACT2_INTERLUDE_RENDER_CRC) {
         (void)fprintf(stderr,
                       "FAIL render hashes game=%s tactical=%08x/%08x "
+                      "recoil=%08x/%08x "
+                      "enemy-attack=%08x/%08x "
                       "world=%08x/%08x dialogue=%08x/%08x matrix=%08x/%08x "
-                      "brine=%08x/%08x sump=%08x/%08x "
-                      "interlude=%08x/%08x\n",
+                      "brine=%08x/%08x sump=%08x/%08x cinder=%08x/%08x "
+                      "interlude=%08x/%08x act2=%08x/%08x\n",
                       GAME_PROFILE.id, GAME_EXPECTED_RENDER_CRC, hash,
+                      GAME_EXPECTED_RECOIL_RENDER_CRC, recoil_hash,
+                      GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC,
+                      enemy_attack_hash,
                       GAME_EXPECTED_WORLD_RENDER_CRC, world_hash,
                       GAME_EXPECTED_DIALOGUE_RENDER_CRC, dialogue_hash,
                       GAME_EXPECTED_MATRIX_RENDER_CRC, matrix_hash,
                       GAME_EXPECTED_BRINE_RENDER_CRC, brine_hash,
                       GAME_EXPECTED_SUMP_RENDER_CRC, sump_hash,
-                      GAME_EXPECTED_INTERLUDE_RENDER_CRC, interlude_hash);
+                      GAME_EXPECTED_CINDER_RENDER_CRC, cinder_hash,
+                      GAME_EXPECTED_INTERLUDE_RENDER_CRC, interlude_hash,
+                      GAME_EXPECTED_ACT2_INTERLUDE_RENDER_CRC,
+                      act2_interlude_hash);
         ki_td_soft_renderer_destroy(&renderer);
         return EXIT_FAILURE;
     }
-    (void)printf("PASS render game=%s size=%dx%d tactical=%08x world=%08x "
-                 "dialogue=%08x matrix=%08x brine=%08x sump=%08x "
-                 "interlude=%08x file=%s\n",
+    (void)printf("PASS render game=%s size=%dx%d tactical=%08x "
+                 "recoil=%08x enemy-attack=%08x "
+                 "world=%08x dialogue=%08x matrix=%08x "
+                 "brine=%08x sump=%08x cinder=%08x "
+                 "interlude=%08x act2=%08x file=%s\n",
                  GAME_PROFILE.id, renderer.width, renderer.height, hash,
-                 world_hash, dialogue_hash, matrix_hash, brine_hash,
-                 sump_hash, interlude_hash, path);
+                 recoil_hash, enemy_attack_hash,
+                 world_hash, dialogue_hash, matrix_hash,
+                 brine_hash,
+                 sump_hash, cinder_hash, interlude_hash,
+                 act2_interlude_hash, path);
     ki_td_soft_renderer_destroy(&renderer);
     return EXIT_SUCCESS;
 }
@@ -827,7 +942,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.5.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.6.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

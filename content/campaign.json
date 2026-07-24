@@ -92,6 +92,25 @@
         "#..####....#.......#",
         "#.....c....#####...#",
         "#.................E#",
+        "#<................>#",
+        "####################"
+      ]
+    },
+    {
+      "id": "cinder-steps",
+      "name": "CINDER STEPS // CURFEW",
+      "entry": [2, 10],
+      "map": [
+        "####################",
+        "#..N....#....c.....#",
+        "#..###..#..#####...#",
+        "#......c#......T...#",
+        "#.~~~~..#..c.......#",
+        "#.~~~~D#####.####..#",
+        "#..J.......c.......#",
+        "#..####.~~~~..###..#",
+        "#.....c.~~~~.......#",
+        "#.................E#",
         "#<.................#",
         "####################"
       ]
@@ -103,40 +122,72 @@
       "name": "GLASS LEDGER",
       "brief": "Steal Kestrel's payroll ledger without burning the source.",
       "objective": "Reach the Kestrel terminal, breach it, then extract.",
+      "matrix_success": "Ledger route spoofed. Physical extraction is now live.",
       "target_area": 2,
-      "reward": 140
+      "reward": 140,
+      "cinematic_id": 1,
+      "cinematic_trigger": "completion",
+      "cinematic_requires_supportive": false
     },
     {
       "id": "ghost-carriage",
       "name": "GHOST CARRIAGE",
       "brief": "Tag the covert transit carriage and erase its passenger list.",
       "objective": "Infiltrate Azure Transit and clear its matrix objective.",
+      "matrix_success": "Passenger index cleared. Physical extraction is now live.",
       "target_area": 1,
-      "reward": 110
+      "reward": 110,
+      "cinematic_id": 2,
+      "cinematic_trigger": "completion",
+      "cinematic_requires_supportive": false
     },
     {
       "id": "mercy-protocol",
       "name": "MERCY PROTOCOL",
       "brief": "Extract a whistleblower from the laboratory's east wing.",
       "objective": "Secure the lab floor, preserve the witness, and extract.",
+      "matrix_success": "Patient records purged. Anja's extraction route is live.",
       "target_area": 2,
-      "reward": 175
+      "reward": 175,
+      "cinematic_id": 3,
+      "cinematic_trigger": "completion",
+      "cinematic_requires_supportive": false
     },
     {
       "id": "dead-letters-live-wires",
       "name": "DEAD LETTERS, LIVE WIRES",
       "brief": "Recover an emergency message spool from flooded Relay Six before Kestrel cleans the site.",
       "objective": "Restore relay power, secure the spool, choose its disclosure route, and extract.",
+      "matrix_success": "Relay power restored. The message spool is secure; extract it.",
       "target_area": 3,
-      "reward": 190
+      "reward": 190,
+      "cinematic_id": 4,
+      "cinematic_trigger": "matrix",
+      "cinematic_requires_supportive": false
     },
     {
       "id": "sump-votes-at-midnight",
       "name": "THE SUMP VOTES AT MIDNIGHT",
       "brief": "Keep the Sump Gardens cooperative vote free from a manufactured panic.",
       "objective": "Protect the meeting, identify the planted agitator, settle the vote, and extract.",
+      "matrix_success": "Borrowed device traced. The vote evidence is secure; extract.",
       "target_area": 4,
-      "reward": 210
+      "reward": 210,
+      "cinematic_id": 5,
+      "cinematic_trigger": "encounter",
+      "cinematic_requires_supportive": true
+    },
+    {
+      "id": "knife-with-a-receipt",
+      "name": "A KNIFE WITH A RECEIPT",
+      "brief": "Find contract broker Morrow Finch before Kestrel or his harmed clients do.",
+      "objective": "Trace Finch's escrow trail, secure him, recover the contract provenance, and extract.",
+      "matrix_success": "Finch's escrow archive is open. Contract provenance secured; extract.",
+      "target_area": 5,
+      "reward": 240,
+      "cinematic_id": 6,
+      "cinematic_trigger": "matrix",
+      "cinematic_requires_supportive": false
     }
   ],
   "dialogues": [
@@ -189,6 +240,16 @@
       "loyalty_crew": 0,
       "loyalty_gain": 3,
       "consequence_bit": 4
+    },
+    {
+      "id": "finch-hunt",
+      "speaker": "MARA VELLE",
+      "prompt": "Protect Finch as a witness? Y: guard him / N: hand him to clients",
+      "accept": "Rook places Finch under Pale Network protection as a cooperating witness.",
+      "refuse": "Finch goes to harmed clients; his testimony and survival become uncertain.",
+      "loyalty_crew": 0,
+      "loyalty_gain": 3,
+      "consequence_bit": 5
     }
   ],
   "interludes": [
@@ -240,6 +301,60 @@
           ]
         }
       ]
+    },
+    {
+      "id": "voss-stop-running",
+      "title": "ACT II BREAK // SAFEHOUSE",
+      "trigger_after_mission": 5,
+      "next_cinematic": -1,
+      "pages": [
+        {
+          "speaker": "VOSS",
+          "lines": [
+            "Finch is a subcontractor",
+            "who exceeded his remit."
+          ]
+        },
+        {
+          "speaker": "ANJA",
+          "lines": [
+            "You wrote the remit."
+          ]
+        },
+        {
+          "speaker": "VOSS",
+          "lines": [
+            "Safehouse immunity.",
+            "Cleared medical debt."
+          ]
+        },
+        {
+          "speaker": "ROOK",
+          "lines": [
+            "Price?"
+          ]
+        },
+        {
+          "speaker": "VOSS",
+          "lines": [
+            "Stop running."
+          ]
+        },
+        {
+          "speaker": "CIPHER",
+          "lines": [
+            "She means stop choosing",
+            "where she can see it."
+          ]
+        },
+        {
+          "speaker": "PATCH",
+          "lines": [
+            "Then you have not modeled us",
+            "very well."
+          ]
+        }
+      ]
     }
   ],
   "items": [
@@ -269,7 +384,8 @@
     ["...#......", ".c.#..c...", "...#......", "..........", "..c...#...", "......#c..", ".........."],
     ["..#....c..", "..#.......", ".....#....", ".c...#..c.", ".....#....", "..c.......", ".........."],
     ["..c....#..", "...#...#..", "...#......", ".c.......#", "....c.#...", "......#c..", ".........."],
-    ["..c..#....", ".c...#..c.", ".....#....", ".c.......c", "..###.....", ".c....#...", "....c....."]
+    ["..c..#....", ".c...#..c.", ".....#....", ".c.......c", "..###.....", ".c....#...", "....c....."],
+    ["..#..c....", ".c#.....c.", "..#.......", ".c....c...", "...###....", ".c......c.", ".....c...."]
   ],
   "matrix": [
     ".......",

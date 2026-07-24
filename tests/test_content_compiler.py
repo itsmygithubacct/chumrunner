@@ -41,7 +41,7 @@ class CampaignCompilerTests(unittest.TestCase):
     def test_rejects_incomplete_campaign_scale(self) -> None:
         campaign = copy.deepcopy(self.campaign)
         campaign["missions"].pop()
-        self.rejected(campaign, "missions must be a list with 5 entries")
+        self.rejected(campaign, "missions must be a list with 6 entries")
 
     def test_rejects_duplicate_content_ids(self) -> None:
         campaign = copy.deepcopy(self.campaign)
@@ -62,6 +62,16 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign = copy.deepcopy(self.campaign)
         campaign["missions"][0]["reward"] = True
         self.rejected(campaign, "reward must be an integer")
+
+    def test_rejects_invalid_cinematic_trigger(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["missions"][0]["cinematic_trigger"] = "placeholder"
+        self.rejected(campaign, "cinematic_trigger is invalid")
+
+    def test_rejects_string_cinematic_outcome_policy(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["missions"][0]["cinematic_requires_supportive"] = "no"
+        self.rejected(campaign, "cinematic_requires_supportive must be a boolean")
 
     def test_rejects_zero_hp_enemy(self) -> None:
         campaign = copy.deepcopy(self.campaign)

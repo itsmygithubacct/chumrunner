@@ -89,14 +89,14 @@ def validate(root: object) -> dict[str, object]:
     if (not isinstance(root, dict) or type(root.get("schema_version")) is not int or
             root.get("schema_version") != 1):
         fail("campaign schema_version must be 1")
-    areas = require_list(root, "areas", 5)
-    missions = require_list(root, "missions", 5)
-    dialogues = require_list(root, "dialogues", 5)
-    interludes = require_list(root, "interludes", 1)
+    areas = require_list(root, "areas", 6)
+    missions = require_list(root, "missions", 6)
+    dialogues = require_list(root, "dialogues", 6)
+    interludes = require_list(root, "interludes", 2)
     require_list(root, "items", 4)
     equipment = require_list(root, "equipment", 8)
     enemies = require_list(root, "enemies", 4)
-    battlefields = require_list(root, "battlefields", 5)
+    battlefields = require_list(root, "battlefields", 6)
     ids: set[str] = set()
     for group_name in (
             "areas", "missions", "dialogues", "interludes", "items",
@@ -144,10 +144,28 @@ def validate(root: object) -> dict[str, object]:
         check_text(mission.get("name"), f"mission {index} name", 48)
         check_text(mission.get("brief"), f"mission {index} brief", 160)
         check_text(mission.get("objective"), f"mission {index} objective", 160)
+        check_text(
+            mission.get("matrix_success"),
+            f"mission {index} matrix_success",
+            95,
+        )
         if (type(mission.get("target_area")) is not int or
                 mission["target_area"] not in range(len(areas))):
             fail(f"mission {index} target_area is invalid")
         check_integer(mission.get("reward"), f"mission {index} reward", 1, 9999)
+        check_integer(
+            mission.get("cinematic_id"),
+            f"mission {index} cinematic_id",
+            0,
+            31,
+        )
+        if mission.get("cinematic_trigger") not in {
+                "completion", "encounter", "matrix"}:
+            fail(f"mission {index} cinematic_trigger is invalid")
+        if type(mission.get("cinematic_requires_supportive")) is not bool:
+            fail(
+                f"mission {index} cinematic_requires_supportive must be a boolean"
+            )
         target_area = mission["target_area"]
         rows = area_rows[target_area]
         accessible = area_reachable[target_area]
@@ -188,7 +206,7 @@ def validate(root: object) -> dict[str, object]:
             fail(f"interlude {index} duplicates a mission trigger")
         interlude_triggers.add(trigger)
         check_integer(interlude.get("next_cinematic"),
-                      f"interlude {index} next_cinematic", 0, 31)
+                      f"interlude {index} next_cinematic", -1, 31)
         pages = interlude.get("pages")
         if not isinstance(pages, list) or not 1 <= len(pages) <= 8:
             fail(f"interlude {index} pages must contain 1-8 entries")
@@ -265,8 +283,23 @@ def emit(root: dict[str, object]) -> str:
         lines.append(f"    {{{c_string(area['id'])}, {c_string(area['name'])}, {{{rows}}}, {area['entry'][0]}, {area['entry'][1]}}},")
     lines.extend(["};", ""])
     lines.append("static const chum_mission CHUM_GENERATED_MISSIONS[CHUM_MISSION_COUNT] = {")
+    trigger_ids = {
+        "completion": "CHUM_STORY_TRIGGER_COMPLETION",
+        "encounter": "CHUM_STORY_TRIGGER_ENCOUNTER",
+        "matrix": "CHUM_STORY_TRIGGER_MATRIX",
+    }
     for mission in root["missions"]:
-        lines.append(f"    {{{c_string(mission['id'])}, {c_string(mission['name'])}, {c_string(mission['brief'])}, {c_string(mission['objective'])}, {mission['target_area']}, {mission['reward']}}},")
+        requires_supportive = (
+            "true" if mission["cinematic_requires_supportive"] else "false"
+        )
+        lines.append(
+            f"    {{{c_string(mission['id'])}, {c_string(mission['name'])}, "
+            f"{c_string(mission['brief'])}, {c_string(mission['objective'])}, "
+            f"{c_string(mission['matrix_success'])}, {mission['target_area']}, "
+            f"{mission['reward']}, {mission['cinematic_id']}, "
+            f"{trigger_ids[mission['cinematic_trigger']]}, "
+            f"{requires_supportive}}},"
+        )
     lines.extend(["};", ""])
     lines.append("static const chum_dialogue CHUM_GENERATED_DIALOGUES[CHUM_DIALOGUE_COUNT] = {")
     for dialogue in root["dialogues"]:

@@ -12,12 +12,13 @@ import tarfile
 import tempfile
 
 
-PREFIX = PurePosixPath("chumrunner-0.5.0")
+PREFIX = PurePosixPath("chumrunner-0.6.0")
 STATIC_FILES = (
     "README.md",
     "LICENSE",
     "content/campaign.json",
     "packaging/kilix-content.json",
+    "packaging/full-parity-profile.json",
     "assets/audio/source-provenance.json",
     "assets/audio/core/noir/manifest.json",
     "assets/graphics/README.md",

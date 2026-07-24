@@ -4,6 +4,7 @@
 #include "kilix_ui.h"
 
 #include <limits.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -44,6 +45,8 @@ static const kilix_asset_image *game_backdrops[GAME_BACKDROP_COUNT];
 static const kilix_asset_image *game_cinematics[CHUM_CINEMATIC_MAX];
 static const kilix_asset_image *game_characters;
 static kilix_asset_atlas game_character_atlas;
+static const kilix_asset_image *game_enemies;
+static kilix_asset_atlas game_enemy_atlas;
 static uint8_t *game_rook_motion_pixels;
 static ki_td_rgba8 game_rook_motion_cells[ROOK_MOTION_VARIANT_COUNT];
 static bool game_graphics_cache_ready;
@@ -70,6 +73,25 @@ static bool character_cell(int column, int row, ki_td_rgba8 *image)
 static bool rook_cell(int column, ki_td_rgba8 *image)
 {
     return character_cell(column, CHUM_ROLE_STREET_SAMURAI, image);
+}
+
+static bool enemy_cell(int column, int row, ki_td_rgba8 *image)
+{
+    kilix_asset_region region;
+    if (image) *image = (ki_td_rgba8){0};
+    if (!image || column < 0 || column >= 8 ||
+        row < 0 || row >= CHUM_ENEMY_ARCHETYPE_COUNT)
+        return false;
+    region = kilix_asset_atlas_cell(
+        &game_enemy_atlas, (uint32_t)column, (uint32_t)row);
+    if (!kilix_asset_region_is_valid(&region) ||
+        region.width > (uint32_t)INT_MAX ||
+        region.height > (uint32_t)INT_MAX)
+        return false;
+    *image = ki_td_rgba8_make(region.pixels, (int)region.width,
+                              (int)region.height);
+    image->stride = region.stride;
+    return ki_td_rgba8_is_valid(image);
 }
 
 static bool measure_sprite(const ki_td_rgba8 *image, sprite_metrics *metrics)
@@ -267,6 +289,7 @@ bool game_graphics_init(void)
     kilix_asset_limits limits;
     char path[512];
     const kilix_asset_manifest_atlas *characters;
+    const kilix_asset_manifest_atlas *enemies;
     int index;
 
     game_graphics_shutdown();
@@ -279,7 +302,7 @@ bool game_graphics_init(void)
     limits.max_dimension = 2048u;
     if (!kilix_asset_cache_init(
             &game_graphics_cache,
-            (size_t)GAME_BACKDROP_COUNT + CHUM_CINEMATIC_MAX + 1u,
+            (size_t)GAME_BACKDROP_COUNT + CHUM_CINEMATIC_MAX + 2u,
             GAME_GRAPHICS_CACHE_BYTES))
         return false;
     game_graphics_cache_ready = true;
@@ -289,6 +312,23 @@ bool game_graphics_init(void)
                                        1024u * 1024u) != KILIX_ASSET_OK ||
         !game_graphics_manifest.game ||
         strcmp(game_graphics_manifest.game, "chumrunner") != 0) {
+        game_graphics_shutdown();
+        return false;
+    }
+    enemies = kilix_asset_manifest_find_atlas(
+        &game_graphics_manifest, "enemies");
+    if (!enemies || enemies->columns != 8u ||
+        enemies->rows != CHUM_ENEMY_ARCHETYPE_COUNT ||
+        enemies->width != 1776u || enemies->height != 888u ||
+        enemies->cell_width != CHARACTER_CELL ||
+        enemies->cell_height != CHARACTER_CELL ||
+        kilix_asset_resolve(&locator, enemies->path, path,
+                            sizeof path) != KILIX_ASSET_OK ||
+        kilix_asset_cache_load_png(&game_graphics_cache, path, &limits,
+                                   &game_enemies) != KILIX_ASSET_OK ||
+        !kilix_asset_atlas_init_grid(&game_enemy_atlas,
+                                     game_enemies, 8u,
+                                     CHUM_ENEMY_ARCHETYPE_COUNT)) {
         game_graphics_shutdown();
         return false;
     }
@@ -349,6 +389,8 @@ void game_graphics_shutdown(void)
                  sizeof game_rook_motion_cells);
     game_characters = NULL;
     (void)memset(&game_character_atlas, 0, sizeof game_character_atlas);
+    game_enemies = NULL;
+    (void)memset(&game_enemy_atlas, 0, sizeof game_enemy_atlas);
     (void)memset(game_backdrops, 0, sizeof game_backdrops);
     (void)memset(game_cinematics, 0, sizeof game_cinematics);
     kilix_asset_manifest_clear(&game_graphics_manifest);
@@ -372,6 +414,8 @@ static void draw_backdrop(ki_td_soft_renderer *renderer,
         backdrop = game_cinematics[4];
     else if (game->area_id == 4)
         backdrop = game_cinematics[5];
+    else if (game->area_id == 5)
+        backdrop = game_cinematics[6];
     else
         backdrop = NULL;
     if (!kilix_asset_image_is_valid(backdrop) ||
@@ -489,6 +533,48 @@ static bool draw_foot_anchored(ki_td_soft_renderer *renderer,
     return true;
 }
 
+static void standard_attack_recoil_offset(const game_state *game, int actor,
+                                          float *offset_x, float *offset_y)
+{
+    const chum_crew_member *member;
+    const chum_enemy *target;
+    float direction_x;
+    float direction_y;
+    float length;
+    float strength;
+    int elapsed;
+    *offset_x = 0.0f;
+    *offset_y = 0.0f;
+    if (game->standard_attack_ticks <= 0 ||
+        game->standard_attack_actor != actor ||
+        actor < 0 || actor >= CHUM_CREW_COUNT ||
+        game->standard_attack_target < 0 ||
+        game->standard_attack_target >= game->enemy_count)
+        return;
+    elapsed = CHUM_STANDARD_ATTACK_TICKS - game->standard_attack_ticks;
+    if (elapsed < 2)
+        strength = 2.2f;
+    else if (elapsed < 4)
+        strength = 1.2f;
+    else if (elapsed == 4)
+        strength = 0.5f;
+    else if (elapsed == 5)
+        strength = -0.35f;
+    else
+        return;
+    member = &game->crew[actor];
+    target = &game->enemies[game->standard_attack_target];
+    direction_x =
+        (float)(target->x - member->battle_x) * BATTLE_TILE_W;
+    direction_y =
+        (float)(target->y - member->battle_y) * BATTLE_TILE_H;
+    length = sqrtf(direction_x * direction_x +
+                   direction_y * direction_y);
+    if (length < 0.001f) return;
+    *offset_x = -direction_x / length * strength;
+    *offset_y = -direction_y / length * strength;
+}
+
 static bool rook_motion_cell(const game_state *game, ki_td_rgba8 *image)
 {
     static const int side_columns[] = {4, 5, 4, 5};
@@ -599,6 +685,49 @@ static void draw_world(ki_td_soft_renderer *renderer,
     }
 }
 
+static void draw_enemy_attack(ki_td_soft_renderer *renderer,
+                              const ki_td_view *view,
+                              const game_state *game)
+{
+    const chum_enemy *enemy;
+    const chum_crew_member *target;
+    float source_x;
+    float source_y;
+    float target_x;
+    float target_y;
+    float progress;
+    int elapsed;
+    if (game->enemy_attack_ticks <= 0 ||
+        game->enemy_attack_actor < 0 ||
+        game->enemy_attack_actor >= game->enemy_count ||
+        game->enemy_attack_target < 0 ||
+        game->enemy_attack_target >= CHUM_CREW_COUNT)
+        return;
+    enemy = &game->enemies[game->enemy_attack_actor];
+    target = &game->crew[game->enemy_attack_target];
+    source_x = BATTLE_X + (float)enemy->x * BATTLE_TILE_W + 6.0f;
+    source_y = BATTLE_Y + (float)enemy->y * BATTLE_TILE_H + 5.0f;
+    target_x = BATTLE_X + (float)target->battle_x * BATTLE_TILE_W + 6.0f;
+    target_y = BATTLE_Y + (float)target->battle_y * BATTLE_TILE_H + 5.0f;
+    elapsed = CHUM_ENEMY_ATTACK_TICKS - game->enemy_attack_ticks;
+    progress = (float)(elapsed + 2) / 8.0f;
+    if (progress > 1.0f) progress = 1.0f;
+    ki_td_soft_line(renderer, view, source_x, source_y,
+                    target_x, target_y, 3.0f,
+                    UINT32_C(0x120711), 0.78f);
+    ki_td_soft_line(renderer, view, source_x, source_y,
+                    target_x, target_y, 1.5f,
+                    UINT32_C(0xff6075), 0.94f);
+    ki_td_soft_fill_circle(
+        renderer, view,
+        source_x + (target_x - source_x) * progress,
+        source_y + (target_y - source_y) * progress,
+        2.5f, UINT32_C(0xffd36a), 1.0f);
+    ki_td_soft_fill_circle(renderer, view, target_x, target_y,
+                           5.0f + (float)(elapsed % 3),
+                           UINT32_C(0xff6075), 0.24f);
+}
+
 static void draw_tactical(ki_td_soft_renderer *renderer,
                           const ki_td_view *world_view,
                           const ki_td_view *ui_view,
@@ -672,36 +801,104 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
                         target_x, target_y + 7.0f,
                         1.0f, aim_color, 1.0f);
     }
+    if (game->standard_attack_ticks > 0 &&
+        game->standard_attack_actor >= 0 &&
+        game->standard_attack_actor < CHUM_CREW_COUNT &&
+        game->standard_attack_target >= 0 &&
+        game->standard_attack_target < game->enemy_count) {
+        const chum_crew_member *attacker =
+            &game->crew[game->standard_attack_actor];
+        const chum_enemy *target =
+            &game->enemies[game->standard_attack_target];
+        int elapsed =
+            CHUM_STANDARD_ATTACK_TICKS - game->standard_attack_ticks;
+        if (elapsed < 6) {
+            float recoil_x;
+            float recoil_y;
+            float start_x =
+                BATTLE_X + (float)attacker->battle_x *
+                BATTLE_TILE_W + 7.0f;
+            float start_y =
+                BATTLE_Y + (float)attacker->battle_y *
+                BATTLE_TILE_H + 4.0f;
+            float target_x =
+                BATTLE_X + (float)target->x * BATTLE_TILE_W + 6.0f;
+            float target_y =
+                BATTLE_Y + (float)target->y * BATTLE_TILE_H + 6.0f;
+            float alpha = 0.92f - (float)elapsed * 0.12f;
+            standard_attack_recoil_offset(
+                game, game->standard_attack_actor,
+                &recoil_x, &recoil_y);
+            start_x += recoil_x;
+            start_y += recoil_y;
+            ki_td_soft_line(renderer, world_view,
+                            start_x, start_y, target_x, target_y,
+                            1.5f, UINT32_C(0xffd36a), alpha);
+            ki_td_soft_fill_circle(renderer, world_view,
+                                   start_x, start_y, 2.5f,
+                                   UINT32_C(0xffa43a), alpha);
+        }
+    }
+    draw_enemy_attack(renderer, world_view, game);
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
         const chum_crew_member *member = &game->crew[index];
         float px;
         float py;
+        float recoil_x;
+        float recoil_y;
         ki_td_rgba8 operative;
+        bool hurt =
+            game->enemy_attack_ticks > 0 &&
+            game->enemy_attack_target == index;
         if (member->hp <= 0) continue;
         px = BATTLE_X + (float)member->battle_x * BATTLE_TILE_W + 6.0f;
         py = BATTLE_Y + (float)member->battle_y * BATTLE_TILE_H + 8.0f;
+        standard_attack_recoil_offset(
+            game, index, &recoil_x, &recoil_y);
         ki_td_soft_fill_circle(renderer, world_view,
             px, py - 2.0f,
             index == game->active_crew ? 4.8f : 3.5f,
             index == game->active_crew ? GAME_PROFILE.player :
                                          GAME_PROFILE.accent, 1.0f);
-        if (((game->standard_attack_ticks > 0 &&
+        if (hurt && character_cell(7, index, &operative))
+            (void)draw_foot_anchored(renderer, world_view, &operative,
+                                     px, py + 4.0f, 22, 22, 1.0f);
+        else if (((game->standard_attack_ticks > 0 &&
               game->standard_attack_actor == index) ||
              game->standard_aim_actor == index) &&
             character_cell(6, index, &operative))
             (void)draw_foot_anchored(renderer, world_view, &operative,
-                                     px, py + 4.0f, 22, 22, 1.0f);
+                                     px + recoil_x,
+                                     py + 4.0f + recoil_y,
+                                     22, 22, 1.0f);
     }
     for (index = 0; index < game->enemy_count; ++index) {
         const chum_enemy *enemy = &game->enemies[index];
+        float px;
+        float py;
+        int pose;
+        ki_td_rgba8 hostile;
         if (enemy->hp <= 0) continue;
-        ki_td_soft_fill_rect(renderer, world_view,
-            BATTLE_X + (float)enemy->x * BATTLE_TILE_W + 2.0f,
-            BATTLE_Y + (float)enemy->y * BATTLE_TILE_H + 2.0f,
-            index == game->target_enemy ? 9.0f : 7.0f,
-            index == game->target_enemy ? 9.0f : 7.0f,
-            index == game->target_enemy ? GAME_PROFILE.enemy :
-                                          UINT32_C(0xa82d5b), 1.0f);
+        px = BATTLE_X + (float)enemy->x * BATTLE_TILE_W + 6.0f;
+        py = BATTLE_Y + (float)enemy->y * BATTLE_TILE_H + 10.0f;
+        pose = game->enemy_attack_ticks > 0 &&
+               game->enemy_attack_actor == index ? 4 :
+               (enemy->status == CHUM_STATUS_JAMMED ? 6 : 0);
+        if (index == game->target_enemy)
+            ki_td_soft_fill_circle(renderer, world_view, px, py - 5.0f,
+                                   7.0f, GAME_PROFILE.enemy, 0.34f);
+        if (enemy_cell(pose, enemy->archetype, &hostile)) {
+            if (pose == 4) px -= 2.0f;
+            (void)draw_foot_anchored(renderer, world_view, &hostile,
+                                     px, py, 22, 22, 1.0f);
+        } else {
+            ki_td_soft_fill_rect(
+                renderer, world_view, px - 4.0f, py - 8.0f,
+                index == game->target_enemy ? 9.0f : 7.0f,
+                index == game->target_enemy ? 9.0f : 7.0f,
+                index == game->target_enemy ? GAME_PROFILE.enemy :
+                                              UINT32_C(0xa82d5b), 1.0f);
+        }
     }
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
         const chum_crew_member *member = &game->crew[index];

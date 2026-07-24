@@ -19,11 +19,10 @@
 #define CHUM_MAX_LOYALTY 10
 #define CHUM_MATRIX_MAX_AP 3
 #define CHUM_CINEMATIC_SKIP_TICKS 45
-#define CHUM_STANDARD_ATTACK_TICKS 12
-#define CHUM_SUMP_MISSION 4
-#define CHUM_SUMP_CINEMATIC 5
 
 static uint32_t cinematic_bit(int cinematic_id);
+static game_event start_mission_cinematic(
+    game_state *game, int mission_id, chum_story_trigger trigger);
 
 static const char *const CREW_NAMES[CHUM_CREW_COUNT] = {
     "ROOK", "CIPHER", "PATCH"
@@ -74,6 +73,15 @@ static void clear_standard_attack(game_state *game)
     game->standard_attack_target = -1;
     game->standard_aim_actor = -1;
     game->standard_aim_target = -1;
+}
+
+static void clear_enemy_attack(game_state *game)
+{
+    if (!game) return;
+    game->enemy_attack_ticks = 0;
+    game->enemy_attack_actor = -1;
+    game->enemy_attack_target = -1;
+    game->enemy_attack_damage = 0;
 }
 
 void game_standard_attack_cancel(game_state *game)
@@ -394,6 +402,7 @@ static void restore_crew_after_failure(game_state *game)
     game->cover = 0;
     game->enemy_disabled_turns = 0;
     clear_standard_attack(game);
+    clear_enemy_attack(game);
     if (game->mission_phase == 2) game->mission_phase = 1;
     game->mission_flags |= UINT32_C(1) << 30;
     if (game->reputation > 0) game->reputation--;
@@ -410,6 +419,7 @@ static void finish_encounter(game_state *game)
     game->cover = 0;
     game->enemy_disabled_turns = 0;
     clear_standard_attack(game);
+    clear_enemy_attack(game);
     game->inventory[(game->mission_stage + game->area_id) % CHUM_ITEM_COUNT]++;
     if (game->mission_id >= 0 &&
         game->area_id == game_content_mission(game->mission_id)->target_area &&
@@ -432,13 +442,9 @@ static void finish_encounter(game_state *game)
     game->enemy_count = 0;
     (void)snprintf(game->message, sizeof game->message,
                    "Site secured. %d credits and field salvage recovered.", reward);
-    if (game->mission_id == CHUM_SUMP_MISSION &&
-        game->mission_phase == 3 &&
-        (game->consequence_flags &
-         (UINT32_C(1) << CHUM_SUMP_MISSION)) == 0u &&
-        (game->cinematic_seen_mask &
-         cinematic_bit(CHUM_SUMP_CINEMATIC)) == 0u)
-        (void)game_cinematic_start(game, CHUM_SUMP_CINEMATIC);
+    if (game->mission_phase == 3)
+        (void)start_mission_cinematic(
+            game, game->mission_id, CHUM_STORY_TRIGGER_ENCOUNTER);
 }
 
 static bool damage_enemy(game_state *game, int enemy_index, int raw_damage,
@@ -634,7 +640,8 @@ static bool move_enemy_away(game_state *game, int enemy_index, int target)
     return true;
 }
 
-static void damage_crew(game_state *game, int target_index, int raw_damage)
+static void damage_crew(game_state *game, int enemy_index,
+                        int target_index, int raw_damage)
 {
     chum_crew_member *target = &game->crew[target_index];
     int damage = raw_damage - member_armor(target);
@@ -644,6 +651,10 @@ static void damage_crew(game_state *game, int target_index, int raw_damage)
     if (damage < 1) damage = 1;
     target->hp -= damage;
     game->flash_ticks = 7;
+    game->enemy_attack_ticks = CHUM_ENEMY_ATTACK_TICKS;
+    game->enemy_attack_actor = enemy_index;
+    game->enemy_attack_target = target_index;
+    game->enemy_attack_damage = damage;
     if (target->hp <= 0) {
         int next;
         target->hp = 0;
@@ -709,7 +720,7 @@ static void enemy_turn(game_state *game)
             if (archetype->ai == CHUM_AI_HUNTER &&
                 target == CHUM_ROLE_DECKER)
                 damage += 3;
-            damage_crew(game, target, damage);
+            damage_crew(game, index, target, damage);
         } else {
             move_enemy_toward(game, index, target);
         }
@@ -756,6 +767,7 @@ void game_init(game_state *game)
     game->matrix_program = CHUM_PROGRAM_SPOOF;
     game->matrix_return_mode = GAME_MODE_WORLD;
     clear_standard_attack(game);
+    clear_enemy_attack(game);
     game->cinematic_id = -1;
     game->cinematic_return_mode = GAME_MODE_WORLD;
     game->cinematic_journal_cursor = -1;
@@ -783,6 +795,20 @@ static uint32_t cinematic_bit(int cinematic_id)
            UINT32_C(1) << (unsigned int)cinematic_id : 0u;
 }
 
+static game_event start_mission_cinematic(
+    game_state *game, int mission_id, chum_story_trigger trigger)
+{
+    const chum_mission *mission = game_content_mission(mission_id);
+    if (!game || !mission || mission->cinematic_trigger != trigger ||
+        (mission->cinematic_requires_supportive &&
+         (game->consequence_flags &
+          (UINT32_C(1) << (unsigned int)mission_id)) != 0u) ||
+        (game->cinematic_seen_mask &
+         cinematic_bit(mission->cinematic_id)) != 0u)
+        return GAME_EVENT_NONE;
+    return game_cinematic_start(game, mission->cinematic_id);
+}
+
 static int latest_seen_cinematic(const game_state *game)
 {
     int index;
@@ -800,8 +826,10 @@ static int pending_interlude_after_cinematic(const game_state *game,
     if (!game) return -1;
     for (index = 0; index < CHUM_INTERLUDE_COUNT; ++index) {
         const chum_interlude *interlude = game_content_interlude(index);
-        if (interlude &&
-            cinematic_id == interlude->trigger_after_mission + 1 &&
+        const chum_mission *mission = interlude ?
+            game_content_mission(interlude->trigger_after_mission) : NULL;
+        if (interlude && mission &&
+            cinematic_id == mission->cinematic_id &&
             game->mission_stage > interlude->trigger_after_mission &&
             (game->cinematic_seen_mask &
              cinematic_bit(interlude->next_cinematic)) == 0u)
@@ -951,6 +979,11 @@ game_event game_interlude_advance(game_state *game)
     game->mode = GAME_MODE_WORLD;
     game->interlude_id = -1;
     game->interlude_page = 0;
+    if (next_cinematic < 0) {
+        set_message(game,
+                    "The crew rejects Voss's offer and keeps running.");
+        return GAME_EVENT_CONFIRM;
+    }
     if (game_cinematic_start(game, next_cinematic) == GAME_EVENT_CINEMATIC)
         return GAME_EVENT_CINEMATIC;
     set_message(game, "The safehouse screens go dark before the call connects.");
@@ -1014,6 +1047,11 @@ void game_update(game_state *game)
         if (game->standard_attack_ticks == 0)
             clear_standard_attack(game);
     }
+    if (game->enemy_attack_ticks > 0) {
+        game->enemy_attack_ticks--;
+        if (game->enemy_attack_ticks == 0)
+            clear_enemy_attack(game);
+    }
     if (game->walk_ticks > 0u) {
         game->walk_ticks--;
         game->walk_phase++;
@@ -1046,6 +1084,7 @@ game_event game_begin_encounter(game_state *game)
         return GAME_EVENT_NONE;
     game->mode = GAME_MODE_ENCOUNTER;
     clear_standard_attack(game);
+    clear_enemy_attack(game);
     game->enemy_count = minimum_int(CHUM_ENEMY_MAX,
                                     2 + game->reputation / 4);
     for (index = 0; index < game->enemy_count; ++index) {
@@ -1104,12 +1143,16 @@ static void complete_mission(game_state *game)
     (void)snprintf(game->message, sizeof game->message,
                    "Extraction clean. %d credits paid; consequences persist.",
                    reward);
-    if (!(completed_mission == CHUM_SUMP_MISSION &&
-          (game->consequence_flags &
-           (UINT32_C(1) << CHUM_SUMP_MISSION)) != 0u) &&
+    if (start_mission_cinematic(
+            game, completed_mission, CHUM_STORY_TRIGGER_COMPLETION) !=
+            GAME_EVENT_CINEMATIC &&
         (game->cinematic_seen_mask &
-         cinematic_bit(completed_mission + 1)) == 0u)
-        (void)game_cinematic_start(game, completed_mission + 1);
+         cinematic_bit(mission->cinematic_id)) != 0u) {
+        int interlude_id = pending_interlude_after_cinematic(
+            game, mission->cinematic_id);
+        if (interlude_id >= 0)
+            (void)start_interlude(game, interlude_id);
+    }
 }
 
 static game_event transition_area(game_state *game, int direction)
@@ -1258,6 +1301,39 @@ static uint32_t story_bit_index(uint32_t mask)
     return index;
 }
 
+static game_event rest_at_safehouse(game_state *game)
+{
+    const int cost = 20;
+    int index;
+    bool needs_recovery = false;
+    if (!game || game->mode != GAME_MODE_WORLD ||
+        world_tile(game, game->player_x, game->player_y) != 'P')
+        return GAME_EVENT_NONE;
+    for (index = 0; index < CHUM_CREW_COUNT; ++index)
+        if (game->crew[index].hp < game->crew[index].max_hp ||
+            game->crew[index].edge < game->crew[index].max_edge)
+            needs_recovery = true;
+    if (!needs_recovery) {
+        set_message(game, "The crew is already rested and field-ready.");
+        return GAME_EVENT_CONFIRM;
+    }
+    if (game->credits < cost) {
+        set_message(game, "Safehouse recovery needs 20 credits for supplies.");
+        return GAME_EVENT_CONFIRM;
+    }
+    game->credits -= cost;
+    for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+        chum_crew_member *member = &game->crew[index];
+        member->hp = minimum_int(
+            member->max_hp, member->hp + maximum_int(20, member->max_hp / 2));
+        member->edge = minimum_int(member->max_edge, member->edge + 1);
+        member->status = CHUM_STATUS_CLEAR;
+    }
+    set_message(game,
+                "Safehouse rest costs 20 credits; the crew recovers HP and Edge.");
+    return GAME_EVENT_CONFIRM;
+}
+
 game_event game_dialogue_choice(game_state *game, bool supportive)
 {
     const chum_dialogue *dialogue;
@@ -1341,6 +1417,8 @@ game_event game_action(game_state *game)
     if (game->mode == GAME_MODE_DIALOGUE) return GAME_EVENT_NONE;
     contact = nearby_contact(game);
     if (contact < 0) {
+        if (world_tile(game, game->player_x, game->player_y) == 'P')
+            return rest_at_safehouse(game);
         if (world_tile(game, game->player_x, game->player_y) == 'T')
             return game_enter_matrix(game);
         set_message(game, "No contact or usable terminal is within reach.");
@@ -1799,6 +1877,8 @@ game_event game_enter_matrix(game_state *game)
         return GAME_EVENT_NONE;
     }
     game->matrix_return_mode = game->mode;
+    clear_standard_attack(game);
+    clear_enemy_attack(game);
     game->mode = GAME_MODE_MATRIX;
     game->matrix_ice_hp = 30 + game->reputation * 3;
     game->matrix_progress = 0;
@@ -1861,6 +1941,8 @@ game_event game_matrix_action(game_state *game, chum_program program)
         game->enemy_disabled_turns = 1;
         if (node == 'O') {
             int recovered_mission = game->mission_id;
+            const chum_mission *mission =
+                game_content_mission(recovered_mission);
             game->matrix_progress = 2;
             if (game->mission_id >= 0 && game->mission_phase >= 3) {
                 game->mission_phase = 4;
@@ -1868,14 +1950,10 @@ game_event game_matrix_action(game_state *game, chum_program program)
                 game->mission_flags |= UINT32_C(1) <<
                     (unsigned int)(game->mission_id + 8);
             }
-            leave_matrix(
-                game,
-                recovered_mission == 3 ?
-                "Relay power restored. The message spool is secure; extract it." :
-                "Objective spoofed. Physical extraction is now live.");
-            if (recovered_mission == 3 &&
-                (game->cinematic_seen_mask & cinematic_bit(4)) == 0u)
-                (void)game_cinematic_start(game, 4);
+            leave_matrix(game, mission ? mission->matrix_success :
+                         "Objective spoofed. Physical extraction is now live.");
+            (void)start_mission_cinematic(
+                game, recovered_mission, CHUM_STORY_TRIGGER_MATRIX);
             return GAME_EVENT_MATRIX_SUCCESS;
         }
         set_message(game, "Spoof suppresses one hostile phase but raises trace.");
@@ -1933,6 +2011,7 @@ game_event game_back(game_state *game)
         game->enemy_count = 0;
         game->cover = 0;
         clear_standard_attack(game);
+        clear_enemy_attack(game);
         if (game->mission_phase == 2) game->mission_phase = 1;
         game->mission_flags |= UINT32_C(1) << 29;
         set_message(game, "The crew burns twelve credits escaping; the job remains open.");
@@ -2178,6 +2257,21 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
            game->standard_attack_target < 0 ||
            game->standard_attack_target >= game->enemy_count))))
         message = "standard attack presentation is invalid";
+    if (!message &&
+        (game->enemy_attack_ticks < 0 ||
+         game->enemy_attack_ticks > CHUM_ENEMY_ATTACK_TICKS ||
+         (game->enemy_attack_ticks == 0 &&
+          (game->enemy_attack_actor != -1 ||
+           game->enemy_attack_target != -1 ||
+           game->enemy_attack_damage != 0)) ||
+         (game->enemy_attack_ticks > 0 &&
+          (game->mode != GAME_MODE_ENCOUNTER ||
+           game->enemy_attack_actor < 0 ||
+           game->enemy_attack_actor >= game->enemy_count ||
+           game->enemy_attack_target < 0 ||
+           game->enemy_attack_target >= CHUM_CREW_COUNT ||
+           game->enemy_attack_damage < 1))))
+        message = "enemy attack presentation is invalid";
     if (!message &&
         ((game->standard_aim_actor == -1) !=
          (game->standard_aim_target == -1) ||
@@ -2609,9 +2703,13 @@ static bool decode_v4(game_state *game, const uint8_t *payload,
     if (game->mode == GAME_MODE_WORLD) {
         for (index = 0; index < CHUM_INTERLUDE_COUNT; ++index) {
             const chum_interlude *interlude = game_content_interlude(index);
+            const chum_mission *mission;
             int completed_cinematic;
             if (!interlude) continue;
-            completed_cinematic = interlude->trigger_after_mission + 1;
+            mission = game_content_mission(
+                interlude->trigger_after_mission);
+            if (!mission) continue;
+            completed_cinematic = mission->cinematic_id;
             if (game->mission_stage > interlude->trigger_after_mission &&
                 (game->cinematic_seen_mask &
                  cinematic_bit(completed_cinematic)) != 0u &&
@@ -2764,6 +2862,15 @@ bool game_genre_selftest(char *error, size_t error_size)
     int enemy_hp;
     int tick;
     if (!game_content_validate(error, error_size)) return false;
+
+    game_init(&game);
+    game.crew[0].hp = 20;
+    game.crew[1].edge = 0;
+    if (game_action(&game) == GAME_EVENT_NONE ||
+        game.credits != 55 || game.crew[0].hp <= 20 ||
+        game.crew[1].edge != 1)
+        return fail_test(error, error_size,
+                         "safehouse recovery service failed");
 
     game_init(&game);
     for (tick = 0; tick < 8; ++tick) {
@@ -2940,6 +3047,27 @@ bool game_genre_selftest(char *error, size_t error_size)
         game.enemies[0].status != CHUM_STATUS_CLEAR)
         return fail_test(error, error_size,
                          "suppression did not cancel the hostile action");
+    game.enemies[0].status = CHUM_STATUS_CLEAR;
+    enemy_turn(&game);
+    if (game.enemy_attack_ticks != CHUM_ENEMY_ATTACK_TICKS ||
+        game.enemy_attack_actor != 0 ||
+        game.enemy_attack_target < 0 ||
+        game.enemy_attack_target >= CHUM_CREW_COUNT ||
+        game.enemy_attack_damage < 1)
+        return fail_test(error, error_size,
+                         "hostile damage did not expose its attack pose");
+    if (!game_validate(&game, NULL, 0u))
+        return fail_test(error, error_size,
+                         "hostile attack presentation invalidated combat");
+    (void)game_standard_attack_aim(&game, game.active_crew,
+                                   game.target_enemy);
+    if (game_enter_matrix(&game) != GAME_EVENT_MATRIX ||
+        game.standard_aim_actor != -1 || game.enemy_attack_ticks != 0 ||
+        !game_validate(&game, NULL, 0u) ||
+        game_back(&game) == GAME_EVENT_NONE ||
+        game.mode != GAME_MODE_ENCOUNTER)
+        return fail_test(error, error_size,
+                         "combat-linked matrix entry retained attack poses");
 
     game_init(&game);
     game.mission_id = 0;
@@ -3027,18 +3155,35 @@ bool game_genre_selftest(char *error, size_t error_size)
                          "LOW TIDE interlude did not trigger Voss Calls");
 
     game_init(&game);
-    game.area_id = CHUM_SUMP_MISSION;
-    game.mission_stage = CHUM_SUMP_MISSION;
-    game.mission_id = CHUM_SUMP_MISSION;
+    game.mission_stage = 6;
+    if (game_cinematic_start(&game, 6) != GAME_EVENT_CINEMATIC)
+        return fail_test(error, error_size,
+                         "Act II settlement cinematic did not start");
+    game.cinematic_page =
+        (int)game_content_cinematic(6)->caption_count - 1;
+    if (game_cinematic_advance(&game) == GAME_EVENT_NONE ||
+        game.mode != GAME_MODE_INTERLUDE || game.interlude_id != 1)
+        return fail_test(error, error_size,
+                         "Act II break interlude did not start");
+    game.interlude_page =
+        (int)game_content_interlude(1)->page_count - 1;
+    if (game_interlude_advance(&game) == GAME_EVENT_NONE ||
+        game.mode != GAME_MODE_WORLD || game.interlude_id != -1)
+        return fail_test(error, error_size,
+                         "terminal Act II interlude did not return to the world");
+
+    game_init(&game);
+    game.area_id = 4;
+    game.mission_stage = 4;
+    game.mission_id = 4;
     game.mission_phase = 4;
     game.extraction_ready = 1;
-    game.consequence_flags =
-        UINT32_C(1) << CHUM_SUMP_MISSION;
+    game.consequence_flags = UINT32_C(1) << 4;
     complete_mission(&game);
-    if (game.mission_stage != CHUM_MISSION_COUNT ||
+    if (game.mission_stage != 5 ||
         game.mission_id != -1 || game.mode != GAME_MODE_WORLD ||
         (game.cinematic_seen_mask &
-         cinematic_bit(CHUM_SUMP_CINEMATIC)) != 0u ||
+         cinematic_bit(game_content_mission(4)->cinematic_id)) != 0u ||
         !game_validate(&game, error, error_size))
         return fail_test(error, error_size,
                          "evacuated Sump vote fired the held-vote cinematic");
@@ -3095,9 +3240,15 @@ static bool resolve_scripted_encounter(game_state *game)
                 (void)game_tactical_action(game, CHUM_ACTION_FIRE);
         }
     }
-    return game->mode == GAME_MODE_WORLD ||
-           (game->mode == GAME_MODE_CINEMATIC &&
-            game->cinematic_id == CHUM_SUMP_CINEMATIC);
+    if (game->mode == GAME_MODE_WORLD) return true;
+    if (game->mode == GAME_MODE_CINEMATIC) {
+        const chum_mission *mission =
+            game_content_mission(game->mission_id);
+        return mission &&
+               mission->cinematic_trigger == CHUM_STORY_TRIGGER_ENCOUNTER &&
+               game->cinematic_id == mission->cinematic_id;
+    }
+    return false;
 }
 
 static bool route_world_to(game_state *game, char wanted)
@@ -3168,7 +3319,8 @@ static bool route_world_to(game_state *game, char wanted)
         previous_area = game->area_id;
         (void)game_move(game, goal_x - game->player_x,
                         goal_y - game->player_y);
-        if (game->mode == GAME_MODE_CINEMATIC &&
+        if ((game->mode == GAME_MODE_CINEMATIC ||
+             game->mode == GAME_MODE_INTERLUDE) &&
             world_tile(game, game->player_x, game->player_y) == wanted)
             return true;
         if (game->mode == GAME_MODE_ENCOUNTER && wanted == 'J' &&
@@ -3265,8 +3417,10 @@ static bool route_matrix_objective(game_state *game)
 
 static bool resolve_campaign_story(game_state *game, int expected_cinematic)
 {
-    if (!game || game->mode != GAME_MODE_CINEMATIC ||
-        game->cinematic_id != expected_cinematic)
+    if (!game ||
+        (game->mode != GAME_MODE_INTERLUDE &&
+         (game->mode != GAME_MODE_CINEMATIC ||
+          game->cinematic_id != expected_cinematic)))
         return false;
     while (game->mode == GAME_MODE_CINEMATIC ||
            game->mode == GAME_MODE_INTERLUDE) {
@@ -3298,8 +3452,8 @@ static bool run_campaign_script(game_state *game)
             game->mode != GAME_MODE_ENCOUNTER ||
             !resolve_scripted_encounter(game))
             return false;
-        if (mission_index == CHUM_SUMP_MISSION &&
-            !resolve_campaign_story(game, CHUM_SUMP_CINEMATIC))
+        if (mission->cinematic_trigger == CHUM_STORY_TRIGGER_ENCOUNTER &&
+            !resolve_campaign_story(game, mission->cinematic_id))
             return false;
         if (game->mode != GAME_MODE_WORLD || game->mission_phase != 3)
             return false;
@@ -3310,18 +3464,24 @@ static bool run_campaign_script(game_state *game)
             game_matrix_action(game, CHUM_PROGRAM_SPOOF) !=
                 GAME_EVENT_MATRIX_SUCCESS)
             return false;
-        if (mission_index == 3 &&
-            !resolve_campaign_story(game, 4))
+        if (mission->cinematic_trigger == CHUM_STORY_TRIGGER_MATRIX &&
+            !resolve_campaign_story(game, mission->cinematic_id))
             return false;
         if (!route_world_to(game, game->area_id == 1 ? '<' : 'E'))
             return false;
-        if (mission_index < 3 &&
-            !resolve_campaign_story(game, mission_index + 1))
+        if ((game->mode == GAME_MODE_CINEMATIC ||
+             game->mode == GAME_MODE_INTERLUDE) &&
+            !resolve_campaign_story(game, mission->cinematic_id))
             return false;
         if (mission_index == 2 &&
             (game->cinematic_seen_mask & cinematic_bit(9)) == 0u)
             return false;
         if (game->mission_stage != mission_index + 1 || game->mission_id != -1)
+            return false;
+        if (mission_index + 1 < CHUM_MISSION_COUNT &&
+            (!travel_to_area(game, 0) ||
+             !route_world_to(game, 'P') ||
+             game_action(game) == GAME_EVENT_NONE))
             return false;
     }
     return true;

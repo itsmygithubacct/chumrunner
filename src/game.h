@@ -19,17 +19,19 @@
 #define GAME_AUDIO_CUE_COUNT 10u
 
 #define CHUM_CREW_COUNT 3
-#define CHUM_AREA_COUNT 5
-#define CHUM_MISSION_COUNT 5
-#define CHUM_DIALOGUE_COUNT 5
-#define CHUM_INTERLUDE_COUNT 1
+#define CHUM_AREA_COUNT 6
+#define CHUM_MISSION_COUNT 6
+#define CHUM_DIALOGUE_COUNT 6
+#define CHUM_INTERLUDE_COUNT 2
 #define CHUM_ITEM_COUNT 4
 #define CHUM_EQUIPMENT_COUNT 8
 #define CHUM_ENEMY_ARCHETYPE_COUNT 4
 #define CHUM_ENEMY_MAX 3
-#define CHUM_BATTLEFIELD_COUNT 5
+#define CHUM_BATTLEFIELD_COUNT 6
 #define CHUM_BATTLE_COLUMNS 10
 #define CHUM_BATTLE_ROWS 7
+#define CHUM_STANDARD_ATTACK_TICKS 12
+#define CHUM_ENEMY_ATTACK_TICKS 12
 #define CHUM_MATRIX_COLUMNS 7
 #define CHUM_MATRIX_ROWS 5
 #define CHUM_CINEMATIC_MAX 32
@@ -37,14 +39,18 @@
 
 /* Updated only after deterministic release-gate output is reviewed. */
 #define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x6c9bead4)
-#define GAME_EXPECTED_RENDER_CRC UINT32_C(0x6b6fc332)
-#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x4f3558fc)
+#define GAME_EXPECTED_RENDER_CRC UINT32_C(0xc7cf02ba)
+#define GAME_EXPECTED_RECOIL_RENDER_CRC UINT32_C(0x284da77c)
+#define GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC UINT32_C(0x6b53dbac)
+#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0xd8c285a3)
 #define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0xee28ea32)
 #define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0x9e3ee67d)
 #define GAME_EXPECTED_MATRIX_RENDER_CRC UINT32_C(0xaaa4c917)
 #define GAME_EXPECTED_BRINE_RENDER_CRC UINT32_C(0x341aba05)
-#define GAME_EXPECTED_SUMP_RENDER_CRC UINT32_C(0x3a8fc945)
+#define GAME_EXPECTED_SUMP_RENDER_CRC UINT32_C(0x9302cf1c)
+#define GAME_EXPECTED_CINDER_RENDER_CRC UINT32_C(0xa8012089)
 #define GAME_EXPECTED_INTERLUDE_RENDER_CRC UINT32_C(0xaa6cc460)
+#define GAME_EXPECTED_ACT2_INTERLUDE_RENDER_CRC UINT32_C(0x1bcb55d0)
 #define GAME_EXPECTED_CINEMATIC_FIRST_CRC UINT32_C(0x4396dc4d)
 #define GAME_EXPECTED_CINEMATIC_FINAL_CRC UINT32_C(0x7078d9a6)
 #define GAME_EXPECTED_CINEMATIC_REDUCED_CRC UINT32_C(0x5969d086)
@@ -145,6 +151,12 @@ typedef enum chum_enemy_ai {
     CHUM_AI_HUNTER = 3
 } chum_enemy_ai;
 
+typedef enum chum_story_trigger {
+    CHUM_STORY_TRIGGER_COMPLETION = 0,
+    CHUM_STORY_TRIGGER_ENCOUNTER = 1,
+    CHUM_STORY_TRIGGER_MATRIX = 2
+} chum_story_trigger;
+
 typedef enum chum_status {
     CHUM_STATUS_CLEAR = 0,
     CHUM_STATUS_MARKED = 1,
@@ -166,8 +178,12 @@ typedef struct chum_mission {
     const char *name;
     const char *brief;
     const char *objective;
+    const char *matrix_success;
     int target_area;
     int reward;
+    int cinematic_id;
+    chum_story_trigger cinematic_trigger;
+    bool cinematic_requires_supportive;
 } chum_mission;
 
 typedef struct chum_dialogue {
@@ -330,6 +346,10 @@ typedef struct game_state {
     int standard_attack_target;
     int standard_aim_actor;
     int standard_aim_target;
+    int enemy_attack_ticks;
+    int enemy_attack_actor;
+    int enemy_attack_target;
+    int enemy_attack_damage;
 
     int matrix_x;
     int matrix_y;
