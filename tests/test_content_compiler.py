@@ -83,6 +83,28 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign["equipment"][3]["range"] = 4
         self.rejected(campaign, "non-weapon range must be zero")
 
+    def test_rejects_invalid_ammunition_bundle(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["ammunition"][1]["bundle"] = 0
+        self.rejected(campaign, "ammunition 1 bundle must be an integer from 1")
+
+    def test_rejects_unknown_weapon_ammunition(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["equipment"][0]["ammo"] = "missing-round"
+        self.rejected(campaign, "weapon ammo reference is invalid")
+
+    def test_rejects_invalid_vendor_policy(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["vendors"][0]["policy"] = "free"
+        self.rejected(campaign, "vendor 0 policy is invalid")
+
+    def test_rejects_unknown_vendor_stock(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["vendors"][1]["ammunition"].append("missing-round")
+        self.rejected(
+            campaign, "vendor 1 ammunition stock has an invalid reference"
+        )
+
     def test_rejects_invalid_starter_attribute(self) -> None:
         campaign = copy.deepcopy(self.campaign)
         campaign["starter_archetypes"][0]["attributes"][0] = 9

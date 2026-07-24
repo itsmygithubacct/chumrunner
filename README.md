@@ -24,10 +24,11 @@ instead of silently resetting the run.
 
 `content/campaign.json` is the only authoritative source for maps, collision
 tiles, battlefields, the matrix graph, contracts, conversations, items,
-equipment, three starter archetypes, enemy archetypes, matrix-success text,
-and mission-to-cinematic trigger policy. The strict game-local compiler validates IDs, dimensions, tile
-alphabets, references, ranges, runtime spawn cells, campaign routes, cinematic
-policy, and matrix reachability before generating
+ammunition, equipment, five vendor catalogs, three starter archetypes, enemy
+archetypes, matrix-success text, and mission-to-cinematic trigger policy. The
+strict game-local compiler validates IDs, dimensions, tile alphabets,
+references, prices, vendor policy, ranges, runtime spawn cells, campaign
+routes, cinematic policy, and matrix reachability before generating
 `build/content_generated.h`. Generated output is never checked in.
 
 `kilix-content` remains the separate immutable application catalog and
@@ -59,9 +60,18 @@ does not own game data or runtime logic.
 - A won encounter stabilizes downed operatives into an explicit recovering
   state. Withdrawal or a crew wipe records its consequence and reopens the
   contract fight for another run.
-- Null Market's safehouse offers paid recovery: action on `P` spends 20 credits
-  to restore substantial HP, clear active-runner Stun, advance medical
-  recovery, restore one Edge, and clear field status when needed.
+- Every runner has a bounded personal inventory, equipped loadout, compatible
+  reserve ammunition, and persistent magazines. The Null Market safehouse
+  keeps a separate 96-slot group stash; items, ammunition splits or full
+  bundles, and unequipped gear can be moved among owners.
+- General, weapons, technical, magical, and restricted suppliers expose
+  distinct stock and access policies. Prices include each catalog's markup and
+  the buyer's visible Social discount; immediate buy/sell round trips always
+  lose value.
+- Null Market's paid services cover stash preparation, bunk recovery, full
+  clinic treatment, deck repair, runner dismissal and rehiring, cyberware
+  installation, and outbound transit. District entry kiosks provide paid
+  forward and return routes.
 - Iron Jackal's burst marks and pierces armor, Ghost Wire forks hostile
   telemetry, and Ember Seer's channel ignores armor while adding Stun drain.
   Cipher's Ghost Hack and Patch's Drone Swarm retain their team roles.
@@ -69,18 +79,27 @@ does not own game data or runtime logic.
   Spoof, Sleaze, and Spike. Securing a network objective changes the physical
   mission state and unlocks extraction.
 - Medpatches, frag charges, AP ammunition, and Edge stims are persistent
-  inventory. Weapons, armor, and cyberware are validated typed loadouts.
+  consumables. Weapon, armor, and cyberware previews show price, ownership,
+  fit, power, range, accuracy, magazine size, and noise before purchase or
+  equip.
 
 ## Controls
 
 In the world, use WASD or arrows to move, Enter/Space to talk or use a nearby
-terminal, rest while standing on Null Market's `P` safehouse tile, `M` to jack
-in, `B` to begin an optional encounter, and `Z`/`X`/`C` to cycle the active
-operative's owned weapon/armor/cyberware. `K` opens the character sheet and
+terminal, `I` for carried inventory or the safehouse stash, `V` beside a
+contact for its supplier catalog, `P` for safehouse services or a district
+entry transit kiosk, `M` to jack in, and `B` to begin an optional encounter.
+`Z`/`X` cycle the active operative's owned weapon/armor; cyberware changes
+require the clinic. `K` opens the character sheet and
 also makes the viewed conscious runner the active field leader; use A/D to
 change runner, W/S to select a row, `X` to switch attributes/skills, and Enter
 to buy the displayed upgrade. `J` opens the cinematic journal. Dialogue
 uses `Y` for a supportive choice and `N` for a pragmatic choice.
+
+Inventory, supplier, and service screens use A/D to change runner or owner,
+W/S to select a row, and `X` to change inventory section. In inventory, `T`
+moves one unit, `R` moves an authored ammunition bundle, `G` drops, and Enter
+uses or equips. In a supplier catalog, Enter or `B` buys and `Z` sells.
 
 On a fresh save, left/right selects a starter archetype and Enter advances the
 stat explanations. The common drill accepts `1` for Combat, `2` for Matrix,
@@ -90,7 +109,9 @@ During encounters, WASD/arrows move the active operative for one AP. `1`
 enters Fire targeting and raises the visible sight. The preview shows hit
 chance, final damage range, armor, cover, range, and line of sight. `6` cycles
 targets, Enter/Space or `Z` confirms the displayed shot, and Escape cancels
-targeting before it withdraws from combat.
+targeting before it withdraws from combat. `8` reloads the current weapon for
+one AP from its compatible personal reserve; an empty weapon cannot fire or
+arm overwatch.
 Confirmed crew attacks show a short muzzle trace and direction-aware recoil;
 hostile attacks expose their source, target, projectile path, hit response,
 and damage message.
@@ -118,15 +139,17 @@ make test
 ./chumrunner
 ```
 
-Version-6 saves are fixed-width, validated 768-byte payloads and preserve
+Version-7 saves are fixed-width, validated 1024-byte payloads and preserve
 runner builds, physical/Stun condition, advancement, personal ownership,
 recovery state, onboarding and character-sheet state, the selected Matrix
 operator, active cinematic and interlude progress, seen scenes, journal
-selection, reduced-motion preference, and an active tactical shot preview.
-The loader explicitly migrates the prior 512-byte version-5 and version-4
-formats, version-3 campaign format, 160-byte version-2 crew format, and
-40-byte version-1 prototype through the shared bounded migration dispatcher;
-direct golden fixtures cover all five prior versions.
+selection, reduced-motion preference, an active tactical shot preview,
+personal consumables and ammunition, loaded magazines, group-stash contents,
+deck condition, and economy-menu state. The loader explicitly migrates the
+prior 768-byte version-6 format, 512-byte version-5 through version-3 formats,
+160-byte version-2 crew format, and 40-byte version-1 prototype through the
+shared bounded migration dispatcher; direct golden fixtures cover all six
+prior versions.
 
 `make test` runs genre contracts, enforced deterministic simulation and
 world/dialogue/matrix/tactical/crew-recoil/hostile-attack/Brine Ward/Sump
@@ -135,7 +158,8 @@ goldens, an actually traversed
 six-contract/50,000-tick campaign test, migration fixtures, generated-content
 freshness, deterministic cinematic and journal captures, cinematic
 trigger/replay/fallback coverage, catalog/audio validation, crash-safe
-save/load, and shared-link audits.
+save/load, shared-link audits, and 6,144 seeded economy campaigns covering
+bounded shortfalls and anti-profit store behavior.
 `make release-gate` adds all shared-library suites, strict Clang warnings,
 ASan/UBSan, sound-provider auditing, a clean rebuild, and a deterministic
 self-contained archive in `dist/` with its SHA-256 file.
@@ -147,9 +171,10 @@ prints a PASS/FAIL/evidence line for every requirement.
 `make profile-complete` is the final completion gate; it deliberately remains
 red while any required item is partial or missing.
 
-`packaging/compatibility-policy.json` freezes 55 ordered
-campaign/cinematic/archetype IDs and save versions 1-6, including their wire
-sizes, production-state boundaries, migration readers, and five prior-version
+`packaging/compatibility-policy.json` freezes 63 ordered
+campaign/cinematic/archetype/ammunition/vendor IDs and save versions 1-7,
+including their wire sizes, production-state boundaries, migration readers,
+and six prior-version
 golden fixtures.
 `make compatibility` rejects accidental ID renames/removals, payload drift,
 missing migration dispatch, and missing or malformed fixtures. Intentional

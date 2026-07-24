@@ -18,7 +18,7 @@ const game_profile GAME_PROFILE = {
         "assets/audio/core/noir/world/credits_transfer.wav",
         "assets/audio/core/noir/interface/dialogue_blip.wav"
     },
-    .encounter_stride = 24,
+    .encounter_stride = 96,
     .background = UINT32_C(0x061018),
     .panel = UINT32_C(0x102536),
     .ground = UINT32_C(0x18384a),

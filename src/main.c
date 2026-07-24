@@ -105,6 +105,28 @@ static int campaign_test(void)
     return EXIT_SUCCESS;
 }
 
+static int economy_test(void)
+{
+    char error[160];
+    chum_economy_report report = {0};
+    if (!game_economy_selftest(error, sizeof error, &report)) {
+        (void)fprintf(stderr, "FAIL economy: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (report.hash != GAME_EXPECTED_ECONOMY_CRC) {
+        (void)fprintf(
+            stderr, "FAIL economy hash expected=%08x actual=%08x\n",
+            GAME_EXPECTED_ECONOMY_CRC, report.hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS economy simulations=%d constrained=%d credits=%d..%d "
+        "hash=%08x\n",
+        report.simulations, report.constrained_campaigns,
+        report.lowest_credits, report.highest_credits, report.hash);
+    return EXIT_SUCCESS;
+}
+
 static bool write_scenario_render(ki_td_soft_renderer *renderer,
                                   const char *base_path,
                                   const char *scenario)
@@ -125,6 +147,7 @@ static int render_test(const char *path)
     uint32_t hash;
     uint32_t recoil_hash;
     uint32_t enemy_attack_hash;
+    uint32_t downed_hash;
     uint32_t world_hash;
     uint32_t dialogue_hash;
     uint32_t matrix_hash;
@@ -136,7 +159,9 @@ static int render_test(const char *path)
     uint32_t new_game_hash;
     uint32_t onboarding_hash;
     uint32_t character_hash;
-    int tick;
+    uint32_t inventory_hash;
+    uint32_t vendor_hash;
+    uint32_t services_hash;
     if (!path || !ki_td_soft_renderer_init(&renderer, 960, 540))
         return EXIT_FAILURE;
     game_init(&game);
@@ -185,6 +210,69 @@ static int render_test(const char *path)
     rgba = ki_td_soft_pack_rgba(&renderer);
     character_hash = kilixstate_crc32(rgba, renderer.rgba_size);
     if (!write_scenario_render(&renderer, path, "character")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    game_init(&game);
+    if (game_open_inventory(&game) == GAME_EVENT_NONE) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    game.economy_owner = 0;
+    game.economy_section = CHUM_INVENTORY_EQUIPMENT;
+    game.economy_cursor = 1;
+    if (!game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    inventory_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(&renderer, path, "inventory")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    game_init(&game);
+    game.area_id = 1;
+    game.player_x = 5;
+    game.player_y = 1;
+    game.mission_stage = 1;
+    game.credits = 240;
+    if (game_open_vendor(&game) == GAME_EVENT_NONE ||
+        game.mode != GAME_MODE_VENDOR) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    game.economy_section = CHUM_INVENTORY_EQUIPMENT;
+    game.economy_cursor = 1;
+    if (!game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    vendor_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(&renderer, path, "vendor")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    game_init(&game);
+    game.crew[1].hp = 23;
+    game.crew[1].deck_condition = 58;
+    if (game_open_services(&game) == GAME_EVENT_NONE) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    game.economy_owner = 1;
+    game.service_cursor = CHUM_SERVICE_CLINIC;
+    if (!game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    services_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(&renderer, path, "services")) {
         ki_td_soft_renderer_destroy(&renderer);
         return EXIT_FAILURE;
     }
@@ -328,11 +416,10 @@ static int render_test(const char *path)
     }
 
     game_init(&game);
-    for (tick = 0; tick < 240; ++tick) {
-        game_autopilot(&game);
-        game_update(&game);
+    if (game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
     }
-    (void)game_begin_encounter(&game);
     game.enemy_attack_ticks = 0;
     game.enemy_attack_actor = -1;
     game.enemy_attack_target = -1;
@@ -404,6 +491,27 @@ static int render_test(const char *path)
         ki_td_soft_renderer_destroy(&renderer);
         return EXIT_FAILURE;
     }
+    game.enemy_attack_ticks = 0;
+    game.enemy_attack_actor = -1;
+    game.enemy_attack_target = -1;
+    game.crew[0].hp = 0;
+    game.crew[0].runner_state = CHUM_RUNNER_INCAPACITATED;
+    if (!game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    downed_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(&renderer, path, "downed")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    if (downed_hash == hash || downed_hash == enemy_attack_hash) {
+        (void)fprintf(stderr,
+                      "FAIL downed crew pose was not visually distinct\n");
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
     if (hash != GAME_EXPECTED_RENDER_CRC ||
         recoil_hash != GAME_EXPECTED_RECOIL_RENDER_CRC ||
         enemy_attack_hash != GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC ||
@@ -417,7 +525,10 @@ static int render_test(const char *path)
         act2_interlude_hash != GAME_EXPECTED_ACT2_INTERLUDE_RENDER_CRC ||
         new_game_hash != GAME_EXPECTED_NEW_GAME_RENDER_CRC ||
         onboarding_hash != GAME_EXPECTED_ONBOARDING_RENDER_CRC ||
-        character_hash != GAME_EXPECTED_CHARACTER_RENDER_CRC) {
+        character_hash != GAME_EXPECTED_CHARACTER_RENDER_CRC ||
+        inventory_hash != GAME_EXPECTED_INVENTORY_RENDER_CRC ||
+        vendor_hash != GAME_EXPECTED_VENDOR_RENDER_CRC ||
+        services_hash != GAME_EXPECTED_SERVICES_RENDER_CRC) {
         (void)fprintf(stderr,
                       "FAIL render hashes game=%s tactical=%08x/%08x "
                       "recoil=%08x/%08x "
@@ -426,7 +537,8 @@ static int render_test(const char *path)
                       "brine=%08x/%08x sump=%08x/%08x cinder=%08x/%08x "
                       "interlude=%08x/%08x act2=%08x/%08x "
                       "new-game=%08x/%08x onboarding=%08x/%08x "
-                      "character=%08x/%08x\n",
+                      "character=%08x/%08x inventory=%08x/%08x "
+                      "vendor=%08x/%08x services=%08x/%08x\n",
                       GAME_PROFILE.id, GAME_EXPECTED_RENDER_CRC, hash,
                       GAME_EXPECTED_RECOIL_RENDER_CRC, recoil_hash,
                       GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC,
@@ -442,23 +554,28 @@ static int render_test(const char *path)
                       act2_interlude_hash,
                       GAME_EXPECTED_NEW_GAME_RENDER_CRC, new_game_hash,
                       GAME_EXPECTED_ONBOARDING_RENDER_CRC, onboarding_hash,
-                      GAME_EXPECTED_CHARACTER_RENDER_CRC, character_hash);
+                      GAME_EXPECTED_CHARACTER_RENDER_CRC, character_hash,
+                      GAME_EXPECTED_INVENTORY_RENDER_CRC, inventory_hash,
+                      GAME_EXPECTED_VENDOR_RENDER_CRC, vendor_hash,
+                      GAME_EXPECTED_SERVICES_RENDER_CRC, services_hash);
         ki_td_soft_renderer_destroy(&renderer);
         return EXIT_FAILURE;
     }
     (void)printf("PASS render game=%s size=%dx%d tactical=%08x "
-                 "recoil=%08x enemy-attack=%08x "
+                 "recoil=%08x enemy-attack=%08x downed=%08x "
                  "world=%08x dialogue=%08x matrix=%08x "
                  "brine=%08x sump=%08x cinder=%08x "
                  "interlude=%08x act2=%08x new-game=%08x "
-                 "onboarding=%08x character=%08x file=%s\n",
+                 "onboarding=%08x character=%08x inventory=%08x "
+                 "vendor=%08x services=%08x file=%s\n",
                  GAME_PROFILE.id, renderer.width, renderer.height, hash,
-                 recoil_hash, enemy_attack_hash,
+                 recoil_hash, enemy_attack_hash, downed_hash,
                  world_hash, dialogue_hash, matrix_hash,
                  brine_hash,
                  sump_hash, cinder_hash, interlude_hash,
                  act2_interlude_hash, new_game_hash,
-                 onboarding_hash, character_hash, path);
+                 onboarding_hash, character_hash, inventory_hash,
+                 vendor_hash, services_hash, path);
     ki_td_soft_renderer_destroy(&renderer);
     return EXIT_SUCCESS;
 }
@@ -618,7 +735,7 @@ static int fixture_test(const char *directory)
 {
     static const char *const names[] = {
         "save-v1.hex", "save-v2.hex", "save-v3.hex", "save-v4.hex",
-        "save-v5.hex"
+        "save-v5.hex", "save-v6.hex"
     };
     uint8_t bytes[GAME_SAVE_BYTES];
     char path[512];
@@ -654,12 +771,21 @@ static int fixture_test(const char *directory)
                              game.starter_archetype !=
                                 CHUM_ARCHETYPE_IRON_JACKAL ||
                              game.crew[0].max_stun < 1 ||
-                             game.matrix_operator != CHUM_ROLE_DECKER))) {
+                             game.matrix_operator != CHUM_ROLE_DECKER)) ||
+            (index == 5u && (size != 768u ||
+                             game.credits != 207 ||
+                             game.reputation != 4 ||
+                             game.starter_archetype !=
+                                CHUM_ARCHETYPE_IRON_JACKAL ||
+                             game.stash_ammo[0] !=
+                                game_content_ammo(0)->bundle ||
+                             game.crew[0].weapon_ammo[
+                                game.crew[0].weapon_id] <= 0))) {
             (void)fprintf(stderr, "FAIL fixture values: %s\n", path);
             return EXIT_FAILURE;
         }
     }
-    (void)printf("PASS fixtures game=%s versions=1,2,3,4,5 migrate-to=6\n",
+    (void)printf("PASS fixtures game=%s versions=1,2,3,4,5,6 migrate-to=7\n",
                  GAME_PROFILE.id);
     return EXIT_SUCCESS;
 }
@@ -848,6 +974,124 @@ static void handle_key(const kittykb_event *event, game_state *game,
         play_event(audio, result);
         return;
     }
+    if (game->mode == GAME_MODE_INVENTORY) {
+        if (event->key == KITTYKB_KEY_LEFT || event_letter(event, 'a'))
+            result = game_economy_move(game, -1, 0);
+        else if (event->key == KITTYKB_KEY_RIGHT || event_letter(event, 'd'))
+            result = game_economy_move(game, 1, 0);
+        else if (event->key == KITTYKB_KEY_UP || event_letter(event, 'w'))
+            result = game_economy_move(game, 0, -1);
+        else if (event->key == KITTYKB_KEY_DOWN || event_letter(event, 's'))
+            result = game_economy_move(game, 0, 1);
+        else if (!repeat && event_letter(event, 'x'))
+            result = game_economy_toggle_section(game);
+        else if (!repeat &&
+                 (event_letter(event, 't') || event_letter(event, 'r'))) {
+            int destination = game->economy_owner < 0 ?
+                game->active_crew : -1;
+            const chum_ammo *ammo =
+                game->economy_section == CHUM_INVENTORY_AMMO ?
+                game_content_ammo(game->economy_cursor) : NULL;
+            int quantity = ammo && event_letter(event, 'r') ?
+                ammo->bundle : 1;
+            result = game_inventory_transfer(
+                game, game->economy_owner, destination,
+                game->economy_section, game->economy_cursor, quantity);
+            if (result == GAME_EVENT_NONE && game->economy_owner >= 0)
+                result = game_inventory_transfer(
+                    game, game->economy_owner,
+                    (game->economy_owner + 1) % CHUM_CREW_COUNT,
+                    game->economy_section, game->economy_cursor, quantity);
+        } else if (!repeat && event_letter(event, 'g'))
+            result = game_inventory_drop(
+                game, game->economy_owner, game->economy_section,
+                game->economy_cursor, 1);
+        else if (!repeat && (event->key == KITTYKB_KEY_ENTER ||
+                             kittykb_event_matches_key(event, ' ') ||
+                             event_letter(event, 'u')))
+            result = game_action(game);
+        else if (!repeat && (event->key == KITTYKB_KEY_ESCAPE ||
+                             event_letter(event, 'i')))
+            result = game_back(game);
+        else if (!repeat && event->key == KITTYKB_KEY_F5) {
+            kilixstate_result saved = store_ready ?
+                game_save_store(store, game) : KILIXSTATE_NOT_INITIALIZED;
+            set_status(game, "Save", saved);
+            if (saved == KILIXSTATE_OK) result = GAME_EVENT_SAVE;
+        } else if (!repeat && event->key == KITTYKB_KEY_F9) {
+            kilixstate_result loaded = store_ready ?
+                game_load_store(store, game) : KILIXSTATE_NOT_INITIALIZED;
+            if (loaded != KILIXSTATE_OK) set_status(game, "Load", loaded);
+            else result = GAME_EVENT_CONFIRM;
+        }
+        play_event(audio, result);
+        return;
+    }
+    if (game->mode == GAME_MODE_VENDOR) {
+        if (event->key == KITTYKB_KEY_LEFT || event_letter(event, 'a'))
+            result = game_economy_move(game, -1, 0);
+        else if (event->key == KITTYKB_KEY_RIGHT || event_letter(event, 'd'))
+            result = game_economy_move(game, 1, 0);
+        else if (event->key == KITTYKB_KEY_UP || event_letter(event, 'w'))
+            result = game_economy_move(game, 0, -1);
+        else if (event->key == KITTYKB_KEY_DOWN || event_letter(event, 's'))
+            result = game_economy_move(game, 0, 1);
+        else if (!repeat && event_letter(event, 'x'))
+            result = game_economy_toggle_section(game);
+        else if (!repeat && event_letter(event, 'z'))
+            result = game_vendor_sell(
+                game, game->economy_owner, game->economy_section,
+                game->economy_cursor);
+        else if (!repeat && (event->key == KITTYKB_KEY_ENTER ||
+                             kittykb_event_matches_key(event, ' ') ||
+                             event_letter(event, 'b')))
+            result = game_action(game);
+        else if (!repeat && (event->key == KITTYKB_KEY_ESCAPE ||
+                             event_letter(event, 'v')))
+            result = game_back(game);
+        else if (!repeat && event->key == KITTYKB_KEY_F5) {
+            kilixstate_result saved = store_ready ?
+                game_save_store(store, game) : KILIXSTATE_NOT_INITIALIZED;
+            set_status(game, "Save", saved);
+            if (saved == KILIXSTATE_OK) result = GAME_EVENT_SAVE;
+        } else if (!repeat && event->key == KITTYKB_KEY_F9) {
+            kilixstate_result loaded = store_ready ?
+                game_load_store(store, game) : KILIXSTATE_NOT_INITIALIZED;
+            if (loaded != KILIXSTATE_OK) set_status(game, "Load", loaded);
+            else result = GAME_EVENT_CONFIRM;
+        }
+        play_event(audio, result);
+        return;
+    }
+    if (game->mode == GAME_MODE_SERVICES) {
+        if (event->key == KITTYKB_KEY_LEFT || event_letter(event, 'a'))
+            result = game_economy_move(game, -1, 0);
+        else if (event->key == KITTYKB_KEY_RIGHT || event_letter(event, 'd'))
+            result = game_economy_move(game, 1, 0);
+        else if (event->key == KITTYKB_KEY_UP || event_letter(event, 'w'))
+            result = game_economy_move(game, 0, -1);
+        else if (event->key == KITTYKB_KEY_DOWN || event_letter(event, 's'))
+            result = game_economy_move(game, 0, 1);
+        else if (!repeat && (event->key == KITTYKB_KEY_ENTER ||
+                             kittykb_event_matches_key(event, ' ')))
+            result = game_action(game);
+        else if (!repeat && (event->key == KITTYKB_KEY_ESCAPE ||
+                             event_letter(event, 'p')))
+            result = game_back(game);
+        else if (!repeat && event->key == KITTYKB_KEY_F5) {
+            kilixstate_result saved = store_ready ?
+                game_save_store(store, game) : KILIXSTATE_NOT_INITIALIZED;
+            set_status(game, "Save", saved);
+            if (saved == KILIXSTATE_OK) result = GAME_EVENT_SAVE;
+        } else if (!repeat && event->key == KITTYKB_KEY_F9) {
+            kilixstate_result loaded = store_ready ?
+                game_load_store(store, game) : KILIXSTATE_NOT_INITIALIZED;
+            if (loaded != KILIXSTATE_OK) set_status(game, "Load", loaded);
+            else result = GAME_EVENT_CONFIRM;
+        }
+        play_event(audio, result);
+        return;
+    }
     if (!repeat && game->mode == GAME_MODE_DIALOGUE &&
         event_letter(event, 'y'))
         result = game_dialogue_choice(game, true);
@@ -885,6 +1129,8 @@ static void handle_key(const kittykb_event *event, game_state *game,
         result = game_tactical_action(game, CHUM_ACTION_TARGET);
     else if (!repeat && kittykb_event_matches_key(event, '7'))
         result = game_tactical_action(game, CHUM_ACTION_ITEM);
+    else if (!repeat && kittykb_event_matches_key(event, '8'))
+        result = game_tactical_action(game, CHUM_ACTION_RELOAD);
     else if (!repeat && game->mode == GAME_MODE_ENCOUNTER &&
              (event->key == KITTYKB_KEY_ENTER ||
               kittykb_event_matches_key(event, ' ') ||
@@ -897,6 +1143,12 @@ static void handle_key(const kittykb_event *event, game_state *game,
         result = game_open_journal(game);
     else if (!repeat && event_letter(event, 'k'))
         result = game_open_character(game);
+    else if (!repeat && event_letter(event, 'i'))
+        result = game_open_inventory(game);
+    else if (!repeat && event_letter(event, 'v'))
+        result = game_open_vendor(game);
+    else if (!repeat && event_letter(event, 'p'))
+        result = game_open_services(game);
     else if (!repeat && event_letter(event, 'b'))
         result = game_begin_encounter(game);
     else if (!repeat && event_letter(event, 'm'))
@@ -1044,6 +1296,7 @@ static void usage(const char *program)
     (void)fprintf(stderr,
         "usage: %s [--selftest | --render-test FILE | "
         "--cinematic-test FILE | --save-test DIR | --campaign-test | "
+        "--economy-test | "
         "--fixture-test DIR | --audio-test | --version]\n",
         program);
 }
@@ -1055,6 +1308,8 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--selftest") == 0) return selftest();
     if (argc == 2 && strcmp(argv[1], "--campaign-test") == 0)
         return campaign_test();
+    if (argc == 2 && strcmp(argv[1], "--economy-test") == 0)
+        return economy_test();
     if (argc == 3 && strcmp(argv[1], "--render-test") == 0)
         return render_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--cinematic-test") == 0)
@@ -1066,7 +1321,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.7.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.8.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

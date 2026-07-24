@@ -93,15 +93,18 @@ def validate(root: object) -> dict[str, object]:
     missions = require_list(root, "missions", 6)
     dialogues = require_list(root, "dialogues", 6)
     interludes = require_list(root, "interludes", 2)
-    require_list(root, "items", 4)
+    items = require_list(root, "items", 4)
     equipment = require_list(root, "equipment", 9)
+    ammunition = require_list(root, "ammunition", 3)
+    vendors = require_list(root, "vendors", 5)
     starter_archetypes = require_list(root, "starter_archetypes", 3)
     enemies = require_list(root, "enemies", 4)
     battlefields = require_list(root, "battlefields", 6)
     ids: set[str] = set()
     for group_name in (
             "areas", "missions", "dialogues", "interludes", "items",
-            "equipment", "starter_archetypes", "enemies"):
+            "equipment", "ammunition", "vendors", "starter_archetypes",
+            "enemies"):
         for record in require_list(root, group_name):
             if not isinstance(record, dict):
                 fail(f"{group_name} entries must be objects")
@@ -227,11 +230,20 @@ def validate(root: object) -> dict[str, object]:
                     f"interlude {index} page {page_index} line {line_index}",
                     48,
                 )
-    for index, item in enumerate(require_list(root, "items")):
+    for index, item in enumerate(items):
         if not isinstance(item, dict) or item.get("kind") != "consumable":
             fail(f"item {index} must be a consumable object")
         check_text(item.get("name"), f"item {index} name", 48)
         check_integer(item.get("power"), f"item {index} power", 1, 99)
+        check_integer(item.get("price"), f"item {index} price", 1, 9999)
+    ammo_by_id: dict[str, int] = {}
+    for index, ammo in enumerate(ammunition):
+        if not isinstance(ammo, dict):
+            fail(f"ammunition {index} must be an object")
+        check_text(ammo.get("name"), f"ammunition {index} name", 48)
+        check_integer(ammo.get("price"), f"ammunition {index} price", 1, 9999)
+        check_integer(ammo.get("bundle"), f"ammunition {index} bundle", 1, 99)
+        ammo_by_id[ammo["id"]] = index
     valid_slots = {"weapon", "armor", "cyberware"}
     for index, item in enumerate(equipment):
         if not isinstance(item, dict) or item.get("slot") not in valid_slots:
@@ -243,14 +255,49 @@ def validate(root: object) -> dict[str, object]:
             1 if item["slot"] == "weapon" else 0,
             99,
         )
+        check_integer(item.get("price"), f"equipment {index} price", 0, 9999)
+        check_integer(
+            item.get("accuracy"), f"equipment {index} accuracy", -9, 9)
+        check_integer(
+            item.get("magazine"), f"equipment {index} magazine", 0, 99)
+        check_integer(item.get("noise"), f"equipment {index} noise", 0, 20)
         if item["slot"] == "weapon":
             check_integer(item.get("range"), f"equipment {index} range", 1, 20)
+            if item.get("ammo") not in ammo_by_id:
+                fail(f"equipment {index} weapon ammo reference is invalid")
+            if item["magazine"] < 1:
+                fail(f"equipment {index} weapon magazine must be positive")
         elif type(item.get("range")) is not int or item["range"] != 0:
             fail(f"equipment {index} non-weapon range must be zero")
+        elif (item.get("ammo") is not None or item["accuracy"] != 0 or
+              item["magazine"] != 0 or item["noise"] != 0):
+            fail(f"equipment {index} non-weapon fields must be zero/null")
     equipment_by_id = {
         item["id"]: (index, item["slot"])
         for index, item in enumerate(equipment)
     }
+    item_by_id = {item["id"]: index for index, item in enumerate(items)}
+    valid_vendor_policies = {
+        "general", "weapons", "technical", "magical", "restricted"
+    }
+    for index, vendor in enumerate(vendors):
+        if (not isinstance(vendor, dict) or
+                vendor.get("policy") not in valid_vendor_policies):
+            fail(f"vendor {index} policy is invalid")
+        check_text(vendor.get("name"), f"vendor {index} name", 48)
+        check_integer(vendor.get("area"), f"vendor {index} area",
+                      0, len(areas) - 1)
+        check_integer(vendor.get("unlock_stage"),
+                      f"vendor {index} unlock_stage", 0, len(missions))
+        check_integer(vendor.get("markup"), f"vendor {index} markup", 50, 200)
+        for key, references in (
+                ("items", item_by_id),
+                ("ammunition", ammo_by_id),
+                ("equipment", equipment_by_id)):
+            stock = vendor.get(key)
+            if (not isinstance(stock, list) or len(stock) != len(set(stock)) or
+                    any(record_id not in references for record_id in stock)):
+                fail(f"vendor {index} {key} stock has an invalid reference")
     for index, archetype in enumerate(starter_archetypes):
         if not isinstance(archetype, dict):
             fail(f"starter archetype {index} must be an object")
@@ -376,17 +423,67 @@ def emit(root: dict[str, object]) -> str:
     lines.extend(["};", ""])
     lines.append("static const chum_item CHUM_GENERATED_ITEMS[CHUM_ITEM_COUNT] = {")
     for item in root["items"]:
-        lines.append(f"    {{{c_string(item['id'])}, {c_string(item['name'])}, {item['power']}}},")
+        lines.append(
+            f"    {{{c_string(item['id'])}, {c_string(item['name'])}, "
+            f"{item['power']}, {item['price']}}},"
+        )
+    lines.extend(["};", ""])
+    lines.append("static const chum_ammo CHUM_GENERATED_AMMO[CHUM_AMMO_COUNT] = {")
+    for ammo in root["ammunition"]:
+        lines.append(
+            f"    {{{c_string(ammo['id'])}, {c_string(ammo['name'])}, "
+            f"{ammo['price']}, {ammo['bundle']}}},"
+        )
     lines.extend(["};", ""])
     slot_ids = {"weapon": "CHUM_SLOT_WEAPON", "armor": "CHUM_SLOT_ARMOR", "cyberware": "CHUM_SLOT_CYBERWARE"}
+    ammo_index = {
+        ammo["id"]: index
+        for index, ammo in enumerate(root["ammunition"])
+    }
     lines.append("static const chum_equipment CHUM_GENERATED_EQUIPMENT[CHUM_EQUIPMENT_COUNT] = {")
     for item in root["equipment"]:
-        lines.append(f"    {{{c_string(item['id'])}, {c_string(item['name'])}, {slot_ids[item['slot']]}, {item['power']}, {item['range']}}},")
+        linked_ammo = (
+            ammo_index[item["ammo"]] if item["slot"] == "weapon" else -1
+        )
+        lines.append(
+            f"    {{{c_string(item['id'])}, {c_string(item['name'])}, "
+            f"{slot_ids[item['slot']]}, {item['power']}, {item['range']}, "
+            f"{item['price']}, {item['accuracy']}, {item['magazine']}, "
+            f"{item['noise']}, {linked_ammo}}},"
+        )
     lines.extend(["};", ""])
     equipment_index = {
         item["id"]: index
         for index, item in enumerate(root["equipment"])
     }
+    item_index = {
+        item["id"]: index
+        for index, item in enumerate(root["items"])
+    }
+    vendor_policy_ids = {
+        "general": "CHUM_VENDOR_GENERAL",
+        "weapons": "CHUM_VENDOR_WEAPONS",
+        "technical": "CHUM_VENDOR_TECHNICAL",
+        "magical": "CHUM_VENDOR_MAGICAL",
+        "restricted": "CHUM_VENDOR_RESTRICTED",
+    }
+    lines.append(
+        "static const chum_vendor CHUM_GENERATED_VENDORS[CHUM_VENDOR_COUNT] = {"
+    )
+    for vendor in root["vendors"]:
+        item_mask = sum(1 << item_index[value] for value in vendor["items"])
+        ammo_mask = sum(1 << ammo_index[value] for value in vendor["ammunition"])
+        equipment_mask = sum(
+            1 << equipment_index[value] for value in vendor["equipment"]
+        )
+        lines.append(
+            f"    {{{c_string(vendor['id'])}, {c_string(vendor['name'])}, "
+            f"{vendor_policy_ids[vendor['policy']]}, {vendor['area']}, "
+            f"{vendor['unlock_stage']}, {vendor['markup']}, "
+            f"UINT32_C(0x{item_mask:08x}), UINT32_C(0x{ammo_mask:08x}), "
+            f"UINT32_C(0x{equipment_mask:08x})}},"
+        )
+    lines.extend(["};", ""])
     lines.append(
         "static const chum_starter_archetype "
         "CHUM_GENERATED_STARTER_ARCHETYPES[CHUM_STARTER_ARCHETYPE_COUNT] = {"

@@ -38,6 +38,11 @@
       "ap-ammo",
       "edge-stim"
     ],
+    "ammunition": [
+      "heavy-pistol-rounds",
+      "needle-caseless",
+      "drone-rifle-rounds"
+    ],
     "equipment": [
       "predator",
       "needle-smg",
@@ -48,6 +53,13 @@
       "reflex-rig",
       "control-rig",
       "unaugmented"
+    ],
+    "vendors": [
+      "null-cooperative",
+      "razor-counter",
+      "signal-house",
+      "ember-exchange",
+      "undertow-cache"
     ],
     "starter_archetypes": [
       "iron-jackal",
@@ -79,23 +91,25 @@
     ]
   },
   "save_policy": {
-    "current_version": 6,
-    "payload_bytes": 768,
-    "supported_versions": [1, 2, 3, 4, 5, 6],
-    "fixture_versions": [1, 2, 3, 4, 5],
+    "current_version": 7,
+    "payload_bytes": 1024,
+    "supported_versions": [1, 2, 3, 4, 5, 6, 7],
+    "fixture_versions": [1, 2, 3, 4, 5, 6],
     "wire_bytes": {
       "1": 40,
       "2": 160,
       "3": 512,
       "4": 512,
       "5": 512,
-      "6": 768
+      "6": 768,
+      "7": 1024
     },
     "state_bytes": {
       "3": 436,
       "4": 464,
       "5": 480,
-      "6": 748
+      "6": 748,
+      "7": 1012
     },
     "rules": [
       "Never reinterpret bytes within a released version.",

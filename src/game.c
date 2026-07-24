@@ -5,15 +5,18 @@
 #include <string.h>
 
 #define GAME_SAVE_MAGIC UINT32_C(0x4d554843)
-#define GAME_SAVE_VERSION UINT32_C(6)
+#define GAME_SAVE_VERSION UINT32_C(7)
+#define GAME_V6_VERSION UINT32_C(6)
 #define GAME_V5_VERSION UINT32_C(5)
 #define GAME_V4_VERSION UINT32_C(4)
 #define GAME_V3_VERSION UINT32_C(3)
 #define GAME_V5_BYTES 512u
+#define GAME_V6_BYTES 768u
 #define GAME_V3_STATE_BYTES 436u
 #define GAME_V4_STATE_BYTES 464u
 #define GAME_V5_STATE_BYTES 480u
 #define GAME_V6_STATE_BYTES 748u
+#define GAME_V7_STATE_BYTES 1012u
 #define GAME_V2_BYTES 160u
 #define GAME_V2_VERSION UINT32_C(2)
 #define GAME_LEGACY_MAGIC UINT32_C(0x3147524b)
@@ -29,7 +32,12 @@
 
 static uint32_t cinematic_bit(int cinematic_id);
 static uint32_t equipment_bit(int equipment_id);
+static bool safehouse_access(const game_state *game);
+static int vendor_price(const game_state *game, const chum_vendor *vendor,
+                        int owner, int base, bool selling);
 static void normalize_migrated_member(chum_crew_member *member);
+static void normalize_migrated_economy(game_state *game);
+static game_event rest_at_safehouse(game_state *game);
 static game_event start_mission_cinematic(
     game_state *game, int mission_id, chum_story_trigger trigger);
 
@@ -368,6 +376,11 @@ game_event game_cycle_loadout(game_state *game, chum_equipment_slot slot)
     if (!game || game->mode != GAME_MODE_WORLD ||
         slot < CHUM_SLOT_WEAPON || slot > CHUM_SLOT_CYBERWARE)
         return GAME_EVENT_NONE;
+    if (slot == CHUM_SLOT_CYBERWARE) {
+        set_message(game,
+                    "Cyberware changes require the safehouse clinic.");
+        return GAME_EVENT_CONFIRM;
+    }
     member = &game->crew[game->active_crew];
     current = slot == CHUM_SLOT_WEAPON ? member->weapon_id :
               (slot == CHUM_SLOT_ARMOR ? member->armor_id :
@@ -381,6 +394,542 @@ game_event game_cycle_loadout(game_state *game, chum_equipment_slot slot)
             return GAME_EVENT_CONFIRM;
     }
     return GAME_EVENT_NONE;
+}
+
+static int section_count(chum_inventory_section section)
+{
+    if (section == CHUM_INVENTORY_ITEMS) return CHUM_ITEM_COUNT;
+    if (section == CHUM_INVENTORY_AMMO) return CHUM_AMMO_COUNT;
+    if (section == CHUM_INVENTORY_EQUIPMENT) return CHUM_EQUIPMENT_COUNT;
+    return 0;
+}
+
+static int owner_capacity(int owner)
+{
+    return owner < 0 ? CHUM_STASH_CAPACITY : CHUM_PERSONAL_CAPACITY;
+}
+
+static int *owner_items(game_state *game, int owner)
+{
+    return owner < 0 ? game->inventory : game->crew[owner].inventory;
+}
+
+static int *owner_ammo(game_state *game, int owner)
+{
+    return owner < 0 ? game->stash_ammo : game->crew[owner].ammo;
+}
+
+static uint32_t *owner_equipment(game_state *game, int owner)
+{
+    return owner < 0 ? &game->stash_equipment_mask :
+                       &game->crew[owner].owned_equipment_mask;
+}
+
+static bool equipment_is_equipped(const chum_crew_member *member,
+                                  int equipment_id)
+{
+    const chum_equipment *equipment = game_content_equipment(equipment_id);
+    if (!member || !equipment) return false;
+    if (equipment->slot == CHUM_SLOT_WEAPON)
+        return member->weapon_id == equipment_id;
+    if (equipment->slot == CHUM_SLOT_ARMOR)
+        return member->armor_id == equipment_id;
+    return member->cyberware_id == equipment_id;
+}
+
+static bool owner_has_capacity(const game_state *game, int owner,
+                               chum_inventory_section section,
+                               int record_id, int quantity)
+{
+    int extra = 0;
+    int current;
+    if (!game || owner < -1 || owner >= CHUM_CREW_COUNT || quantity < 1)
+        return false;
+    current = game_inventory_load(game, owner);
+    if (section == CHUM_INVENTORY_ITEMS) {
+        if (record_id < 0 || record_id >= CHUM_ITEM_COUNT) return false;
+        extra = quantity;
+    } else if (section == CHUM_INVENTORY_AMMO) {
+        const int *ammo = owner < 0 ?
+            game->stash_ammo : game->crew[owner].ammo;
+        const chum_ammo *ammunition = game_content_ammo(record_id);
+        int before;
+        int after;
+        if (!ammunition) return false;
+        before = (ammo[record_id] + ammunition->bundle - 1) /
+                 ammunition->bundle;
+        after = (ammo[record_id] + quantity + ammunition->bundle - 1) /
+                ammunition->bundle;
+        extra = after - before;
+    } else if (section == CHUM_INVENTORY_EQUIPMENT) {
+        uint32_t mask;
+        if (record_id < 0 || record_id >= CHUM_EQUIPMENT_COUNT ||
+            quantity != 1)
+            return false;
+        mask = owner < 0 ? game->stash_equipment_mask :
+                           game->crew[owner].owned_equipment_mask;
+        extra = (mask & equipment_bit(record_id)) == 0u ? 1 : 0;
+    } else {
+        return false;
+    }
+    return current + extra <= owner_capacity(owner);
+}
+
+game_event game_inventory_transfer(game_state *game, int from_owner,
+                                   int to_owner,
+                                   chum_inventory_section section,
+                                   int record_id, int quantity)
+{
+    if (!game || game->mode != GAME_MODE_INVENTORY ||
+        from_owner < -1 || from_owner >= CHUM_CREW_COUNT ||
+        to_owner < -1 || to_owner >= CHUM_CREW_COUNT ||
+        from_owner == to_owner || quantity < 1 ||
+        ((from_owner < 0 || to_owner < 0) && !safehouse_access(game)))
+        return GAME_EVENT_NONE;
+    if (!owner_has_capacity(game, to_owner, section, record_id, quantity)) {
+        set_message(game, "Destination capacity cannot hold that transfer.");
+        return GAME_EVENT_CONFIRM;
+    }
+    if (section == CHUM_INVENTORY_ITEMS) {
+        int *source = owner_items(game, from_owner);
+        int *destination = owner_items(game, to_owner);
+        if (record_id < 0 || record_id >= CHUM_ITEM_COUNT ||
+            source[record_id] < quantity)
+            return GAME_EVENT_NONE;
+        source[record_id] -= quantity;
+        destination[record_id] += quantity;
+    } else if (section == CHUM_INVENTORY_AMMO) {
+        int *source = owner_ammo(game, from_owner);
+        int *destination = owner_ammo(game, to_owner);
+        if (record_id < 0 || record_id >= CHUM_AMMO_COUNT ||
+            source[record_id] < quantity)
+            return GAME_EVENT_NONE;
+        source[record_id] -= quantity;
+        destination[record_id] += quantity;
+    } else if (section == CHUM_INVENTORY_EQUIPMENT) {
+        uint32_t *source;
+        uint32_t *destination;
+        uint32_t bit;
+        if (record_id < 0 || record_id >= CHUM_EQUIPMENT_COUNT ||
+            quantity != 1)
+            return GAME_EVENT_NONE;
+        bit = equipment_bit(record_id);
+        source = owner_equipment(game, from_owner);
+        destination = owner_equipment(game, to_owner);
+        if ((*source & bit) == 0u || (*destination & bit) != 0u ||
+            (from_owner >= 0 &&
+             equipment_is_equipped(&game->crew[from_owner], record_id))) {
+            set_message(game,
+                        "Equipped or duplicate gear cannot be transferred.");
+            return GAME_EVENT_CONFIRM;
+        }
+        *source &= ~bit;
+        *destination |= bit;
+        {
+            const chum_equipment *equipment =
+                game_content_equipment(record_id);
+            if (equipment && equipment->slot == CHUM_SLOT_WEAPON) {
+                int loaded = from_owner >= 0 ?
+                    game->crew[from_owner].weapon_ammo[record_id] : 0;
+                if (from_owner >= 0)
+                    game->crew[from_owner].weapon_ammo[record_id] = 0;
+                if (to_owner >= 0)
+                    game->crew[to_owner].weapon_ammo[record_id] = loaded;
+                else if (from_owner >= 0)
+                    game->crew[from_owner].ammo[equipment->ammo_id] += loaded;
+            }
+        }
+    } else {
+        return GAME_EVENT_NONE;
+    }
+    (void)snprintf(
+        game->message, sizeof game->message,
+        "Transferred %d unit%s from %s to %s.",
+        quantity, quantity == 1 ? "" : "s",
+        from_owner < 0 ? "STASH" : game_crew_name(from_owner),
+        to_owner < 0 ? "STASH" : game_crew_name(to_owner));
+    return GAME_EVENT_CONFIRM;
+}
+
+game_event game_inventory_use(game_state *game, int owner, int item_id)
+{
+    chum_crew_member *member;
+    if (!game ||
+        (game->mode != GAME_MODE_INVENTORY &&
+         game->mode != GAME_MODE_WORLD) ||
+        owner < 0 || owner >= CHUM_CREW_COUNT ||
+        item_id < 0 || item_id >= CHUM_ITEM_COUNT ||
+        game->crew[owner].inventory[item_id] < 1)
+        return GAME_EVENT_NONE;
+    member = &game->crew[owner];
+    if (item_id == 0 && member->hp < member->max_hp) {
+        member->inventory[item_id]--;
+        member->hp = minimum_int(
+            member->max_hp, member->hp + game_content_item(item_id)->power);
+        set_message(game, "Medpatch restores physical condition.");
+    } else if (item_id == 3 && member->edge < member->max_edge) {
+        member->inventory[item_id]--;
+        member->edge = minimum_int(
+            member->max_edge,
+            member->edge + game_content_item(item_id)->power);
+        set_message(game, "Edge stim restores personal reserves.");
+    } else {
+        set_message(game, "That item has no safe use in this context.");
+        return GAME_EVENT_CONFIRM;
+    }
+    return GAME_EVENT_REWARD;
+}
+
+game_event game_inventory_drop(game_state *game, int owner,
+                               chum_inventory_section section,
+                               int record_id, int quantity)
+{
+    if (!game || game->mode != GAME_MODE_INVENTORY ||
+        owner < -1 || owner >= CHUM_CREW_COUNT || quantity < 1 ||
+        (owner < 0 && !safehouse_access(game)))
+        return GAME_EVENT_NONE;
+    if (section == CHUM_INVENTORY_ITEMS) {
+        int *items = owner_items(game, owner);
+        if (record_id < 0 || record_id >= CHUM_ITEM_COUNT ||
+            items[record_id] < quantity)
+            return GAME_EVENT_NONE;
+        items[record_id] -= quantity;
+    } else if (section == CHUM_INVENTORY_AMMO) {
+        int *ammo = owner_ammo(game, owner);
+        if (record_id < 0 || record_id >= CHUM_AMMO_COUNT ||
+            ammo[record_id] < quantity)
+            return GAME_EVENT_NONE;
+        ammo[record_id] -= quantity;
+    } else if (section == CHUM_INVENTORY_EQUIPMENT) {
+        uint32_t *mask;
+        uint32_t bit;
+        if (record_id < 0 || record_id >= CHUM_EQUIPMENT_COUNT ||
+            quantity != 1 ||
+            (owner >= 0 &&
+             equipment_is_equipped(&game->crew[owner], record_id)))
+            return GAME_EVENT_NONE;
+        mask = owner_equipment(game, owner);
+        bit = equipment_bit(record_id);
+        if ((*mask & bit) == 0u) return GAME_EVENT_NONE;
+        *mask &= ~bit;
+        if (owner >= 0) {
+            const chum_equipment *equipment =
+                game_content_equipment(record_id);
+            if (equipment && equipment->slot == CHUM_SLOT_WEAPON) {
+                game->crew[owner].ammo[equipment->ammo_id] +=
+                    game->crew[owner].weapon_ammo[record_id];
+                game->crew[owner].weapon_ammo[record_id] = 0;
+            }
+        }
+    } else {
+        return GAME_EVENT_NONE;
+    }
+    set_message(game, "Selected inventory was dropped permanently.");
+    return GAME_EVENT_CONFIRM;
+}
+
+bool game_equipment_preview(const game_state *game, int owner,
+                            int equipment_id,
+                            chum_equipment_preview *preview)
+{
+    const chum_crew_member *member;
+    const chum_equipment *candidate;
+    const chum_equipment *current;
+    int current_id;
+    if (preview) (void)memset(preview, 0, sizeof *preview);
+    if (!game || !preview || owner < -1 || owner >= CHUM_CREW_COUNT ||
+        !(candidate = game_content_equipment(equipment_id)))
+        return false;
+    member = owner >= 0 ? &game->crew[owner] : NULL;
+    current_id = !member ? -1 :
+                 (candidate->slot == CHUM_SLOT_WEAPON ? member->weapon_id :
+                  (candidate->slot == CHUM_SLOT_ARMOR ? member->armor_id :
+                                                        member->cyberware_id));
+    current = game_content_equipment(current_id);
+    preview->owned =
+        (((member ? member->owned_equipment_mask :
+                    game->stash_equipment_mask) &
+          equipment_bit(equipment_id)) != 0u);
+    preview->load_after = game_inventory_load(game, owner) +
+                          (preview->owned ? 0 : 1);
+    preview->compatible =
+        preview->load_after <= owner_capacity(owner);
+    preview->price =
+        game->mode == GAME_MODE_VENDOR && game->vendor_id >= 0 ?
+        vendor_price(
+            game, game_content_vendor(game->vendor_id), owner,
+            candidate->price, false) :
+        candidate->price;
+    preview->affordable = game->credits >= preview->price;
+    preview->current_power = current ? current->power : 0;
+    preview->candidate_power = candidate->power;
+    preview->current_range = current ? current->range : 0;
+    preview->candidate_range = candidate->range;
+    preview->current_accuracy = current ? current->accuracy : 0;
+    preview->candidate_accuracy = candidate->accuracy;
+    preview->current_magazine = current ? current->magazine : 0;
+    preview->candidate_magazine = candidate->magazine;
+    preview->current_noise = current ? current->noise : 0;
+    preview->candidate_noise = candidate->noise;
+    return true;
+}
+
+static bool vendor_policy_accessible(const game_state *game,
+                                     const chum_vendor *vendor)
+{
+    int index;
+    if (!game || !vendor || game->area_id != vendor->area_id ||
+        game->mission_stage < vendor->unlock_stage)
+        return false;
+    if (vendor->policy == CHUM_VENDOR_GENERAL ||
+        vendor->policy == CHUM_VENDOR_WEAPONS)
+        return true;
+    if (vendor->policy == CHUM_VENDOR_RESTRICTED)
+        return game->reputation >= 4 && game->contact_mask != 0u;
+    for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+        chum_derived_stats derived;
+        if (!member_conscious(&game->crew[index]) ||
+            game->crew[index].deck_condition <= 0 ||
+            !game_derive_stats(&game->crew[index], &derived))
+            continue;
+        if (vendor->policy == CHUM_VENDOR_TECHNICAL &&
+            (derived.matrix_score >= 12 || derived.security_score >= 12))
+            return true;
+        if (vendor->policy == CHUM_VENDOR_MAGICAL &&
+            derived.magic_score >= 12)
+            return true;
+    }
+    return false;
+}
+
+static int vendor_price(const game_state *game, const chum_vendor *vendor,
+                        int owner, int base, bool selling)
+{
+    chum_derived_stats derived;
+    int social = 0;
+    int value;
+    if (owner >= 0 && owner < CHUM_CREW_COUNT &&
+        game_derive_stats(&game->crew[owner], &derived))
+        social = derived.social_score;
+    value = (base * vendor->markup + 99) / 100;
+    value = maximum_int(1, value - social / 3);
+    if (selling) value = maximum_int(1, value * 45 / 100);
+    return value;
+}
+
+static bool vendor_stocked(const chum_vendor *vendor,
+                           chum_inventory_section section, int record_id)
+{
+    uint32_t bit;
+    if (!vendor || record_id < 0 || record_id >= section_count(section))
+        return false;
+    bit = UINT32_C(1) << (unsigned int)record_id;
+    if (section == CHUM_INVENTORY_ITEMS)
+        return (vendor->item_mask & bit) != 0u;
+    if (section == CHUM_INVENTORY_AMMO)
+        return (vendor->ammo_mask & bit) != 0u;
+    return (vendor->equipment_mask & bit) != 0u;
+}
+
+game_event game_open_inventory(game_state *game)
+{
+    if (!game ||
+        (game->mode != GAME_MODE_WORLD &&
+         game->mode != GAME_MODE_SERVICES))
+        return GAME_EVENT_NONE;
+    game->mode = GAME_MODE_INVENTORY;
+    game->economy_owner = safehouse_access(game) ? -1 : game->active_crew;
+    game->economy_section = CHUM_INVENTORY_ITEMS;
+    game->economy_cursor = 0;
+    set_message(game, safehouse_access(game) ?
+                "Safehouse stash open; transfer preparation is persistent." :
+                "Field inventory open; the shared stash is out of reach.");
+    return GAME_EVENT_CONFIRM;
+}
+
+game_event game_open_vendor(game_state *game)
+{
+    int index;
+    if (!game || game->mode != GAME_MODE_WORLD ||
+        nearby_contact(game) < 0)
+        return GAME_EVENT_NONE;
+    for (index = 0; index < CHUM_VENDOR_COUNT; ++index) {
+        const chum_vendor *vendor = game_content_vendor(index);
+        if (!vendor || vendor->area_id != game->area_id) continue;
+        if (!vendor_policy_accessible(game, vendor)) {
+            set_message(game,
+                        "This supplier requires more progress, skill, or trust.");
+            return GAME_EVENT_CONFIRM;
+        }
+        game->mode = GAME_MODE_VENDOR;
+        game->vendor_id = index;
+        game->economy_owner = game->active_crew;
+        game->economy_section = CHUM_INVENTORY_ITEMS;
+        game->economy_cursor = 0;
+        (void)snprintf(game->message, sizeof game->message,
+                       "%s opens a priced, policy-filtered catalog.",
+                       vendor->name);
+        return GAME_EVENT_CONFIRM;
+    }
+    set_message(game, "No supplier works from this contact point.");
+    return GAME_EVENT_CONFIRM;
+}
+
+game_event game_economy_move(game_state *game, int dx, int dy)
+{
+    int count;
+    if (!game || absolute_int(dx) + absolute_int(dy) != 1 ||
+        (game->mode != GAME_MODE_INVENTORY &&
+         game->mode != GAME_MODE_VENDOR &&
+         game->mode != GAME_MODE_SERVICES))
+        return GAME_EVENT_NONE;
+    if (dx != 0) {
+        if (game->mode == GAME_MODE_INVENTORY && safehouse_access(game)) {
+            int encoded = game->economy_owner + 1;
+            encoded = (encoded + dx + CHUM_CREW_COUNT + 1) %
+                      (CHUM_CREW_COUNT + 1);
+            game->economy_owner = encoded - 1;
+        } else {
+            int owner = game->economy_owner < 0 ?
+                game->active_crew : game->economy_owner;
+            game->economy_owner =
+                (owner + dx + CHUM_CREW_COUNT) % CHUM_CREW_COUNT;
+        }
+        return GAME_EVENT_CONFIRM;
+    }
+    if (game->mode == GAME_MODE_SERVICES) {
+        game->service_cursor =
+            (game->service_cursor + dy + CHUM_SERVICE_COUNT) %
+            CHUM_SERVICE_COUNT;
+        return GAME_EVENT_CONFIRM;
+    }
+    count = section_count(game->economy_section);
+    game->economy_cursor =
+        (game->economy_cursor + dy + count) % count;
+    return GAME_EVENT_CONFIRM;
+}
+
+game_event game_economy_toggle_section(game_state *game)
+{
+    if (!game ||
+        (game->mode != GAME_MODE_INVENTORY &&
+         game->mode != GAME_MODE_VENDOR))
+        return GAME_EVENT_NONE;
+    game->economy_section =
+        (chum_inventory_section)(((int)game->economy_section + 1) % 3);
+    game->economy_cursor = 0;
+    return GAME_EVENT_CONFIRM;
+}
+
+game_event game_vendor_buy(game_state *game, int owner,
+                           chum_inventory_section section, int record_id)
+{
+    const chum_vendor *vendor;
+    int price;
+    int quantity = 1;
+    if (!game || game->mode != GAME_MODE_VENDOR ||
+        owner < 0 || owner >= CHUM_CREW_COUNT ||
+        !(vendor = game_content_vendor(game->vendor_id)) ||
+        !vendor_policy_accessible(game, vendor) ||
+        !vendor_stocked(vendor, section, record_id))
+        return GAME_EVENT_NONE;
+    if (section == CHUM_INVENTORY_ITEMS) {
+        const chum_item *item = game_content_item(record_id);
+        if (!item) return GAME_EVENT_NONE;
+        price = vendor_price(game, vendor, owner, item->price, false);
+    } else if (section == CHUM_INVENTORY_AMMO) {
+        const chum_ammo *ammo = game_content_ammo(record_id);
+        if (!ammo) return GAME_EVENT_NONE;
+        price = vendor_price(game, vendor, owner, ammo->price, false);
+        quantity = ammo->bundle;
+    } else if (section == CHUM_INVENTORY_EQUIPMENT) {
+        const chum_equipment *equipment =
+            game_content_equipment(record_id);
+        if (!equipment ||
+            (game->crew[owner].owned_equipment_mask &
+             equipment_bit(record_id)) != 0u)
+            return GAME_EVENT_NONE;
+        price = vendor_price(
+            game, vendor, owner, equipment->price, false);
+    } else {
+        return GAME_EVENT_NONE;
+    }
+    if (!owner_has_capacity(game, owner, section, record_id, quantity)) {
+        set_message(game, "Purchase rejected: personal carry is full.");
+        return GAME_EVENT_CONFIRM;
+    }
+    if (game->credits < price) {
+        (void)snprintf(game->message, sizeof game->message,
+                       "Purchase costs %d credits; only %d remain.",
+                       price, game->credits);
+        return GAME_EVENT_CONFIRM;
+    }
+    game->credits -= price;
+    if (section == CHUM_INVENTORY_ITEMS)
+        game->crew[owner].inventory[record_id]++;
+    else if (section == CHUM_INVENTORY_AMMO)
+        game->crew[owner].ammo[record_id] += quantity;
+    else
+        game->crew[owner].owned_equipment_mask |=
+            equipment_bit(record_id);
+    (void)snprintf(game->message, sizeof game->message,
+                   "%s buys %d unit%s for %d credits.",
+                   game_crew_name(owner), quantity,
+                   quantity == 1 ? "" : "s", price);
+    return GAME_EVENT_REWARD;
+}
+
+game_event game_vendor_sell(game_state *game, int owner,
+                            chum_inventory_section section, int record_id)
+{
+    const chum_vendor *vendor;
+    int price;
+    if (!game || game->mode != GAME_MODE_VENDOR ||
+        owner < 0 || owner >= CHUM_CREW_COUNT ||
+        !(vendor = game_content_vendor(game->vendor_id)) ||
+        !vendor_policy_accessible(game, vendor) ||
+        !vendor_stocked(vendor, section, record_id))
+        return GAME_EVENT_NONE;
+    if (section == CHUM_INVENTORY_ITEMS) {
+        const chum_item *item = game_content_item(record_id);
+        if (!item || game->crew[owner].inventory[record_id] < 1)
+            return GAME_EVENT_NONE;
+        price = vendor_price(game, vendor, owner, item->price, true);
+        game->crew[owner].inventory[record_id]--;
+    } else if (section == CHUM_INVENTORY_AMMO) {
+        const chum_ammo *ammo = game_content_ammo(record_id);
+        int quantity;
+        if (!ammo || game->crew[owner].ammo[record_id] < 1)
+            return GAME_EVENT_NONE;
+        quantity = minimum_int(
+            ammo->bundle, game->crew[owner].ammo[record_id]);
+        price = vendor_price(game, vendor, owner, ammo->price, true);
+        price = maximum_int(1, price * quantity / ammo->bundle);
+        game->crew[owner].ammo[record_id] -= quantity;
+    } else if (section == CHUM_INVENTORY_EQUIPMENT) {
+        const chum_equipment *equipment =
+            game_content_equipment(record_id);
+        uint32_t bit = equipment_bit(record_id);
+        if (!equipment || equipment->price < 1 ||
+            (game->crew[owner].owned_equipment_mask & bit) == 0u ||
+            equipment_is_equipped(&game->crew[owner], record_id))
+            return GAME_EVENT_NONE;
+        price = vendor_price(
+            game, vendor, owner, equipment->price, true);
+        game->crew[owner].owned_equipment_mask &= ~bit;
+        if (equipment->slot == CHUM_SLOT_WEAPON) {
+            game->crew[owner].ammo[equipment->ammo_id] +=
+                game->crew[owner].weapon_ammo[record_id];
+            game->crew[owner].weapon_ammo[record_id] = 0;
+        }
+    } else {
+        return GAME_EVENT_NONE;
+    }
+    game->credits += price;
+    (void)snprintf(game->message, sizeof game->message,
+                   "%s sells selected stock for %d credits.",
+                   game_crew_name(owner), price);
+    return GAME_EVENT_REWARD;
 }
 
 static bool battle_tile_open(const game_state *game, int x, int y)
@@ -452,6 +1001,7 @@ static void restore_crew_after_failure(game_state *game)
     int index;
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
         chum_crew_member *member = &game->crew[index];
+        if (member->runner_state == CHUM_RUNNER_AVAILABLE) continue;
         member->hp = maximum_int(1, member->max_hp / 2);
         member->stun = member->max_stun / 2;
         member->edge = minimum_int(member->max_edge, member->edge + 1);
@@ -485,7 +1035,9 @@ static void finish_encounter(game_state *game)
     game->enemy_disabled_turns = 0;
     clear_standard_attack(game);
     clear_enemy_attack(game);
-    game->inventory[(game->mission_stage + game->area_id) % CHUM_ITEM_COUNT]++;
+    if (game_inventory_load(game, -1) < CHUM_STASH_CAPACITY)
+        game->inventory[
+            (game->mission_stage + game->area_id) % CHUM_ITEM_COUNT]++;
     if (game->mission_id >= 0 &&
         game->area_id == game_content_mission(game->mission_id)->target_area &&
         game->mission_phase == 2)
@@ -494,10 +1046,27 @@ static void finish_encounter(game_state *game)
     else game->trace = 0;
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
         chum_crew_member *member = &game->crew[index];
+        if (member->runner_state == CHUM_RUNNER_AVAILABLE) {
+            member->status = CHUM_STATUS_CLEAR;
+            member->overwatch = 0;
+            continue;
+        }
         if (member_conscious(member)) {
+            const chum_equipment *weapon =
+                game_content_equipment(member->weapon_id);
             member->edge = minimum_int(member->max_edge, member->edge + 1);
             member->xp += 6;
             advance_member(member);
+            if (weapon && weapon->slot == CHUM_SLOT_WEAPON) {
+                const chum_ammo *ammo =
+                    game_content_ammo(weapon->ammo_id);
+                int salvage = ammo ? maximum_int(1, ammo->bundle / 2) : 0;
+                if (salvage > 0 &&
+                    owner_has_capacity(
+                        game, index, CHUM_INVENTORY_AMMO,
+                        weapon->ammo_id, salvage))
+                    member->ammo[weapon->ammo_id] += salvage;
+            }
         } else {
             member->hp = maximum_int(1, member->max_hp / 4);
             member->stun = minimum_int(member->max_stun - 1,
@@ -567,11 +1136,18 @@ static bool trigger_overwatch(game_state *game, int enemy_index)
     int index;
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
         chum_crew_member *member = &game->crew[index];
+        const chum_equipment *weapon =
+            game_content_equipment(member->weapon_id);
         if (!member_conscious(member) || member->overwatch <= 0) continue;
         if (battle_distance(member->battle_x, member->battle_y,
                             enemy->x, enemy->y) <= member_weapon_range(member) &&
             battle_los(game, member->battle_x, member->battle_y,
                        enemy->x, enemy->y)) {
+            if (!weapon || member->weapon_ammo[member->weapon_id] <= 0) {
+                member->overwatch = 0;
+                continue;
+            }
+            member->weapon_ammo[member->weapon_id]--;
             member->overwatch = 0;
             if (damage_enemy(game, enemy_index,
                              member_weapon_damage(member) + 3, false))
@@ -805,6 +1381,17 @@ static void enemy_turn(game_state *game)
                        game->crew[target].battle_y)) {
             int damage = archetype->damage +
                          (int)(next_random(game) % UINT32_C(4));
+            if (enemy->magazine <= 0) {
+                int loaded = minimum_int(3, enemy->reserve_ammo);
+                enemy->magazine = loaded;
+                enemy->reserve_ammo -= loaded;
+                (void)snprintf(
+                    game->message, sizeof game->message,
+                    "%s reloads instead of attacking.",
+                    archetype->name);
+                continue;
+            }
+            enemy->magazine--;
             if (game->trace >= 80) damage += 2;
             if (archetype->ai == CHUM_AI_HUNTER &&
                 target == CHUM_ROLE_DECKER)
@@ -904,6 +1491,74 @@ static uint32_t equipment_bit(int equipment_id)
            UINT32_C(1) << (unsigned int)equipment_id : 0u;
 }
 
+static int mask_count(uint32_t mask)
+{
+    int count = 0;
+    while (mask != 0u) {
+        count += (int)(mask & UINT32_C(1));
+        mask >>= 1;
+    }
+    return count;
+}
+
+static int carried_load(const int items[CHUM_ITEM_COUNT],
+                        const int ammo[CHUM_AMMO_COUNT],
+                        uint32_t equipment_mask)
+{
+    int load = mask_count(equipment_mask);
+    int index;
+    for (index = 0; index < CHUM_ITEM_COUNT; ++index)
+        load += items[index];
+    for (index = 0; index < CHUM_AMMO_COUNT; ++index) {
+        const chum_ammo *ammunition = game_content_ammo(index);
+        if (ammunition)
+            load += (ammo[index] + ammunition->bundle - 1) /
+                    ammunition->bundle;
+    }
+    return load;
+}
+
+int game_inventory_load(const game_state *game, int owner)
+{
+    if (!game || owner < -1 || owner >= CHUM_CREW_COUNT) return -1;
+    if (owner < 0)
+        return carried_load(
+            game->inventory, game->stash_ammo, game->stash_equipment_mask);
+    return carried_load(
+        game->crew[owner].inventory, game->crew[owner].ammo,
+        game->crew[owner].owned_equipment_mask);
+}
+
+static bool safehouse_access(const game_state *game)
+{
+    return game && game->area_id == 0 &&
+           world_tile(game, game->player_x, game->player_y) == 'P';
+}
+
+static bool transit_stop_access(const game_state *game)
+{
+    const chum_area *area = current_area(game);
+    return game && area && game->player_x == area->entry_x &&
+           game->player_y == area->entry_y;
+}
+
+static bool service_access(const game_state *game)
+{
+    return safehouse_access(game) || transit_stop_access(game);
+}
+
+static void load_owned_weapons(chum_crew_member *member)
+{
+    int index;
+    if (!member) return;
+    for (index = 0; index < CHUM_EQUIPMENT_COUNT; ++index) {
+        const chum_equipment *equipment = game_content_equipment(index);
+        if (equipment && equipment->slot == CHUM_SLOT_WEAPON &&
+            (member->owned_equipment_mask & equipment_bit(index)) != 0u)
+            member->weapon_ammo[index] = equipment->magazine;
+    }
+}
+
 static void sync_member_derived(chum_crew_member *member, bool refill)
 {
     chum_derived_stats derived;
@@ -951,6 +1606,7 @@ static void initialize_member(
     member->availability = availability;
     member->fee = fee;
     member->runner_state = CHUM_RUNNER_ACTIVE;
+    member->deck_condition = 100;
     member->max_edge = 2 +
         (attributes[CHUM_ATTRIBUTE_WILL] +
          attributes[CHUM_ATTRIBUTE_PRESENCE]) / 4;
@@ -958,6 +1614,13 @@ static void initialize_member(
     member->status = CHUM_STATUS_CLEAR;
     member->battle_x = 1;
     member->battle_y = battle_y;
+    member->inventory[0] = 1;
+    if (game_content_equipment(weapon_id) &&
+        game_content_equipment(weapon_id)->ammo_id >= 0) {
+        int ammo_id = game_content_equipment(weapon_id)->ammo_id;
+        member->ammo[ammo_id] = game_content_ammo(ammo_id)->bundle * 2;
+    }
+    load_owned_weapons(member);
     sync_member_derived(member, true);
 }
 
@@ -970,6 +1633,8 @@ static bool apply_starter_archetype(game_state *game, int archetype_id)
         &game->crew[0], archetype->attributes, archetype->skills,
         archetype->weapon_id, archetype->armor_id,
         archetype->cyberware_id, 5, 6, 100, 0, 1);
+    game->crew[0].inventory[1] = 1;
+    game->crew[0].inventory[3] = 1;
     game->starter_archetype = archetype_id;
     return true;
 }
@@ -987,6 +1652,7 @@ static void initialize_support_crew(game_state *game)
     initialize_member(
         &game->crew[1], cipher_attributes, cipher_skills,
         1, 3, 5, 5, 4, 85, 120, 3);
+    game->crew[1].inventory[2] = 1;
     initialize_member(
         &game->crew[2], patch_attributes, patch_skills,
         2, 3, 7, 5, 4, 75, 100, 5);
@@ -1019,12 +1685,16 @@ void game_init(game_state *game)
     game->interlude_id = -1;
     game->tutorial_complete = 1;
     game->character_crew = 0;
+    game->economy_owner = 0;
+    game->economy_section = CHUM_INVENTORY_ITEMS;
+    game->vendor_id = -1;
     (void)apply_starter_archetype(game, CHUM_ARCHETYPE_IRON_JACKAL);
     initialize_support_crew(game);
-    game->inventory[0] = 2;
-    game->inventory[1] = 1;
+    game->inventory[0] = 1;
     game->inventory[2] = 1;
-    game->inventory[3] = 1;
+    game->stash_ammo[0] = game_content_ammo(0)->bundle;
+    game->stash_ammo[1] = game_content_ammo(1)->bundle;
+    game->stash_ammo[2] = game_content_ammo(2)->bundle;
     set_message(game, "Find Mara in Null Market. Every choice persists.");
 }
 
@@ -1523,7 +2193,7 @@ game_event game_begin_encounter(game_state *game)
         game->enemies[index] = (chum_enemy){
             archetype_id, hp, hp, archetype->armor + game->reputation / 5,
             CHUM_STATUS_CLEAR, enemy_positions[index][0],
-            enemy_positions[index][1], 1
+            enemy_positions[index][1], 1, 3, 6
         };
     }
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
@@ -1562,6 +2232,8 @@ static void complete_mission(game_state *game)
     game->mission_flags |= UINT32_C(1) << (unsigned int)game->mission_id;
     game->mission_stage++;
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+        if (game->crew[index].runner_state == CHUM_RUNNER_AVAILABLE)
+            continue;
         game->crew[index].xp += 20;
         advance_member(&game->crew[index]);
     }
@@ -1665,6 +2337,10 @@ game_event game_move(game_state *game, int dx, int dy)
         }
         return GAME_EVENT_CONFIRM;
     }
+    if (game->mode == GAME_MODE_INVENTORY ||
+        game->mode == GAME_MODE_VENDOR ||
+        game->mode == GAME_MODE_SERVICES)
+        return game_economy_move(game, dx, dy);
     if (game->mode == GAME_MODE_ENCOUNTER)
         return move_tactical(game, dx, dy);
     if (game->mode == GAME_MODE_MATRIX)
@@ -1764,14 +2440,17 @@ static game_event rest_at_safehouse(game_state *game)
     const int cost = 20;
     int index;
     bool needs_recovery = false;
-    if (!game || game->mode != GAME_MODE_WORLD ||
+    if (!game ||
+        (game->mode != GAME_MODE_WORLD &&
+         game->mode != GAME_MODE_SERVICES) ||
         world_tile(game, game->player_x, game->player_y) != 'P')
         return GAME_EVENT_NONE;
     for (index = 0; index < CHUM_CREW_COUNT; ++index)
-        if (game->crew[index].hp < game->crew[index].max_hp ||
+        if (game->crew[index].runner_state != CHUM_RUNNER_AVAILABLE &&
+            (game->crew[index].hp < game->crew[index].max_hp ||
             game->crew[index].edge < game->crew[index].max_edge ||
             game->crew[index].stun > 0 ||
-            game->crew[index].runner_state != CHUM_RUNNER_ACTIVE)
+            game->crew[index].runner_state != CHUM_RUNNER_ACTIVE))
             needs_recovery = true;
     if (!needs_recovery) {
         set_message(game, "The crew is already rested and field-ready.");
@@ -1784,6 +2463,7 @@ static game_event rest_at_safehouse(game_state *game)
     game->credits -= cost;
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
         chum_crew_member *member = &game->crew[index];
+        if (member->runner_state == CHUM_RUNNER_AVAILABLE) continue;
         member->hp = minimum_int(
             member->max_hp, member->hp + maximum_int(20, member->max_hp / 2));
         member->stun = member->runner_state == CHUM_RUNNER_ACTIVE ?
@@ -1805,6 +2485,232 @@ static game_event rest_at_safehouse(game_state *game)
     set_message(game,
                 "Safehouse rest costs 20 credits; HP, Stun, and recovery advance.");
     return GAME_EVENT_CONFIRM;
+}
+
+game_event game_open_services(game_state *game)
+{
+    if (!game || game->mode != GAME_MODE_WORLD ||
+        !service_access(game))
+        return GAME_EVENT_NONE;
+    game->mode = GAME_MODE_SERVICES;
+    game->economy_owner = game->active_crew;
+    game->service_cursor = 0;
+    set_message(
+        game, safehouse_access(game) ?
+        "Safehouse services price every preparation and recovery." :
+        "Transit kiosk open; only paid district routes are available.");
+    return GAME_EVENT_CONFIRM;
+}
+
+static int conscious_runner_count(const game_state *game)
+{
+    int count = 0;
+    int index;
+    for (index = 0; index < CHUM_CREW_COUNT; ++index)
+        if (member_conscious(&game->crew[index]))
+            count++;
+    return count;
+}
+
+static game_event clinic_service(game_state *game, int owner)
+{
+    chum_crew_member *member;
+    const int cost = 45;
+    if (owner < 0 || owner >= CHUM_CREW_COUNT) return GAME_EVENT_NONE;
+    member = &game->crew[owner];
+    if (member->runner_state == CHUM_RUNNER_AVAILABLE) {
+        set_message(game, "That runner is not under an active crew contract.");
+        return GAME_EVENT_CONFIRM;
+    }
+    if (member->hp == member->max_hp && member->stun == 0 &&
+        member->runner_state == CHUM_RUNNER_ACTIVE) {
+        set_message(game, "The selected runner needs no clinic treatment.");
+        return GAME_EVENT_CONFIRM;
+    }
+    if (game->credits < cost) {
+        set_message(game, "Clinic treatment costs 45 credits.");
+        return GAME_EVENT_CONFIRM;
+    }
+    game->credits -= cost;
+    member->hp = member->max_hp;
+    member->stun = 0;
+    member->edge = member->max_edge;
+    member->status = CHUM_STATUS_CLEAR;
+    member->runner_state = CHUM_RUNNER_ACTIVE;
+    member->recovery_runs = 0;
+    (void)snprintf(game->message, sizeof game->message,
+                   "%s receives full clinic treatment for %d credits.",
+                   game_crew_name(owner), cost);
+    return GAME_EVENT_REWARD;
+}
+
+static game_event deck_repair_service(game_state *game, int owner)
+{
+    chum_crew_member *member;
+    const int cost = 25;
+    if (owner < 0 || owner >= CHUM_CREW_COUNT) return GAME_EVENT_NONE;
+    member = &game->crew[owner];
+    if (member->runner_state == CHUM_RUNNER_AVAILABLE) {
+        set_message(game, "That runner has no active deck-service contract.");
+        return GAME_EVENT_CONFIRM;
+    }
+    if (member->deck_condition >= 100) {
+        set_message(game, "The selected runner's deck is already at 100%.");
+        return GAME_EVENT_CONFIRM;
+    }
+    if (game->credits < cost) {
+        set_message(game, "Deck bench repair costs 25 credits.");
+        return GAME_EVENT_CONFIRM;
+    }
+    game->credits -= cost;
+    member->deck_condition = 100;
+    (void)snprintf(game->message, sizeof game->message,
+                   "%s's deck is restored for %d credits.",
+                   game_crew_name(owner), cost);
+    return GAME_EVENT_REWARD;
+}
+
+static game_event transit_service(game_state *game, int direction)
+{
+    const chum_area *destination;
+    int destination_id = game->area_id + direction;
+    int maximum_unlocked =
+        minimum_int(CHUM_AREA_COUNT - 1, game->mission_stage + 1);
+    int cost = direction > 0 ? 12 : 8;
+    if (destination_id < 0 || destination_id >= CHUM_AREA_COUNT ||
+        destination_id > maximum_unlocked) {
+        set_message(game,
+                    "Transit has no unlocked destination in that direction.");
+        return GAME_EVENT_CONFIRM;
+    }
+    if (game->credits < cost) {
+        set_message(game, "Transit fare cannot be paid without stranding.");
+        return GAME_EVENT_CONFIRM;
+    }
+    destination = game_content_area(destination_id);
+    if (!destination) return GAME_EVENT_NONE;
+    game->credits -= cost;
+    game->area_id = destination_id;
+    game->player_x = destination->entry_x;
+    game->player_y = destination->entry_y;
+    game->mode = GAME_MODE_WORLD;
+    game->vendor_id = -1;
+    (void)snprintf(game->message, sizeof game->message,
+                   "%s transit costs %d credits; return routes remain open.",
+                   direction > 0 ? "Outbound" : "Inbound", cost);
+    return GAME_EVENT_REWARD;
+}
+
+static game_event runner_contract_service(game_state *game, int owner)
+{
+    chum_crew_member *member;
+    if (owner <= 0 || owner >= CHUM_CREW_COUNT) {
+        set_message(game, "Rook cannot dismiss the player character.");
+        return GAME_EVENT_CONFIRM;
+    }
+    member = &game->crew[owner];
+    if (member->runner_state == CHUM_RUNNER_AVAILABLE) {
+        if (game->credits < member->fee) {
+            (void)snprintf(game->message, sizeof game->message,
+                           "%s requires a %d-credit contract.",
+                           game_crew_name(owner), member->fee);
+            return GAME_EVENT_CONFIRM;
+        }
+        game->credits -= member->fee;
+        member->runner_state = CHUM_RUNNER_ACTIVE;
+        member->recovery_runs = 0;
+        member->hp = member->max_hp;
+        member->stun = 0;
+        (void)snprintf(game->message, sizeof game->message,
+                       "%s rejoins for %d credits.",
+                       game_crew_name(owner), member->fee);
+        return GAME_EVENT_REWARD;
+    }
+    if (member->runner_state != CHUM_RUNNER_ACTIVE) {
+        set_message(game, "Recovering runners cannot renegotiate contracts.");
+        return GAME_EVENT_CONFIRM;
+    }
+    if (conscious_runner_count(game) <= 1) {
+        set_message(game, "The final active runner cannot be dismissed.");
+        return GAME_EVENT_CONFIRM;
+    }
+    member->runner_state = CHUM_RUNNER_AVAILABLE;
+    member->loyalty = maximum_int(0, member->loyalty - 1);
+    member->availability = maximum_int(0, member->availability - 5);
+    member->status = CHUM_STATUS_CLEAR;
+    member->overwatch = 0;
+    if (game->active_crew == owner)
+        game->active_crew = next_living_crew(game, owner);
+    (void)snprintf(game->message, sizeof game->message,
+                   "%s is dismissed; loyalty and availability fall.",
+                   game_crew_name(owner));
+    return GAME_EVENT_CONFIRM;
+}
+
+static game_event cyberware_install_service(game_state *game, int owner)
+{
+    chum_crew_member *member;
+    int offset;
+    const int cost = 20;
+    if (owner < 0 || owner >= CHUM_CREW_COUNT) return GAME_EVENT_NONE;
+    member = &game->crew[owner];
+    if (member->runner_state == CHUM_RUNNER_AVAILABLE) {
+        set_message(game, "Cyberware service requires an active contract.");
+        return GAME_EVENT_CONFIRM;
+    }
+    for (offset = 1; offset <= CHUM_EQUIPMENT_COUNT; ++offset) {
+        int candidate =
+            (member->cyberware_id + offset) % CHUM_EQUIPMENT_COUNT;
+        const chum_equipment *equipment =
+            game_content_equipment(candidate);
+        if (!equipment || equipment->slot != CHUM_SLOT_CYBERWARE ||
+            (member->owned_equipment_mask & equipment_bit(candidate)) == 0u)
+            continue;
+        if (game->credits < cost) {
+            set_message(game, "Cyberware installation costs 20 credits.");
+            return GAME_EVENT_CONFIRM;
+        }
+        game->credits -= cost;
+        if (!game_equip(game, owner, CHUM_SLOT_CYBERWARE, candidate))
+            return GAME_EVENT_NONE;
+        (void)snprintf(game->message, sizeof game->message,
+                       "%s installs %s for %d credits; removal is not free.",
+                       game_crew_name(owner), equipment->name, cost);
+        return GAME_EVENT_REWARD;
+    }
+    set_message(game, "No alternate owned cyberware is ready to install.");
+    return GAME_EVENT_CONFIRM;
+}
+
+game_event game_service_purchase(game_state *game, chum_service service,
+                                 int owner)
+{
+    if (!game || game->mode != GAME_MODE_SERVICES ||
+        !service_access(game) ||
+        service < CHUM_SERVICE_STASH || service >= CHUM_SERVICE_COUNT)
+        return GAME_EVENT_NONE;
+    if (!safehouse_access(game) &&
+        service != CHUM_SERVICE_TRANSIT_FORWARD &&
+        service != CHUM_SERVICE_TRANSIT_BACK) {
+        set_message(game,
+                    "This transit kiosk cannot provide safehouse services.");
+        return GAME_EVENT_CONFIRM;
+    }
+    if (service == CHUM_SERVICE_STASH)
+        return game_open_inventory(game);
+    if (service == CHUM_SERVICE_REST)
+        return rest_at_safehouse(game);
+    if (service == CHUM_SERVICE_CLINIC)
+        return clinic_service(game, owner);
+    if (service == CHUM_SERVICE_DECK_REPAIR)
+        return deck_repair_service(game, owner);
+    if (service == CHUM_SERVICE_TRANSIT_FORWARD)
+        return transit_service(game, 1);
+    if (service == CHUM_SERVICE_TRANSIT_BACK)
+        return transit_service(game, -1);
+    if (service == CHUM_SERVICE_RUNNER_CONTRACT)
+        return runner_contract_service(game, owner);
+    return cyberware_install_service(game, owner);
 }
 
 game_event game_dialogue_choice(game_state *game, bool supportive)
@@ -1892,6 +2798,34 @@ game_event game_action(game_state *game)
                game_buy_attribute(
                    game, game->character_crew,
                    (chum_attribute)game->character_cursor);
+    if (game->mode == GAME_MODE_INVENTORY) {
+        if (game->economy_owner < 0) return GAME_EVENT_NONE;
+        if (game->economy_section == CHUM_INVENTORY_ITEMS)
+            return game_inventory_use(
+                game, game->economy_owner, game->economy_cursor);
+        if (game->economy_section == CHUM_INVENTORY_EQUIPMENT) {
+            const chum_equipment *equipment =
+                game_content_equipment(game->economy_cursor);
+            if (!equipment) return GAME_EVENT_NONE;
+            if (equipment->slot == CHUM_SLOT_CYBERWARE) {
+                set_message(game, "Use clinic services to install cyberware.");
+                return GAME_EVENT_CONFIRM;
+            }
+            return game_equip(
+                       game, game->economy_owner, equipment->slot,
+                       game->economy_cursor) ?
+                   GAME_EVENT_CONFIRM : GAME_EVENT_NONE;
+        }
+        return GAME_EVENT_NONE;
+    }
+    if (game->mode == GAME_MODE_VENDOR)
+        return game_vendor_buy(
+            game, game->economy_owner, game->economy_section,
+            game->economy_cursor);
+    if (game->mode == GAME_MODE_SERVICES)
+        return game_service_purchase(
+            game, (chum_service)game->service_cursor,
+            game->economy_owner);
     if (game->mode == GAME_MODE_CINEMATIC)
         return game_cinematic_advance(game);
     if (game->mode == GAME_MODE_JOURNAL)
@@ -1906,7 +2840,7 @@ game_event game_action(game_state *game)
     contact = nearby_contact(game);
     if (contact < 0) {
         if (world_tile(game, game->player_x, game->player_y) == 'P')
-            return rest_at_safehouse(game);
+            return game_open_services(game);
         if (world_tile(game, game->player_x, game->player_y) == 'T')
             return game_enter_matrix(game);
         set_message(game, "No contact or usable terminal is within reach.");
@@ -1963,6 +2897,7 @@ bool game_standard_attack_preview(const game_state *game, int crew_index,
 {
     const chum_crew_member *actor;
     const chum_enemy *target;
+    const chum_equipment *weapon;
     chum_derived_stats derived;
     int raw_min;
     int raw_max;
@@ -1977,6 +2912,7 @@ bool game_standard_attack_preview(const game_state *game, int crew_index,
         return false;
     actor = &game->crew[crew_index];
     target = &game->enemies[enemy_index];
+    weapon = game_content_equipment(actor->weapon_id);
     if (!game_derive_stats(actor, &derived)) return false;
     preview->valid_target = true;
     preview->distance = battle_distance(
@@ -1988,7 +2924,9 @@ bool game_standard_attack_preview(const game_state *game, int crew_index,
     preview->target_in_cover =
         battle_cover_at(game, target->x, target->y);
     preview->armor = target->armor;
-    preview->can_fire = preview->in_range && preview->line_of_sight;
+    preview->can_fire =
+        preview->in_range && preview->line_of_sight && weapon &&
+        actor->weapon_ammo[actor->weapon_id] > 0;
 
     raw_min = member_weapon_damage(actor) + derived.firearm_score / 8;
     raw_max = raw_min + 3;
@@ -2009,6 +2947,7 @@ bool game_standard_attack_preview(const game_state *game, int crew_index,
     chance = 45 + derived.firearm_score * 2 +
              member_cyberware(actor) * 2 + actor->loyalty -
              maximum_int(0, preview->distance - 1) * 3;
+    if (weapon) chance += weapon->accuracy * 4;
     if (preview->target_in_cover) chance -= 18;
     if (actor->status == CHUM_STATUS_SUPPRESSED) chance -= 16;
     if (target->status == CHUM_STATUS_MARKED) chance += 12;
@@ -2041,6 +2980,9 @@ static void set_standard_aim_message(game_state *game)
                        "%s: range %d/%d. Move closer or press 6.",
                        archetype->name, preview.distance,
                        preview.weapon_range);
+    else if (game->crew[game->standard_aim_actor].weapon_ammo[
+                 game->crew[game->standard_aim_actor].weapon_id] <= 0)
+        set_message(game, "Weapon empty. Press 8 to reload compatible ammo.");
     else
         (void)snprintf(
             game->message, sizeof game->message,
@@ -2122,28 +3064,28 @@ static bool move_active_toward_target(game_state *game)
 static game_event use_tactical_item(game_state *game)
 {
     chum_crew_member *actor = &game->crew[game->active_crew];
-    if (actor->hp < actor->max_hp && game->inventory[0] > 0) {
-        game->inventory[0]--;
+    if (actor->hp < actor->max_hp && actor->inventory[0] > 0) {
+        actor->inventory[0]--;
         actor->hp = minimum_int(actor->max_hp,
                                 actor->hp + game_content_item(0)->power);
         set_message(game, "Medpatch seals trauma and restores 30 HP.");
-    } else if (game->inventory[1] > 0 && game->target_enemy >= 0) {
+    } else if (actor->inventory[1] > 0 && game->target_enemy >= 0) {
         int target = game->target_enemy;
-        game->inventory[1]--;
+        actor->inventory[1]--;
         if (damage_enemy(game, target, game_content_item(1)->power, true))
             return GAME_EVENT_HIT;
         game->enemies[target].status = CHUM_STATUS_BURNING;
         set_message(game, "Frag charge burns the target through cover.");
-    } else if (game->inventory[2] > 0 && game->target_enemy >= 0) {
+    } else if (actor->inventory[2] > 0 && game->target_enemy >= 0) {
         int target = game->target_enemy;
-        game->inventory[2]--;
+        actor->inventory[2]--;
         if (damage_enemy(game, target,
                          member_weapon_damage(actor) +
                          game_content_item(2)->power, true))
             return GAME_EVENT_HIT;
         set_message(game, "AP magazine punches through hostile armor.");
-    } else if (game->inventory[3] > 0) {
-        game->inventory[3]--;
+    } else if (actor->inventory[3] > 0) {
+        actor->inventory[3]--;
         actor->edge = minimum_int(actor->max_edge,
                                   actor->edge + game_content_item(3)->power);
         set_message(game, "Edge stim restores the operative's reserves.");
@@ -2151,6 +3093,45 @@ static game_event use_tactical_item(game_state *game)
         set_message(game, "No useful field item is available.");
         return GAME_EVENT_NONE;
     }
+    spend_action_points(game, 1);
+    return GAME_EVENT_CONFIRM;
+}
+
+game_event game_reload(game_state *game, int crew_index)
+{
+    chum_crew_member *member;
+    const chum_equipment *weapon;
+    int ammo_id;
+    int needed;
+    int loaded;
+    if (!game || game->mode != GAME_MODE_ENCOUNTER ||
+        crew_index < 0 || crew_index >= CHUM_CREW_COUNT ||
+        !member_conscious(&game->crew[crew_index]) ||
+        game->action_points < 1)
+        return GAME_EVENT_NONE;
+    member = &game->crew[crew_index];
+    weapon = game_content_equipment(member->weapon_id);
+    if (!weapon || weapon->slot != CHUM_SLOT_WEAPON ||
+        weapon->ammo_id < 0 || weapon->ammo_id >= CHUM_AMMO_COUNT)
+        return GAME_EVENT_NONE;
+    ammo_id = weapon->ammo_id;
+    needed = weapon->magazine - member->weapon_ammo[member->weapon_id];
+    if (needed <= 0) {
+        set_message(game, "Magazine is already full.");
+        return GAME_EVENT_CONFIRM;
+    }
+    if (member->ammo[ammo_id] <= 0) {
+        set_message(game, "No compatible reserve ammunition remains.");
+        return GAME_EVENT_CONFIRM;
+    }
+    loaded = minimum_int(needed, member->ammo[ammo_id]);
+    member->ammo[ammo_id] -= loaded;
+    member->weapon_ammo[member->weapon_id] += loaded;
+    clear_standard_attack(game);
+    (void)snprintf(game->message, sizeof game->message,
+                   "%s reloads %d round%s; %d remain in reserve.",
+                   game_crew_name(crew_index), loaded,
+                   loaded == 1 ? "" : "s", member->ammo[ammo_id]);
     spend_action_points(game, 1);
     return GAME_EVENT_CONFIRM;
 }
@@ -2188,11 +3169,14 @@ game_event game_tactical_action(game_state *game, chum_action action)
     }
     if (game->standard_aim_actor >= 0 &&
         action != CHUM_ACTION_AIM &&
-        action != CHUM_ACTION_FIRE) {
+        action != CHUM_ACTION_FIRE &&
+        action != CHUM_ACTION_RELOAD) {
         set_message(game,
                     "Confirm the aimed shot or press Escape to cancel it.");
         return GAME_EVENT_NONE;
     }
+    if (action == CHUM_ACTION_RELOAD)
+        return game_reload(game, game->active_crew);
     if (action == CHUM_ACTION_ITEM) return use_tactical_item(game);
     if (action == CHUM_ACTION_SWITCH) {
         int next = next_living_crew(game, game->active_crew);
@@ -2215,6 +3199,10 @@ game_event game_tactical_action(game_state *game, chum_action action)
         return GAME_EVENT_CONFIRM;
     }
     if (action == CHUM_ACTION_OVERWATCH) {
+        if (actor->weapon_ammo[actor->weapon_id] <= 0) {
+            set_message(game, "Overwatch cannot arm with an empty weapon.");
+            return GAME_EVENT_CONFIRM;
+        }
         if (game->action_points < 2) {
             set_message(game, "Overwatch requires two AP.");
             return GAME_EVENT_NONE;
@@ -2260,6 +3248,8 @@ game_event game_tactical_action(game_state *game, chum_action action)
         game->standard_attack_ticks = CHUM_STANDARD_ATTACK_TICKS;
         game->standard_attack_actor = aimed_actor;
         game->standard_attack_target = aimed_target;
+        game->crew[aimed_actor].weapon_ammo[
+            game->crew[aimed_actor].weapon_id]--;
         if (roll > preview.hit_chance) {
             (void)snprintf(
                 game->message, sizeof game->message,
@@ -2290,6 +3280,13 @@ game_event game_tactical_action(game_state *game, chum_action action)
         if (game->active_crew == CHUM_ROLE_STREET_SAMURAI) {
             if (!game_derive_stats(actor, &derived)) return GAME_EVENT_NONE;
             if (game->starter_archetype == CHUM_ARCHETYPE_IRON_JACKAL) {
+                if (actor->weapon_ammo[actor->weapon_id] < 3) {
+                    actor->edge++;
+                    set_message(
+                        game,
+                        "Jackal Burst requires three loaded rounds.");
+                    return GAME_EVENT_CONFIRM;
+                }
                 if (!target_in_weapon_range(game, actor, target, 1)) {
                     actor->edge++;
                     set_message(
@@ -2297,6 +3294,7 @@ game_event game_tactical_action(game_state *game, chum_action action)
                         "Jackal Burst has no line of sight or range.");
                     return GAME_EVENT_NONE;
                 }
+                actor->weapon_ammo[actor->weapon_id] -= 3;
                 damage = 11 + derived.firearm_score / 2 +
                          member_cyberware(actor) + actor->loyalty / 3;
                 if (damage_enemy(game, game->target_enemy, damage, true))
@@ -2397,6 +3395,14 @@ static void matrix_turn(game_state *game)
     operator = &game->crew[game->matrix_operator];
     if (game->matrix_ice_hp > 0) {
         damage = 1 + game->reputation / 12;
+        operator->deck_condition =
+            maximum_int(0, operator->deck_condition - 2);
+        if (operator->deck_condition == 0) {
+            leave_matrix(
+                game,
+                "Deck condition reaches zero; the damaged link drops.");
+            return;
+        }
         if (add_stun(game, game->matrix_operator, damage)) {
             leave_matrix(
                 game,
@@ -2407,6 +3413,8 @@ static void matrix_turn(game_state *game)
     game->trace = minimum_int(100, game->trace + 8);
     game->matrix_ap = CHUM_MATRIX_MAX_AP;
     if (game->trace >= 100) {
+        operator->deck_condition =
+            maximum_int(0, operator->deck_condition - 10);
         (void)add_stun(game, game->matrix_operator, 6);
         game->trace = 55;
         leave_matrix(
@@ -2426,7 +3434,11 @@ game_event game_enter_matrix(game_state *game)
                   game->mode != GAME_MODE_ENCOUNTER))
         return GAME_EVENT_NONE;
     operator_id = best_matrix_operator(game);
-    if (operator_id < 0) return GAME_EVENT_NONE;
+    if (operator_id < 0) {
+        set_message(game,
+                    "No conscious runner has a working deck for this link.");
+        return GAME_EVENT_CONFIRM;
+    }
     if (game->mode == GAME_MODE_WORLD &&
         world_tile(game, game->player_x, game->player_y) != 'T') {
         set_message(game, "Cipher needs a physical terminal to enter the matrix.");
@@ -2562,6 +3574,14 @@ game_event game_back(game_state *game)
         set_message(game, "Character sheet closed; purchases remain final.");
         return GAME_EVENT_CONFIRM;
     }
+    if (game->mode == GAME_MODE_INVENTORY ||
+        game->mode == GAME_MODE_VENDOR ||
+        game->mode == GAME_MODE_SERVICES) {
+        game->mode = GAME_MODE_WORLD;
+        game->vendor_id = -1;
+        set_message(game, "Preparation screen closed; all changes persist.");
+        return GAME_EVENT_CONFIRM;
+    }
     if (game->mode == GAME_MODE_CINEMATIC)
         return game_cinematic_skip(game);
     if (game->mode == GAME_MODE_INTERLUDE) {
@@ -2624,6 +3644,12 @@ void game_autopilot(game_state *game)
         return;
     }
     if (game->mode == GAME_MODE_CHARACTER) {
+        (void)game_back(game);
+        return;
+    }
+    if (game->mode == GAME_MODE_INVENTORY ||
+        game->mode == GAME_MODE_VENDOR ||
+        game->mode == GAME_MODE_SERVICES) {
         (void)game_back(game);
         return;
     }
@@ -2746,6 +3772,14 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
     for (index = 0; !message && index < CHUM_ITEM_COUNT; ++index)
         if (game->inventory[index] < 0 || game->inventory[index] > 99)
             message = "inventory quantity is invalid";
+    for (index = 0; !message && index < CHUM_AMMO_COUNT; ++index)
+        if (game->stash_ammo[index] < 0 ||
+            game->stash_ammo[index] > 999)
+            message = "stash ammunition is invalid";
+    if (!message &&
+        ((game->stash_equipment_mask & ~valid_equipment_mask) != 0u ||
+         game_inventory_load(game, -1) > CHUM_STASH_CAPACITY))
+        message = "group stash capacity or ownership is invalid";
     if (!message && (game->active_crew < 0 ||
                      game->active_crew >= CHUM_CREW_COUNT ||
                      game->action_points < 0 ||
@@ -2757,6 +3791,7 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
         const chum_equipment *armor = game_content_equipment(member->armor_id);
         const chum_equipment *cyber = game_content_equipment(member->cyberware_id);
         chum_derived_stats derived;
+        int record;
         if (member->max_hp < 1 || member->hp < 0 || member->hp > member->max_hp)
             message = "crew HP is invalid";
         else if (member->max_edge < 1 || member->edge < 0 ||
@@ -2767,7 +3802,9 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
                  member->loyalty < 0 || member->loyalty > CHUM_MAX_LOYALTY ||
                  member->xp < 0 || member->xp >= 40 ||
                  member->advancement < 0 ||
-                 member->advancement > CHUM_ADVANCEMENT_MAX)
+                 member->advancement > CHUM_ADVANCEMENT_MAX ||
+                 member->deck_condition < 0 ||
+                 member->deck_condition > 100)
             message = "crew advancement is invalid";
         else if (!game_validate_build(member, NULL, 0u) ||
                  !game_derive_stats(member, &derived) ||
@@ -2794,6 +3831,8 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
                  member->runner_state > CHUM_RUNNER_INCAPACITATED ||
                  (member->runner_state == CHUM_RUNNER_ACTIVE &&
                   member->recovery_runs != 0) ||
+                 (member->runner_state == CHUM_RUNNER_AVAILABLE &&
+                  member->recovery_runs != 0) ||
                  (member->runner_state == CHUM_RUNNER_RECOVERING &&
                   member->recovery_runs == 0))
             message = "crew roster state is invalid";
@@ -2804,11 +3843,39 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
         else if (member->battle_x < 0 || member->battle_x >= CHUM_BATTLE_COLUMNS ||
                  member->battle_y < 0 || member->battle_y >= CHUM_BATTLE_ROWS)
             message = "crew battle position is invalid";
+        for (record = 0; !message && record < CHUM_ITEM_COUNT; ++record)
+            if (member->inventory[record] < 0 ||
+                member->inventory[record] > 99)
+                message = "personal item quantity is invalid";
+        for (record = 0; !message && record < CHUM_AMMO_COUNT; ++record)
+            if (member->ammo[record] < 0 || member->ammo[record] > 999)
+                message = "personal ammunition is invalid";
+        for (record = 0;
+             !message && record < CHUM_EQUIPMENT_COUNT; ++record) {
+            const chum_equipment *equipment =
+                game_content_equipment(record);
+            if (!equipment) {
+                message = "personal weapon record is invalid";
+            } else if (equipment->slot == CHUM_SLOT_WEAPON) {
+                bool owned =
+                    (member->owned_equipment_mask &
+                     equipment_bit(record)) != 0u;
+                if (member->weapon_ammo[record] < 0 ||
+                    member->weapon_ammo[record] > equipment->magazine ||
+                    (!owned && member->weapon_ammo[record] != 0))
+                    message = "personal magazine state is invalid";
+            } else if (member->weapon_ammo[record] != 0) {
+                message = "non-weapon magazine state is invalid";
+            }
+        }
+        if (!message &&
+            game_inventory_load(game, index) > CHUM_PERSONAL_CAPACITY)
+            message = "personal inventory capacity is exceeded";
         if (member_conscious(member)) living = true;
     }
     if (!message && !living) message = "the entire crew is down";
     if (!message && (game->mode < GAME_MODE_WORLD ||
-                     game->mode > GAME_MODE_CHARACTER))
+                     game->mode > GAME_MODE_SERVICES))
         message = "game mode is invalid";
     if (!message &&
         (game->starter_archetype < 0 ||
@@ -2829,6 +3896,35 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
             (game->character_section ?
              CHUM_SKILL_COUNT : CHUM_ATTRIBUTE_COUNT)))
         message = "character sheet state is invalid";
+    if (!message &&
+        (game->economy_owner < -1 ||
+         game->economy_owner >= CHUM_CREW_COUNT ||
+         game->economy_section < CHUM_INVENTORY_ITEMS ||
+         game->economy_section > CHUM_INVENTORY_EQUIPMENT ||
+         game->economy_cursor < 0 ||
+         game->economy_cursor >= section_count(game->economy_section) ||
+         game->service_cursor < 0 ||
+         game->service_cursor >= CHUM_SERVICE_COUNT ||
+         game->vendor_id < -1 || game->vendor_id >= CHUM_VENDOR_COUNT))
+        message = "economy menu state is invalid";
+    if (!message &&
+        ((game->mode == GAME_MODE_VENDOR) != (game->vendor_id >= 0)))
+        message = "vendor mode is inconsistent";
+    if (!message &&
+        ((game->mode == GAME_MODE_VENDOR ||
+          game->mode == GAME_MODE_SERVICES) &&
+         game->economy_owner < 0))
+        message = "economy menu has no selected runner";
+    if (!message && game->mode == GAME_MODE_VENDOR &&
+        !vendor_policy_accessible(
+            game, game_content_vendor(game->vendor_id)))
+        message = "active vendor policy is invalid";
+    if (!message &&
+        ((game->mode == GAME_MODE_SERVICES &&
+          !service_access(game)) ||
+         (game->mode == GAME_MODE_INVENTORY &&
+          game->economy_owner < 0 && !safehouse_access(game))))
+        message = "safehouse economy access is invalid";
     if (!message &&
         (game->player_facing < GAME_PLAYER_DOWN ||
          game->player_facing > GAME_PLAYER_UP ||
@@ -2938,7 +4034,9 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
             enemy->status > CHUM_STATUS_SUPPRESSED ||
             enemy->x < 0 || enemy->x >= CHUM_BATTLE_COLUMNS ||
             enemy->y < 0 || enemy->y >= CHUM_BATTLE_ROWS ||
-            enemy->alert < 0 || enemy->alert > 1)
+            enemy->alert < 0 || enemy->alert > 1 ||
+            enemy->magazine < 0 || enemy->magazine > 3 ||
+            enemy->reserve_ammo < 0 || enemy->reserve_ammo > 99)
             message = "enemy tactical state is invalid";
     }
     if (!message && (game->matrix_return_mode != GAME_MODE_WORLD &&
@@ -2948,7 +4046,8 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
         (game->matrix_operator < 0 ||
          game->matrix_operator >= CHUM_CREW_COUNT ||
          (game->mode == GAME_MODE_MATRIX &&
-          !member_conscious(&game->crew[game->matrix_operator]))))
+          (!member_conscious(&game->crew[game->matrix_operator]) ||
+           game->crew[game->matrix_operator].deck_condition <= 0))))
         message = "matrix operator is invalid";
     if (!message && (game->extraction_ready < 0 ||
                      game->extraction_ready > 1 ||
@@ -3128,8 +4227,31 @@ size_t game_save_encode(const game_state *game,
         write_int(payload, &offset, member->recovery_runs);
         write_int(payload, &offset, (int)member->runner_state);
     }
+    for (index = 0; index < CHUM_AMMO_COUNT; ++index)
+        write_int(payload, &offset, game->stash_ammo[index]);
+    write_u32(payload, &offset, game->stash_equipment_mask);
+    WRITE_STATE_INT(economy_owner);
+    write_int(payload, &offset, (int)game->economy_section);
+    WRITE_STATE_INT(economy_cursor);
+    WRITE_STATE_INT(vendor_id);
+    WRITE_STATE_INT(service_cursor);
+    for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+        const chum_crew_member *member = &game->crew[index];
+        int record;
+        for (record = 0; record < CHUM_ITEM_COUNT; ++record)
+            write_int(payload, &offset, member->inventory[record]);
+        for (record = 0; record < CHUM_AMMO_COUNT; ++record)
+            write_int(payload, &offset, member->ammo[record]);
+        for (record = 0; record < CHUM_EQUIPMENT_COUNT; ++record)
+            write_int(payload, &offset, member->weapon_ammo[record]);
+        write_int(payload, &offset, member->deck_condition);
+    }
+    for (index = 0; index < CHUM_ENEMY_MAX; ++index) {
+        write_int(payload, &offset, game->enemies[index].magazine);
+        write_int(payload, &offset, game->enemies[index].reserve_ammo);
+    }
 #undef WRITE_STATE_INT
-    return offset == GAME_V6_STATE_BYTES ? GAME_SAVE_BYTES : 0u;
+    return offset == GAME_V7_STATE_BYTES ? GAME_SAVE_BYTES : 0u;
 }
 
 static bool decode_legacy(game_state *game, const uint8_t *payload,
@@ -3160,6 +4282,7 @@ static bool decode_legacy(game_state *game, const uint8_t *payload,
     restored.steps = get_u32(payload + 32u);
     restored.rng = get_u32(payload + 36u);
     set_message(&restored, "Version-1 save migrated to the production campaign.");
+    normalize_migrated_economy(&restored);
     if (!game_validate(&restored, NULL, 0u)) return false;
     *game = restored;
     return true;
@@ -3221,7 +4344,7 @@ static bool decode_v2(game_state *game, const uint8_t *payload,
         restored.target_enemy = 0;
         restored.enemies[0] = (chum_enemy){
             0, old_enemy_hp, old_enemy_max, old_enemy_armor,
-            CHUM_STATUS_CLEAR, 8, 3, 1
+            CHUM_STATUS_CLEAR, 8, 3, 1, 3, 6
         };
     } else {
         restored.mode = GAME_MODE_WORLD;
@@ -3231,6 +4354,7 @@ static bool decode_v2(game_state *game, const uint8_t *payload,
     }
     for (index = 0; index < CHUM_CREW_COUNT; ++index)
         normalize_migrated_member(&restored.crew[index]);
+    normalize_migrated_economy(&restored);
     set_message(&restored, "Version-2 crew save migrated with loadouts and campaign state.");
     if (!game_validate(&restored, NULL, 0u)) return false;
     *game = restored;
@@ -3261,15 +4385,49 @@ static void normalize_migrated_member(chum_crew_member *member)
     member->recovery_runs = 0;
 }
 
+static void normalize_migrated_economy(game_state *game)
+{
+    int index;
+    if (!game) return;
+    for (index = 0; index < CHUM_AMMO_COUNT; ++index)
+        game->stash_ammo[index] = game_content_ammo(index)->bundle;
+    game->stash_equipment_mask = 0u;
+    game->economy_owner = game->active_crew;
+    game->economy_section = CHUM_INVENTORY_ITEMS;
+    game->economy_cursor = 0;
+    game->vendor_id = -1;
+    game->service_cursor = 0;
+    for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+        chum_crew_member *member = &game->crew[index];
+        const chum_equipment *weapon =
+            game_content_equipment(member->weapon_id);
+        (void)memset(member->inventory, 0, sizeof member->inventory);
+        (void)memset(member->ammo, 0, sizeof member->ammo);
+        (void)memset(member->weapon_ammo, 0, sizeof member->weapon_ammo);
+        member->deck_condition = 100;
+        if (weapon && weapon->slot == CHUM_SLOT_WEAPON) {
+            member->weapon_ammo[member->weapon_id] = weapon->magazine;
+            member->ammo[weapon->ammo_id] =
+                game_content_ammo(weapon->ammo_id)->bundle;
+        }
+    }
+    for (index = 0; index < CHUM_ENEMY_MAX; ++index) {
+        game->enemies[index].magazine = index < game->enemy_count ? 3 : 0;
+        game->enemies[index].reserve_ammo = index < game->enemy_count ? 6 : 0;
+    }
+}
+
 static bool decode_production(game_state *game, const uint8_t *payload,
                               size_t payload_size, uint32_t version,
                               bool has_cinematics,
                               bool has_interlude_state,
-                              bool has_character_state)
+                              bool has_character_state,
+                              bool has_economy_state)
 {
     game_state restored;
     size_t wire_size =
-        has_character_state ? GAME_SAVE_BYTES : GAME_V5_BYTES;
+        has_economy_state ? GAME_SAVE_BYTES :
+        (has_character_state ? GAME_V6_BYTES : GAME_V5_BYTES);
     size_t offset = 8u;
     int mode;
     int index;
@@ -3416,6 +4574,49 @@ static bool decode_production(game_state *game, const uint8_t *payload,
         for (index = 0; index < CHUM_CREW_COUNT; ++index)
             normalize_migrated_member(&restored.crew[index]);
     }
+    if (has_economy_state) {
+        for (index = 0; index < CHUM_AMMO_COUNT; ++index)
+            if (!read_int(payload, payload_size, &offset,
+                          &restored.stash_ammo[index]))
+                return false;
+        if (!read_u32(payload, payload_size, &offset,
+                      &restored.stash_equipment_mask) ||
+            !READ_STATE_INT(economy_owner) ||
+            !read_int(payload, payload_size, &offset, &mode) ||
+            !READ_STATE_INT(economy_cursor) ||
+            !READ_STATE_INT(vendor_id) ||
+            !READ_STATE_INT(service_cursor))
+            return false;
+        restored.economy_section = (chum_inventory_section)mode;
+        for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+            chum_crew_member *member = &restored.crew[index];
+            int record;
+            for (record = 0; record < CHUM_ITEM_COUNT; ++record)
+                if (!read_int(payload, payload_size, &offset,
+                              &member->inventory[record]))
+                    return false;
+            for (record = 0; record < CHUM_AMMO_COUNT; ++record)
+                if (!read_int(payload, payload_size, &offset,
+                              &member->ammo[record]))
+                    return false;
+            for (record = 0; record < CHUM_EQUIPMENT_COUNT; ++record)
+                if (!read_int(payload, payload_size, &offset,
+                              &member->weapon_ammo[record]))
+                    return false;
+            if (!read_int(payload, payload_size, &offset,
+                          &member->deck_condition))
+                return false;
+        }
+        for (index = 0; index < CHUM_ENEMY_MAX; ++index)
+            if (!read_int(payload, payload_size, &offset,
+                          &restored.enemies[index].magazine) ||
+                !read_int(payload, payload_size, &offset,
+                          &restored.enemies[index].reserve_ammo))
+                return false;
+        if (offset != GAME_V7_STATE_BYTES) return false;
+    } else {
+        normalize_migrated_economy(&restored);
+    }
 #undef READ_STATE_INT
     while (offset < wire_size) {
         if (!read_u32(payload, payload_size, &offset, &unused) || unused != 0u)
@@ -3424,13 +4625,15 @@ static bool decode_production(game_state *game, const uint8_t *payload,
     restored.quit = false;
     set_message(
         &restored,
-        has_character_state ?
-        "Version-6 runner builds, onboarding, and campaign restored." :
+        has_economy_state ?
+        "Version-7 inventory, ammunition, services, and campaign restored." :
+        (has_character_state ?
+        "Version-6 campaign migrated with prepared magazines and stash." :
         (has_interlude_state ?
         "Version-5 campaign migrated with deterministic runner builds." :
         (has_cinematics ?
          "Version-4 campaign migrated with story transitions enabled." :
-         "Version-3 campaign migrated with an empty cinematic journal.")));
+         "Version-3 campaign migrated with an empty cinematic journal."))));
     if (!game_validate(&restored, NULL, 0u)) return false;
     *game = restored;
     return true;
@@ -3440,7 +4643,8 @@ static bool decode_v3(game_state *game, const uint8_t *payload,
                       size_t payload_size)
 {
     return decode_production(
-        game, payload, payload_size, GAME_V3_VERSION, false, false, false);
+        game, payload, payload_size, GAME_V3_VERSION,
+        false, false, false, false);
 }
 
 static bool decode_v4(game_state *game, const uint8_t *payload,
@@ -3449,7 +4653,7 @@ static bool decode_v4(game_state *game, const uint8_t *payload,
     int index;
     if (!decode_production(
             game, payload, payload_size, GAME_V4_VERSION,
-            true, false, false))
+            true, false, false, false))
         return false;
     if (game->mode == GAME_MODE_WORLD) {
         for (index = 0; index < CHUM_INTERLUDE_COUNT; ++index) {
@@ -3478,14 +4682,24 @@ static bool decode_v5(game_state *game, const uint8_t *payload,
                       size_t payload_size)
 {
     return decode_production(
-        game, payload, payload_size, GAME_V5_VERSION, true, true, false);
+        game, payload, payload_size, GAME_V5_VERSION,
+        true, true, false, false);
 }
 
 static bool decode_v6(game_state *game, const uint8_t *payload,
                       size_t payload_size)
 {
     return decode_production(
-        game, payload, payload_size, GAME_SAVE_VERSION, true, true, true);
+        game, payload, payload_size, GAME_V6_VERSION,
+        true, true, true, false);
+}
+
+static bool decode_v7(game_state *game, const uint8_t *payload,
+                      size_t payload_size)
+{
+    return decode_production(
+        game, payload, payload_size, GAME_SAVE_VERSION,
+        true, true, true, true);
 }
 
 typedef struct save_decode_context {
@@ -3542,6 +4756,13 @@ static bool migrate_v6(kilixstate_reader *reader, void *context)
         decode_v6(decode->game, decode->payload, decode->payload_size));
 }
 
+static bool migrate_v7(kilixstate_reader *reader, void *context)
+{
+    save_decode_context *decode = context;
+    return finish_migration(reader,
+        decode_v7(decode->game, decode->payload, decode->payload_size));
+}
+
 bool game_save_decode(game_state *game, const uint8_t *payload,
                       size_t payload_size)
 {
@@ -3551,7 +4772,8 @@ bool game_save_decode(game_state *game, const uint8_t *payload,
         {GAME_V3_VERSION, GAME_V5_BYTES - 4u, false, migrate_v3},
         {GAME_V4_VERSION, GAME_V5_BYTES - 4u, false, migrate_v4},
         {GAME_V5_VERSION, GAME_V5_BYTES - 4u, false, migrate_v5},
-        {GAME_SAVE_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v6}
+        {GAME_V6_VERSION, GAME_V6_BYTES - 4u, false, migrate_v6},
+        {GAME_SAVE_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v7}
     };
     save_decode_context context = {game, payload, payload_size};
     if (!game || !payload || payload_size < 8u) return false;
@@ -3618,6 +4840,7 @@ bool game_genre_selftest(char *error, size_t error_size)
     game_state game;
     game_state restored;
     uint8_t payload[GAME_SAVE_BYTES];
+    uint8_t v6[GAME_V6_BYTES];
     uint8_t v5[GAME_V5_BYTES];
     uint8_t v4[GAME_V5_BYTES];
     uint8_t v3[GAME_V5_BYTES];
@@ -3758,7 +4981,9 @@ bool game_genre_selftest(char *error, size_t error_size)
     game_init(&game);
     game.crew[0].hp = 20;
     game.crew[1].edge = 0;
-    if (game_action(&game) == GAME_EVENT_NONE ||
+    if (game_open_services(&game) == GAME_EVENT_NONE ||
+        game_service_purchase(
+            &game, CHUM_SERVICE_REST, 0) == GAME_EVENT_NONE ||
         game.credits != 55 || game.crew[0].hp <= 20 ||
         game.crew[1].edge != 1)
         return fail_test(error, error_size,
@@ -3846,6 +5071,10 @@ bool game_genre_selftest(char *error, size_t error_size)
         return fail_test(error, error_size,
                          "runner equipped gear owned by another member");
     game.crew[0].owned_equipment_mask |= equipment_bit(2);
+    game.crew[0].weapon_ammo[2] =
+        game_content_equipment(2)->magazine;
+    game.crew[0].ammo[game_content_equipment(2)->ammo_id] =
+        game_content_ammo(game_content_equipment(2)->ammo_id)->bundle;
     if (!game_equip(&game, 0, CHUM_SLOT_WEAPON, 2) ||
         game.crew[0].weapon_id != 2 ||
         game_equip(&game, 0, CHUM_SLOT_ARMOR, 2))
@@ -4004,11 +5233,27 @@ bool game_genre_selftest(char *error, size_t error_size)
         game.mission_phase != 4 || !game.extraction_ready)
         return fail_test(error, error_size, "matrix objective failed");
 
+    game.stash_ammo[2] = 17;
+    game.crew[1].ammo[1] = 19;
+    game.crew[1].deck_condition = 77;
     if (game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
         !game_save_decode(&restored, payload, sizeof payload) ||
         restored.mission_phase != game.mission_phase ||
-        restored.inventory[0] != game.inventory[0])
-        return fail_test(error, error_size, "v6 save round-trip failed");
+        restored.inventory[0] != game.inventory[0] ||
+        restored.stash_ammo[2] != 17 ||
+        restored.crew[1].ammo[1] != 19 ||
+        restored.crew[1].deck_condition != 77)
+        return fail_test(error, error_size, "v7 save round-trip failed");
+    (void)memcpy(v6, payload, sizeof v6);
+    put_u32(v6 + 4u, GAME_V6_VERSION);
+    (void)memset(v6 + GAME_V6_STATE_BYTES, 0,
+                 GAME_V6_BYTES - GAME_V6_STATE_BYTES);
+    if (!game_save_decode(&restored, v6, sizeof v6) ||
+        restored.mission_phase != game.mission_phase ||
+        restored.stash_ammo[0] != game_content_ammo(0)->bundle ||
+        restored.crew[0].weapon_ammo[restored.crew[0].weapon_id] <= 0 ||
+        restored.crew[0].deck_condition != 100)
+        return fail_test(error, error_size, "v6 migration failed");
     (void)memcpy(v5, payload, sizeof v5);
     put_u32(v5 + 4u, GAME_V5_VERSION);
     (void)memset(v5 + GAME_V5_STATE_BYTES, 0,
@@ -4055,7 +5300,7 @@ bool game_genre_selftest(char *error, size_t error_size)
         restored.mode != GAME_MODE_INTERLUDE ||
         restored.interlude_page != 1)
         return fail_test(error, error_size,
-                         "v4 act-break migration or v6 interlude resume failed");
+                         "v4 act-break migration or v7 interlude resume failed");
     while (restored.mode == GAME_MODE_INTERLUDE)
         (void)game_interlude_advance(&restored);
     if (restored.mode != GAME_MODE_CINEMATIC ||
@@ -4101,11 +5346,11 @@ bool game_genre_selftest(char *error, size_t error_size)
     if (game_save_decode(&restored, payload, sizeof payload))
         return fail_test(error, error_size, "unknown save version accepted");
     if (game_save_decode(&restored, payload, sizeof payload - 4u))
-        return fail_test(error, error_size, "truncated v6 save accepted");
+        return fail_test(error, error_size, "truncated v7 save accepted");
     payload[4] = (uint8_t)GAME_SAVE_VERSION;
     payload[GAME_SAVE_BYTES - 1u] = UINT8_C(1);
     if (game_save_decode(&restored, payload, sizeof payload))
-        return fail_test(error, error_size, "nonzero v6 reserved data accepted");
+        return fail_test(error, error_size, "nonzero v7 reserved data accepted");
     create_v2_fixture(v2);
     if (!game_save_decode(&restored, v2, sizeof v2) ||
         restored.credits != 123 || restored.reputation != 2 ||
@@ -4128,19 +5373,431 @@ bool game_genre_selftest(char *error, size_t error_size)
     return true;
 }
 
+static bool economy_place_at_contact(game_state *game, int area_id)
+{
+    int contact_x;
+    int contact_y;
+    if (!game || !game_content_area(area_id)) return false;
+    game->area_id = area_id;
+    if (!find_world_tile(game, 'N', &contact_x, &contact_y)) return false;
+    game->player_x = contact_x;
+    game->player_y = contact_y;
+    game->mode = GAME_MODE_WORLD;
+    game->vendor_id = -1;
+    return true;
+}
+
+static uint32_t economy_random(uint32_t *state)
+{
+    uint32_t value = *state;
+    value ^= value << 13;
+    value ^= value >> 17;
+    value ^= value << 5;
+    *state = value ? value : UINT32_C(0x9e3779b9);
+    return *state;
+}
+
+static uint32_t economy_hash_u32(uint32_t hash, uint32_t value)
+{
+    int byte_index;
+    for (byte_index = 0; byte_index < 4; ++byte_index) {
+        hash ^= value & UINT32_C(0xff);
+        hash *= UINT32_C(16777619);
+        value >>= 8;
+    }
+    return hash;
+}
+
+bool game_economy_selftest(char *error, size_t error_size,
+                           chum_economy_report *report)
+{
+    enum { CAMPAIGNS_PER_PROFILE = 2048 };
+    game_state game;
+    chum_equipment_preview preview;
+    chum_shot_preview shot_preview;
+    chum_economy_report result = {
+        UINT32_C(2166136261), 0, 0, INT_MAX, INT_MIN
+    };
+    int vendor_id;
+    int credits_before;
+    int hp_before;
+
+    game_init(&game);
+    if (game_open_inventory(&game) == GAME_EVENT_NONE ||
+        game.mode != GAME_MODE_INVENTORY || game.economy_owner != -1 ||
+        game_inventory_transfer(
+            &game, -1, 0, CHUM_INVENTORY_AMMO, 1, 5) ==
+            GAME_EVENT_NONE ||
+        game.stash_ammo[1] != 7 || game.crew[0].ammo[1] != 5 ||
+        game_inventory_transfer(
+            &game, 0, 2, CHUM_INVENTORY_AMMO, 1, 2) ==
+            GAME_EVENT_NONE ||
+        game.crew[0].ammo[1] != 3 || game.crew[2].ammo[1] != 2)
+        return fail_test(
+            error, error_size,
+            "inventory ammunition split or stash transfer failed");
+    game.stash_equipment_mask |= equipment_bit(1);
+    if (game_inventory_transfer(
+            &game, -1, 0, CHUM_INVENTORY_EQUIPMENT, 1, 1) ==
+            GAME_EVENT_NONE ||
+        game_inventory_transfer(
+            &game, 0, 2, CHUM_INVENTORY_EQUIPMENT, 1, 1) ==
+            GAME_EVENT_NONE ||
+        !game_equip(&game, 2, CHUM_SLOT_WEAPON, 1) ||
+        game_inventory_drop(
+            &game, 2, CHUM_INVENTORY_EQUIPMENT, 1, 1) !=
+            GAME_EVENT_NONE)
+        return fail_test(
+            error, error_size,
+            "equipment ownership, trade, or equipped-item protection failed");
+    game.crew[0].hp -= 10;
+    hp_before = game.crew[0].hp;
+    if (game_inventory_use(&game, 0, 0) != GAME_EVENT_REWARD ||
+        game.crew[0].hp <= hp_before ||
+        game_inventory_load(&game, 0) > CHUM_PERSONAL_CAPACITY ||
+        game_inventory_load(&game, -1) > CHUM_STASH_CAPACITY)
+        return fail_test(
+            error, error_size,
+            "inventory use or bounded capacity behavior failed");
+    if (game_back(&game) == GAME_EVENT_NONE ||
+        !economy_place_at_contact(&game, 1) ||
+        game_open_inventory(&game) == GAME_EVENT_NONE ||
+        game_inventory_transfer(
+            &game, -1, 0, CHUM_INVENTORY_ITEMS, 0, 1) !=
+            GAME_EVENT_NONE)
+        return fail_test(
+            error, error_size,
+            "field inventory reached the safehouse stash");
+
+    game_init(&game);
+    if (game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER)
+        return fail_test(error, error_size,
+                         "reload scenario did not enter combat");
+    game.crew[0].weapon_ammo[game.crew[0].weapon_id] = 7;
+    game.crew[0].ammo[0] = 2;
+    if (game_reload(&game, 0) == GAME_EVENT_NONE ||
+        game.crew[0].weapon_ammo[game.crew[0].weapon_id] != 9 ||
+        game.crew[0].ammo[0] != 0 || game.action_points != 2)
+        return fail_test(error, error_size,
+                         "partial reload did not spend reserve ammo and AP");
+    game.crew[0].weapon_ammo[game.crew[0].weapon_id] = 0;
+    if (game_standard_attack_aim(&game, 0, 0) ||
+        !game_standard_attack_preview(&game, 0, 0, &shot_preview) ||
+        shot_preview.can_fire)
+        return fail_test(error, error_size,
+                         "empty weapon still produced a valid attack");
+    game.enemy_count = 1;
+    game.enemies[0].x = 2;
+    game.enemies[0].y = 1;
+    game.enemies[0].magazine = 0;
+    game.enemies[0].reserve_ammo = 2;
+    hp_before = game.crew[0].hp;
+    enemy_turn(&game);
+    if (game.enemies[0].magazine != 2 ||
+        game.enemies[0].reserve_ammo != 0 ||
+        game.crew[0].hp != hp_before)
+        return fail_test(error, error_size,
+                         "enemy reload did not replace its attack");
+
+    game_init(&game);
+    game.mission_stage = 2;
+    if (!economy_place_at_contact(&game, 3) ||
+        game_open_vendor(&game) == GAME_EVENT_NONE ||
+        game.mode != GAME_MODE_WORLD)
+        return fail_test(error, error_size,
+                         "magical vendor admitted an unqualified crew");
+    game_init(&game);
+    game.mission_stage = 4;
+    game.reputation = 4;
+    if (!economy_place_at_contact(&game, 4) ||
+        game_open_vendor(&game) == GAME_EVENT_NONE ||
+        game.mode != GAME_MODE_WORLD)
+        return fail_test(error, error_size,
+                         "restricted vendor ignored its contact gate");
+
+    for (vendor_id = 0; vendor_id < CHUM_VENDOR_COUNT; ++vendor_id) {
+        const chum_vendor *vendor = game_content_vendor(vendor_id);
+        game_init(&game);
+        game.mission_stage = vendor->unlock_stage;
+        if (vendor->policy == CHUM_VENDOR_MAGICAL &&
+            !apply_starter_archetype(&game, CHUM_ARCHETYPE_EMBER_SEER))
+            return fail_test(error, error_size,
+                             "magical vendor test build failed");
+        if (vendor->policy == CHUM_VENDOR_RESTRICTED) {
+            game.reputation = 4;
+            game.contact_mask = UINT32_C(1);
+        }
+        if (!economy_place_at_contact(&game, vendor->area_id) ||
+            game_open_vendor(&game) == GAME_EVENT_NONE ||
+            game.mode != GAME_MODE_VENDOR ||
+            game.vendor_id != vendor_id ||
+            game_back(&game) == GAME_EVENT_NONE)
+            return fail_test(error, error_size,
+                             "vendor policy did not admit a valid crew");
+    }
+
+    game_init(&game);
+    game.credits = 1000;
+    game.mission_stage = 1;
+    if (!economy_place_at_contact(&game, 1) ||
+        game_open_vendor(&game) == GAME_EVENT_NONE ||
+        !game_equipment_preview(&game, 0, 1, &preview) ||
+        !preview.compatible || !preview.affordable ||
+        preview.load_after > CHUM_PERSONAL_CAPACITY)
+        return fail_test(error, error_size,
+                         "equipment purchase preview was incomplete");
+    credits_before = game.credits;
+    if (game_vendor_buy(
+            &game, 0, CHUM_INVENTORY_EQUIPMENT, 1) !=
+            GAME_EVENT_REWARD ||
+        (game.crew[0].owned_equipment_mask & equipment_bit(1)) == 0u ||
+        game_vendor_sell(
+            &game, 0, CHUM_INVENTORY_EQUIPMENT, 1) !=
+            GAME_EVENT_REWARD ||
+        game.credits >= credits_before)
+        return fail_test(error, error_size,
+                         "equipment round trip yielded profit or lost ownership");
+    credits_before = game.credits;
+    if (game_vendor_buy(
+            &game, 0, CHUM_INVENTORY_AMMO, 0) !=
+            GAME_EVENT_REWARD ||
+        game_vendor_sell(
+            &game, 0, CHUM_INVENTORY_AMMO, 0) !=
+            GAME_EVENT_REWARD ||
+        game.credits >= credits_before)
+        return fail_test(error, error_size,
+                         "ammunition round trip yielded a profit");
+
+    game_init(&game);
+    game.credits = 1000;
+    game.crew[0].hp -= 30;
+    game.crew[1].hp = 10;
+    game.crew[1].deck_condition = 40;
+    game.crew[0].owned_equipment_mask |= equipment_bit(5);
+    if (game_open_services(&game) == GAME_EVENT_NONE)
+        return fail_test(error, error_size,
+                         "safehouse services did not open");
+    credits_before = game.credits;
+    if (game_service_purchase(
+            &game, CHUM_SERVICE_REST, 0) == GAME_EVENT_NONE ||
+        game.credits != credits_before - 20)
+        return fail_test(error, error_size,
+                         "rest service charged the wrong amount");
+    credits_before = game.credits;
+    if (game_service_purchase(
+            &game, CHUM_SERVICE_CLINIC, 1) != GAME_EVENT_REWARD ||
+        game.credits != credits_before - 45 ||
+        game.crew[1].hp != game.crew[1].max_hp)
+        return fail_test(error, error_size,
+                         "clinic service failed to restore its runner");
+    credits_before = game.credits;
+    if (game_service_purchase(
+            &game, CHUM_SERVICE_DECK_REPAIR, 1) != GAME_EVENT_REWARD ||
+        game.credits != credits_before - 25 ||
+        game.crew[1].deck_condition != 100)
+        return fail_test(error, error_size,
+                         "deck repair service failed");
+    if (game_service_purchase(
+            &game, CHUM_SERVICE_RUNNER_CONTRACT, 2) ==
+            GAME_EVENT_NONE ||
+        game.crew[2].runner_state != CHUM_RUNNER_AVAILABLE)
+        return fail_test(error, error_size,
+                         "runner dismissal service failed");
+    credits_before = game.credits;
+    if (game_service_purchase(
+            &game, CHUM_SERVICE_RUNNER_CONTRACT, 2) !=
+            GAME_EVENT_REWARD ||
+        game.crew[2].runner_state != CHUM_RUNNER_ACTIVE ||
+        game.credits != credits_before - game.crew[2].fee)
+        return fail_test(error, error_size,
+                         "runner hiring service failed");
+    credits_before = game.credits;
+    if (game_service_purchase(
+            &game, CHUM_SERVICE_CYBERWARE_INSTALL, 0) !=
+            GAME_EVENT_REWARD ||
+        game.crew[0].cyberware_id != 5 ||
+        game.credits != credits_before - 20)
+        return fail_test(error, error_size,
+                         "cyberware installation service failed");
+    credits_before = game.credits;
+    if (game_service_purchase(
+            &game, CHUM_SERVICE_TRANSIT_FORWARD, 0) !=
+            GAME_EVENT_REWARD ||
+        game.mode != GAME_MODE_WORLD || game.area_id != 1 ||
+        game.credits != credits_before - 12 ||
+        game_open_services(&game) == GAME_EVENT_NONE)
+        return fail_test(error, error_size,
+                         "outbound transit service failed");
+    credits_before = game.credits;
+    if (game_service_purchase(
+            &game, CHUM_SERVICE_REST, 0) == GAME_EVENT_NONE ||
+        game.credits != credits_before ||
+        game_service_purchase(
+            &game, CHUM_SERVICE_TRANSIT_BACK, 0) !=
+            GAME_EVENT_REWARD ||
+        game.area_id != 0 || game.mode != GAME_MODE_WORLD ||
+        game.credits != credits_before - 8)
+        return fail_test(error, error_size,
+                         "transit kiosk gate or inbound route failed");
+
+    {
+        int profile;
+        for (profile = 0; profile < 3; ++profile) {
+            int simulation;
+            for (simulation = 0;
+                 simulation < CAMPAIGNS_PER_PROFILE; ++simulation) {
+                uint32_t random_state =
+                    UINT32_C(0x6a09e667) ^
+                    (uint32_t)(profile * CAMPAIGNS_PER_PROFILE + simulation);
+                int credits = 75;
+                bool constrained = false;
+                int mission_id;
+                for (mission_id = 0; mission_id < CHUM_MISSION_COUNT;
+                     ++mission_id) {
+                    const chum_ammo *ammo = game_content_ammo(
+                        (int)(economy_random(&random_state) %
+                              (uint32_t)CHUM_AMMO_COUNT));
+                    const chum_vendor *weapons = game_content_vendor(1);
+                    int social = profile == 0 ? 14 :
+                                 (profile == 1 ? 9 : 5);
+                    int bundle_price =
+                        (ammo->price * weapons->markup + 99) / 100 -
+                        social / 3;
+                    int bundle_count =
+                        2 + profile +
+                        (int)(economy_random(&random_state) %
+                              (uint32_t)(2 + profile));
+                    int mandatory = mission_id == 0 ? 20 :
+                        40 + maximum_int(1, bundle_price) * bundle_count;
+                    int recovery = 0;
+                    int risk = 25 + profile * 20;
+                    int reward = game_content_mission(mission_id)->reward;
+                    if ((int)(economy_random(&random_state) %
+                              UINT32_C(100)) < risk)
+                        recovery += 45 *
+                            (1 + (int)(economy_random(&random_state) %
+                                      UINT32_C(2)));
+                    if ((int)(economy_random(&random_state) %
+                              UINT32_C(100)) < 20 + profile * 15)
+                        recovery += 25;
+                    if (mandatory > credits) {
+                        constrained = true;
+                        credits = 0;
+                    } else {
+                        credits -= mandatory;
+                    }
+                    if (credits < result.lowest_credits)
+                        result.lowest_credits = credits;
+                    if ((economy_random(&random_state) &
+                         UINT32_C(3)) == 0u)
+                        reward += 25;
+                    credits += reward;
+                    if (recovery > credits) {
+                        constrained = true;
+                        credits = 0;
+                    } else {
+                        credits -= recovery;
+                    }
+                    if ((int)(economy_random(&random_state) %
+                              UINT32_C(100)) < 35) {
+                        const chum_equipment *upgrade =
+                            game_content_equipment(
+                                3 + (int)(economy_random(&random_state) %
+                                          UINT32_C(6)));
+                        if (upgrade->price > 0 &&
+                            credits > upgrade->price + 50)
+                            credits -= upgrade->price;
+                    }
+                    if ((int)(economy_random(&random_state) %
+                              UINT32_C(100)) < 10 + profile * 5) {
+                        int fee = (economy_random(&random_state) &
+                                   UINT32_C(1)) != 0u ? 100 : 120;
+                        if (credits >= fee)
+                            credits -= fee;
+                        else
+                            constrained = true;
+                    }
+                }
+                result.simulations++;
+                if (constrained) result.constrained_campaigns++;
+                if (credits < result.lowest_credits)
+                    result.lowest_credits = credits;
+                if (credits > result.highest_credits)
+                    result.highest_credits = credits;
+                result.hash = economy_hash_u32(
+                    result.hash, (uint32_t)credits);
+                result.hash = economy_hash_u32(
+                    result.hash,
+                    (uint32_t)(constrained ? profile + 1 : 0));
+            }
+        }
+    }
+    result.hash = economy_hash_u32(
+        result.hash, (uint32_t)result.simulations);
+    result.hash = economy_hash_u32(
+        result.hash, (uint32_t)result.constrained_campaigns);
+    result.hash = economy_hash_u32(
+        result.hash, (uint32_t)result.lowest_credits);
+    result.hash = economy_hash_u32(
+        result.hash, (uint32_t)result.highest_credits);
+    if (result.simulations != CAMPAIGNS_PER_PROFILE * 3 ||
+        result.constrained_campaigns <= 0 ||
+        result.constrained_campaigns >= result.simulations ||
+        result.lowest_credits < 0 || result.highest_credits > 2000)
+        return fail_test(error, error_size,
+                         "economy soak escaped its campaign bounds");
+    if (report) *report = result;
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
 static bool resolve_scripted_encounter(game_state *game)
 {
     int guard = 0;
     while (game->mode == GAME_MODE_ENCOUNTER && guard++ < 1000) {
         chum_crew_member *actor = &game->crew[game->active_crew];
         chum_enemy *enemy = &game->enemies[game->target_enemy];
+        const chum_equipment *weapon =
+            game_content_equipment(actor->weapon_id);
         if (actor->hp * 2 < actor->max_hp &&
-            (game->inventory[0] > 0 || game->inventory[1] > 0 ||
-             game->inventory[2] > 0)) {
+            (actor->inventory[0] > 0 || actor->inventory[1] > 0 ||
+             actor->inventory[2] > 0)) {
             (void)game_tactical_action(game, CHUM_ACTION_ITEM);
+        } else if (weapon &&
+                   actor->weapon_ammo[actor->weapon_id] <= 0 &&
+                   actor->ammo[weapon->ammo_id] > 0) {
+            (void)game_tactical_action(game, CHUM_ACTION_RELOAD);
+        } else if (weapon &&
+                   actor->weapon_ammo[actor->weapon_id] <= 0) {
+            int owner;
+            bool armed_crew = false;
+            for (owner = 0; owner < CHUM_CREW_COUNT; ++owner) {
+                const chum_crew_member *candidate = &game->crew[owner];
+                const chum_equipment *candidate_weapon =
+                    game_content_equipment(candidate->weapon_id);
+                if (!member_conscious(candidate) || !candidate_weapon ||
+                    (candidate->weapon_ammo[candidate->weapon_id] <= 0 &&
+                     candidate->ammo[candidate_weapon->ammo_id] <= 0))
+                    continue;
+                armed_crew = true;
+                break;
+            }
+            if (armed_crew) {
+                if (game_tactical_action(
+                        game, CHUM_ACTION_SWITCH) == GAME_EVENT_NONE)
+                    return false;
+            } else if (game->mission_phase != 2) {
+                if (game_back(game) == GAME_EVENT_NONE)
+                    return false;
+            } else {
+                return false;
+            }
         } else if (!target_in_weapon_range(game, actor, enemy, 0)) {
             if (!move_active_toward_target(game)) return false;
-        } else if (actor->edge > 0 && game->action_points >= 2) {
+        } else if (actor->edge > 0 && game->action_points >= 2 &&
+                   (game->active_crew != CHUM_ROLE_STREET_SAMURAI ||
+                    game->starter_archetype != CHUM_ARCHETYPE_IRON_JACKAL ||
+                    actor->weapon_ammo[actor->weapon_id] >= 3)) {
             (void)game_tactical_action(game, CHUM_ACTION_ROLE);
         } else {
             if (game->standard_aim_actor < 0)
@@ -4340,7 +5997,69 @@ static bool resolve_campaign_story(game_state *game, int expected_cinematic)
     }
     return game->mode == GAME_MODE_WORLD &&
            (game->cinematic_seen_mask &
-            cinematic_bit(expected_cinematic)) != 0u;
+           cinematic_bit(expected_cinematic)) != 0u;
+}
+
+static bool prepare_campaign_crew(game_state *game)
+{
+    int ammo_id;
+    int owner;
+    if (!game || !travel_to_area(game, 0) ||
+        !route_world_to(game, 'P') ||
+        game_open_services(game) == GAME_EVENT_NONE ||
+        game_service_purchase(
+            game, CHUM_SERVICE_REST,
+            game->active_crew) == GAME_EVENT_NONE)
+        return false;
+    for (owner = 0; owner < CHUM_CREW_COUNT; ++owner)
+        if (game_service_purchase(
+                game, CHUM_SERVICE_CLINIC,
+                owner) == GAME_EVENT_NONE)
+            return false;
+    if (game_service_purchase(
+            game, CHUM_SERVICE_STASH,
+            game->active_crew) == GAME_EVENT_NONE ||
+        game->mode != GAME_MODE_INVENTORY)
+        return false;
+
+    for (ammo_id = 0; ammo_id < CHUM_AMMO_COUNT; ++ammo_id) {
+        for (owner = 0; owner < CHUM_CREW_COUNT; ++owner) {
+            const chum_equipment *owner_weapon =
+                game_content_equipment(game->crew[owner].weapon_id);
+            int quantity = game->stash_ammo[ammo_id];
+            if (!owner_weapon || owner_weapon->ammo_id != ammo_id ||
+                quantity <= 0)
+                continue;
+            if (game_inventory_transfer(
+                    game, -1, owner, CHUM_INVENTORY_AMMO,
+                    ammo_id, quantity) == GAME_EVENT_NONE)
+                return false;
+            break;
+        }
+    }
+    if (game_back(game) == GAME_EVENT_NONE)
+        return false;
+
+    if (!travel_to_area(game, 1) ||
+        !route_world_to(game, 'N') ||
+        game_open_vendor(game) == GAME_EVENT_NONE ||
+        game->mode != GAME_MODE_VENDOR)
+        return false;
+    for (owner = 0; owner < CHUM_CREW_COUNT; ++owner) {
+        chum_crew_member *member = &game->crew[owner];
+        const chum_equipment *weapon =
+            game_content_equipment(member->weapon_id);
+        if (!weapon || weapon->ammo_id < 0) return false;
+        while (member->ammo[weapon->ammo_id] < 50) {
+            int before = member->ammo[weapon->ammo_id];
+            if (game_vendor_buy(
+                    game, owner, CHUM_INVENTORY_AMMO,
+                    weapon->ammo_id) == GAME_EVENT_NONE ||
+                member->ammo[weapon->ammo_id] <= before)
+                return false;
+        }
+    }
+    return game_back(game) != GAME_EVENT_NONE;
 }
 
 static bool run_campaign_script(game_state *game)
@@ -4388,9 +6107,7 @@ static bool run_campaign_script(game_state *game)
         if (game->mission_stage != mission_index + 1 || game->mission_id != -1)
             return false;
         if (mission_index + 1 < CHUM_MISSION_COUNT &&
-            (!travel_to_area(game, 0) ||
-             !route_world_to(game, 'P') ||
-             game_action(game) == GAME_EVENT_NONE))
+            !prepare_campaign_crew(game))
             return false;
     }
     return true;

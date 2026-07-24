@@ -92,7 +92,7 @@ $(CINEMATIC_GENERATED): $(CINEMATIC_SOURCE) $(CINEMATIC_COMPILER) | build
 build:
 	mkdir -p $@
 
-test: $(BIN) test-headless test-campaign test-fixtures test-content test-audio \
+test: $(BIN) test-headless test-campaign test-economy test-fixtures test-content test-audio \
 	test-graphics test-link
 
 test-headless: $(BIN) | build
@@ -105,6 +105,9 @@ test-headless: $(BIN) | build
 
 test-campaign: $(BIN)
 	./$(BIN) --campaign-test
+
+test-economy: $(BIN)
+	./$(BIN) --economy-test
 
 test-fixtures: $(BIN)
 	./$(BIN) --fixture-test tests/fixtures
@@ -192,7 +195,7 @@ release-gate:
 	$(MAKE) dist
 
 DIST_DIR := dist
-DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.7.0.tar.gz
+DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.8.0.tar.gz
 
 dist: $(BIN) test-package
 
@@ -204,6 +207,6 @@ clean:
 	$(RM) -r build $(BIN) $(DIST_DIR)
 
 
-.PHONY: all test test-headless test-campaign test-fixtures test-content \
+.PHONY: all test test-headless test-campaign test-economy test-fixtures test-content \
 	test-audio test-graphics test-link audio audio-check test-shared test-clang sanitize \
 	authoring-gate profile profile-complete compatibility release-gate dist test-package clean

@@ -38,6 +38,18 @@ const chum_equipment *game_content_equipment(int index)
            &CHUM_GENERATED_EQUIPMENT[index] : NULL;
 }
 
+const chum_ammo *game_content_ammo(int index)
+{
+    return index >= 0 && index < CHUM_AMMO_COUNT ?
+           &CHUM_GENERATED_AMMO[index] : NULL;
+}
+
+const chum_vendor *game_content_vendor(int index)
+{
+    return index >= 0 && index < CHUM_VENDOR_COUNT ?
+           &CHUM_GENERATED_VENDORS[index] : NULL;
+}
+
 const chum_enemy_archetype *game_content_enemy(int index)
 {
     return index >= 0 && index < CHUM_ENEMY_ARCHETYPE_COUNT ?
@@ -96,6 +108,8 @@ bool game_content_validate(char *error, size_t error_size)
         ARRAY_COUNT(CHUM_GENERATED_INTERLUDES) != CHUM_INTERLUDE_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_ITEMS) != CHUM_ITEM_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_EQUIPMENT) != CHUM_EQUIPMENT_COUNT ||
+        ARRAY_COUNT(CHUM_GENERATED_AMMO) != CHUM_AMMO_COUNT ||
+        ARRAY_COUNT(CHUM_GENERATED_VENDORS) != CHUM_VENDOR_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_STARTER_ARCHETYPES) !=
             CHUM_STARTER_ARCHETYPE_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_ENEMIES) != CHUM_ENEMY_ARCHETYPE_COUNT ||
@@ -105,6 +119,66 @@ bool game_content_validate(char *error, size_t error_size)
         CHUM_GENERATED_CINEMATIC_COUNT < 1 ||
         CHUM_GENERATED_CINEMATIC_COUNT > CHUM_CINEMATIC_MAX)
         return content_fail(error, error_size, "compiled content count mismatch");
+    for (index = 0; index < CHUM_ITEM_COUNT; ++index) {
+        const chum_item *item = game_content_item(index);
+        if (!item || !item->id || !item->name ||
+            item->power < 1 || item->power > 99 ||
+            item->price < 1 || item->price > 9999)
+            return content_fail(error, error_size,
+                                "compiled item metadata invalid");
+    }
+    for (index = 0; index < CHUM_AMMO_COUNT; ++index) {
+        const chum_ammo *ammo = game_content_ammo(index);
+        if (!ammo || !ammo->id || !ammo->name ||
+            ammo->price < 1 || ammo->price > 9999 ||
+            ammo->bundle < 1 || ammo->bundle > 99)
+            return content_fail(error, error_size,
+                                "compiled ammunition metadata invalid");
+    }
+    for (index = 0; index < CHUM_EQUIPMENT_COUNT; ++index) {
+        const chum_equipment *equipment = game_content_equipment(index);
+        if (!equipment || !equipment->id || !equipment->name ||
+            equipment->slot < CHUM_SLOT_WEAPON ||
+            equipment->slot > CHUM_SLOT_CYBERWARE ||
+            equipment->power < 0 || equipment->power > 99 ||
+            equipment->price < 0 || equipment->price > 9999)
+            return content_fail(error, error_size,
+                                "compiled equipment metadata invalid");
+        if (equipment->slot == CHUM_SLOT_WEAPON) {
+            if (!game_content_ammo(equipment->ammo_id) ||
+                equipment->range < 1 || equipment->range > 20 ||
+                equipment->accuracy < -9 || equipment->accuracy > 9 ||
+                equipment->magazine < 1 || equipment->magazine > 99 ||
+                equipment->noise < 0 || equipment->noise > 20)
+                return content_fail(error, error_size,
+                                    "compiled weapon metadata invalid");
+        } else if (equipment->range != 0 || equipment->accuracy != 0 ||
+                   equipment->magazine != 0 || equipment->noise != 0 ||
+                   equipment->ammo_id != -1)
+            return content_fail(error, error_size,
+                                "compiled non-weapon metadata invalid");
+    }
+    for (index = 0; index < CHUM_VENDOR_COUNT; ++index) {
+        const chum_vendor *vendor = game_content_vendor(index);
+        uint32_t valid_items =
+            (UINT32_C(1) << CHUM_ITEM_COUNT) - UINT32_C(1);
+        uint32_t valid_ammo =
+            (UINT32_C(1) << CHUM_AMMO_COUNT) - UINT32_C(1);
+        uint32_t valid_equipment =
+            (UINT32_C(1) << CHUM_EQUIPMENT_COUNT) - UINT32_C(1);
+        if (!vendor || !vendor->id || !vendor->name ||
+            vendor->policy < CHUM_VENDOR_GENERAL ||
+            vendor->policy > CHUM_VENDOR_RESTRICTED ||
+            vendor->area_id < 0 || vendor->area_id >= CHUM_AREA_COUNT ||
+            vendor->unlock_stage < 0 ||
+            vendor->unlock_stage > CHUM_MISSION_COUNT ||
+            vendor->markup < 50 || vendor->markup > 200 ||
+            (vendor->item_mask & ~valid_items) != 0u ||
+            (vendor->ammo_mask & ~valid_ammo) != 0u ||
+            (vendor->equipment_mask & ~valid_equipment) != 0u)
+            return content_fail(error, error_size,
+                                "compiled vendor metadata invalid");
+    }
     for (index = 0; index < CHUM_STARTER_ARCHETYPE_COUNT; ++index) {
         const chum_starter_archetype *archetype =
             game_content_starter_archetype(index);

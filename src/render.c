@@ -850,11 +850,24 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
         bool hurt =
             game->enemy_attack_ticks > 0 &&
             game->enemy_attack_target == index;
-        if (member->hp <= 0) continue;
+        bool down =
+            member->hp <= 0 ||
+            member->stun >= member->max_stun ||
+            member->runner_state == CHUM_RUNNER_INCAPACITATED;
         px = BATTLE_X + (float)member->battle_x * BATTLE_TILE_W + 6.0f;
         py = BATTLE_Y + (float)member->battle_y * BATTLE_TILE_H + 8.0f;
         standard_attack_recoil_offset(
             game, index, &recoil_x, &recoil_y);
+        if (down) {
+            ki_td_soft_fill_ellipse(
+                renderer, world_view, px, py + 2.0f, 7.0f, 2.0f,
+                UINT32_C(0x071017), 0.48f);
+            if (character_cell(7, index, &operative))
+                (void)draw_foot_anchored(
+                    renderer, world_view, &operative,
+                    px, py + 5.0f, 22, 22, 0.72f);
+            continue;
+        }
         ki_td_soft_fill_circle(renderer, world_view,
             px, py - 2.0f,
             index == game->active_crew ? 4.8f : 3.5f,
@@ -1433,6 +1446,317 @@ static void draw_character_sheet(ki_td_soft_renderer *renderer,
             GAME_PROFILE.wall, 1);
 }
 
+static const char *economy_owner_name(int owner)
+{
+    return owner < 0 ? "GROUP STASH" : game_crew_name(owner);
+}
+
+static const char *inventory_section_name(chum_inventory_section section)
+{
+    if (section == CHUM_INVENTORY_ITEMS) return "ITEMS";
+    if (section == CHUM_INVENTORY_AMMO) return "AMMO";
+    return "EQUIPMENT";
+}
+
+static bool render_equipped(const chum_crew_member *member, int equipment_id)
+{
+    const chum_equipment *equipment =
+        game_content_equipment(equipment_id);
+    if (!member || !equipment) return false;
+    if (equipment->slot == CHUM_SLOT_WEAPON)
+        return member->weapon_id == equipment_id;
+    if (equipment->slot == CHUM_SLOT_ARMOR)
+        return member->armor_id == equipment_id;
+    return member->cyberware_id == equipment_id;
+}
+
+static void draw_inventory(ki_td_soft_renderer *renderer,
+                           const ki_td_view *view,
+                           const game_state *game)
+{
+    kilix_ui_style style =
+        game_ui_style(GAME_PROFILE.panel, GAME_PROFILE.accent);
+    sr_canvas *canvas = ki_td_soft_canvas(renderer);
+    const int owner = game->economy_owner;
+    char line[160];
+    int index;
+    int count = game->economy_section == CHUM_INVENTORY_ITEMS ?
+        CHUM_ITEM_COUNT :
+        (game->economy_section == CHUM_INVENTORY_AMMO ?
+         CHUM_AMMO_COUNT : CHUM_EQUIPMENT_COUNT);
+    kilix_ui_draw_panel(renderer, view, (ki_td_rect){8, 7, 304, 226},
+                        &style, NULL);
+    (void)snprintf(line, sizeof line,
+                   "LOADOUT // %s // LOAD %d/%d",
+                   economy_owner_name(owner),
+                   game_inventory_load(game, owner),
+                   owner < 0 ? CHUM_STASH_CAPACITY : CHUM_PERSONAL_CAPACITY);
+    text_at(canvas, view, 18.0f, 16.0f, line, GAME_PROFILE.accent, 2);
+    (void)snprintf(line, sizeof line,
+                   "%s%s   %s%s   %s%s",
+                   game->economy_section == CHUM_INVENTORY_ITEMS ? ">" : "",
+                   inventory_section_name(CHUM_INVENTORY_ITEMS),
+                   game->economy_section == CHUM_INVENTORY_AMMO ? ">" : "",
+                   inventory_section_name(CHUM_INVENTORY_AMMO),
+                   game->economy_section == CHUM_INVENTORY_EQUIPMENT ? ">" : "",
+                   inventory_section_name(CHUM_INVENTORY_EQUIPMENT));
+    text_at(canvas, view, 18.0f, 44.0f, line, GAME_PROFILE.player, 1);
+    for (index = 0; index < count; ++index) {
+        bool selected = index == game->economy_cursor;
+        if (game->economy_section == CHUM_INVENTORY_ITEMS) {
+            const chum_item *item = game_content_item(index);
+            int quantity = owner < 0 ? game->inventory[index] :
+                                       game->crew[owner].inventory[index];
+            (void)snprintf(line, sizeof line, "%c %-22s x%02d",
+                           selected ? '>' : ' ', item->name, quantity);
+        } else if (game->economy_section == CHUM_INVENTORY_AMMO) {
+            const chum_ammo *ammo = game_content_ammo(index);
+            int quantity = owner < 0 ? game->stash_ammo[index] :
+                                       game->crew[owner].ammo[index];
+            (void)snprintf(line, sizeof line, "%c %-22s %03d",
+                           selected ? '>' : ' ', ammo->name, quantity);
+        } else {
+            const chum_equipment *equipment =
+                game_content_equipment(index);
+            uint32_t mask = owner < 0 ? game->stash_equipment_mask :
+                game->crew[owner].owned_equipment_mask;
+            bool owned =
+                (mask & (UINT32_C(1) << (unsigned int)index)) != 0u;
+            bool equipped = owner >= 0 &&
+                render_equipped(&game->crew[owner], index);
+            (void)snprintf(line, sizeof line, "%c %-19s %s",
+                           selected ? '>' : ' ', equipment->name,
+                           equipped ? "EQUIPPED" :
+                           (owned ? "OWNED" : "--"));
+        }
+        text_at(canvas, view, 18.0f, 61.0f + (float)index * 13.0f,
+                line, selected ? GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+    }
+    if (game->economy_section == CHUM_INVENTORY_EQUIPMENT) {
+        chum_equipment_preview preview;
+        const chum_equipment *equipment =
+            game_content_equipment(game->economy_cursor);
+        (void)game_equipment_preview(
+            game, owner, game->economy_cursor, &preview);
+        (void)snprintf(line, sizeof line,
+                       "PWR %d RNG %d ACC %+d MAG %d NOISE %d VALUE %d",
+                       equipment->power, equipment->range,
+                       equipment->accuracy, equipment->magazine,
+                       equipment->noise, equipment->price);
+    } else if (game->economy_section == CHUM_INVENTORY_AMMO) {
+        const chum_ammo *ammo =
+            game_content_ammo(game->economy_cursor);
+        (void)snprintf(line, sizeof line,
+                       "BUNDLE %d // BASE PRICE %d // RELOADS MATCHED WEAPONS",
+                       ammo->bundle, ammo->price);
+    } else {
+        const chum_item *item =
+            game_content_item(game->economy_cursor);
+        (void)snprintf(line, sizeof line,
+                       "POWER %d // BASE PRICE %d // USE IS CONTEXT-SAFE",
+                       item->power, item->price);
+    }
+    text_at(canvas, view, 18.0f, 177.0f, line, GAME_PROFILE.player, 1);
+    if (game->economy_section == CHUM_INVENTORY_EQUIPMENT) {
+        chum_equipment_preview preview;
+        const chum_equipment *equipment =
+            game_content_equipment(game->economy_cursor);
+        (void)game_equipment_preview(
+            game, owner, game->economy_cursor, &preview);
+        (void)snprintf(
+            line, sizeof line, "LOAD %d/%d // %s // %s // %s",
+            preview.load_after,
+            owner < 0 ? CHUM_STASH_CAPACITY : CHUM_PERSONAL_CAPACITY,
+            preview.compatible ? "FITS" : "FULL",
+            preview.owned ? "OWNED" : "NOT OWNED",
+            equipment->slot == CHUM_SLOT_CYBERWARE ?
+            "CLINIC INSTALL" : "FIELD EQUIP");
+        text_at(canvas, view, 18.0f, 189.0f, line, GAME_PROFILE.wall, 1);
+    }
+    text_at(canvas, view, 18.0f, 202.0f,
+            "A/D OWNER W/S SELECT X TYPE ENTER USE/EQUIP",
+            GAME_PROFILE.text, 1);
+    text_at(canvas, view, 18.0f, 215.0f,
+            "T MOVE 1  R MOVE AMMO BUNDLE  G DROP  I/ESC CLOSE",
+            GAME_PROFILE.wall, 1);
+}
+
+static int render_vendor_price(const game_state *game,
+                               const chum_vendor *vendor,
+                               int owner, int base)
+{
+    chum_derived_stats derived;
+    int social = 0;
+    int value;
+    if (owner >= 0 && game_derive_stats(&game->crew[owner], &derived))
+        social = derived.social_score;
+    value = (base * vendor->markup + 99) / 100;
+    value -= social / 3;
+    return value < 1 ? 1 : value;
+}
+
+static void draw_vendor(ki_td_soft_renderer *renderer,
+                        const ki_td_view *view,
+                        const game_state *game)
+{
+    kilix_ui_style style =
+        game_ui_style(GAME_PROFILE.panel, GAME_PROFILE.accent);
+    sr_canvas *canvas = ki_td_soft_canvas(renderer);
+    const chum_vendor *vendor = game_content_vendor(game->vendor_id);
+    const int owner = game->economy_owner;
+    char line[176];
+    int index;
+    int count = game->economy_section == CHUM_INVENTORY_ITEMS ?
+        CHUM_ITEM_COUNT :
+        (game->economy_section == CHUM_INVENTORY_AMMO ?
+         CHUM_AMMO_COUNT : CHUM_EQUIPMENT_COUNT);
+    kilix_ui_draw_panel(renderer, view, (ki_td_rect){8, 7, 304, 226},
+                        &style, NULL);
+    (void)snprintf(line, sizeof line,
+                   "%s // %s // CRED %d LOAD %d/%d",
+                   vendor->name, game_crew_name(owner), game->credits,
+                   game_inventory_load(game, owner), CHUM_PERSONAL_CAPACITY);
+    text_at(canvas, view, 18.0f, 16.0f, line, GAME_PROFILE.accent, 2);
+    (void)snprintf(line, sizeof line, "%s // POLICY %d // MARKUP %d%%",
+                   inventory_section_name(game->economy_section),
+                   (int)vendor->policy, vendor->markup);
+    text_at(canvas, view, 18.0f, 44.0f, line, GAME_PROFILE.player, 1);
+    for (index = 0; index < count; ++index) {
+        uint32_t bit = UINT32_C(1) << (unsigned int)index;
+        bool stocked;
+        bool selected = index == game->economy_cursor;
+        int base;
+        const char *name;
+        if (game->economy_section == CHUM_INVENTORY_ITEMS) {
+            const chum_item *item = game_content_item(index);
+            stocked = (vendor->item_mask & bit) != 0u;
+            base = item->price;
+            name = item->name;
+        } else if (game->economy_section == CHUM_INVENTORY_AMMO) {
+            const chum_ammo *ammo = game_content_ammo(index);
+            stocked = (vendor->ammo_mask & bit) != 0u;
+            base = ammo->price;
+            name = ammo->name;
+        } else {
+            const chum_equipment *equipment =
+                game_content_equipment(index);
+            stocked = (vendor->equipment_mask & bit) != 0u;
+            base = equipment->price;
+            name = equipment->name;
+        }
+        (void)snprintf(line, sizeof line, "%c %-22s %s%4d",
+                       selected ? '>' : ' ', name,
+                       stocked ? "C " : "LOCK ",
+                       stocked ? render_vendor_price(
+                           game, vendor, owner, base) : 0);
+        text_at(canvas, view, 18.0f, 61.0f + (float)index * 13.0f,
+                line, selected ? GAME_PROFILE.accent :
+                (stocked ? GAME_PROFILE.text : GAME_PROFILE.wall), 1);
+    }
+    if (game->economy_section == CHUM_INVENTORY_EQUIPMENT) {
+        chum_equipment_preview preview;
+        const chum_equipment *equipment =
+            game_content_equipment(game->economy_cursor);
+        (void)game_equipment_preview(
+            game, owner, game->economy_cursor, &preview);
+        (void)snprintf(
+            line, sizeof line,
+            "PWR %d(%+d) RNG %d(%+d) ACC %+d MAG %d NOISE %d",
+            equipment->power,
+            equipment->power - preview.current_power,
+            equipment->range,
+            equipment->range - preview.current_range,
+            equipment->accuracy, equipment->magazine, equipment->noise);
+    } else {
+        (void)snprintf(
+            line, sizeof line,
+            "PRICES INCLUDE POLICY MARKUP AND %s'S SOCIAL DISCOUNT.",
+            game_crew_name(owner));
+    }
+    text_at(canvas, view, 18.0f, 177.0f, line, GAME_PROFILE.player, 1);
+    if (game->economy_section == CHUM_INVENTORY_EQUIPMENT) {
+        chum_equipment_preview preview;
+        const chum_equipment *equipment =
+            game_content_equipment(game->economy_cursor);
+        (void)game_equipment_preview(
+            game, owner, game->economy_cursor, &preview);
+        (void)snprintf(
+            line, sizeof line,
+            "PRICE %d // LOAD %d/%d // %s // %s // %s",
+            preview.price, preview.load_after, CHUM_PERSONAL_CAPACITY,
+            preview.compatible ? "FITS" : "FULL",
+            preview.affordable ? "AFFORD" : "SHORT",
+            equipment->slot == CHUM_SLOT_CYBERWARE ?
+            "CLINIC INSTALL" : "FIELD EQUIP");
+        text_at(canvas, view, 18.0f, 189.0f, line, GAME_PROFILE.wall, 1);
+    }
+    text_at(canvas, view, 18.0f, 202.0f,
+            "A/D BUYER W/S SELECT X TYPE ENTER/B BUY Z SELL",
+            GAME_PROFILE.text, 1);
+    text_at(canvas, view, 18.0f, 215.0f,
+            "PURCHASES RESPECT STOCK, CREDIT, OWNERSHIP, AND CAPACITY.",
+            GAME_PROFILE.wall, 1);
+}
+
+static void draw_services(ki_td_soft_renderer *renderer,
+                          const ki_td_view *view,
+                          const game_state *game)
+{
+    static const char *const names[CHUM_SERVICE_COUNT] = {
+        "STASH PREPARATION", "BUNK REST", "TRAUMA CLINIC",
+        "DECK BENCH", "OUTBOUND FERRY", "INBOUND TRAM",
+        "RUNNER CONTRACT", "CYBERWARE INSTALL"
+    };
+    static const int prices[CHUM_SERVICE_COUNT] =
+        {0, 20, 45, 25, 12, 8, -1, 20};
+    kilix_ui_style style =
+        game_ui_style(GAME_PROFILE.panel, GAME_PROFILE.accent);
+    sr_canvas *canvas = ki_td_soft_canvas(renderer);
+    const chum_crew_member *member = &game->crew[game->economy_owner];
+    const chum_area *area = game_content_area(game->area_id);
+    bool safehouse = area && game->area_id == 0 &&
+        game->player_x >= 0 && game->player_x < GAME_WORLD_COLUMNS &&
+        game->player_y >= 0 && game->player_y < GAME_WORLD_ROWS &&
+        area->world[game->player_y][game->player_x] == 'P';
+    char line[176];
+    int index;
+    kilix_ui_draw_panel(renderer, view, (ki_td_rect){8, 7, 304, 226},
+                        &style, NULL);
+    (void)snprintf(line, sizeof line,
+                   "%s // %s // CRED %d",
+                   safehouse ? "SAFEHOUSE SERVICES" : "TRANSIT KIOSK",
+                   game_crew_name(game->economy_owner), game->credits);
+    text_at(canvas, view, 18.0f, 16.0f, line, GAME_PROFILE.accent, 2);
+    (void)snprintf(line, sizeof line,
+                   "HP %d/%d STUN %d/%d EDGE %d/%d DECK %d%% // %s",
+                   member->hp, member->max_hp, member->stun,
+                   member->max_stun, member->edge, member->max_edge,
+                   member->deck_condition,
+                   game_runner_state_name(member->runner_state));
+    text_at(canvas, view, 18.0f, 44.0f, line, GAME_PROFILE.player, 1);
+    for (index = 0; index < CHUM_SERVICE_COUNT; ++index) {
+        bool selected = index == game->service_cursor;
+        int price = prices[index];
+        if (index == CHUM_SERVICE_RUNNER_CONTRACT)
+            price = member->runner_state == CHUM_RUNNER_AVAILABLE ?
+                    member->fee : 0;
+        (void)snprintf(line, sizeof line, "%c %-24s %s%s%d",
+                       selected ? '>' : ' ', names[index],
+                       !safehouse &&
+                       index != CHUM_SERVICE_TRANSIT_FORWARD &&
+                       index != CHUM_SERVICE_TRANSIT_BACK ? "LOCK " : "",
+                       price > 0 ? "C " : "", price > 0 ? price : 0);
+        text_at(canvas, view, 18.0f, 65.0f + (float)index * 16.0f,
+                line, selected ? GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+    }
+    text_at(canvas, view, 18.0f, 198.0f,
+            "A/D RUNNER W/S SERVICE ENTER CONFIRM P/ESC CLOSE",
+            GAME_PROFILE.text, 1);
+    text_at(canvas, view, 18.0f, 212.0f,
+            "FARES, RECOVERY, CONTRACTS, AND INSTALLS ARE FINAL.",
+            GAME_PROFILE.wall, 1);
+}
+
 bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
 {
     ki_td_fit_spec spec;
@@ -1465,6 +1789,18 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
     }
     if (game->mode == GAME_MODE_CHARACTER) {
         draw_character_sheet(renderer, &ui_view, game);
+        return ki_td_soft_pack_rgba(renderer) != NULL;
+    }
+    if (game->mode == GAME_MODE_INVENTORY) {
+        draw_inventory(renderer, &ui_view, game);
+        return ki_td_soft_pack_rgba(renderer) != NULL;
+    }
+    if (game->mode == GAME_MODE_VENDOR) {
+        draw_vendor(renderer, &ui_view, game);
+        return ki_td_soft_pack_rgba(renderer) != NULL;
+    }
+    if (game->mode == GAME_MODE_SERVICES) {
+        draw_services(renderer, &ui_view, game);
         return ki_td_soft_pack_rgba(renderer) != NULL;
     }
     if (game->mode == GAME_MODE_CINEMATIC) {
@@ -1513,12 +1849,19 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
     text_at(canvas, &ui_view, 22.0f, 169.0f, message,
             GAME_PROFILE.text, 1);
     active = &game->crew[game->active_crew];
-    (void)snprintf(status, sizeof status,
-                   "%s HP%d/%d S%d/%d E%d ADV%d  CRED%d REP%d",
-                   game_crew_name(game->active_crew), active->hp,
-                   active->max_hp, active->stun, active->max_stun,
-                   active->edge, active->advancement,
-                   game->credits, game->reputation);
+    {
+        const chum_equipment *weapon =
+            game_content_equipment(active->weapon_id);
+        int reserve = weapon && weapon->ammo_id >= 0 ?
+            active->ammo[weapon->ammo_id] : 0;
+        (void)snprintf(status, sizeof status,
+                       "%s HP%d/%d S%d/%d E%d ADV%d MAG%d/%d R%d C%d",
+                       game_crew_name(game->active_crew), active->hp,
+                       active->max_hp, active->stun, active->max_stun,
+                       active->edge, active->advancement,
+                       active->weapon_ammo[active->weapon_id],
+                       weapon ? weapon->magazine : 0, reserve, game->credits);
+    }
     text_at(canvas, &ui_view, 22.0f, 183.0f, status,
             GAME_PROFILE.accent, 1);
     mission = game_content_mission(game->mission_id);
@@ -1527,20 +1870,21 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
                    mission ? mission->name :
                    (game->mission_stage == CHUM_MISSION_COUNT ?
                     "CAMPAIGN COMPLETE" : "FIND CONTACT"),
-                   game->mission_phase, game->inventory[0], game->inventory[1],
-                   game->inventory[2], game->inventory[3]);
+                   game->mission_phase, active->inventory[0],
+                   active->inventory[1], active->inventory[2],
+                   active->inventory[3]);
     text_at(canvas, &ui_view, 22.0f, 195.0f, mission_line,
             GAME_PROFILE.player, 1);
     if (game->mode == GAME_MODE_WORLD)
         text_at(canvas, &ui_view, 22.0f, 212.0f,
-                "WASD MOVE ENTER USE K SHEET J JOURNAL M JACK Z/X/C GEAR F5/F9",
+                "WASD MOVE ENTER USE I PACK V SHOP P SERVICES K SHEET F5/F9",
                 GAME_PROFILE.text, 1);
     else if (game->mode == GAME_MODE_ENCOUNTER)
         text_at(
             canvas, &ui_view, 22.0f, 212.0f,
             game->standard_aim_actor >= 0 ?
             "6 TARGET  ENTER/Z FIRE  ESC CANCEL" :
-            "WASD MOVE 1 FIRE 2 ROLE 3 COVER 4 SWAP 5 OW 6 TARGET 7 ITEM",
+            "WASD 1 FIRE 2 ROLE 3 COVER 4 SWAP 5 OW 6 TARGET 7 ITEM 8 RELOAD",
             GAME_PROFILE.text, 1);
     else if (game->mode == GAME_MODE_MATRIX)
         text_at(canvas, &ui_view, 22.0f, 212.0f,

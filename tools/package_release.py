@@ -12,7 +12,7 @@ import tarfile
 import tempfile
 
 
-PREFIX = PurePosixPath("chumrunner-0.7.0")
+PREFIX = PurePosixPath("chumrunner-0.8.0")
 STATIC_FILES = (
     "README.md",
     "LICENSE",

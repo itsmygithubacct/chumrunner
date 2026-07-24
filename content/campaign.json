@@ -358,21 +358,83 @@
     }
   ],
   "items": [
-    {"id": "medpatch", "name": "MEDPATCH", "kind": "consumable", "power": 30},
-    {"id": "frag-charge", "name": "FRAG CHARGE", "kind": "consumable", "power": 22},
-    {"id": "ap-ammo", "name": "AP AMMO", "kind": "consumable", "power": 8},
-    {"id": "edge-stim", "name": "EDGE STIM", "kind": "consumable", "power": 2}
+    {"id": "medpatch", "name": "MEDPATCH", "kind": "consumable", "power": 30, "price": 18},
+    {"id": "frag-charge", "name": "FRAG CHARGE", "kind": "consumable", "power": 22, "price": 28},
+    {"id": "ap-ammo", "name": "AP AMMO", "kind": "consumable", "power": 8, "price": 22},
+    {"id": "edge-stim", "name": "EDGE STIM", "kind": "consumable", "power": 2, "price": 25}
   ],
   "equipment": [
-    {"id": "predator", "name": "PREDATOR", "slot": "weapon", "power": 13, "range": 6},
-    {"id": "needle-smg", "name": "NEEDLE SMG", "slot": "weapon", "power": 10, "range": 5},
-    {"id": "drone-rifle", "name": "DRONE RIFLE", "slot": "weapon", "power": 11, "range": 7},
-    {"id": "mesh-coat", "name": "MESH COAT", "slot": "armor", "power": 2, "range": 0},
-    {"id": "dermal-plate", "name": "DERMAL PLATE", "slot": "armor", "power": 3, "range": 0},
-    {"id": "ghost-link", "name": "GHOST LINK", "slot": "cyberware", "power": 3, "range": 0},
-    {"id": "reflex-rig", "name": "REFLEX RIG", "slot": "cyberware", "power": 4, "range": 0},
-    {"id": "control-rig", "name": "CONTROL RIG", "slot": "cyberware", "power": 3, "range": 0},
-    {"id": "unaugmented", "name": "UNMODIFIED", "slot": "cyberware", "power": 0, "range": 0}
+    {"id": "predator", "name": "PREDATOR", "slot": "weapon", "power": 13, "range": 6, "price": 120, "accuracy": 2, "magazine": 12, "noise": 6, "ammo": "heavy-pistol-rounds"},
+    {"id": "needle-smg", "name": "NEEDLE SMG", "slot": "weapon", "power": 10, "range": 5, "price": 145, "accuracy": 1, "magazine": 24, "noise": 4, "ammo": "needle-caseless"},
+    {"id": "drone-rifle", "name": "DRONE RIFLE", "slot": "weapon", "power": 11, "range": 7, "price": 170, "accuracy": 0, "magazine": 8, "noise": 7, "ammo": "drone-rifle-rounds"},
+    {"id": "mesh-coat", "name": "MESH COAT", "slot": "armor", "power": 2, "range": 0, "price": 70, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null},
+    {"id": "dermal-plate", "name": "DERMAL PLATE", "slot": "armor", "power": 3, "range": 0, "price": 110, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null},
+    {"id": "ghost-link", "name": "GHOST LINK", "slot": "cyberware", "power": 3, "range": 0, "price": 180, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null},
+    {"id": "reflex-rig", "name": "REFLEX RIG", "slot": "cyberware", "power": 4, "range": 0, "price": 240, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null},
+    {"id": "control-rig", "name": "CONTROL RIG", "slot": "cyberware", "power": 3, "range": 0, "price": 210, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null},
+    {"id": "unaugmented", "name": "UNMODIFIED", "slot": "cyberware", "power": 0, "range": 0, "price": 0, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null}
+  ],
+  "ammunition": [
+    {"id": "heavy-pistol-rounds", "name": "HEAVY PISTOL ROUNDS", "price": 12, "bundle": 10},
+    {"id": "needle-caseless", "name": "NEEDLE CASELESS", "price": 10, "bundle": 12},
+    {"id": "drone-rifle-rounds", "name": "DRONE RIFLE ROUNDS", "price": 14, "bundle": 10}
+  ],
+  "vendors": [
+    {
+      "id": "null-cooperative",
+      "name": "NULL COOPERATIVE",
+      "policy": "general",
+      "area": 0,
+      "unlock_stage": 0,
+      "markup": 100,
+      "items": ["medpatch", "edge-stim"],
+      "ammunition": ["heavy-pistol-rounds"],
+      "equipment": ["mesh-coat"]
+    },
+    {
+      "id": "razor-counter",
+      "name": "RAZOR COUNTER",
+      "policy": "weapons",
+      "area": 1,
+      "unlock_stage": 1,
+      "markup": 110,
+      "items": ["frag-charge", "ap-ammo"],
+      "ammunition": ["heavy-pistol-rounds", "needle-caseless", "drone-rifle-rounds"],
+      "equipment": ["predator", "needle-smg", "drone-rifle", "mesh-coat", "dermal-plate"]
+    },
+    {
+      "id": "signal-house",
+      "name": "SIGNAL HOUSE",
+      "policy": "technical",
+      "area": 2,
+      "unlock_stage": 2,
+      "markup": 105,
+      "items": ["ap-ammo"],
+      "ammunition": ["needle-caseless", "drone-rifle-rounds"],
+      "equipment": ["ghost-link", "control-rig"]
+    },
+    {
+      "id": "ember-exchange",
+      "name": "EMBER EXCHANGE",
+      "policy": "magical",
+      "area": 3,
+      "unlock_stage": 2,
+      "markup": 95,
+      "items": ["medpatch", "edge-stim"],
+      "ammunition": [],
+      "equipment": ["unaugmented"]
+    },
+    {
+      "id": "undertow-cache",
+      "name": "UNDERTOW CACHE",
+      "policy": "restricted",
+      "area": 4,
+      "unlock_stage": 4,
+      "markup": 125,
+      "items": ["frag-charge", "ap-ammo", "edge-stim"],
+      "ammunition": ["heavy-pistol-rounds", "needle-caseless", "drone-rifle-rounds"],
+      "equipment": ["dermal-plate", "reflex-rig"]
+    }
   ],
   "starter_archetypes": [
     {
