@@ -38,6 +38,11 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign["areas"][0]["map"][3] = "short"
         self.rejected(campaign, "must be 20 characters")
 
+    def test_rejects_incomplete_campaign_scale(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["missions"].pop()
+        self.rejected(campaign, "missions must be a list with 5 entries")
+
     def test_rejects_duplicate_content_ids(self) -> None:
         campaign = copy.deepcopy(self.campaign)
         campaign["items"][0]["id"] = campaign["areas"][0]["id"]

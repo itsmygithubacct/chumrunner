@@ -370,6 +370,8 @@ static void draw_backdrop(ki_td_soft_renderer *renderer,
         backdrop = game_backdrops[game->area_id];
     else if (game->area_id == 3)
         backdrop = game_cinematics[4];
+    else if (game->area_id == 4)
+        backdrop = game_cinematics[5];
     else
         backdrop = NULL;
     if (!kilix_asset_image_is_valid(backdrop) ||
@@ -683,8 +685,9 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
             index == game->active_crew ? 4.8f : 3.5f,
             index == game->active_crew ? GAME_PROFILE.player :
                                          GAME_PROFILE.accent, 1.0f);
-        if (game->standard_attack_ticks > 0 &&
-            game->standard_attack_actor == index &&
+        if (((game->standard_attack_ticks > 0 &&
+              game->standard_attack_actor == index) ||
+             game->standard_aim_actor == index) &&
             character_cell(6, index, &operative))
             (void)draw_foot_anchored(renderer, world_view, &operative,
                                      px, py + 4.0f, 22, 22, 1.0f);

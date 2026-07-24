@@ -8,14 +8,17 @@ consequences.
 
 ## Campaign and content
 
-The included campaign follows four complete contracts across Null Market,
-Azure Transit, Kestrel Lab, and flooded Relay Six in Brine Ward. Each has an
-authored contact conversation, mission site, battlefield, matrix objective,
-reward, advancement, and extraction state. The Act I break reveals LOW TIDE
-and connects directly to Voss's safehouse call before the first Act II job.
-Supportive choices build crew loyalty; pragmatic choices pay immediately and
-alter the final contract payout. Failure and withdrawal also leave campaign
-flags instead of silently resetting the run.
+The included campaign follows five complete contracts across Null Market,
+Azure Transit, Kestrel Lab, flooded Relay Six in Brine Ward, and the Sump
+Gardens cooperative. Each has an authored contact conversation, mission site,
+battlefield, matrix objective, reward, advancement, and extraction state. The
+Act I break reveals LOW TIDE and connects directly to Voss's safehouse call
+before two playable Act II jobs. In Sump Gardens, protecting the threatened
+vote unlocks its illustrated outcome; evacuating the meeting records Kestrel's
+receiver without showing a contradictory victory scene. Supportive choices
+build crew loyalty; pragmatic choices pay immediately and alter contract
+payouts. Failure and withdrawal also leave campaign flags instead of silently
+resetting the run.
 
 `content/campaign.json` is the only authoritative source for maps, collision
 tiles, battlefields, the matrix graph, contracts, conversations, items,
@@ -32,7 +35,7 @@ does not own game data or runtime logic.
 
 - Rook, Cipher, and Patch persist HP, Edge, XP, loyalty, status, weapons,
   armor, cyberware, and battlefield positions.
-- Exploration spans four connected areas with authored collision, contacts,
+- Exploration spans five connected areas with authored collision, contacts,
   terminals, mission triggers, locked doors, infiltration cover, and explicit
   extraction routes.
 - Encounters use a 10x7 grid, three AP, movement collision, range, line of
@@ -97,8 +100,9 @@ version-3 campaign format, 160-byte version-2 crew format, and original
 direct golden fixtures cover all four.
 
 `make test` runs genre contracts, enforced deterministic simulation and
-world/dialogue/matrix/tactical/Brine Ward/interlude render goldens, an actually
-traversed four-contract/50,000-tick campaign test, migration fixtures,
+world/dialogue/matrix/tactical/Brine Ward/Sump Gardens/interlude render
+goldens, an actually traversed five-contract/50,000-tick campaign test,
+migration fixtures,
 generated-content freshness, deterministic cinematic and journal captures,
 cinematic trigger/replay/fallback coverage, catalog/audio validation,
 crash-safe save/load, and shared-link audits. `make release-gate` adds all
@@ -122,8 +126,9 @@ is also exported as a 320x180 PNG and load-ready P6 PPM. Fifteen illustrated
 
 The runtime resolves the versioned graphics manifest with `kilix-assets`, then
 loads and caches the four PNG backdrops, Rook's character atlas, and the story
-plates. Brine Ward reuses its authored Relay Six plate beneath the gameplay
-overlay, while the LOW TIDE interlude uses the safehouse plate. The native
+plates. Brine Ward and Sump Gardens reuse their authored story plates beneath
+the gameplay overlay, while the LOW TIDE interlude uses the safehouse plate.
+The native
 cinematic player adds authored caption pages, subtle camera motion, reduced
 motion, delayed skip, save/resume, replay from the journal, and a readable
 missing-illustration fallback. World movement keeps Rook

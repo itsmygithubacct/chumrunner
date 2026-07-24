@@ -89,14 +89,14 @@ def validate(root: object) -> dict[str, object]:
     if (not isinstance(root, dict) or type(root.get("schema_version")) is not int or
             root.get("schema_version") != 1):
         fail("campaign schema_version must be 1")
-    areas = require_list(root, "areas", 4)
-    missions = require_list(root, "missions", 4)
-    dialogues = require_list(root, "dialogues", 4)
+    areas = require_list(root, "areas", 5)
+    missions = require_list(root, "missions", 5)
+    dialogues = require_list(root, "dialogues", 5)
     interludes = require_list(root, "interludes", 1)
     require_list(root, "items", 4)
     equipment = require_list(root, "equipment", 8)
     enemies = require_list(root, "enemies", 4)
-    battlefields = require_list(root, "battlefields", 4)
+    battlefields = require_list(root, "battlefields", 5)
     ids: set[str] = set()
     for group_name in (
             "areas", "missions", "dialogues", "interludes", "items",

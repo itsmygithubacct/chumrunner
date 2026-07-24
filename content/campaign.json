@@ -73,6 +73,25 @@
         "#..~~~~.######.....#",
         "#..~~~~.......c....#",
         "#.................E#",
+        "#<................>#",
+        "####################"
+      ]
+    },
+    {
+      "id": "sump-gardens",
+      "name": "SUMP GARDENS // COOPERATIVE",
+      "entry": [2, 10],
+      "map": [
+        "####################",
+        "#..N....~~~~...c...#",
+        "#..####.~~~~.###...#",
+        "#......c....T......#",
+        "#..~~~~.####....c..#",
+        "#..~~~~D...#.......#",
+        "#..J....c..#..###..#",
+        "#..####....#.......#",
+        "#.....c....#####...#",
+        "#.................E#",
         "#<.................#",
         "####################"
       ]
@@ -110,6 +129,14 @@
       "objective": "Restore relay power, secure the spool, choose its disclosure route, and extract.",
       "target_area": 3,
       "reward": 190
+    },
+    {
+      "id": "sump-votes-at-midnight",
+      "name": "THE SUMP VOTES AT MIDNIGHT",
+      "brief": "Keep the Sump Gardens cooperative vote free from a manufactured panic.",
+      "objective": "Protect the meeting, identify the planted agitator, settle the vote, and extract.",
+      "target_area": 4,
+      "reward": 210
     }
   ],
   "dialogues": [
@@ -152,6 +179,16 @@
       "loyalty_crew": 1,
       "loyalty_gain": 3,
       "consequence_bit": 3
+    },
+    {
+      "id": "edda-moss",
+      "speaker": "EDDA MOSS",
+      "prompt": "Keep the vote open? Y: protect it / N: evacuate the meeting",
+      "accept": "Rook secures the room without taking the choice away from its residents.",
+      "refuse": "The meeting evacuates safely; Kestrel installs an emergency receiver.",
+      "loyalty_crew": 0,
+      "loyalty_gain": 3,
+      "consequence_bit": 4
     }
   ],
   "interludes": [
@@ -231,7 +268,8 @@
     ["..........", "..c....#..", ".....c.#..", ".c........", "....#.....", "....#..c..", ".........."],
     ["...#......", ".c.#..c...", "...#......", "..........", "..c...#...", "......#c..", ".........."],
     ["..#....c..", "..#.......", ".....#....", ".c...#..c.", ".....#....", "..c.......", ".........."],
-    ["..c....#..", "...#...#..", "...#......", ".c.......#", "....c.#...", "......#c..", ".........."]
+    ["..c....#..", "...#...#..", "...#......", ".c.......#", "....c.#...", "......#c..", ".........."],
+    ["..c..#....", ".c...#..c.", ".....#....", ".c.......c", "..###.....", ".c....#...", "....c....."]
   ],
   "matrix": [
     ".......",

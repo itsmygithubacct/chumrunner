@@ -127,6 +127,7 @@ static int render_test(const char *path)
     uint32_t dialogue_hash;
     uint32_t matrix_hash;
     uint32_t brine_hash;
+    uint32_t sump_hash;
     uint32_t interlude_hash;
     int tick;
     if (!path || !ki_td_soft_renderer_init(&renderer, 960, 540))
@@ -200,6 +201,26 @@ static int render_test(const char *path)
     }
 
     game_init(&game);
+    game.area_id = 4;
+    game.player_x = 2;
+    game.player_y = 10;
+    game.mission_stage = 4;
+    game.mission_id = 4;
+    game.mission_phase = 1;
+    (void)snprintf(game.message, sizeof game.message,
+                   "Edda keeps the cooperative vote open under threat.");
+    if (!game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    sump_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(&renderer, path, "sump")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    game_init(&game);
     game.mission_stage = 3;
     if (game_cinematic_start(&game, 3) != GAME_EVENT_CINEMATIC) {
         ki_td_soft_renderer_destroy(&renderer);
@@ -249,26 +270,29 @@ static int render_test(const char *path)
         dialogue_hash != GAME_EXPECTED_DIALOGUE_RENDER_CRC ||
         matrix_hash != GAME_EXPECTED_MATRIX_RENDER_CRC ||
         brine_hash != GAME_EXPECTED_BRINE_RENDER_CRC ||
+        sump_hash != GAME_EXPECTED_SUMP_RENDER_CRC ||
         interlude_hash != GAME_EXPECTED_INTERLUDE_RENDER_CRC) {
         (void)fprintf(stderr,
                       "FAIL render hashes game=%s tactical=%08x/%08x "
                       "world=%08x/%08x dialogue=%08x/%08x matrix=%08x/%08x "
-                      "brine=%08x/%08x interlude=%08x/%08x\n",
+                      "brine=%08x/%08x sump=%08x/%08x "
+                      "interlude=%08x/%08x\n",
                       GAME_PROFILE.id, GAME_EXPECTED_RENDER_CRC, hash,
                       GAME_EXPECTED_WORLD_RENDER_CRC, world_hash,
                       GAME_EXPECTED_DIALOGUE_RENDER_CRC, dialogue_hash,
                       GAME_EXPECTED_MATRIX_RENDER_CRC, matrix_hash,
                       GAME_EXPECTED_BRINE_RENDER_CRC, brine_hash,
+                      GAME_EXPECTED_SUMP_RENDER_CRC, sump_hash,
                       GAME_EXPECTED_INTERLUDE_RENDER_CRC, interlude_hash);
         ki_td_soft_renderer_destroy(&renderer);
         return EXIT_FAILURE;
     }
     (void)printf("PASS render game=%s size=%dx%d tactical=%08x world=%08x "
-                 "dialogue=%08x matrix=%08x brine=%08x interlude=%08x "
-                 "file=%s\n",
+                 "dialogue=%08x matrix=%08x brine=%08x sump=%08x "
+                 "interlude=%08x file=%s\n",
                  GAME_PROFILE.id, renderer.width, renderer.height, hash,
                  world_hash, dialogue_hash, matrix_hash, brine_hash,
-                 interlude_hash, path);
+                 sump_hash, interlude_hash, path);
     ki_td_soft_renderer_destroy(&renderer);
     return EXIT_SUCCESS;
 }
@@ -803,7 +827,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.4.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.5.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);
