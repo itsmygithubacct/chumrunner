@@ -6,6 +6,8 @@ import copy
 import importlib.util
 import json
 from pathlib import Path
+import subprocess
+import sys
 import unittest
 
 
@@ -35,6 +37,44 @@ class ParityProfileTests(unittest.TestCase):
         self.assertEqual(report["p1"], 40)
         self.assertFalse(report["complete"])
         self.assertGreater(report["missing"], 0)
+        self.assertEqual(len(report["requirements"]), 73)
+        self.assertEqual(
+            {
+                entry["result"]
+                for entry in report["requirements"]
+                if entry["status"] == "DONE"
+            },
+            {"PASS"},
+        )
+        self.assertEqual(
+            {
+                entry["result"]
+                for entry in report["requirements"]
+                if entry["status"] != "DONE"
+            },
+            {"FAIL"},
+        )
+
+    def test_detail_report_covers_every_required_id(self) -> None:
+        completed = subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "tools/check_parity_profile.py"),
+                str(SOURCE),
+                "--details",
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        lines = completed.stdout.splitlines()
+        requirements = [line for line in lines if line.startswith("REQ ")]
+        self.assertEqual(len(requirements), 73)
+        self.assertTrue(
+            all(" result=" in line and " evidence=" in line
+                for line in requirements)
+        )
+        self.assertTrue(lines[-1].startswith("PASS parity-profile "))
 
     def test_rejects_duplicate_requirement(self) -> None:
         profile = copy.deepcopy(self.profile)

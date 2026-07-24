@@ -122,9 +122,17 @@ self-contained archive in `dist/` with its SHA-256 file.
 
 `packaging/full-parity-profile.json` is the machine-readable status ledger for
 all 73 required P0/P1 requirements. `make profile` validates its locked ID and
-priority set, evidence paths, and honest DONE/PARTIAL/MISSING totals.
+priority set, evidence paths, and honest DONE/PARTIAL/MISSING totals, then
+prints a PASS/FAIL/evidence line for every requirement.
 `make profile-complete` is the final completion gate; it deliberately remains
 red while any required item is partial or missing.
+
+`packaging/compatibility-policy.json` freezes 51 ordered campaign/cinematic
+IDs and save versions 1-5, including their wire sizes, production-state
+boundaries, migration readers, and four prior-version golden fixtures.
+`make compatibility` rejects accidental ID renames/removals, payload drift,
+missing migration dispatch, and missing or malformed fixtures. Intentional
+compatibility changes require updating both the policy and its locked identity.
 
 The runtime uses game-kit's semantic audio buses for ten cues selected from the
 complete 64-file cyberpunk/noir bank. `make audio` remains the explicit authoring operation;

@@ -43,6 +43,7 @@ def validate(root: object, source: Path) -> dict[str, object]:
     priorities: Counter[str] = Counter()
     statuses: Counter[str] = Counter()
     identity: list[str] = []
+    entries: list[dict[str, object]] = []
     for index, requirement in enumerate(requirements):
         label = f"requirement {index}"
         if not isinstance(requirement, dict):
@@ -85,6 +86,15 @@ def validate(root: object, source: Path) -> dict[str, object]:
         priorities[priority] += 1
         statuses[status] += 1
         identity.append(f"{identifier}|{priority}")
+        entries.append(
+            {
+                "id": identifier,
+                "priority": priority,
+                "status": status,
+                "result": "PASS" if status == "DONE" else "FAIL",
+                "evidence": evidence,
+            }
+        )
 
     if dict(priorities) != EXPECTED_PRIORITIES:
         fail(f"priority totals drifted: {dict(priorities)}")
@@ -103,6 +113,7 @@ def validate(root: object, source: Path) -> dict[str, object]:
         "missing": statuses["MISSING"],
         "complete": statuses["DONE"] == len(requirements),
         "id_fingerprint": fingerprint,
+        "requirements": entries,
     }
 
 
@@ -110,6 +121,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("source", type=Path)
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--details", action="store_true")
     parser.add_argument("--require-complete", action="store_true")
     args = parser.parse_args()
     try:
@@ -121,6 +133,16 @@ def main() -> int:
     if args.json:
         print(json.dumps(report, sort_keys=True))
     else:
+        if args.details:
+            for requirement in report["requirements"]:
+                evidence = ",".join(requirement["evidence"]) or "-"
+                print(
+                    f"REQ {requirement['id']} "
+                    f"priority={requirement['priority']} "
+                    f"status={requirement['status']} "
+                    f"result={requirement['result']} "
+                    f"evidence={evidence}"
+                )
         print(
             "PASS parity-profile "
             f"required={report['required']} p0={report['p0']} p1={report['p1']} "

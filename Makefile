@@ -52,6 +52,8 @@ CINEMATIC_COMPILER := tools/compile_cinematic_index.py
 CINEMATIC_GENERATED := build/cinematics_generated.h
 PARITY_PROFILE := packaging/full-parity-profile.json
 PARITY_CHECKER := tools/check_parity_profile.py
+COMPATIBILITY_POLICY := packaging/compatibility-policy.json
+COMPATIBILITY_CHECKER := tools/check_compatibility_policy.py
 
 AUDIO_PROVIDER := cyberpunk
 AUDIO_STYLE_FLAG := --style
@@ -111,7 +113,8 @@ test-content: $(CONTENT_GENERATED) $(CINEMATIC_GENERATED)
 	$(PYTHON) $(CONTENT_COMPILER) $(CONTENT_SOURCE) $(CONTENT_GENERATED) --check
 	$(PYTHON) $(CINEMATIC_COMPILER) $(CINEMATIC_SOURCE) \
 		$(CINEMATIC_GENERATED) --check
-	$(PYTHON) $(PARITY_CHECKER) $(PARITY_PROFILE)
+	$(PYTHON) $(PARITY_CHECKER) $(PARITY_PROFILE) --details
+	$(PYTHON) $(COMPATIBILITY_CHECKER) $(COMPATIBILITY_POLICY)
 	$(PYTHON) -m unittest discover -s tests -p 'test_*.py' -v
 	PYTHONPATH="$(KILIX_GAME_TOOLS_PYTHONPATH)" $(PYTHON) \
 		-m kilix_game_tools validate-catalog packaging/kilix-content.json $(BIN)
@@ -139,10 +142,13 @@ audio-check:
 authoring-gate: audio-check
 
 profile:
-	$(PYTHON) $(PARITY_CHECKER) $(PARITY_PROFILE)
+	$(PYTHON) $(PARITY_CHECKER) $(PARITY_PROFILE) --details
 
 profile-complete:
 	$(PYTHON) $(PARITY_CHECKER) $(PARITY_PROFILE) --require-complete
+
+compatibility:
+	$(PYTHON) $(COMPATIBILITY_CHECKER) $(COMPATIBILITY_POLICY)
 
 audio:
 	test -d "$(SOUND_GENERATOR_DIR)/python_sound_generator"
@@ -186,7 +192,7 @@ release-gate:
 	$(MAKE) dist
 
 DIST_DIR := dist
-DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.6.0.tar.gz
+DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.6.1.tar.gz
 
 dist: $(BIN) test-package
 
@@ -200,4 +206,4 @@ clean:
 
 .PHONY: all test test-headless test-campaign test-fixtures test-content \
 	test-audio test-graphics test-link audio audio-check test-shared test-clang sanitize \
-	authoring-gate profile profile-complete release-gate dist test-package clean
+	authoring-gate profile profile-complete compatibility release-gate dist test-package clean

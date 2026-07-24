@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "policy_id": "chumrunner-compatibility-v1",
+  "content_schema_version": 1,
+  "content_id_policy": "IDs are ordered and stable. Append new IDs; migrate references before any rename or removal.",
+  "content_ids": {
+    "areas": [
+      "null-market",
+      "azure-transit",
+      "kestrel-lab",
+      "brine-ward",
+      "sump-gardens",
+      "cinder-steps"
+    ],
+    "missions": [
+      "glass-ledger",
+      "ghost-carriage",
+      "mercy-protocol",
+      "dead-letters-live-wires",
+      "sump-votes-at-midnight",
+      "knife-with-a-receipt"
+    ],
+    "dialogues": [
+      "mara-velle",
+      "uncle-static",
+      "doctor-pale",
+      "nix-bell",
+      "edda-moss",
+      "finch-hunt"
+    ],
+    "interludes": [
+      "low-tide-reveal",
+      "voss-stop-running"
+    ],
+    "items": [
+      "medpatch",
+      "frag-charge",
+      "ap-ammo",
+      "edge-stim"
+    ],
+    "equipment": [
+      "predator",
+      "needle-smg",
+      "drone-rifle",
+      "mesh-coat",
+      "dermal-plate",
+      "ghost-link",
+      "reflex-rig",
+      "control-rig"
+    ],
+    "enemies": [
+      "street-enforcer",
+      "watch-drone",
+      "kestrel-guard",
+      "ice-hound"
+    ],
+    "cinematics": [
+      "the-missed-call",
+      "glass-ledger",
+      "ghost-carriage",
+      "mercy-protocol",
+      "dead-letters-live-wires",
+      "sump-votes-at-midnight",
+      "knife-with-a-receipt",
+      "last-good-order",
+      "chumrunner-extraction",
+      "voss-calls",
+      "no-such-passenger",
+      "the-things-we-repair",
+      "all-our-names",
+      "no-one-is-bait",
+      "the-price-of-friends"
+    ]
+  },
+  "save_policy": {
+    "current_version": 5,
+    "payload_bytes": 512,
+    "supported_versions": [1, 2, 3, 4, 5],
+    "fixture_versions": [1, 2, 3, 4],
+    "wire_bytes": {
+      "1": 40,
+      "2": 160,
+      "3": 512,
+      "4": 512,
+      "5": 512
+    },
+    "state_bytes": {
+      "3": 436,
+      "4": 464,
+      "5": 480
+    },
+    "rules": [
+      "Never reinterpret bytes within a released version.",
+      "Add campaign state only in a new version or unused trailing bytes.",
+      "Keep a direct migration path and golden fixture for every prior version.",
+      "Reject unknown versions, nonzero undeclared trailing bytes, and invalid migrated state."
+    ]
+  }
+}
