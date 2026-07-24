@@ -54,6 +54,25 @@
         "#..........#.......#",
         "#..c.......#####...#",
         "#..................#",
+        "#<................>#",
+        "####################"
+      ]
+    },
+    {
+      "id": "brine-ward",
+      "name": "BRINE WARD // RELAY SIX",
+      "entry": [2, 10],
+      "map": [
+        "####################",
+        "#..N....~~~~.......#",
+        "#..####.~~~~.####..#",
+        "#.......~~~~....T..#",
+        "#..c....~~~~.......#",
+        "#..####D#####.###..#",
+        "#..J.......c.......#",
+        "#..~~~~.######.....#",
+        "#..~~~~.......c....#",
+        "#.................E#",
         "#<.................#",
         "####################"
       ]
@@ -83,6 +102,14 @@
       "objective": "Secure the lab floor, preserve the witness, and extract.",
       "target_area": 2,
       "reward": 175
+    },
+    {
+      "id": "dead-letters-live-wires",
+      "name": "DEAD LETTERS, LIVE WIRES",
+      "brief": "Recover an emergency message spool from flooded Relay Six before Kestrel cleans the site.",
+      "objective": "Restore relay power, secure the spool, choose its disclosure route, and extract.",
+      "target_area": 3,
+      "reward": 190
     }
   ],
   "dialogues": [
@@ -115,6 +142,67 @@
       "loyalty_crew": 2,
       "loyalty_gain": 3,
       "consequence_bit": 2
+    },
+    {
+      "id": "nix-bell",
+      "speaker": "NIX BELL",
+      "prompt": "Route the spool? Y: redact for recipients / N: release it now",
+      "accept": "Cipher commits to a recipient-safe release; the relay families keep their privacy.",
+      "refuse": "The archive goes public at once; exposed addresses become a lasting consequence.",
+      "loyalty_crew": 1,
+      "loyalty_gain": 3,
+      "consequence_bit": 3
+    }
+  ],
+  "interludes": [
+    {
+      "id": "low-tide-reveal",
+      "title": "ACT I BREAK // SAFEHOUSE",
+      "trigger_after_mission": 2,
+      "next_cinematic": 9,
+      "pages": [
+        {
+          "speaker": "ANJA",
+          "lines": [
+            "TIDEGLASS maps favors, debts,",
+            "family, and fear."
+          ]
+        },
+        {
+          "speaker": "ANJA",
+          "lines": [
+            "It predicts who moves",
+            "when someone else is hurt."
+          ]
+        },
+        {
+          "speaker": "ANJA",
+          "lines": [
+            "LOW TIDE. One thousand",
+            "simultaneous threats."
+          ]
+        },
+        {
+          "speaker": "ANJA",
+          "lines": [
+            "One city teaching the model",
+            "who cares about whom."
+          ]
+        },
+        {
+          "speaker": "CIPHER",
+          "lines": [
+            "Our opening jobs were calibration."
+          ]
+        },
+        {
+          "speaker": "ANJA",
+          "lines": [
+            "Yes. Every safehouse screen",
+            "just woke."
+          ]
+        }
+      ]
     }
   ],
   "items": [
@@ -142,7 +230,8 @@
   "battlefields": [
     ["..........", "..c....#..", ".....c.#..", ".c........", "....#.....", "....#..c..", ".........."],
     ["...#......", ".c.#..c...", "...#......", "..........", "..c...#...", "......#c..", ".........."],
-    ["..#....c..", "..#.......", ".....#....", ".c...#..c.", ".....#....", "..c.......", ".........."]
+    ["..#....c..", "..#.......", ".....#....", ".c...#..c.", ".....#....", "..c.......", ".........."],
+    ["..c....#..", "...#...#..", "...#......", ".c.......#", "....c.#...", "......#c..", ".........."]
   ],
   "matrix": [
     ".......",

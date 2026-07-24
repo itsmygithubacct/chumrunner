@@ -89,15 +89,18 @@ def validate(root: object) -> dict[str, object]:
     if (not isinstance(root, dict) or type(root.get("schema_version")) is not int or
             root.get("schema_version") != 1):
         fail("campaign schema_version must be 1")
-    areas = require_list(root, "areas", 3)
-    missions = require_list(root, "missions", 3)
-    dialogues = require_list(root, "dialogues", 3)
+    areas = require_list(root, "areas", 4)
+    missions = require_list(root, "missions", 4)
+    dialogues = require_list(root, "dialogues", 4)
+    interludes = require_list(root, "interludes", 1)
     require_list(root, "items", 4)
     equipment = require_list(root, "equipment", 8)
     enemies = require_list(root, "enemies", 4)
-    battlefields = require_list(root, "battlefields", 3)
+    battlefields = require_list(root, "battlefields", 4)
     ids: set[str] = set()
-    for group_name in ("areas", "missions", "dialogues", "items", "equipment", "enemies"):
+    for group_name in (
+            "areas", "missions", "dialogues", "interludes", "items",
+            "equipment", "enemies"):
         for record in require_list(root, group_name):
             if not isinstance(record, dict):
                 fail(f"{group_name} entries must be objects")
@@ -173,6 +176,38 @@ def validate(root: object) -> dict[str, object]:
         if (type(dialogue.get("consequence_bit")) is not int or
                 dialogue["consequence_bit"] not in range(32)):
             fail(f"dialogue {index} consequence_bit is invalid")
+    interlude_triggers: set[int] = set()
+    for index, interlude in enumerate(interludes):
+        if not isinstance(interlude, dict):
+            fail(f"interlude {index} must be an object")
+        check_text(interlude.get("title"), f"interlude {index} title", 48)
+        trigger = interlude.get("trigger_after_mission")
+        if type(trigger) is not int or trigger not in range(len(missions)):
+            fail(f"interlude {index} trigger_after_mission is invalid")
+        if trigger in interlude_triggers:
+            fail(f"interlude {index} duplicates a mission trigger")
+        interlude_triggers.add(trigger)
+        check_integer(interlude.get("next_cinematic"),
+                      f"interlude {index} next_cinematic", 0, 31)
+        pages = interlude.get("pages")
+        if not isinstance(pages, list) or not 1 <= len(pages) <= 8:
+            fail(f"interlude {index} pages must contain 1-8 entries")
+        for page_index, page in enumerate(pages):
+            if not isinstance(page, dict):
+                fail(f"interlude {index} page {page_index} must be an object")
+            check_text(page.get("speaker"),
+                       f"interlude {index} page {page_index} speaker", 32)
+            lines = page.get("lines")
+            if not isinstance(lines, list) or not 1 <= len(lines) <= 2:
+                fail(
+                    f"interlude {index} page {page_index} lines must contain 1-2 entries"
+                )
+            for line_index, line in enumerate(lines):
+                check_text(
+                    line,
+                    f"interlude {index} page {page_index} line {line_index}",
+                    48,
+                )
     for index, item in enumerate(require_list(root, "items")):
         if not isinstance(item, dict) or item.get("kind") != "consumable":
             fail(f"item {index} must be a consumable object")
@@ -236,6 +271,26 @@ def emit(root: dict[str, object]) -> str:
     lines.append("static const chum_dialogue CHUM_GENERATED_DIALOGUES[CHUM_DIALOGUE_COUNT] = {")
     for dialogue in root["dialogues"]:
         lines.append(f"    {{{c_string(dialogue['id'])}, {c_string(dialogue['speaker'])}, {c_string(dialogue['prompt'])}, {c_string(dialogue['accept'])}, {c_string(dialogue['refuse'])}, {dialogue['loyalty_crew']}, {dialogue['loyalty_gain']}, UINT32_C(1) << {dialogue['consequence_bit']}}},")
+    lines.extend(["};", ""])
+    for index, interlude in enumerate(root["interludes"]):
+        lines.append(
+            f"static const chum_cinematic_caption CHUM_GENERATED_INTERLUDE_{index}_PAGES[] = {{"
+        )
+        for page in interlude["pages"]:
+            encoded_lines = ", ".join(c_string(line) for line in page["lines"])
+            lines.append(
+                f"    {{{c_string(page['speaker'])}, {{{encoded_lines}}}, {len(page['lines'])}u}},"
+            )
+        lines.extend(["};", ""])
+    lines.append(
+        "static const chum_interlude CHUM_GENERATED_INTERLUDES[CHUM_INTERLUDE_COUNT] = {"
+    )
+    for index, interlude in enumerate(root["interludes"]):
+        lines.append(
+            f"    {{{c_string(interlude['id'])}, {c_string(interlude['title'])}, "
+            f"{interlude['trigger_after_mission']}, {interlude['next_cinematic']}, "
+            f"CHUM_GENERATED_INTERLUDE_{index}_PAGES, {len(interlude['pages'])}u}},"
+        )
     lines.extend(["};", ""])
     lines.append("static const chum_item CHUM_GENERATED_ITEMS[CHUM_ITEM_COUNT] = {")
     for item in root["items"]:

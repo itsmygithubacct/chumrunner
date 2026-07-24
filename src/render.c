@@ -363,11 +363,15 @@ static void draw_backdrop(ki_td_soft_renderer *renderer,
 {
     const kilix_asset_image *backdrop;
     ki_td_rgba8 image;
-    int index;
     if (!renderer || !view || !game) return;
-    index = game->mode == GAME_MODE_MATRIX ? 3 : game->area_id;
-    if (index < 0 || index >= GAME_BACKDROP_COUNT) return;
-    backdrop = game_backdrops[index];
+    if (game->mode == GAME_MODE_MATRIX)
+        backdrop = game_backdrops[3];
+    else if (game->area_id >= 0 && game->area_id < 3)
+        backdrop = game_backdrops[game->area_id];
+    else if (game->area_id == 3)
+        backdrop = game_cinematics[4];
+    else
+        backdrop = NULL;
     if (!kilix_asset_image_is_valid(backdrop) ||
         backdrop->width > (uint32_t)INT_MAX ||
         backdrop->height > (uint32_t)INT_MAX)
@@ -605,8 +609,10 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
     kilix_ui_party_member party[CHUM_CREW_COUNT];
     kilix_ui_style party_style =
         game_ui_style(GAME_PROFILE.panel, GAME_PROFILE.accent);
+    chum_shot_preview aim_preview = {0};
     char loyalty[CHUM_CREW_COUNT][16];
     char label[96];
+    bool has_aim_preview = false;
     int x;
     int y;
     int index;
@@ -625,6 +631,44 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
                                  BATTLE_TILE_W - 1.0f,
                                  BATTLE_TILE_H - 1.0f, color, alpha);
         }
+    }
+    if (game->standard_aim_actor >= 0 &&
+        game->standard_aim_actor < CHUM_CREW_COUNT &&
+        game->standard_aim_target >= 0 &&
+        game->standard_aim_target < game->enemy_count) {
+        const chum_crew_member *aiming =
+            &game->crew[game->standard_aim_actor];
+        const chum_enemy *target =
+            &game->enemies[game->standard_aim_target];
+        float aim_x =
+            BATTLE_X + (float)aiming->battle_x * BATTLE_TILE_W + 6.0f;
+        float aim_y =
+            BATTLE_Y + (float)aiming->battle_y * BATTLE_TILE_H + 5.0f;
+        float target_x =
+            BATTLE_X + (float)target->x * BATTLE_TILE_W + 6.0f;
+        float target_y =
+            BATTLE_Y + (float)target->y * BATTLE_TILE_H + 6.0f;
+        uint32_t aim_color;
+        has_aim_preview = game_standard_attack_preview(
+            game, game->standard_aim_actor,
+            game->standard_aim_target, &aim_preview);
+        aim_color = has_aim_preview && aim_preview.can_fire ?
+                    UINT32_C(0x69f7b2) :
+                    (has_aim_preview && aim_preview.line_of_sight ?
+                     UINT32_C(0xffc85b) : UINT32_C(0xff6f6f));
+        ki_td_soft_line(renderer, world_view, aim_x, aim_y,
+                        target_x, target_y, 1.0f,
+                        aim_color, 0.78f);
+        ki_td_soft_fill_circle(renderer, world_view, target_x, target_y,
+                               7.0f, aim_color, 0.22f);
+        ki_td_soft_line(renderer, world_view,
+                        target_x - 7.0f, target_y,
+                        target_x + 7.0f, target_y,
+                        1.0f, aim_color, 1.0f);
+        ki_td_soft_line(renderer, world_view,
+                        target_x, target_y - 7.0f,
+                        target_x, target_y + 7.0f,
+                        1.0f, aim_color, 1.0f);
     }
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
         const chum_crew_member *member = &game->crew[index];
@@ -686,10 +730,37 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
                 label, index == game->target_enemy ? GAME_PROFILE.enemy :
                                                      GAME_PROFILE.text, 1);
     }
-    (void)snprintf(label, sizeof label, "ROUND %d AP %d COVER %d TRACE %d%%",
-                   game->combat_round, game->action_points,
-                   game->cover, game->trace);
-    text_at(canvas, ui_view, 25.0f, 151.0f, label, GAME_PROFILE.accent, 1);
+    if (has_aim_preview) {
+        uint32_t preview_color = aim_preview.can_fire ?
+            UINT32_C(0x69f7b2) :
+            (aim_preview.line_of_sight ?
+             UINT32_C(0xffc85b) : UINT32_C(0xff6f6f));
+        (void)snprintf(label, sizeof label, "T%d HIT %d%% DMG %d-%d",
+                       game->standard_aim_target + 1,
+                       aim_preview.hit_chance,
+                       aim_preview.damage_min, aim_preview.damage_max);
+        text_at(canvas, ui_view, 25.0f, 139.0f,
+                label, preview_color, 1);
+        (void)snprintf(label, sizeof label, "RNG %d/%d ARM %d CVR %s %s",
+                       aim_preview.distance, aim_preview.weapon_range,
+                       aim_preview.armor,
+                       aim_preview.target_in_cover ? "Y" : "N",
+                       !aim_preview.line_of_sight ? "NO LOS" :
+                       (aim_preview.in_range ? "READY" : "FAR"));
+        text_at(canvas, ui_view, 25.0f, 151.0f,
+                label, preview_color, 1);
+        (void)snprintf(label, sizeof label, "R%d AP%d TR%d%%",
+                       game->combat_round, game->action_points, game->trace);
+        text_at(canvas, ui_view, 211.0f, 151.0f,
+                label, GAME_PROFILE.accent, 1);
+    } else {
+        (void)snprintf(
+            label, sizeof label, "ROUND %d AP %d COVER %d TRACE %d%%",
+            game->combat_round, game->action_points,
+            game->cover, game->trace);
+        text_at(canvas, ui_view, 25.0f, 151.0f,
+                label, GAME_PROFILE.accent, 1);
+    }
 }
 
 static void draw_matrix(ki_td_soft_renderer *renderer,
@@ -829,6 +900,54 @@ static void draw_cinematic(ki_td_soft_renderer *renderer,
         caption->speaker, caption->lines, caption->line_count, prompt);
 }
 
+static void draw_interlude(ki_td_soft_renderer *renderer,
+                           const ki_td_view *view,
+                           const game_state *game)
+{
+    const chum_interlude *interlude =
+        game_content_interlude(game->interlude_id);
+    const chum_cinematic_caption *page;
+    const kilix_asset_image *asset = game_cinematics[0];
+    kilix_ui_style style =
+        game_ui_style(GAME_PROFILE.background, GAME_PROFILE.accent);
+    sr_canvas *canvas = ki_td_soft_canvas(renderer);
+    ki_td_rgba8 image;
+    char prompt[64];
+    if (!interlude || game->interlude_page < 0 ||
+        (size_t)game->interlude_page >= interlude->page_count)
+        return;
+    if (kilix_asset_image_is_valid(asset) &&
+        asset->width <= (uint32_t)INT_MAX &&
+        asset->height <= (uint32_t)INT_MAX) {
+        image = ki_td_rgba8_make(asset->pixels, (int)asset->width,
+                                 (int)asset->height);
+        image.stride = asset->stride;
+        ki_td_soft_rgba_resized(renderer, view, 0.0f, 0.0f, &image,
+                                GAME_LOGICAL_WIDTH, 180, 0.72f);
+    } else {
+        ki_td_soft_fill_rect(renderer, view, 0.0f, 0.0f,
+                             GAME_LOGICAL_WIDTH, 180.0f,
+                             GAME_PROFILE.panel, 1.0f);
+    }
+    ki_td_soft_fill_rect(renderer, view, 0.0f, 0.0f,
+                         GAME_LOGICAL_WIDTH, 25.0f,
+                         GAME_PROFILE.background, 0.88f);
+    text_at(canvas, view, 8.0f, 7.0f, interlude->title,
+            GAME_PROFILE.accent, 1);
+    page = &interlude->pages[game->interlude_page];
+    style.row_height = 16;
+    style.padding = 6;
+    style.panel_alpha = 0.96f;
+    (void)snprintf(
+        prompt, sizeof prompt,
+        (size_t)(game->interlude_page + 1) < interlude->page_count ?
+        "ENTER %d/%zu  ESC SKIP" : "ENTER CONNECT %d/%zu",
+        game->interlude_page + 1, interlude->page_count);
+    kilix_ui_draw_dialogue(
+        renderer, view, (ki_td_rect){8, 142, 304, 90}, &style, NULL, NULL,
+        page->speaker, page->lines, page->line_count, prompt);
+}
+
 static void draw_journal(ki_td_soft_renderer *renderer,
                          const ki_td_view *view,
                          const game_state *game)
@@ -912,6 +1031,10 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
         draw_journal(renderer, &ui_view, game);
         return ki_td_soft_pack_rgba(renderer) != NULL;
     }
+    if (game->mode == GAME_MODE_INTERLUDE) {
+        draw_interlude(renderer, &ui_view, game);
+        return ki_td_soft_pack_rgba(renderer) != NULL;
+    }
     if (game->flash_ticks > 0) {
         int x = ki_td_shake_axis(game->tick, 5.0f, UINT32_C(0x43));
         int y = ki_td_shake_axis(game->tick, 4.0f, UINT32_C(0xa7));
@@ -969,9 +1092,12 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
                 "WASD MOVE ENTER TALK J JOURNAL M JACK Z/X/C GEAR F5/F9 SAVE/LOAD",
                 GAME_PROFILE.text, 1);
     else if (game->mode == GAME_MODE_ENCOUNTER)
-        text_at(canvas, &ui_view, 22.0f, 212.0f,
-                "WASD MOVE 1 FIRE 2 ROLE 3 COVER 4 SWAP 5 OW 6 TARGET 7 ITEM M JACK",
-                GAME_PROFILE.text, 1);
+        text_at(
+            canvas, &ui_view, 22.0f, 212.0f,
+            game->standard_aim_actor >= 0 ?
+            "6 TARGET  ENTER/Z FIRE  ESC CANCEL" :
+            "WASD MOVE 1 FIRE 2 ROLE 3 COVER 4 SWAP 5 OW 6 TARGET 7 ITEM",
+            GAME_PROFILE.text, 1);
     else if (game->mode == GAME_MODE_MATRIX)
         text_at(canvas, &ui_view, 22.0f, 212.0f,
                 "WASD ROUTE 1 SPOOF 2 SLEAZE 3 SPIKE ESC JACK OUT",

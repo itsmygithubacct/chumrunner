@@ -91,6 +91,16 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign["missions"][0]["name"] = "BROKEN\x00NAME"
         self.rejected(campaign, "printable ASCII")
 
+    def test_rejects_bad_interlude_mission_reference(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["interludes"][0]["trigger_after_mission"] = 99
+        self.rejected(campaign, "trigger_after_mission is invalid")
+
+    def test_rejects_wide_interlude_caption(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["interludes"][0]["pages"][0]["lines"][0] = "x" * 49
+        self.rejected(campaign, "must be 1-48 printable ASCII")
+
 
 if __name__ == "__main__":
     unittest.main()

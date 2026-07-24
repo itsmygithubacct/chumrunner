@@ -126,6 +126,8 @@ static int render_test(const char *path)
     uint32_t world_hash;
     uint32_t dialogue_hash;
     uint32_t matrix_hash;
+    uint32_t brine_hash;
+    uint32_t interlude_hash;
     int tick;
     if (!path || !ki_td_soft_renderer_init(&renderer, 960, 540))
         return EXIT_FAILURE;
@@ -178,11 +180,60 @@ static int render_test(const char *path)
     }
 
     game_init(&game);
+    game.area_id = 3;
+    game.player_x = 2;
+    game.player_y = 10;
+    game.mission_stage = 3;
+    game.mission_id = 3;
+    game.mission_phase = 1;
+    (void)snprintf(game.message, sizeof game.message,
+                   "Nix waits at Relay Six. Recover the suppressed messages.");
+    if (!game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    brine_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(&renderer, path, "brine")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    game_init(&game);
+    game.mission_stage = 3;
+    if (game_cinematic_start(&game, 3) != GAME_EVENT_CINEMATIC) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    game.cinematic_page =
+        (int)game_content_cinematic(3)->caption_count - 1;
+    if (game_cinematic_advance(&game) == GAME_EVENT_NONE ||
+        game.mode != GAME_MODE_INTERLUDE ||
+        !game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    interlude_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(&renderer, path, "interlude")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    game_init(&game);
     for (tick = 0; tick < 240; ++tick) {
         game_autopilot(&game);
         game_update(&game);
     }
     (void)game_begin_encounter(&game);
+    game.enemies[game.target_enemy].x = 5;
+    game.enemies[game.target_enemy].y =
+        game.crew[game.active_crew].battle_y;
+    if (!game_standard_attack_aim(&game, game.active_crew,
+                                  game.target_enemy)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
     if (!game_render(&renderer, &game)) {
         ki_td_soft_renderer_destroy(&renderer);
         return EXIT_FAILURE;
@@ -196,21 +247,28 @@ static int render_test(const char *path)
     if (hash != GAME_EXPECTED_RENDER_CRC ||
         world_hash != GAME_EXPECTED_WORLD_RENDER_CRC ||
         dialogue_hash != GAME_EXPECTED_DIALOGUE_RENDER_CRC ||
-        matrix_hash != GAME_EXPECTED_MATRIX_RENDER_CRC) {
+        matrix_hash != GAME_EXPECTED_MATRIX_RENDER_CRC ||
+        brine_hash != GAME_EXPECTED_BRINE_RENDER_CRC ||
+        interlude_hash != GAME_EXPECTED_INTERLUDE_RENDER_CRC) {
         (void)fprintf(stderr,
                       "FAIL render hashes game=%s tactical=%08x/%08x "
-                      "world=%08x/%08x dialogue=%08x/%08x matrix=%08x/%08x\n",
+                      "world=%08x/%08x dialogue=%08x/%08x matrix=%08x/%08x "
+                      "brine=%08x/%08x interlude=%08x/%08x\n",
                       GAME_PROFILE.id, GAME_EXPECTED_RENDER_CRC, hash,
                       GAME_EXPECTED_WORLD_RENDER_CRC, world_hash,
                       GAME_EXPECTED_DIALOGUE_RENDER_CRC, dialogue_hash,
-                      GAME_EXPECTED_MATRIX_RENDER_CRC, matrix_hash);
+                      GAME_EXPECTED_MATRIX_RENDER_CRC, matrix_hash,
+                      GAME_EXPECTED_BRINE_RENDER_CRC, brine_hash,
+                      GAME_EXPECTED_INTERLUDE_RENDER_CRC, interlude_hash);
         ki_td_soft_renderer_destroy(&renderer);
         return EXIT_FAILURE;
     }
     (void)printf("PASS render game=%s size=%dx%d tactical=%08x world=%08x "
-                 "dialogue=%08x matrix=%08x file=%s\n",
+                 "dialogue=%08x matrix=%08x brine=%08x interlude=%08x "
+                 "file=%s\n",
                  GAME_PROFILE.id, renderer.width, renderer.height, hash,
-                 world_hash, dialogue_hash, matrix_hash, path);
+                 world_hash, dialogue_hash, matrix_hash, brine_hash,
+                 interlude_hash, path);
     ki_td_soft_renderer_destroy(&renderer);
     return EXIT_SUCCESS;
 }
@@ -369,7 +427,7 @@ static bool load_hex(const char *path, uint8_t *bytes, size_t capacity,
 static int fixture_test(const char *directory)
 {
     static const char *const names[] = {
-        "save-v1.hex", "save-v2.hex", "save-v3.hex"
+        "save-v1.hex", "save-v2.hex", "save-v3.hex", "save-v4.hex"
     };
     uint8_t bytes[GAME_SAVE_BYTES];
     char path[512];
@@ -392,12 +450,18 @@ static int fixture_test(const char *directory)
                              game.credits != 207 ||
                              game.reputation != 4 ||
                              game.cinematic_seen_mask != 0u ||
-                             game.cinematic_id != -1))) {
+                             game.cinematic_id != -1)) ||
+            (index == 3u && (size != GAME_SAVE_BYTES ||
+                             game.credits != 207 ||
+                             game.reputation != 4 ||
+                             game.cinematic_seen_mask != 0u ||
+                             game.cinematic_id != -1 ||
+                             game.interlude_id != -1))) {
             (void)fprintf(stderr, "FAIL fixture values: %s\n", path);
             return EXIT_FAILURE;
         }
     }
-    (void)printf("PASS fixtures game=%s versions=1,2,3 migrate-to=4\n",
+    (void)printf("PASS fixtures game=%s versions=1,2,3,4 migrate-to=5\n",
                  GAME_PROFILE.id);
     return EXIT_SUCCESS;
 }
@@ -547,7 +611,7 @@ static void handle_key(const kittykb_event *event, game_state *game,
              kittykb_event_matches_key(event, '3'))
         result = game_matrix_action(game, CHUM_PROGRAM_SPIKE);
     else if (!repeat && kittykb_event_matches_key(event, '1'))
-        result = game_tactical_action(game, CHUM_ACTION_SHOOT);
+        result = game_tactical_action(game, CHUM_ACTION_AIM);
     else if (!repeat && kittykb_event_matches_key(event, '2'))
         result = game_tactical_action(game, CHUM_ACTION_ROLE);
     else if (!repeat && kittykb_event_matches_key(event, '3'))
@@ -560,6 +624,11 @@ static void handle_key(const kittykb_event *event, game_state *game,
         result = game_tactical_action(game, CHUM_ACTION_TARGET);
     else if (!repeat && kittykb_event_matches_key(event, '7'))
         result = game_tactical_action(game, CHUM_ACTION_ITEM);
+    else if (!repeat && game->mode == GAME_MODE_ENCOUNTER &&
+             (event->key == KITTYKB_KEY_ENTER ||
+              kittykb_event_matches_key(event, ' ') ||
+              event_letter(event, 'z')))
+        result = game_tactical_action(game, CHUM_ACTION_FIRE);
     else if (!repeat && (event->key == KITTYKB_KEY_ENTER ||
                          kittykb_event_matches_key(event, ' ')))
         result = game_action(game);
@@ -734,7 +803,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.3.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.4.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

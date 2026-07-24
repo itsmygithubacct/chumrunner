@@ -5,9 +5,12 @@
 #include <string.h>
 
 #define GAME_SAVE_MAGIC UINT32_C(0x4d554843)
-#define GAME_SAVE_VERSION UINT32_C(4)
+#define GAME_SAVE_VERSION UINT32_C(5)
+#define GAME_V4_VERSION UINT32_C(4)
 #define GAME_V3_VERSION UINT32_C(3)
 #define GAME_V3_STATE_BYTES 436u
+#define GAME_V4_STATE_BYTES 464u
+#define GAME_V5_STATE_BYTES 480u
 #define GAME_V2_BYTES 160u
 #define GAME_V2_VERSION UINT32_C(2)
 #define GAME_LEGACY_MAGIC UINT32_C(0x3147524b)
@@ -65,6 +68,13 @@ static void clear_standard_attack(game_state *game)
     game->standard_attack_ticks = 0;
     game->standard_attack_actor = -1;
     game->standard_attack_target = -1;
+    game->standard_aim_actor = -1;
+    game->standard_aim_target = -1;
+}
+
+void game_standard_attack_cancel(game_state *game)
+{
+    clear_standard_attack(game);
 }
 
 static bool fail_test(char *error, size_t error_size, const char *message)
@@ -738,6 +748,7 @@ void game_init(game_state *game)
     game->cinematic_id = -1;
     game->cinematic_return_mode = GAME_MODE_WORLD;
     game->cinematic_journal_cursor = -1;
+    game->interlude_id = -1;
 
     game->crew[CHUM_ROLE_STREET_SAMURAI] =
         (chum_crew_member){112, 112, 3, 3, 3, 2, 5, 0, 0, 4, 6,
@@ -771,12 +782,46 @@ static int latest_seen_cinematic(const game_state *game)
     return -1;
 }
 
+static int pending_interlude_after_cinematic(const game_state *game,
+                                             int cinematic_id)
+{
+    int index;
+    if (!game) return -1;
+    for (index = 0; index < CHUM_INTERLUDE_COUNT; ++index) {
+        const chum_interlude *interlude = game_content_interlude(index);
+        if (interlude &&
+            cinematic_id == interlude->trigger_after_mission + 1 &&
+            game->mission_stage > interlude->trigger_after_mission &&
+            (game->cinematic_seen_mask &
+             cinematic_bit(interlude->next_cinematic)) == 0u)
+            return index;
+    }
+    return -1;
+}
+
+static game_event start_interlude(game_state *game, int interlude_id)
+{
+    const chum_interlude *interlude =
+        game_content_interlude(interlude_id);
+    if (!game || !interlude || game->mode != GAME_MODE_WORLD)
+        return GAME_EVENT_NONE;
+    game->mode = GAME_MODE_INTERLUDE;
+    game->interlude_id = interlude_id;
+    game->interlude_page = 0;
+    (void)snprintf(game->message, sizeof game->message,
+                   "Story: %.76s", interlude->title);
+    return GAME_EVENT_CONFIRM;
+}
+
 static game_event finish_cinematic(game_state *game, bool skipped)
 {
     const chum_cinematic *cinematic;
     game_mode destination;
+    int finished_id;
+    int interlude_id;
     if (!game || game->mode != GAME_MODE_CINEMATIC)
         return GAME_EVENT_NONE;
+    finished_id = game->cinematic_id;
     cinematic = game_content_cinematic(game->cinematic_id);
     destination = game->cinematic_return_mode;
     if (cinematic)
@@ -792,6 +837,10 @@ static game_event finish_cinematic(game_state *game, bool skipped)
     set_message(game, skipped ?
                 "Cinematic skipped. Replay remains available in the journal." :
                 "Cinematic complete. Replay added to the journal.");
+    interlude_id = destination == GAME_MODE_WORLD ?
+        pending_interlude_after_cinematic(game, finished_id) : -1;
+    if (interlude_id >= 0)
+        return start_interlude(game, interlude_id);
     return GAME_EVENT_CONFIRM;
 }
 
@@ -872,6 +921,28 @@ game_event game_cinematic_toggle_reduced_motion(game_state *game)
     set_message(game, game->cinematic_reduced_motion ?
                 "Reduced motion enabled for story scenes." :
                 "Subtle story-scene camera motion enabled.");
+    return GAME_EVENT_CONFIRM;
+}
+
+game_event game_interlude_advance(game_state *game)
+{
+    const chum_interlude *interlude;
+    int next_cinematic;
+    if (!game || game->mode != GAME_MODE_INTERLUDE)
+        return GAME_EVENT_NONE;
+    interlude = game_content_interlude(game->interlude_id);
+    if (!interlude) return GAME_EVENT_NONE;
+    if ((size_t)(game->interlude_page + 1) < interlude->page_count) {
+        game->interlude_page++;
+        return GAME_EVENT_CONFIRM;
+    }
+    next_cinematic = interlude->next_cinematic;
+    game->mode = GAME_MODE_WORLD;
+    game->interlude_id = -1;
+    game->interlude_page = 0;
+    if (game_cinematic_start(game, next_cinematic) == GAME_EVENT_CINEMATIC)
+        return GAME_EVENT_CINEMATIC;
+    set_message(game, "The safehouse screens go dark before the call connects.");
     return GAME_EVENT_CONFIRM;
 }
 
@@ -1022,7 +1093,9 @@ static void complete_mission(game_state *game)
     (void)snprintf(game->message, sizeof game->message,
                    "Extraction clean. %d credits paid; consequences persist.",
                    reward);
-    (void)game_cinematic_start(game, completed_mission + 1);
+    if ((game->cinematic_seen_mask &
+         cinematic_bit(completed_mission + 1)) == 0u)
+        (void)game_cinematic_start(game, completed_mission + 1);
 }
 
 static game_event transition_area(game_state *game, int direction)
@@ -1139,6 +1212,11 @@ static game_event move_tactical(game_state *game, int dx, int dy)
     if (game->active_crew < 0 || game->active_crew >= CHUM_CREW_COUNT ||
         game->action_points <= 0)
         return GAME_EVENT_NONE;
+    if (game->standard_aim_actor >= 0) {
+        set_message(game,
+                    "Fire targeting active. Enter/Z confirms; Escape cancels.");
+        return GAME_EVENT_NONE;
+    }
     actor = &game->crew[game->active_crew];
     next_x = actor->battle_x + dx;
     next_y = actor->battle_y + dy;
@@ -1147,6 +1225,7 @@ static game_event move_tactical(game_state *game, int dx, int dy)
         set_message(game, "Tactical movement blocked by terrain or an occupied cell.");
         return GAME_EVENT_NONE;
     }
+    clear_standard_attack(game);
     actor->battle_x = next_x;
     actor->battle_y = next_y;
     game->cover = battle_cover_at(game, next_x, next_y) ? 1 : 0;
@@ -1238,8 +1317,10 @@ game_event game_action(game_state *game)
         return game_cinematic_advance(game);
     if (game->mode == GAME_MODE_JOURNAL)
         return game_journal_replay(game);
+    if (game->mode == GAME_MODE_INTERLUDE)
+        return game_interlude_advance(game);
     if (game->mode == GAME_MODE_ENCOUNTER)
-        return game_tactical_action(game, CHUM_ACTION_SHOOT);
+        return game_tactical_action(game, CHUM_ACTION_FIRE);
     if (game->mode == GAME_MODE_MATRIX)
         return game_matrix_action(game, game->matrix_program);
     if (game->mode == GAME_MODE_DIALOGUE) return GAME_EVENT_NONE;
@@ -1276,6 +1357,112 @@ static bool target_in_weapon_range(const game_state *game,
                member_weapon_range(actor) + bonus &&
            battle_los(game, actor->battle_x, actor->battle_y,
                       enemy->x, enemy->y);
+}
+
+bool game_standard_attack_aim(game_state *game, int crew_index,
+                              int enemy_index)
+{
+    chum_shot_preview preview;
+    if (!game || game->mode != GAME_MODE_ENCOUNTER ||
+        crew_index < 0 || crew_index >= CHUM_CREW_COUNT ||
+        enemy_index < 0 || enemy_index >= game->enemy_count ||
+        game->crew[crew_index].hp <= 0 ||
+        game->enemies[enemy_index].hp <= 0)
+        return false;
+    game->standard_aim_actor = crew_index;
+    game->standard_aim_target = enemy_index;
+    (void)game_standard_attack_preview(
+        game, crew_index, enemy_index, &preview);
+    return preview.can_fire;
+}
+
+bool game_standard_attack_preview(const game_state *game, int crew_index,
+                                  int enemy_index,
+                                  chum_shot_preview *preview)
+{
+    const chum_crew_member *actor;
+    const chum_enemy *target;
+    int raw_min;
+    int raw_max;
+    int modifier;
+    int chance;
+    if (preview) (void)memset(preview, 0, sizeof *preview);
+    if (!game || !preview || game->mode != GAME_MODE_ENCOUNTER ||
+        crew_index < 0 || crew_index >= CHUM_CREW_COUNT ||
+        enemy_index < 0 || enemy_index >= game->enemy_count ||
+        game->crew[crew_index].hp <= 0 ||
+        game->enemies[enemy_index].hp <= 0)
+        return false;
+    actor = &game->crew[crew_index];
+    target = &game->enemies[enemy_index];
+    preview->valid_target = true;
+    preview->distance = battle_distance(
+        actor->battle_x, actor->battle_y, target->x, target->y);
+    preview->weapon_range = member_weapon_range(actor);
+    preview->in_range = preview->distance <= preview->weapon_range;
+    preview->line_of_sight = battle_los(
+        game, actor->battle_x, actor->battle_y, target->x, target->y);
+    preview->target_in_cover =
+        battle_cover_at(game, target->x, target->y);
+    preview->armor = target->armor;
+    preview->can_fire = preview->in_range && preview->line_of_sight;
+
+    raw_min = member_weapon_damage(actor);
+    raw_max = raw_min + 3;
+    if (actor->status == CHUM_STATUS_SUPPRESSED) {
+        raw_min -= 2;
+        raw_max -= 2;
+    }
+    modifier = -target->armor -
+               (preview->target_in_cover ? 2 : 0) +
+               (target->status == CHUM_STATUS_MARKED ? 3 : 0);
+    preview->damage_min = maximum_int(1, raw_min + modifier);
+    preview->damage_max = maximum_int(1, raw_max + modifier);
+
+    if (!preview->can_fire) {
+        preview->hit_chance = 0;
+        return true;
+    }
+    chance = 76 + member_cyberware(actor) * 2 + actor->loyalty -
+             maximum_int(0, preview->distance - 1) * 3;
+    if (preview->target_in_cover) chance -= 18;
+    if (actor->status == CHUM_STATUS_SUPPRESSED) chance -= 16;
+    if (target->status == CHUM_STATUS_MARKED) chance += 12;
+    if (target->status == CHUM_STATUS_JAMMED) chance += 8;
+    if (chance < 15) chance = 15;
+    if (chance > 95) chance = 95;
+    preview->hit_chance = chance;
+    return true;
+}
+
+static void set_standard_aim_message(game_state *game)
+{
+    chum_shot_preview preview;
+    const chum_enemy *target;
+    const chum_enemy_archetype *archetype;
+    if (!game || game->standard_aim_actor < 0 ||
+        game->standard_aim_target < 0 ||
+        !game_standard_attack_preview(
+            game, game->standard_aim_actor,
+            game->standard_aim_target, &preview))
+        return;
+    target = &game->enemies[game->standard_aim_target];
+    archetype = game_content_enemy(target->archetype);
+    if (!preview.line_of_sight)
+        (void)snprintf(game->message, sizeof game->message,
+                       "%s: line of sight blocked. 6 target; Esc cancel.",
+                       archetype->name);
+    else if (!preview.in_range)
+        (void)snprintf(game->message, sizeof game->message,
+                       "%s: range %d/%d. Move closer or press 6.",
+                       archetype->name, preview.distance,
+                       preview.weapon_range);
+    else
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "%s: HIT %d%% DMG %d-%d. Enter/Z fire; Esc cancel.",
+            archetype->name, preview.hit_chance,
+            preview.damage_min, preview.damage_max);
 }
 
 static bool move_active_toward_target(game_state *game)
@@ -1397,18 +1584,35 @@ game_event game_tactical_action(game_state *game, chum_action action)
     if (actor->hp <= 0 || game->action_points <= 0) return GAME_EVENT_NONE;
 
     if (action == CHUM_ACTION_TARGET) {
+        bool was_aiming = game->standard_aim_actor >= 0;
         int next = next_living_enemy(game, game->target_enemy);
         if (next < 0) return GAME_EVENT_NONE;
         game->target_enemy = next;
-        (void)snprintf(game->message, sizeof game->message,
-                       "Target %d: %s.", next + 1,
-                       game_content_enemy(game->enemies[next].archetype)->name);
+        clear_standard_attack(game);
+        if (was_aiming) {
+            (void)game_standard_attack_aim(game, game->active_crew, next);
+            set_standard_aim_message(game);
+        }
+        else
+            (void)snprintf(
+                game->message, sizeof game->message,
+                "Target %d selected: %s. Press 1 to preview a shot.",
+                next + 1,
+                game_content_enemy(game->enemies[next].archetype)->name);
         return GAME_EVENT_CONFIRM;
+    }
+    if (game->standard_aim_actor >= 0 &&
+        action != CHUM_ACTION_AIM &&
+        action != CHUM_ACTION_FIRE) {
+        set_message(game,
+                    "Confirm the aimed shot or press Escape to cancel it.");
+        return GAME_EVENT_NONE;
     }
     if (action == CHUM_ACTION_ITEM) return use_tactical_item(game);
     if (action == CHUM_ACTION_SWITCH) {
         int next = next_living_crew(game, game->active_crew);
         if (next < 0 || next == game->active_crew) return GAME_EVENT_NONE;
+        clear_standard_attack(game);
         game->active_crew = next;
         game->cover = battle_cover_at(game, game->crew[next].battle_x,
                                       game->crew[next].battle_y) ? 1 : 0;
@@ -1441,6 +1645,55 @@ game_event game_tactical_action(game_state *game, chum_action action)
     if (game->target_enemy < 0) return GAME_EVENT_NONE;
     target = &game->enemies[game->target_enemy];
 
+    if (action == CHUM_ACTION_AIM) {
+        clear_standard_attack(game);
+        (void)game_standard_attack_aim(
+            game, game->active_crew, game->target_enemy);
+        set_standard_aim_message(game);
+        return GAME_EVENT_CONFIRM;
+    }
+    if (action == CHUM_ACTION_FIRE) {
+        chum_shot_preview preview;
+        int aimed_actor = game->standard_aim_actor;
+        int aimed_target = game->standard_aim_target;
+        int roll;
+        if (aimed_actor != game->active_crew || aimed_target < 0 ||
+            aimed_target >= game->enemy_count) {
+            set_message(game, "Choose Fire with 1 before confirming the shot.");
+            return GAME_EVENT_NONE;
+        }
+        if (!game_standard_attack_preview(
+                game, aimed_actor, aimed_target, &preview) ||
+            !preview.can_fire) {
+            set_standard_aim_message(game);
+            return GAME_EVENT_NONE;
+        }
+        game->target_enemy = aimed_target;
+        target = &game->enemies[aimed_target];
+        roll = (int)(next_random(game) % UINT32_C(100)) + 1;
+        clear_standard_attack(game);
+        game->standard_attack_ticks = CHUM_STANDARD_ATTACK_TICKS;
+        game->standard_attack_actor = aimed_actor;
+        game->standard_attack_target = aimed_target;
+        if (roll > preview.hit_chance) {
+            (void)snprintf(
+                game->message, sizeof game->message,
+                "%s misses %s (%d%% shot).",
+                game_crew_name(aimed_actor),
+                game_content_enemy(target->archetype)->name,
+                preview.hit_chance);
+            spend_action_points(game, 1);
+            return GAME_EVENT_ATTACK;
+        }
+        damage = game_standard_attack_raw_damage(game, aimed_actor);
+        if (damage_enemy(game, aimed_target, damage, false))
+            return GAME_EVENT_HIT;
+        (void)snprintf(game->message, sizeof game->message,
+                       "%s fires for %d raw damage.",
+                       game_crew_name(aimed_actor), damage);
+        spend_action_points(game, 1);
+        return GAME_EVENT_HIT;
+    }
     if (action == CHUM_ACTION_ROLE) {
         cost = 2;
         if (game->action_points < cost || actor->edge <= 0) {
@@ -1479,24 +1732,9 @@ game_event game_tactical_action(game_state *game, chum_action action)
             game->cover = 2;
             set_message(game, "Drone Swarm suppresses the formation and screens the crew.");
         }
-    } else {
-        if (!target_in_weapon_range(game, actor, target, 0)) {
-            set_message(game, "Target is outside weapon range or line of sight.");
-            return GAME_EVENT_NONE;
-        }
-        damage = game_standard_attack_raw_damage(
-            game, game->active_crew);
-        game->standard_attack_ticks = CHUM_STANDARD_ATTACK_TICKS;
-        game->standard_attack_actor = game->active_crew;
-        game->standard_attack_target = game->target_enemy;
-        if (damage_enemy(game, game->target_enemy, damage, false))
-            return GAME_EVENT_HIT;
-        (void)snprintf(game->message, sizeof game->message,
-                       "%s fires for %d raw damage.",
-                       game_crew_name(game->active_crew), damage);
     }
     spend_action_points(game, cost);
-    return action == CHUM_ACTION_ROLE ? GAME_EVENT_HIT : GAME_EVENT_ATTACK;
+    return GAME_EVENT_HIT;
 }
 
 static bool matrix_open(int x, int y)
@@ -1607,6 +1845,7 @@ game_event game_matrix_action(game_state *game, chum_program program)
         game->trace = minimum_int(100, game->trace + 8);
         game->enemy_disabled_turns = 1;
         if (node == 'O') {
+            int recovered_mission = game->mission_id;
             game->matrix_progress = 2;
             if (game->mission_id >= 0 && game->mission_phase >= 3) {
                 game->mission_phase = 4;
@@ -1614,7 +1853,14 @@ game_event game_matrix_action(game_state *game, chum_program program)
                 game->mission_flags |= UINT32_C(1) <<
                     (unsigned int)(game->mission_id + 8);
             }
-            leave_matrix(game, "Objective spoofed. Physical extraction is now live.");
+            leave_matrix(
+                game,
+                recovered_mission == 3 ?
+                "Relay power restored. The message spool is secure; extract it." :
+                "Objective spoofed. Physical extraction is now live.");
+            if (recovered_mission == 3 &&
+                (game->cinematic_seen_mask & cinematic_bit(4)) == 0u)
+                (void)game_cinematic_start(game, 4);
             return GAME_EVENT_MATRIX_SUCCESS;
         }
         set_message(game, "Spoof suppresses one hostile phase but raises trace.");
@@ -1639,6 +1885,13 @@ game_event game_back(game_state *game)
     if (!game) return GAME_EVENT_NONE;
     if (game->mode == GAME_MODE_CINEMATIC)
         return game_cinematic_skip(game);
+    if (game->mode == GAME_MODE_INTERLUDE) {
+        const chum_interlude *interlude =
+            game_content_interlude(game->interlude_id);
+        if (!interlude) return GAME_EVENT_NONE;
+        game->interlude_page = (int)interlude->page_count - 1;
+        return game_interlude_advance(game);
+    }
     if (game->mode == GAME_MODE_JOURNAL) {
         game->mode = GAME_MODE_WORLD;
         set_message(game, "Cinematic journal closed.");
@@ -1655,6 +1908,11 @@ game_event game_back(game_state *game)
         return GAME_EVENT_CONFIRM;
     }
     if (game->mode == GAME_MODE_ENCOUNTER) {
+        if (game->standard_aim_actor >= 0) {
+            clear_standard_attack(game);
+            set_message(game, "Fire targeting cancelled.");
+            return GAME_EVENT_CONFIRM;
+        }
         game->mode = GAME_MODE_WORLD;
         game->credits = game->credits > 12 ? game->credits - 12 : 0;
         game->enemy_count = 0;
@@ -1685,6 +1943,10 @@ void game_autopilot(game_state *game)
         (void)game_back(game);
         return;
     }
+    if (game->mode == GAME_MODE_INTERLUDE) {
+        (void)game_interlude_advance(game);
+        return;
+    }
     if (game->mode == GAME_MODE_DIALOGUE) {
         (void)game_dialogue_choice(game, true);
         return;
@@ -1704,8 +1966,12 @@ void game_autopilot(game_state *game)
             (void)move_active_toward_target(game);
         else if (game->action_points >= 2 && actor->edge > 0)
             (void)game_tactical_action(game, CHUM_ACTION_ROLE);
-        else
-            (void)game_tactical_action(game, CHUM_ACTION_SHOOT);
+        else {
+            if (game->standard_aim_actor < 0)
+                (void)game_tactical_action(game, CHUM_ACTION_AIM);
+            else
+                (void)game_tactical_action(game, CHUM_ACTION_FIRE);
+        }
         return;
     }
     direction = (unsigned int)((game->tick / UINT32_C(12)) % UINT32_C(4));
@@ -1757,6 +2023,7 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
 {
     const char *message = NULL;
     const chum_cinematic *cinematic = NULL;
+    const chum_interlude *interlude = NULL;
     uint32_t valid_cinematic_mask;
     int cinematic_count = game_content_cinematic_count();
     int index;
@@ -1820,7 +2087,7 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
     }
     if (!message && !living) message = "the entire crew is down";
     if (!message && (game->mode < GAME_MODE_WORLD ||
-                     game->mode > GAME_MODE_JOURNAL))
+                     game->mode > GAME_MODE_INTERLUDE))
         message = "game mode is invalid";
     if (!message &&
         (game->player_facing < GAME_PLAYER_DOWN ||
@@ -1866,6 +2133,15 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
         game->cinematic_return_mode == GAME_MODE_JOURNAL &&
         game->cinematic_journal_cursor < 0)
         message = "cinematic replay return state is invalid";
+    if (!message && game->mode == GAME_MODE_INTERLUDE) {
+        interlude = game_content_interlude(game->interlude_id);
+        if (!interlude || game->interlude_page < 0 ||
+            (size_t)game->interlude_page >= interlude->page_count)
+            message = "active interlude state is invalid";
+    }
+    if (!message && game->mode != GAME_MODE_INTERLUDE &&
+        (game->interlude_id != -1 || game->interlude_page != 0))
+        message = "inactive interlude state is inconsistent";
     if (!message && (game->trace < 0 || game->trace > 100 ||
                      game->cover < 0 || game->cover > 3 ||
                      game->enemy_disabled_turns < 0 ||
@@ -1887,6 +2163,17 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
            game->standard_attack_target < 0 ||
            game->standard_attack_target >= game->enemy_count))))
         message = "standard attack presentation is invalid";
+    if (!message &&
+        ((game->standard_aim_actor == -1) !=
+         (game->standard_aim_target == -1) ||
+         (game->standard_aim_actor >= 0 &&
+          (game->mode != GAME_MODE_ENCOUNTER ||
+           game->standard_aim_actor >= CHUM_CREW_COUNT ||
+           game->standard_aim_target < 0 ||
+           game->standard_aim_target >= game->enemy_count ||
+           game->crew[game->standard_aim_actor].hp <= 0 ||
+           game->enemies[game->standard_aim_target].hp <= 0))))
+        message = "standard attack aim is invalid";
     for (index = 0; !message && index < game->enemy_count; ++index) {
         const chum_enemy *enemy = &game->enemies[index];
         if (!game_content_enemy(enemy->archetype) || enemy->max_hp < 1 ||
@@ -2053,6 +2340,9 @@ size_t game_save_encode(const game_state *game,
     write_u32(payload, &offset, game->cinematic_elapsed_ticks);
     write_u32(payload, &offset, game->cinematic_seen_mask);
     WRITE_STATE_INT(cinematic_reduced_motion);
+    WRITE_STATE_INT(interlude_id); WRITE_STATE_INT(interlude_page);
+    WRITE_STATE_INT(standard_aim_actor);
+    WRITE_STATE_INT(standard_aim_target);
 #undef WRITE_STATE_INT
     return offset <= GAME_SAVE_BYTES ? GAME_SAVE_BYTES : 0u;
 }
@@ -2162,7 +2452,8 @@ static bool decode_v2(game_state *game, const uint8_t *payload,
 
 static bool decode_production(game_state *game, const uint8_t *payload,
                               size_t payload_size, uint32_t version,
-                              bool has_cinematics)
+                              bool has_cinematics,
+                              bool has_interlude_state)
 {
     game_state restored;
     size_t offset = 8u;
@@ -2258,6 +2549,15 @@ static bool decode_production(game_state *game, const uint8_t *payload,
             !READ_STATE_INT(cinematic_reduced_motion))
             return false;
         restored.cinematic_return_mode = (game_mode)mode;
+        if (offset != GAME_V4_STATE_BYTES) return false;
+    }
+    if (has_interlude_state) {
+        if (!READ_STATE_INT(interlude_id) ||
+            !READ_STATE_INT(interlude_page) ||
+            !READ_STATE_INT(standard_aim_actor) ||
+            !READ_STATE_INT(standard_aim_target) ||
+            offset != GAME_V5_STATE_BYTES)
+            return false;
     }
 #undef READ_STATE_INT
     while (offset < GAME_SAVE_BYTES) {
@@ -2265,9 +2565,13 @@ static bool decode_production(game_state *game, const uint8_t *payload,
             return false;
     }
     restored.quit = false;
-    set_message(&restored, has_cinematics ?
-                "Campaign and cinematic journal restored." :
-                "Version-3 campaign migrated with an empty cinematic journal.");
+    set_message(
+        &restored,
+        has_interlude_state ?
+        "Campaign, story transition, and cinematic journal restored." :
+        (has_cinematics ?
+         "Version-4 campaign migrated with story transitions enabled." :
+         "Version-3 campaign migrated with an empty cinematic journal."));
     if (!game_validate(&restored, NULL, 0u)) return false;
     *game = restored;
     return true;
@@ -2277,14 +2581,40 @@ static bool decode_v3(game_state *game, const uint8_t *payload,
                       size_t payload_size)
 {
     return decode_production(
-        game, payload, payload_size, GAME_V3_VERSION, false);
+        game, payload, payload_size, GAME_V3_VERSION, false, false);
 }
 
 static bool decode_v4(game_state *game, const uint8_t *payload,
                       size_t payload_size)
 {
+    int index;
+    if (!decode_production(
+            game, payload, payload_size, GAME_V4_VERSION, true, false))
+        return false;
+    if (game->mode == GAME_MODE_WORLD) {
+        for (index = 0; index < CHUM_INTERLUDE_COUNT; ++index) {
+            const chum_interlude *interlude = game_content_interlude(index);
+            int completed_cinematic;
+            if (!interlude) continue;
+            completed_cinematic = interlude->trigger_after_mission + 1;
+            if (game->mission_stage > interlude->trigger_after_mission &&
+                (game->cinematic_seen_mask &
+                 cinematic_bit(completed_cinematic)) != 0u &&
+                (game->cinematic_seen_mask &
+                 cinematic_bit(interlude->next_cinematic)) == 0u) {
+                (void)start_interlude(game, index);
+                break;
+            }
+        }
+    }
+    return game_validate(game, NULL, 0u);
+}
+
+static bool decode_v5(game_state *game, const uint8_t *payload,
+                      size_t payload_size)
+{
     return decode_production(
-        game, payload, payload_size, GAME_SAVE_VERSION, true);
+        game, payload, payload_size, GAME_SAVE_VERSION, true, true);
 }
 
 typedef struct save_decode_context {
@@ -2327,6 +2657,13 @@ static bool migrate_v4(kilixstate_reader *reader, void *context)
         decode_v4(decode->game, decode->payload, decode->payload_size));
 }
 
+static bool migrate_v5(kilixstate_reader *reader, void *context)
+{
+    save_decode_context *decode = context;
+    return finish_migration(reader,
+        decode_v5(decode->game, decode->payload, decode->payload_size));
+}
+
 bool game_save_decode(game_state *game, const uint8_t *payload,
                       size_t payload_size)
 {
@@ -2334,7 +2671,8 @@ bool game_save_decode(game_state *game, const uint8_t *payload,
         {UINT32_C(1), GAME_LEGACY_BYTES - 4u, false, migrate_v1},
         {UINT32_C(2), GAME_V2_BYTES - 4u, false, migrate_v2},
         {GAME_V3_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v3},
-        {GAME_SAVE_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v4}
+        {GAME_V4_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v4},
+        {GAME_SAVE_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v5}
     };
     save_decode_context context = {game, payload, payload_size};
     if (!game || !payload || payload_size < 8u) return false;
@@ -2401,9 +2739,11 @@ bool game_genre_selftest(char *error, size_t error_size)
     game_state game;
     game_state restored;
     uint8_t payload[GAME_SAVE_BYTES];
+    uint8_t v4[GAME_SAVE_BYTES];
     uint8_t v3[GAME_SAVE_BYTES];
     uint8_t v2[GAME_V2_BYTES];
     uint8_t legacy[GAME_LEGACY_BYTES] = {0};
+    chum_shot_preview shot;
     int loyalty;
     int old_x;
     int enemy_hp;
@@ -2504,7 +2844,25 @@ bool game_genre_selftest(char *error, size_t error_size)
     game.enemies[game.target_enemy].x = 5;
     game.enemies[game.target_enemy].y = 1;
     enemy_hp = game.enemies[game.target_enemy].hp;
-    if (game_tactical_action(&game, CHUM_ACTION_SHOOT) == GAME_EVENT_NONE ||
+    if (game_tactical_action(&game, CHUM_ACTION_AIM) == GAME_EVENT_NONE ||
+        game.enemies[game.target_enemy].hp != enemy_hp ||
+        game.standard_aim_actor != game.active_crew ||
+        game.standard_aim_target != game.target_enemy ||
+        game.action_points != 2 ||
+        !game_standard_attack_preview(
+            &game, game.active_crew, game.target_enemy, &shot) ||
+        !shot.can_fire || shot.hit_chance <= 0 ||
+        shot.damage_min > shot.damage_max)
+        return fail_test(error, error_size, "ranged aim did not lock");
+    old_x = game.crew[game.active_crew].battle_x;
+    if (game_move(&game, 1, 0) != GAME_EVENT_NONE ||
+        game.crew[game.active_crew].battle_x != old_x ||
+        game.action_points != 2 ||
+        game.standard_aim_actor != game.active_crew)
+        return fail_test(error, error_size,
+                         "aim mode allowed accidental tactical movement");
+    game.rng = UINT32_C(1);
+    if (game_tactical_action(&game, CHUM_ACTION_FIRE) == GAME_EVENT_NONE ||
         game.enemies[game.target_enemy].hp >= enemy_hp ||
         game.standard_attack_ticks != 12 ||
         game.standard_attack_actor != game.active_crew)
@@ -2516,6 +2874,12 @@ bool game_genre_selftest(char *error, size_t error_size)
     if (game_tactical_action(&game, CHUM_ACTION_TARGET) == GAME_EVENT_NONE ||
         game.target_enemy != 1)
         return fail_test(error, error_size, "target cycling failed");
+    if (game_tactical_action(&game, CHUM_ACTION_AIM) == GAME_EVENT_NONE ||
+        game_back(&game) == GAME_EVENT_NONE ||
+        game.mode != GAME_MODE_ENCOUNTER ||
+        game.standard_aim_actor != -1)
+        return fail_test(error, error_size,
+                         "Escape did not cancel targeting before withdrawal");
 
     game_init(&game);
     (void)game_begin_encounter(&game);
@@ -2601,7 +2965,15 @@ bool game_genre_selftest(char *error, size_t error_size)
         !game_save_decode(&restored, payload, sizeof payload) ||
         restored.mission_phase != game.mission_phase ||
         restored.inventory[0] != game.inventory[0])
-        return fail_test(error, error_size, "v4 save round-trip failed");
+        return fail_test(error, error_size, "v5 save round-trip failed");
+    (void)memcpy(v4, payload, sizeof v4);
+    put_u32(v4 + 4u, GAME_V4_VERSION);
+    (void)memset(v4 + GAME_V4_STATE_BYTES, 0,
+                 GAME_SAVE_BYTES - GAME_V4_STATE_BYTES);
+    if (!game_save_decode(&restored, v4, sizeof v4) ||
+        restored.mission_phase != game.mission_phase ||
+        restored.interlude_id != -1)
+        return fail_test(error, error_size, "v4 migration failed");
     (void)memcpy(v3, payload, sizeof v3);
     put_u32(v3 + 4u, GAME_V3_VERSION);
     (void)memset(v3 + GAME_V3_STATE_BYTES, 0,
@@ -2610,15 +2982,44 @@ bool game_genre_selftest(char *error, size_t error_size)
         restored.cinematic_seen_mask != 0u ||
         restored.cinematic_id != -1)
         return fail_test(error, error_size, "v3 migration failed");
+
+    game_init(&game);
+    game.mission_stage = 3;
+    game.cinematic_seen_mask = cinematic_bit(3);
+    if (game_save_encode(&game, payload) != GAME_SAVE_BYTES)
+        return fail_test(error, error_size,
+                         "act-break migration fixture did not encode");
+    (void)memcpy(v4, payload, sizeof v4);
+    put_u32(v4 + 4u, GAME_V4_VERSION);
+    (void)memset(v4 + GAME_V4_STATE_BYTES, 0,
+                 GAME_SAVE_BYTES - GAME_V4_STATE_BYTES);
+    if (!game_save_decode(&game, v4, sizeof v4) ||
+        game.mode != GAME_MODE_INTERLUDE || game.interlude_id != 0 ||
+        game.interlude_page != 0 ||
+        game_interlude_advance(&game) == GAME_EVENT_NONE ||
+        game.interlude_page != 1 ||
+        game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, payload, sizeof payload) ||
+        restored.mode != GAME_MODE_INTERLUDE ||
+        restored.interlude_page != 1)
+        return fail_test(error, error_size,
+                         "v4 act-break migration or v5 interlude resume failed");
+    while (restored.mode == GAME_MODE_INTERLUDE)
+        (void)game_interlude_advance(&restored);
+    if (restored.mode != GAME_MODE_CINEMATIC ||
+        restored.cinematic_id != 9)
+        return fail_test(error, error_size,
+                         "LOW TIDE interlude did not trigger Voss Calls");
+
     payload[4] = UINT8_C(99);
     if (game_save_decode(&restored, payload, sizeof payload))
         return fail_test(error, error_size, "unknown save version accepted");
     if (game_save_decode(&restored, payload, sizeof payload - 4u))
-        return fail_test(error, error_size, "truncated v4 save accepted");
+        return fail_test(error, error_size, "truncated v5 save accepted");
     payload[4] = (uint8_t)GAME_SAVE_VERSION;
     payload[GAME_SAVE_BYTES - 1u] = UINT8_C(1);
     if (game_save_decode(&restored, payload, sizeof payload))
-        return fail_test(error, error_size, "nonzero v4 reserved data accepted");
+        return fail_test(error, error_size, "nonzero v5 reserved data accepted");
     create_v2_fixture(v2);
     if (!game_save_decode(&restored, v2, sizeof v2) ||
         restored.credits != 123 || restored.reputation != 2 ||
@@ -2652,7 +3053,10 @@ static bool resolve_scripted_encounter(game_state *game)
         } else if (actor->edge > 0 && game->action_points >= 2) {
             (void)game_tactical_action(game, CHUM_ACTION_ROLE);
         } else {
-            (void)game_tactical_action(game, CHUM_ACTION_SHOOT);
+            if (game->standard_aim_actor < 0)
+                (void)game_tactical_action(game, CHUM_ACTION_AIM);
+            else
+                (void)game_tactical_action(game, CHUM_ACTION_FIRE);
         }
     }
     return game->mode == GAME_MODE_WORLD;
@@ -2821,6 +3225,23 @@ static bool route_matrix_objective(game_state *game)
     return false;
 }
 
+static bool resolve_campaign_story(game_state *game, int expected_cinematic)
+{
+    if (!game || game->mode != GAME_MODE_CINEMATIC ||
+        game->cinematic_id != expected_cinematic)
+        return false;
+    while (game->mode == GAME_MODE_CINEMATIC ||
+           game->mode == GAME_MODE_INTERLUDE) {
+        if (game->mode == GAME_MODE_CINEMATIC)
+            (void)game_cinematic_advance(game);
+        else
+            (void)game_interlude_advance(game);
+    }
+    return game->mode == GAME_MODE_WORLD &&
+           (game->cinematic_seen_mask &
+            cinematic_bit(expected_cinematic)) != 0u;
+}
+
 static bool run_campaign_script(game_state *game)
 {
     int mission_index;
@@ -2848,15 +3269,16 @@ static bool run_campaign_script(game_state *game)
             game_matrix_action(game, CHUM_PROGRAM_SPOOF) !=
                 GAME_EVENT_MATRIX_SUCCESS)
             return false;
+        if (mission_index == 3 &&
+            !resolve_campaign_story(game, 4))
+            return false;
         if (!route_world_to(game, game->area_id == 1 ? '<' : 'E'))
             return false;
-        if (game->mode != GAME_MODE_CINEMATIC ||
-            game->cinematic_id != mission_index + 1)
+        if (mission_index != 3 &&
+            !resolve_campaign_story(game, mission_index + 1))
             return false;
-        while (game->mode == GAME_MODE_CINEMATIC)
-            (void)game_cinematic_advance(game);
-        if ((game->cinematic_seen_mask &
-             cinematic_bit(mission_index + 1)) == 0u)
+        if (mission_index == 2 &&
+            (game->cinematic_seen_mask & cinematic_bit(9)) == 0u)
             return false;
         if (game->mission_stage != mission_index + 1 || game->mission_id != -1)
             return false;

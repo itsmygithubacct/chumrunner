@@ -66,6 +66,12 @@ int game_content_cinematic_count(void)
     return CHUM_GENERATED_CINEMATIC_COUNT;
 }
 
+const chum_interlude *game_content_interlude(int index)
+{
+    return index >= 0 && index < CHUM_INTERLUDE_COUNT ?
+           &CHUM_GENERATED_INTERLUDES[index] : NULL;
+}
+
 static bool content_fail(char *error, size_t error_size, const char *message)
 {
     if (error && error_size) (void)snprintf(error, error_size, "%s", message);
@@ -81,6 +87,7 @@ bool game_content_validate(char *error, size_t error_size)
     if (ARRAY_COUNT(CHUM_GENERATED_AREAS) != CHUM_AREA_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_MISSIONS) != CHUM_MISSION_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_DIALOGUES) != CHUM_DIALOGUE_COUNT ||
+        ARRAY_COUNT(CHUM_GENERATED_INTERLUDES) != CHUM_INTERLUDE_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_ITEMS) != CHUM_ITEM_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_EQUIPMENT) != CHUM_EQUIPMENT_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_ENEMIES) != CHUM_ENEMY_ARCHETYPE_COUNT ||
@@ -90,6 +97,30 @@ bool game_content_validate(char *error, size_t error_size)
         CHUM_GENERATED_CINEMATIC_COUNT < 1 ||
         CHUM_GENERATED_CINEMATIC_COUNT > CHUM_CINEMATIC_MAX)
         return content_fail(error, error_size, "compiled content count mismatch");
+    for (index = 0; index < CHUM_INTERLUDE_COUNT; ++index) {
+        const chum_interlude *interlude = game_content_interlude(index);
+        size_t page;
+        if (!interlude || !interlude->id || !interlude->title ||
+            interlude->trigger_after_mission < 0 ||
+            interlude->trigger_after_mission >= CHUM_MISSION_COUNT ||
+            !game_content_cinematic(interlude->next_cinematic) ||
+            !interlude->pages || interlude->page_count < 1u ||
+            interlude->page_count > 8u)
+            return content_fail(error, error_size,
+                                "compiled interlude metadata invalid");
+        for (page = 0u; page < interlude->page_count; ++page) {
+            const chum_cinematic_caption *caption = &interlude->pages[page];
+            size_t line;
+            if (!caption->speaker || caption->line_count < 1u ||
+                caption->line_count > CHUM_CINEMATIC_CAPTION_LINES)
+                return content_fail(error, error_size,
+                                    "compiled interlude page invalid");
+            for (line = 0u; line < caption->line_count; ++line)
+                if (!caption->lines[line])
+                    return content_fail(error, error_size,
+                                        "compiled interlude line invalid");
+        }
+    }
     for (index = 0; index < CHUM_AREA_COUNT; ++index) {
         const chum_area *area = game_content_area(index);
         if (!area || !area->id || !area->name || area->entry_x < 0 ||
