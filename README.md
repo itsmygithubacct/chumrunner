@@ -24,8 +24,8 @@ instead of silently resetting the run.
 
 `content/campaign.json` is the only authoritative source for maps, collision
 tiles, battlefields, the matrix graph, contracts, conversations, items,
-equipment, enemy archetypes, matrix-success text, and mission-to-cinematic
-trigger policy. The strict game-local compiler validates IDs, dimensions, tile
+equipment, three starter archetypes, enemy archetypes, matrix-success text,
+and mission-to-cinematic trigger policy. The strict game-local compiler validates IDs, dimensions, tile
 alphabets, references, ranges, runtime spawn cells, campaign routes, cinematic
 policy, and matrix reachability before generating
 `build/content_generated.h`. Generated output is never checked in.
@@ -36,8 +36,16 @@ does not own game data or runtime logic.
 
 ## Crew and tactical systems
 
-- Rook, Cipher, and Patch persist HP, Edge, XP, loyalty, status, weapons,
-  armor, cyberware, and battlefield positions.
+- A new campaign offers three original starting builds: the combat-focused
+  Iron Jackal, Matrix-focused Ghost Wire, and magic-focused Ember Seer. Each
+  uses distinct attributes, skills, loadout, derived statistics, role action,
+  and route through a common onboarding drill.
+- Rook, Cipher, and Patch persist six attributes, six skills, physical and
+  Stun condition, Edge, advancement, loyalty, availability, fee, recovery
+  state, personal equipment ownership, and battlefield positions.
+- The character sheet explains every current derived score and upgrade cost.
+  Advancement buys attributes or skills with hard caps and linked-attribute
+  prerequisites; purchases are final.
 - Exploration spans six connected areas with authored collision, contacts,
   terminals, mission triggers, locked doors, infiltration cover, and explicit
   extraction routes.
@@ -48,13 +56,15 @@ does not own game data or runtime logic.
   cover, and ICE Hounds prioritize Cipher. Armor, cover, status, and loadouts
   all participate in damage resolution. Each archetype uses its authored atlas
   row, including attack and jammed poses.
-- A won encounter stabilizes downed operatives at one HP. Withdrawal or a crew
-  wipe records its consequence and reopens the contract fight for another run.
+- A won encounter stabilizes downed operatives into an explicit recovering
+  state. Withdrawal or a crew wipe records its consequence and reopens the
+  contract fight for another run.
 - Null Market's safehouse offers paid recovery: action on `P` spends 20 credits
-  to restore substantial HP, one Edge, and clear field status when needed.
-- Razor Burst marks and pierces armor, Ghost Hack jams a target while
-  suppressing a hostile phase, and Drone Swarm attacks the formation while
-  screening the crew.
+  to restore substantial HP, clear active-runner Stun, advance medical
+  recovery, restore one Edge, and clear field status when needed.
+- Iron Jackal's burst marks and pierces armor, Ghost Wire forks hostile
+  telemetry, and Ember Seer's channel ignores armor while adding Stun drain.
+  Cipher's Ghost Hack and Patch's Drone Swarm retain their team roles.
 - Matrix runs use a spatial node graph, AP, ICE integrity, persistent trace,
   Spoof, Sleaze, and Spike. Securing a network objective changes the physical
   mission state and unlocks extraction.
@@ -66,8 +76,15 @@ does not own game data or runtime logic.
 In the world, use WASD or arrows to move, Enter/Space to talk or use a nearby
 terminal, rest while standing on Null Market's `P` safehouse tile, `M` to jack
 in, `B` to begin an optional encounter, and `Z`/`X`/`C` to cycle the active
-operative's weapon/armor/cyberware. `J` opens the cinematic journal. Dialogue
+operative's owned weapon/armor/cyberware. `K` opens the character sheet and
+also makes the viewed conscious runner the active field leader; use A/D to
+change runner, W/S to select a row, `X` to switch attributes/skills, and Enter
+to buy the displayed upgrade. `J` opens the cinematic journal. Dialogue
 uses `Y` for a supportive choice and `N` for a pragmatic choice.
+
+On a fresh save, left/right selects a starter archetype and Enter advances the
+stat explanations. The common drill accepts `1` for Combat, `2` for Matrix,
+or `3` for Magic; a score of 15 passes that route and begins the opening scene.
 
 During encounters, WASD/arrows move the active operative for one AP. `1`
 enters Fire targeting and raises the visible sight. The preview shows hit
@@ -101,17 +118,20 @@ make test
 ./chumrunner
 ```
 
-Version-5 saves are fixed-width, validated 512-byte payloads and preserve
-active cinematic progress, text-interlude progress, seen scenes, journal
+Version-6 saves are fixed-width, validated 768-byte payloads and preserve
+runner builds, physical/Stun condition, advancement, personal ownership,
+recovery state, onboarding and character-sheet state, the selected Matrix
+operator, active cinematic and interlude progress, seen scenes, journal
 selection, reduced-motion preference, and an active tactical shot preview.
-The loader explicitly migrates the prior 512-byte version-4 cinematic format,
-version-3 campaign format, 160-byte version-2 crew format, and original
+The loader explicitly migrates the prior 512-byte version-5 and version-4
+formats, version-3 campaign format, 160-byte version-2 crew format, and
 40-byte version-1 prototype through the shared bounded migration dispatcher;
-direct golden fixtures cover all four.
+direct golden fixtures cover all five prior versions.
 
 `make test` runs genre contracts, enforced deterministic simulation and
 world/dialogue/matrix/tactical/crew-recoil/hostile-attack/Brine Ward/Sump
-Gardens/Cinder Steps/two interlude render goldens, an actually traversed
+Gardens/Cinder Steps/two interlude/new-game/onboarding/character-sheet render
+goldens, an actually traversed
 six-contract/50,000-tick campaign test, migration fixtures, generated-content
 freshness, deterministic cinematic and journal captures, cinematic
 trigger/replay/fallback coverage, catalog/audio validation, crash-safe
@@ -127,9 +147,10 @@ prints a PASS/FAIL/evidence line for every requirement.
 `make profile-complete` is the final completion gate; it deliberately remains
 red while any required item is partial or missing.
 
-`packaging/compatibility-policy.json` freezes 51 ordered campaign/cinematic
-IDs and save versions 1-5, including their wire sizes, production-state
-boundaries, migration readers, and four prior-version golden fixtures.
+`packaging/compatibility-policy.json` freezes 55 ordered
+campaign/cinematic/archetype IDs and save versions 1-6, including their wire
+sizes, production-state boundaries, migration readers, and five prior-version
+golden fixtures.
 `make compatibility` rejects accidental ID renames/removals, payload drift,
 missing migration dispatch, and missing or malformed fixtures. Intentional
 compatibility changes require updating both the policy and its locked identity.

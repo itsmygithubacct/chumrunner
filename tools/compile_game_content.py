@@ -94,13 +94,14 @@ def validate(root: object) -> dict[str, object]:
     dialogues = require_list(root, "dialogues", 6)
     interludes = require_list(root, "interludes", 2)
     require_list(root, "items", 4)
-    equipment = require_list(root, "equipment", 8)
+    equipment = require_list(root, "equipment", 9)
+    starter_archetypes = require_list(root, "starter_archetypes", 3)
     enemies = require_list(root, "enemies", 4)
     battlefields = require_list(root, "battlefields", 6)
     ids: set[str] = set()
     for group_name in (
             "areas", "missions", "dialogues", "interludes", "items",
-            "equipment", "enemies"):
+            "equipment", "starter_archetypes", "enemies"):
         for record in require_list(root, group_name):
             if not isinstance(record, dict):
                 fail(f"{group_name} entries must be objects")
@@ -236,11 +237,59 @@ def validate(root: object) -> dict[str, object]:
         if not isinstance(item, dict) or item.get("slot") not in valid_slots:
             fail(f"equipment {index} slot is invalid")
         check_text(item.get("name"), f"equipment {index} name", 48)
-        check_integer(item.get("power"), f"equipment {index} power", 1, 99)
+        check_integer(
+            item.get("power"),
+            f"equipment {index} power",
+            1 if item["slot"] == "weapon" else 0,
+            99,
+        )
         if item["slot"] == "weapon":
             check_integer(item.get("range"), f"equipment {index} range", 1, 20)
         elif type(item.get("range")) is not int or item["range"] != 0:
             fail(f"equipment {index} non-weapon range must be zero")
+    equipment_by_id = {
+        item["id"]: (index, item["slot"])
+        for index, item in enumerate(equipment)
+    }
+    for index, archetype in enumerate(starter_archetypes):
+        if not isinstance(archetype, dict):
+            fail(f"starter archetype {index} must be an object")
+        check_text(archetype.get("name"),
+                   f"starter archetype {index} name", 32)
+        check_text(archetype.get("specialty"),
+                   f"starter archetype {index} specialty", 16)
+        check_text(archetype.get("summary"),
+                   f"starter archetype {index} summary", 95)
+        attributes = archetype.get("attributes")
+        skills = archetype.get("skills")
+        if not isinstance(attributes, list) or len(attributes) != 6:
+            fail(f"starter archetype {index} attributes require six entries")
+        if not isinstance(skills, list) or len(skills) != 6:
+            fail(f"starter archetype {index} skills require six entries")
+        for value_index, value in enumerate(attributes):
+            check_integer(
+                value,
+                f"starter archetype {index} attribute {value_index}",
+                1,
+                8,
+            )
+        for value_index, value in enumerate(skills):
+            check_integer(
+                value,
+                f"starter archetype {index} skill {value_index}",
+                0,
+                8,
+            )
+        for key, slot in (
+                ("weapon", "weapon"),
+                ("armor", "armor"),
+                ("cyberware", "cyberware")):
+            equipment_id = archetype.get(key)
+            if (not isinstance(equipment_id, str) or
+                    equipment_by_id.get(equipment_id, (-1, ""))[1] != slot):
+                fail(
+                    f"starter archetype {index} {key} must reference {slot}"
+                )
     valid_ai = {"assault", "ranged", "cover", "hunter"}
     for index, enemy in enumerate(enemies):
         if not isinstance(enemy, dict) or enemy.get("ai") not in valid_ai:
@@ -334,6 +383,28 @@ def emit(root: dict[str, object]) -> str:
     for item in root["equipment"]:
         lines.append(f"    {{{c_string(item['id'])}, {c_string(item['name'])}, {slot_ids[item['slot']]}, {item['power']}, {item['range']}}},")
     lines.extend(["};", ""])
+    equipment_index = {
+        item["id"]: index
+        for index, item in enumerate(root["equipment"])
+    }
+    lines.append(
+        "static const chum_starter_archetype "
+        "CHUM_GENERATED_STARTER_ARCHETYPES[CHUM_STARTER_ARCHETYPE_COUNT] = {"
+    )
+    for archetype in root["starter_archetypes"]:
+        attributes = ", ".join(str(value) for value in archetype["attributes"])
+        skills = ", ".join(str(value) for value in archetype["skills"])
+        lines.append(
+            f"    {{{c_string(archetype['id'])}, "
+            f"{c_string(archetype['name'])}, "
+            f"{c_string(archetype['specialty'])}, "
+            f"{c_string(archetype['summary'])}, "
+            f"{{{attributes}}}, {{{skills}}}, "
+            f"{equipment_index[archetype['weapon']]}, "
+            f"{equipment_index[archetype['armor']]}, "
+            f"{equipment_index[archetype['cyberware']]}}},"
+        )
+    lines.extend(["};", ""])
     ai_ids = {"assault": "CHUM_AI_ASSAULT", "ranged": "CHUM_AI_RANGED", "cover": "CHUM_AI_COVER", "hunter": "CHUM_AI_HUNTER"}
     lines.append("static const chum_enemy_archetype CHUM_GENERATED_ENEMIES[CHUM_ENEMY_ARCHETYPE_COUNT] = {")
     for enemy in root["enemies"]:
@@ -363,7 +434,11 @@ def main() -> int:
         print(f"content error: {error}", file=sys.stderr)
         return 1
     if args.output is None:
-        print(f"PASS game-content schema=1 areas={len(root['areas'])} missions={len(root['missions'])}")
+        print(
+            "PASS game-content schema=1 "
+            f"areas={len(root['areas'])} missions={len(root['missions'])} "
+            f"archetypes={len(root['starter_archetypes'])}"
+        )
         return 0
     if args.check:
         try:

@@ -46,7 +46,13 @@
       "dermal-plate",
       "ghost-link",
       "reflex-rig",
-      "control-rig"
+      "control-rig",
+      "unaugmented"
+    ],
+    "starter_archetypes": [
+      "iron-jackal",
+      "ghost-wire",
+      "ember-seer"
     ],
     "enemies": [
       "street-enforcer",
@@ -73,21 +79,23 @@
     ]
   },
   "save_policy": {
-    "current_version": 5,
-    "payload_bytes": 512,
-    "supported_versions": [1, 2, 3, 4, 5],
-    "fixture_versions": [1, 2, 3, 4],
+    "current_version": 6,
+    "payload_bytes": 768,
+    "supported_versions": [1, 2, 3, 4, 5, 6],
+    "fixture_versions": [1, 2, 3, 4, 5],
     "wire_bytes": {
       "1": 40,
       "2": 160,
       "3": 512,
       "4": 512,
-      "5": 512
+      "5": 512,
+      "6": 768
     },
     "state_bytes": {
       "3": 436,
       "4": 464,
-      "5": 480
+      "5": 480,
+      "6": 748
     },
     "rules": [
       "Never reinterpret bytes within a released version.",

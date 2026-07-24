@@ -906,10 +906,15 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
                        member->loyalty);
         party[index] = (kilix_ui_party_member){
             game_crew_name(index), loyalty[index],
-            member->status == CHUM_STATUS_CLEAR ? "OK" :
-                game_status_name(member->status), "H",
-            (float)member->hp, (float)member->max_hp, "E",
-            (float)member->edge, (float)member->max_edge, member->hp > 0
+            member->runner_state == CHUM_RUNNER_ACTIVE ?
+                (member->status == CHUM_STATUS_CLEAR ? "OK" :
+                 game_status_name(member->status)) :
+                game_runner_state_name(member->runner_state), "H",
+            (float)member->hp, (float)member->max_hp, "S",
+            (float)(member->max_stun - member->stun),
+            (float)member->max_stun,
+            member->runner_state == CHUM_RUNNER_ACTIVE &&
+            member->hp > 0 && member->stun < member->max_stun
         };
     }
     party_style.row_height = 11;
@@ -1197,6 +1202,237 @@ static void draw_journal(ki_td_soft_renderer *renderer,
             GAME_PROFILE.accent, 1);
 }
 
+static void draw_two_lines(sr_canvas *canvas, const ki_td_view *view,
+                           float x, float y, const char *text,
+                           uint32_t color)
+{
+    char first[48];
+    char second[48];
+    size_t length;
+    size_t split;
+    if (!canvas || !view || !text) return;
+    length = strlen(text);
+    split = length < 45u ? length : 45u;
+    while (split > 0u && split < length && text[split] != ' ') split--;
+    if (split == 0u) split = length < 45u ? length : 45u;
+    (void)snprintf(first, sizeof first, "%.*s", (int)split, text);
+    while (split < length && text[split] == ' ') split++;
+    (void)snprintf(second, sizeof second, "%.45s", text + split);
+    text_at(canvas, view, x, y, first, color, 1);
+    if (second[0] != '\0')
+        text_at(canvas, view, x, y + 12.0f, second, color, 1);
+}
+
+static void draw_new_game(ki_td_soft_renderer *renderer,
+                          const ki_td_view *view,
+                          const game_state *game)
+{
+    static const char *const attribute_help[CHUM_ATTRIBUTE_COUNT] = {
+        "POWER: physical force and maximum condition",
+        "GRIT: durability, armor base, physical condition",
+        "REFLEX: initiative, defense, firearms, security",
+        "LOGIC: initiative and Matrix work",
+        "WILL: Stun capacity and magic",
+        "PRESENCE: social work and team influence"
+    };
+    const chum_starter_archetype *archetype =
+        game_content_starter_archetype(game->starter_archetype);
+    const chum_crew_member *member = &game->crew[0];
+    chum_derived_stats derived;
+    kilix_ui_style style =
+        game_ui_style(GAME_PROFILE.panel, GAME_PROFILE.accent);
+    sr_canvas *canvas = ki_td_soft_canvas(renderer);
+    char line[160];
+    int index;
+    if (!archetype || !game_derive_stats(member, &derived)) return;
+    kilix_ui_draw_panel(renderer, view, (ki_td_rect){8, 7, 304, 226},
+                        &style, NULL);
+    text_at(canvas, view, 18.0f, 16.0f, "BUILD YOUR RUNNER",
+            GAME_PROFILE.accent, 2);
+    if (game->onboarding_page == 0) {
+        (void)snprintf(line, sizeof line, "<  %s // %s  >",
+                       archetype->name, archetype->specialty);
+        text_at(canvas, view, 22.0f, 47.0f, line,
+                GAME_PROFILE.player, 1);
+        draw_two_lines(canvas, view, 22.0f, 65.0f,
+                       archetype->summary, GAME_PROFILE.text);
+        (void)snprintf(
+            line, sizeof line,
+            "POW %d  GRT %d  RFX %d  LOG %d  WIL %d  PRE %d",
+            member->attributes[0], member->attributes[1],
+            member->attributes[2], member->attributes[3],
+            member->attributes[4], member->attributes[5]);
+        text_at(canvas, view, 22.0f, 96.0f, line,
+                GAME_PROFILE.accent, 1);
+        (void)snprintf(
+            line, sizeof line,
+            "FIRE %d CLOSE %d MATRIX %d SOCIAL %d",
+            member->skills[0], member->skills[1],
+            member->skills[2], member->skills[3]);
+        text_at(canvas, view, 22.0f, 112.0f, line,
+                GAME_PROFILE.text, 1);
+        (void)snprintf(line, sizeof line, "SECURITY %d  MAGIC %d",
+                       member->skills[4], member->skills[5]);
+        text_at(canvas, view, 22.0f, 126.0f, line,
+                GAME_PROFILE.text, 1);
+        (void)snprintf(
+            line, sizeof line, "LOADOUT: %s / %s / %s",
+            game_content_equipment(member->weapon_id)->name,
+            game_content_equipment(member->armor_id)->name,
+            game_content_equipment(member->cyberware_id)->name);
+        text_at(canvas, view, 22.0f, 146.0f, line,
+                GAME_PROFILE.player, 1);
+        (void)snprintf(
+            line, sizeof line,
+            "PHYS %d  STUN %d  INIT %d  DEF %d  ADV %d",
+            derived.physical_max, derived.stun_max,
+            derived.initiative, derived.defense, member->advancement);
+        text_at(canvas, view, 22.0f, 162.0f, line,
+                GAME_PROFILE.accent, 1);
+        text_at(canvas, view, 22.0f, 205.0f,
+                "LEFT/RIGHT CHOOSE   ENTER EXPLAIN   ESC QUIT",
+                GAME_PROFILE.text, 1);
+    } else if (game->onboarding_page == 1) {
+        text_at(canvas, view, 22.0f, 47.0f,
+                "ATTRIBUTES // EVERY POINT HAS A VISIBLE EFFECT",
+                GAME_PROFILE.player, 1);
+        for (index = 0; index < CHUM_ATTRIBUTE_COUNT; ++index)
+            text_at(canvas, view, 22.0f, 67.0f + (float)index * 17.0f,
+                    attribute_help[index],
+                    index == game->starter_archetype ?
+                    GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+        text_at(canvas, view, 22.0f, 185.0f,
+                "SKILLS ADD 2 TO THEIR FOCUSED SCORE PER RANK.",
+                GAME_PROFILE.accent, 1);
+        text_at(canvas, view, 22.0f, 205.0f,
+                "ENTER COMMON DRILL   ESC BACK",
+                GAME_PROFILE.text, 1);
+    } else {
+        text_at(canvas, view, 22.0f, 47.0f,
+                "COMMON DRILL // THREE ROUTES, ONE OBJECTIVE",
+                GAME_PROFILE.player, 1);
+        (void)snprintf(line, sizeof line,
+                       "1 COMBAT  FIREARMS SCORE %d%s",
+                       derived.firearm_score,
+                       derived.firearm_score >= 15 ? "  READY" : "");
+        text_at(canvas, view, 32.0f, 77.0f, line,
+                derived.firearm_score >= 15 ?
+                GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+        (void)snprintf(line, sizeof line,
+                       "2 MATRIX  SYSTEM SCORE %d%s",
+                       derived.matrix_score,
+                       derived.matrix_score >= 15 ? "  READY" : "");
+        text_at(canvas, view, 32.0f, 105.0f, line,
+                derived.matrix_score >= 15 ?
+                GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+        (void)snprintf(line, sizeof line,
+                       "3 MAGIC   CHANNEL SCORE %d%s",
+                       derived.magic_score,
+                       derived.magic_score >= 15 ? "  READY" : "");
+        text_at(canvas, view, 32.0f, 133.0f, line,
+                derived.magic_score >= 15 ?
+                GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+        text_at(canvas, view, 22.0f, 164.0f,
+                "A SCORE OF 15 PASSES. YOUR SPECIALTY OPENS ITS ROUTE.",
+                GAME_PROFILE.text, 1);
+        text_at(canvas, view, 22.0f, 205.0f,
+                "PRESS 1/2/3 TO RUN ROUTE   ESC BACK",
+                GAME_PROFILE.accent, 1);
+    }
+    (void)snprintf(line, sizeof line, "%.70s", game->message);
+    text_at(canvas, view, 22.0f, 219.0f, line, GAME_PROFILE.wall, 1);
+}
+
+static void draw_character_sheet(ki_td_soft_renderer *renderer,
+                                 const ki_td_view *view,
+                                 const game_state *game)
+{
+    const chum_crew_member *member = &game->crew[game->character_crew];
+    const chum_starter_archetype *archetype =
+        game_content_starter_archetype(game->starter_archetype);
+    chum_derived_stats derived;
+    kilix_ui_style style =
+        game_ui_style(GAME_PROFILE.panel, GAME_PROFILE.accent);
+    sr_canvas *canvas = ki_td_soft_canvas(renderer);
+    char line[160];
+    int index;
+    if (!game_derive_stats(member, &derived)) return;
+    kilix_ui_draw_panel(renderer, view, (ki_td_rect){8, 7, 304, 226},
+                        &style, NULL);
+    (void)snprintf(line, sizeof line, "%s // %s // %s",
+                   game_crew_name(game->character_crew),
+                   game->character_crew == 0 && archetype ?
+                   archetype->name : game_crew_role_name(game->character_crew),
+                   game_runner_state_name(member->runner_state));
+    text_at(canvas, view, 18.0f, 16.0f, line,
+            GAME_PROFILE.accent, 2);
+    (void)snprintf(line, sizeof line,
+                   "ADV %d  HP %d/%d  STUN %d/%d  EDGE %d/%d",
+                   member->advancement, member->hp, member->max_hp,
+                   member->stun, member->max_stun,
+                   member->edge, member->max_edge);
+    text_at(canvas, view, 18.0f, 42.0f, line,
+            GAME_PROFILE.player, 1);
+    text_at(canvas, view, 18.0f, 59.0f,
+            game->character_section ? "ATTRIBUTES" : "> ATTRIBUTES",
+            game->character_section ? GAME_PROFILE.text :
+                                      GAME_PROFILE.accent, 1);
+    text_at(canvas, view, 166.0f, 59.0f,
+            game->character_section ? "> SKILLS" : "SKILLS",
+            game->character_section ? GAME_PROFILE.accent :
+                                      GAME_PROFILE.text, 1);
+    for (index = 0; index < CHUM_ATTRIBUTE_COUNT; ++index) {
+        int cost = game_attribute_upgrade_cost(
+            member, (chum_attribute)index);
+        (void)snprintf(line, sizeof line, "%c %-9s %d  %s%d",
+                       !game->character_section &&
+                       game->character_cursor == index ? '>' : ' ',
+                       game_attribute_name((chum_attribute)index),
+                       member->attributes[index],
+                       cost < 0 ? "CAP " : "COST ",
+                       cost < 0 ? member->attributes[index] : cost);
+        text_at(canvas, view, 18.0f, 75.0f + (float)index * 16.0f,
+                line,
+                !game->character_section &&
+                game->character_cursor == index ?
+                GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+    }
+    for (index = 0; index < CHUM_SKILL_COUNT; ++index) {
+        int cost = game_skill_upgrade_cost(member, (chum_skill)index);
+        (void)snprintf(line, sizeof line, "%c %-12s %d %s%d",
+                       game->character_section &&
+                       game->character_cursor == index ? '>' : ' ',
+                       game_skill_name((chum_skill)index),
+                       member->skills[index],
+                       cost < 0 ? "LOCK " : "COST ",
+                       cost < 0 ? member->skills[index] : cost);
+        text_at(canvas, view, 166.0f, 75.0f + (float)index * 16.0f,
+                line,
+                game->character_section &&
+                game->character_cursor == index ?
+                GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+    }
+    (void)snprintf(
+        line, sizeof line,
+        "DERIVED INIT %d DEF %d FIRE %d CLOSE %d MATRIX %d",
+        derived.initiative, derived.defense, derived.firearm_score,
+        derived.close_combat_score, derived.matrix_score);
+    text_at(canvas, view, 18.0f, 176.0f, line,
+            GAME_PROFILE.player, 1);
+    (void)snprintf(line, sizeof line,
+                   "SOCIAL %d SECURITY %d MAGIC %d  FEE %d AVAIL %d",
+                   derived.social_score, derived.security_score,
+                   derived.magic_score, member->fee, member->availability);
+    text_at(canvas, view, 18.0f, 190.0f, line,
+            GAME_PROFILE.player, 1);
+    text_at(canvas, view, 18.0f, 205.0f,
+            "A/D RUNNER W/S SELECT X SECTION ENTER BUY ESC CLOSE",
+            GAME_PROFILE.text, 1);
+    text_at(canvas, view, 18.0f, 219.0f,
+            "COSTS ARE SHOWN; PURCHASES ARE FINAL.",
+            GAME_PROFILE.wall, 1);
+}
+
 bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
 {
     ki_td_fit_spec spec;
@@ -1223,6 +1459,14 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
     if (!ki_td_view_fit(&ui_view, &spec)) return false;
     world_view = ui_view;
     ki_td_soft_clear(renderer, GAME_PROFILE.background);
+    if (game->mode == GAME_MODE_NEW_GAME) {
+        draw_new_game(renderer, &ui_view, game);
+        return ki_td_soft_pack_rgba(renderer) != NULL;
+    }
+    if (game->mode == GAME_MODE_CHARACTER) {
+        draw_character_sheet(renderer, &ui_view, game);
+        return ki_td_soft_pack_rgba(renderer) != NULL;
+    }
     if (game->mode == GAME_MODE_CINEMATIC) {
         draw_cinematic(renderer, &ui_view, game);
         return ki_td_soft_pack_rgba(renderer) != NULL;
@@ -1270,11 +1514,11 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
             GAME_PROFILE.text, 1);
     active = &game->crew[game->active_crew];
     (void)snprintf(status, sizeof status,
-                   "%s HP%d/%d E%d L%d  CRED%d REP%d  %s",
+                   "%s HP%d/%d S%d/%d E%d ADV%d  CRED%d REP%d",
                    game_crew_name(game->active_crew), active->hp,
-                   active->max_hp, active->edge, active->loyalty,
-                   game->credits, game->reputation,
-                   game_content_area(game->area_id)->name);
+                   active->max_hp, active->stun, active->max_stun,
+                   active->edge, active->advancement,
+                   game->credits, game->reputation);
     text_at(canvas, &ui_view, 22.0f, 183.0f, status,
             GAME_PROFILE.accent, 1);
     mission = game_content_mission(game->mission_id);
@@ -1289,7 +1533,7 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
             GAME_PROFILE.player, 1);
     if (game->mode == GAME_MODE_WORLD)
         text_at(canvas, &ui_view, 22.0f, 212.0f,
-                "WASD MOVE ENTER TALK J JOURNAL M JACK Z/X/C GEAR F5/F9 SAVE/LOAD",
+                "WASD MOVE ENTER USE K SHEET J JOURNAL M JACK Z/X/C GEAR F5/F9",
                 GAME_PROFILE.text, 1);
     else if (game->mode == GAME_MODE_ENCOUNTER)
         text_at(

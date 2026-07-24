@@ -5,12 +5,15 @@
 #include <string.h>
 
 #define GAME_SAVE_MAGIC UINT32_C(0x4d554843)
-#define GAME_SAVE_VERSION UINT32_C(5)
+#define GAME_SAVE_VERSION UINT32_C(6)
+#define GAME_V5_VERSION UINT32_C(5)
 #define GAME_V4_VERSION UINT32_C(4)
 #define GAME_V3_VERSION UINT32_C(3)
+#define GAME_V5_BYTES 512u
 #define GAME_V3_STATE_BYTES 436u
 #define GAME_V4_STATE_BYTES 464u
 #define GAME_V5_STATE_BYTES 480u
+#define GAME_V6_STATE_BYTES 748u
 #define GAME_V2_BYTES 160u
 #define GAME_V2_VERSION UINT32_C(2)
 #define GAME_LEGACY_MAGIC UINT32_C(0x3147524b)
@@ -19,8 +22,14 @@
 #define CHUM_MAX_LOYALTY 10
 #define CHUM_MATRIX_MAX_AP 3
 #define CHUM_CINEMATIC_SKIP_TICKS 45
+#define CHUM_ATTRIBUTE_MIN 1
+#define CHUM_ATTRIBUTE_MAX 8
+#define CHUM_SKILL_MAX 8
+#define CHUM_ADVANCEMENT_MAX 99
 
 static uint32_t cinematic_bit(int cinematic_id);
+static uint32_t equipment_bit(int equipment_id);
+static void normalize_migrated_member(chum_crew_member *member);
 static game_event start_mission_cinematic(
     game_state *game, int mission_id, chum_story_trigger trigger);
 
@@ -34,6 +43,23 @@ static const char *const CREW_ROLES[CHUM_CREW_COUNT] = {
 
 static const char *const CREW_ACTIONS[CHUM_CREW_COUNT] = {
     "RAZOR BURST", "GHOST HACK", "DRONE SWARM"
+};
+
+static const char *const ATTRIBUTE_NAMES[CHUM_ATTRIBUTE_COUNT] = {
+    "POWER", "GRIT", "REFLEX", "LOGIC", "WILL", "PRESENCE"
+};
+
+static const char *const SKILL_NAMES[CHUM_SKILL_COUNT] = {
+    "FIREARMS", "CLOSE COMBAT", "MATRIX", "SOCIAL", "SECURITY", "MAGIC"
+};
+
+static const chum_attribute SKILL_ATTRIBUTES[CHUM_SKILL_COUNT] = {
+    CHUM_ATTRIBUTE_REFLEX,
+    CHUM_ATTRIBUTE_POWER,
+    CHUM_ATTRIBUTE_LOGIC,
+    CHUM_ATTRIBUTE_PRESENCE,
+    CHUM_ATTRIBUTE_REFLEX,
+    CHUM_ATTRIBUTE_WILL
 };
 
 const char *game_crew_name(int index)
@@ -58,6 +84,29 @@ const char *game_status_name(chum_status status)
     };
     return status >= CHUM_STATUS_CLEAR && status <= CHUM_STATUS_SUPPRESSED ?
            names[(int)status] : "?";
+}
+
+const char *game_attribute_name(chum_attribute attribute)
+{
+    return attribute >= CHUM_ATTRIBUTE_POWER &&
+           attribute <= CHUM_ATTRIBUTE_PRESENCE ?
+           ATTRIBUTE_NAMES[(int)attribute] : "?";
+}
+
+const char *game_skill_name(chum_skill skill)
+{
+    return skill >= CHUM_SKILL_FIREARMS && skill <= CHUM_SKILL_MAGIC ?
+           SKILL_NAMES[(int)skill] : "?";
+}
+
+const char *game_runner_state_name(chum_runner_state state)
+{
+    static const char *const names[] = {
+        "ACTIVE", "AVAILABLE", "RECOVERING", "INCAPACITATED"
+    };
+    return state >= CHUM_RUNNER_ACTIVE &&
+           state <= CHUM_RUNNER_INCAPACITATED ?
+           names[(int)state] : "?";
 }
 
 static void set_message(game_state *game, const char *message)
@@ -195,16 +244,25 @@ static int next_living_crew(const game_state *game, int after)
     int offset;
     for (offset = 1; offset <= CHUM_CREW_COUNT; ++offset) {
         int index = (after + offset) % CHUM_CREW_COUNT;
-        if (game->crew[index].hp > 0) return index;
+        const chum_crew_member *member = &game->crew[index];
+        if (member->runner_state == CHUM_RUNNER_ACTIVE &&
+            member->hp > 0 && member->stun < member->max_stun)
+            return index;
     }
     return -1;
+}
+
+static bool member_conscious(const chum_crew_member *member)
+{
+    return member && member->runner_state == CHUM_RUNNER_ACTIVE &&
+           member->hp > 0 && member->stun < member->max_stun;
 }
 
 static bool crew_alive(const game_state *game)
 {
     int index;
     for (index = 0; index < CHUM_CREW_COUNT; ++index)
-        if (game->crew[index].hp > 0) return true;
+        if (member_conscious(&game->crew[index])) return true;
     return false;
 }
 
@@ -252,11 +310,14 @@ static int member_weapon_damage(const chum_crew_member *member)
 int game_standard_attack_raw_damage(game_state *game, int crew_index)
 {
     const chum_crew_member *member;
+    chum_derived_stats derived;
     int damage;
     if (!game || crew_index < 0 || crew_index >= CHUM_CREW_COUNT)
         return 0;
     member = &game->crew[crew_index];
     damage = member_weapon_damage(member) +
+             (game_derive_stats(member, &derived) ?
+              derived.firearm_score / 8 : 0) +
              (int)(next_random(game) % UINT32_C(4));
     if (member->status == CHUM_STATUS_SUPPRESSED) damage -= 2;
     return damage;
@@ -272,10 +333,8 @@ static void advance_member(chum_crew_member *member)
 {
     while (member->xp >= 40) {
         member->xp -= 40;
-        member->max_hp += 4;
-        member->hp = minimum_int(member->max_hp, member->hp + 12);
-        if (member->max_edge < 7) member->max_edge++;
-        member->edge = minimum_int(member->max_edge, member->edge + 1);
+        member->advancement =
+            minimum_int(CHUM_ADVANCEMENT_MAX, member->advancement + 4);
     }
 }
 
@@ -290,6 +349,8 @@ bool game_equip(game_state *game, int crew_index,
     equipment = game_content_equipment(equipment_id);
     if (!equipment || equipment->slot != slot) return false;
     member = &game->crew[crew_index];
+    if ((member->owned_equipment_mask & equipment_bit(equipment_id)) == 0u)
+        return false;
     if (slot == CHUM_SLOT_WEAPON) member->weapon_id = equipment_id;
     else if (slot == CHUM_SLOT_ARMOR) member->armor_id = equipment_id;
     else member->cyberware_id = equipment_id;
@@ -315,6 +376,7 @@ game_event game_cycle_loadout(game_state *game, chum_equipment_slot slot)
         int candidate = (current + offset) % CHUM_EQUIPMENT_COUNT;
         const chum_equipment *equipment = game_content_equipment(candidate);
         if (equipment && equipment->slot == slot &&
+            (member->owned_equipment_mask & equipment_bit(candidate)) != 0u &&
             game_equip(game, game->active_crew, slot, candidate))
             return GAME_EVENT_CONFIRM;
     }
@@ -337,7 +399,7 @@ static bool battle_occupied(const game_state *game, int x, int y,
 {
     int index;
     for (index = 0; index < CHUM_CREW_COUNT; ++index)
-        if (index != ignored_crew && game->crew[index].hp > 0 &&
+        if (index != ignored_crew && member_conscious(&game->crew[index]) &&
             game->crew[index].battle_x == x && game->crew[index].battle_y == y)
             return true;
     for (index = 0; index < game->enemy_count; ++index)
@@ -391,9 +453,12 @@ static void restore_crew_after_failure(game_state *game)
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
         chum_crew_member *member = &game->crew[index];
         member->hp = maximum_int(1, member->max_hp / 2);
+        member->stun = member->max_stun / 2;
         member->edge = minimum_int(member->max_edge, member->edge + 1);
         member->status = CHUM_STATUS_CLEAR;
         member->overwatch = 0;
+        member->runner_state = CHUM_RUNNER_ACTIVE;
+        member->recovery_runs = 0;
     }
     game->active_crew = 0;
     game->mode = GAME_MODE_WORLD;
@@ -429,12 +494,16 @@ static void finish_encounter(game_state *game)
     else game->trace = 0;
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
         chum_crew_member *member = &game->crew[index];
-        if (member->hp > 0) {
+        if (member_conscious(member)) {
             member->edge = minimum_int(member->max_edge, member->edge + 1);
             member->xp += 6;
             advance_member(member);
         } else {
-            member->hp = 1;
+            member->hp = maximum_int(1, member->max_hp / 4);
+            member->stun = minimum_int(member->max_stun - 1,
+                                       member->max_stun / 2);
+            member->runner_state = CHUM_RUNNER_RECOVERING;
+            member->recovery_runs = 1;
         }
         member->status = CHUM_STATUS_CLEAR;
         member->overwatch = 0;
@@ -482,7 +551,7 @@ static int nearest_living_crew(const game_state *game, int x, int y)
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
         const chum_crew_member *member = &game->crew[index];
         int distance;
-        if (member->hp <= 0) continue;
+        if (!member_conscious(member)) continue;
         distance = battle_distance(x, y, member->battle_x, member->battle_y);
         if (distance < best_distance) {
             best = index;
@@ -498,7 +567,7 @@ static bool trigger_overwatch(game_state *game, int enemy_index)
     int index;
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
         chum_crew_member *member = &game->crew[index];
-        if (member->hp <= 0 || member->overwatch <= 0) continue;
+        if (!member_conscious(member) || member->overwatch <= 0) continue;
         if (battle_distance(member->battle_x, member->battle_y,
                             enemy->x, enemy->y) <= member_weapon_range(member) &&
             battle_los(game, member->battle_x, member->battle_y,
@@ -644,7 +713,9 @@ static void damage_crew(game_state *game, int enemy_index,
                         int target_index, int raw_damage)
 {
     chum_crew_member *target = &game->crew[target_index];
+    chum_derived_stats derived;
     int damage = raw_damage - member_armor(target);
+    if (game_derive_stats(target, &derived)) damage -= derived.defense / 8;
     if (battle_cover_at(game, target->battle_x, target->battle_y)) damage -= 2;
     if (target_index == game->active_crew) damage -= game->cover * 2;
     if (target->status == CHUM_STATUS_SUPPRESSED) damage += 1;
@@ -658,6 +729,7 @@ static void damage_crew(game_state *game, int enemy_index,
     if (target->hp <= 0) {
         int next;
         target->hp = 0;
+        target->runner_state = CHUM_RUNNER_INCAPACITATED;
         target->overwatch = 0;
         next = next_living_crew(game, target_index);
         if (next >= 0) game->active_crew = next;
@@ -671,6 +743,23 @@ static void damage_crew(game_state *game, int enemy_index,
                        "%s takes %d damage and is suppressed.",
                        game_crew_name(target_index), damage);
     }
+}
+
+static bool add_stun(game_state *game, int target_index, int amount)
+{
+    chum_crew_member *target;
+    int next;
+    if (!game || target_index < 0 || target_index >= CHUM_CREW_COUNT ||
+        amount < 0)
+        return false;
+    target = &game->crew[target_index];
+    target->stun = minimum_int(target->max_stun, target->stun + amount);
+    if (target->stun < target->max_stun) return false;
+    target->runner_state = CHUM_RUNNER_INCAPACITATED;
+    target->overwatch = 0;
+    next = next_living_crew(game, target_index);
+    if (next >= 0) game->active_crew = next;
+    return true;
 }
 
 static void enemy_turn(game_state *game)
@@ -698,7 +787,7 @@ static void enemy_turn(game_state *game)
         target = nearest_living_crew(game, enemy->x, enemy->y);
         if (!archetype || target < 0) break;
         if (archetype->ai == CHUM_AI_HUNTER &&
-            game->crew[CHUM_ROLE_DECKER].hp > 0)
+            member_conscious(&game->crew[CHUM_ROLE_DECKER]))
             target = CHUM_ROLE_DECKER;
         distance = battle_distance(enemy->x, enemy->y,
                                    game->crew[target].battle_x,
@@ -748,6 +837,161 @@ static void spend_action_points(game_state *game, int cost)
         enemy_turn(game);
 }
 
+bool game_derive_stats(const chum_crew_member *member,
+                       chum_derived_stats *derived)
+{
+    if (!member || !derived) return false;
+    derived->physical_max =
+        40 + member->attributes[CHUM_ATTRIBUTE_GRIT] * 8 +
+        member->attributes[CHUM_ATTRIBUTE_POWER] * 4;
+    derived->stun_max =
+        8 + member->attributes[CHUM_ATTRIBUTE_WILL] * 2;
+    derived->initiative =
+        member->attributes[CHUM_ATTRIBUTE_REFLEX] * 2 +
+        member->attributes[CHUM_ATTRIBUTE_LOGIC];
+    derived->defense =
+        member->attributes[CHUM_ATTRIBUTE_REFLEX] +
+        member->attributes[CHUM_ATTRIBUTE_GRIT] +
+        member->skills[CHUM_SKILL_SECURITY];
+    derived->firearm_score =
+        member->attributes[CHUM_ATTRIBUTE_REFLEX] +
+        member->skills[CHUM_SKILL_FIREARMS] * 2;
+    derived->close_combat_score =
+        member->attributes[CHUM_ATTRIBUTE_POWER] +
+        member->skills[CHUM_SKILL_CLOSE_COMBAT] * 2;
+    derived->matrix_score =
+        member->attributes[CHUM_ATTRIBUTE_LOGIC] +
+        member->skills[CHUM_SKILL_MATRIX] * 2;
+    derived->social_score =
+        member->attributes[CHUM_ATTRIBUTE_PRESENCE] +
+        member->skills[CHUM_SKILL_SOCIAL] * 2;
+    derived->security_score =
+        member->attributes[CHUM_ATTRIBUTE_REFLEX] +
+        member->skills[CHUM_SKILL_SECURITY] * 2;
+    derived->magic_score =
+        member->attributes[CHUM_ATTRIBUTE_WILL] +
+        member->skills[CHUM_SKILL_MAGIC] * 2;
+    return true;
+}
+
+bool game_validate_build(const chum_crew_member *member,
+                         char *error, size_t error_size)
+{
+    const char *message = NULL;
+    int index;
+    if (!member) message = "runner build is null";
+    for (index = 0; !message && index < CHUM_ATTRIBUTE_COUNT; ++index)
+        if (member->attributes[index] < CHUM_ATTRIBUTE_MIN ||
+            member->attributes[index] > CHUM_ATTRIBUTE_MAX)
+            message = "runner attribute is outside the 1-8 cap";
+    for (index = 0; !message && index < CHUM_SKILL_COUNT; ++index)
+        if (member->skills[index] < 0 ||
+            member->skills[index] > CHUM_SKILL_MAX)
+            message = "runner skill is outside the 0-8 cap";
+        else if (member->skills[index] >
+                 member->attributes[SKILL_ATTRIBUTES[index]] + 1)
+            message = "runner skill exceeds its linked attribute prerequisite";
+    if (message && error && error_size)
+        (void)snprintf(error, error_size, "%s", message);
+    else if (!message && error && error_size)
+        error[0] = '\0';
+    return message == NULL;
+}
+
+static uint32_t equipment_bit(int equipment_id)
+{
+    return equipment_id >= 0 && equipment_id < 32 ?
+           UINT32_C(1) << (unsigned int)equipment_id : 0u;
+}
+
+static void sync_member_derived(chum_crew_member *member, bool refill)
+{
+    chum_derived_stats derived;
+    int old_hp_max;
+    int old_stun_max;
+    if (!member || !game_derive_stats(member, &derived)) return;
+    old_hp_max = member->max_hp;
+    old_stun_max = member->max_stun;
+    member->max_hp = derived.physical_max;
+    member->max_stun = derived.stun_max;
+    member->armor = member->attributes[CHUM_ATTRIBUTE_GRIT] / 2;
+    if (refill || old_hp_max < 1)
+        member->hp = member->max_hp;
+    else
+        member->hp = minimum_int(
+            member->max_hp,
+            member->hp + maximum_int(0, member->max_hp - old_hp_max));
+    if (refill || old_stun_max < 1)
+        member->stun = 0;
+    else
+        member->stun = minimum_int(member->stun, member->max_stun);
+}
+
+static void initialize_member(
+    chum_crew_member *member, const int attributes[CHUM_ATTRIBUTE_COUNT],
+    const int skills[CHUM_SKILL_COUNT], int weapon_id, int armor_id,
+    int cyberware_id, int loyalty, int advancement, int availability,
+    int fee, int battle_y)
+{
+    int index;
+    if (!member) return;
+    (void)memset(member, 0, sizeof *member);
+    for (index = 0; index < CHUM_ATTRIBUTE_COUNT; ++index)
+        member->attributes[index] = attributes[index];
+    for (index = 0; index < CHUM_SKILL_COUNT; ++index)
+        member->skills[index] = skills[index];
+    member->weapon_id = weapon_id;
+    member->armor_id = armor_id;
+    member->cyberware_id = cyberware_id;
+    member->owned_equipment_mask =
+        equipment_bit(weapon_id) | equipment_bit(armor_id) |
+        equipment_bit(cyberware_id);
+    member->loyalty = loyalty;
+    member->advancement = advancement;
+    member->availability = availability;
+    member->fee = fee;
+    member->runner_state = CHUM_RUNNER_ACTIVE;
+    member->max_edge = 2 +
+        (attributes[CHUM_ATTRIBUTE_WILL] +
+         attributes[CHUM_ATTRIBUTE_PRESENCE]) / 4;
+    member->edge = member->max_edge;
+    member->status = CHUM_STATUS_CLEAR;
+    member->battle_x = 1;
+    member->battle_y = battle_y;
+    sync_member_derived(member, true);
+}
+
+static bool apply_starter_archetype(game_state *game, int archetype_id)
+{
+    const chum_starter_archetype *archetype =
+        game_content_starter_archetype(archetype_id);
+    if (!game || !archetype) return false;
+    initialize_member(
+        &game->crew[0], archetype->attributes, archetype->skills,
+        archetype->weapon_id, archetype->armor_id,
+        archetype->cyberware_id, 5, 6, 100, 0, 1);
+    game->starter_archetype = archetype_id;
+    return true;
+}
+
+static void initialize_support_crew(game_state *game)
+{
+    static const int cipher_attributes[CHUM_ATTRIBUTE_COUNT] =
+        {2, 3, 5, 7, 5, 3};
+    static const int cipher_skills[CHUM_SKILL_COUNT] =
+        {3, 1, 7, 3, 5, 0};
+    static const int patch_attributes[CHUM_ATTRIBUTE_COUNT] =
+        {3, 5, 5, 5, 5, 4};
+    static const int patch_skills[CHUM_SKILL_COUNT] =
+        {3, 2, 5, 3, 6, 0};
+    initialize_member(
+        &game->crew[1], cipher_attributes, cipher_skills,
+        1, 3, 5, 5, 4, 85, 120, 3);
+    initialize_member(
+        &game->crew[2], patch_attributes, patch_skills,
+        2, 3, 7, 5, 4, 75, 100, 5);
+}
+
 void game_init(game_state *game)
 {
     const chum_area *area;
@@ -766,27 +1010,211 @@ void game_init(game_state *game)
     game->target_enemy = -1;
     game->matrix_program = CHUM_PROGRAM_SPOOF;
     game->matrix_return_mode = GAME_MODE_WORLD;
+    game->matrix_operator = CHUM_ROLE_DECKER;
     clear_standard_attack(game);
     clear_enemy_attack(game);
     game->cinematic_id = -1;
     game->cinematic_return_mode = GAME_MODE_WORLD;
     game->cinematic_journal_cursor = -1;
     game->interlude_id = -1;
-
-    game->crew[CHUM_ROLE_STREET_SAMURAI] =
-        (chum_crew_member){112, 112, 3, 3, 3, 2, 5, 0, 0, 4, 6,
-                           CHUM_STATUS_CLEAR, 1, 1, 0};
-    game->crew[CHUM_ROLE_DECKER] =
-        (chum_crew_member){76, 76, 5, 5, 1, 4, 5, 0, 1, 3, 5,
-                           CHUM_STATUS_CLEAR, 1, 3, 0};
-    game->crew[CHUM_ROLE_RIGGER] =
-        (chum_crew_member){88, 88, 4, 4, 2, 3, 5, 0, 2, 3, 7,
-                           CHUM_STATUS_CLEAR, 1, 5, 0};
+    game->tutorial_complete = 1;
+    game->character_crew = 0;
+    (void)apply_starter_archetype(game, CHUM_ARCHETYPE_IRON_JACKAL);
+    initialize_support_crew(game);
     game->inventory[0] = 2;
     game->inventory[1] = 1;
     game->inventory[2] = 1;
     game->inventory[3] = 1;
     set_message(game, "Find Mara in Null Market. Every choice persists.");
+}
+
+void game_begin_new_game(game_state *game)
+{
+    if (!game) return;
+    game_init(game);
+    game->mode = GAME_MODE_NEW_GAME;
+    game->tutorial_complete = 0;
+    game->onboarding_page = 0;
+    set_message(game,
+                "Choose an archetype. Left/right changes the starting build.");
+}
+
+game_event game_new_game_select(game_state *game, int direction)
+{
+    int selected;
+    const chum_starter_archetype *archetype;
+    if (!game || game->mode != GAME_MODE_NEW_GAME ||
+        game->onboarding_page != 0 || (direction != -1 && direction != 1))
+        return GAME_EVENT_NONE;
+    selected = (game->starter_archetype + direction +
+                CHUM_STARTER_ARCHETYPE_COUNT) %
+               CHUM_STARTER_ARCHETYPE_COUNT;
+    if (!apply_starter_archetype(game, selected)) return GAME_EVENT_NONE;
+    archetype = game_content_starter_archetype(selected);
+    (void)snprintf(game->message, sizeof game->message,
+                   "%s selected. Enter inspects the build.",
+                   archetype ? archetype->name : "Archetype");
+    return GAME_EVENT_CONFIRM;
+}
+
+game_event game_new_game_confirm(game_state *game)
+{
+    if (!game || game->mode != GAME_MODE_NEW_GAME)
+        return GAME_EVENT_NONE;
+    if (game->onboarding_page < 2) {
+        game->onboarding_page++;
+        set_message(
+            game,
+            game->onboarding_page == 1 ?
+            "Attributes feed every derived score; skills add focused leverage." :
+            "Run the common drill with 1 Combat, 2 Matrix, or 3 Magic.");
+        return GAME_EVENT_CONFIRM;
+    }
+    set_message(game,
+                "Choose a tutorial route: 1 Combat, 2 Matrix, or 3 Magic.");
+    return GAME_EVENT_CONFIRM;
+}
+
+game_event game_tutorial_attempt(game_state *game,
+                                 chum_tutorial_route route)
+{
+    chum_derived_stats derived;
+    int score;
+    const char *route_name;
+    if (!game || game->mode != GAME_MODE_NEW_GAME ||
+        game->onboarding_page != 2 ||
+        route < CHUM_TUTORIAL_COMBAT || route > CHUM_TUTORIAL_MAGIC ||
+        !game_derive_stats(&game->crew[0], &derived))
+        return GAME_EVENT_NONE;
+    score = route == CHUM_TUTORIAL_COMBAT ? derived.firearm_score :
+            (route == CHUM_TUTORIAL_MATRIX ? derived.matrix_score :
+                                             derived.magic_score);
+    route_name = route == CHUM_TUTORIAL_COMBAT ? "combat" :
+                 (route == CHUM_TUTORIAL_MATRIX ? "Matrix" : "magic");
+    if (score < 15) {
+        (void)snprintf(game->message, sizeof game->message,
+                       "The %s route needs score 15; this build has %d.",
+                       route_name, score);
+        return GAME_EVENT_CONFIRM;
+    }
+    game->tutorial_complete = 1;
+    game->onboarding_page = 0;
+    game->mode = GAME_MODE_WORLD;
+    (void)snprintf(game->message, sizeof game->message,
+                   "%s drill passed at score %d. The first call is waiting.",
+                   route_name, score);
+    return game_cinematic_start(game, 0);
+}
+
+game_event game_open_character(game_state *game)
+{
+    if (!game || game->mode != GAME_MODE_WORLD)
+        return GAME_EVENT_NONE;
+    game->mode = GAME_MODE_CHARACTER;
+    game->character_crew = game->active_crew;
+    game->character_section = 0;
+    game->character_cursor = 0;
+    set_message(game, "Character sheet opened. Purchases are final.");
+    return GAME_EVENT_CONFIRM;
+}
+
+game_event game_character_toggle_section(game_state *game)
+{
+    if (!game || game->mode != GAME_MODE_CHARACTER)
+        return GAME_EVENT_NONE;
+    game->character_section = game->character_section ? 0 : 1;
+    game->character_cursor = 0;
+    set_message(game, game->character_section ?
+                "Skill upgrades use linked attributes as prerequisites." :
+                "Attributes improve several derived scores at once.");
+    return GAME_EVENT_CONFIRM;
+}
+
+int game_attribute_upgrade_cost(const chum_crew_member *member,
+                                chum_attribute attribute)
+{
+    if (!member || attribute < CHUM_ATTRIBUTE_POWER ||
+        attribute > CHUM_ATTRIBUTE_PRESENCE ||
+        member->attributes[(int)attribute] >= CHUM_ATTRIBUTE_MAX)
+        return -1;
+    return member->attributes[(int)attribute] + 2;
+}
+
+int game_skill_upgrade_cost(const chum_crew_member *member,
+                            chum_skill skill)
+{
+    int current;
+    if (!member || skill < CHUM_SKILL_FIREARMS ||
+        skill > CHUM_SKILL_MAGIC)
+        return -1;
+    current = member->skills[(int)skill];
+    if (current >= CHUM_SKILL_MAX ||
+        current + 1 >
+            member->attributes[SKILL_ATTRIBUTES[(int)skill]] + 1)
+        return -1;
+    return current + 1;
+}
+
+game_event game_buy_attribute(game_state *game, int crew_index,
+                              chum_attribute attribute)
+{
+    chum_crew_member *member;
+    int cost;
+    if (!game || game->mode != GAME_MODE_CHARACTER ||
+        crew_index < 0 || crew_index >= CHUM_CREW_COUNT)
+        return GAME_EVENT_NONE;
+    member = &game->crew[crew_index];
+    cost = game_attribute_upgrade_cost(member, attribute);
+    if (cost < 0) {
+        set_message(game, "That attribute is already at its hard cap.");
+        return GAME_EVENT_CONFIRM;
+    }
+    if (member->advancement < cost) {
+        (void)snprintf(game->message, sizeof game->message,
+                       "%s needs %d advancement; %d is available.",
+                       game_attribute_name(attribute), cost,
+                       member->advancement);
+        return GAME_EVENT_CONFIRM;
+    }
+    member->advancement -= cost;
+    member->attributes[(int)attribute]++;
+    sync_member_derived(member, false);
+    (void)snprintf(game->message, sizeof game->message,
+                   "%s raises %s to %d for %d advancement.",
+                   game_crew_name(crew_index), game_attribute_name(attribute),
+                   member->attributes[(int)attribute], cost);
+    return GAME_EVENT_REWARD;
+}
+
+game_event game_buy_skill(game_state *game, int crew_index,
+                          chum_skill skill)
+{
+    chum_crew_member *member;
+    int cost;
+    if (!game || game->mode != GAME_MODE_CHARACTER ||
+        crew_index < 0 || crew_index >= CHUM_CREW_COUNT)
+        return GAME_EVENT_NONE;
+    member = &game->crew[crew_index];
+    cost = game_skill_upgrade_cost(member, skill);
+    if (cost < 0) {
+        set_message(
+            game,
+            "Skill cap or linked-attribute prerequisite blocks that upgrade.");
+        return GAME_EVENT_CONFIRM;
+    }
+    if (member->advancement < cost) {
+        (void)snprintf(game->message, sizeof game->message,
+                       "%s needs %d advancement; %d is available.",
+                       game_skill_name(skill), cost, member->advancement);
+        return GAME_EVENT_CONFIRM;
+    }
+    member->advancement -= cost;
+    member->skills[(int)skill]++;
+    (void)snprintf(game->message, sizeof game->message,
+                   "%s raises %s to %d for %d advancement.",
+                   game_crew_name(crew_index), game_skill_name(skill),
+                   member->skills[(int)skill], cost);
+    return GAME_EVENT_REWARD;
 }
 
 static uint32_t cinematic_bit(int cinematic_id)
@@ -1067,7 +1495,7 @@ void game_update(game_state *game)
     if (game->mode == GAME_MODE_WORLD && game->tick > 0u &&
         game->tick % UINT32_C(900) == 0u) {
         for (index = 0; index < CHUM_CREW_COUNT; ++index)
-            if (game->crew[index].hp > 0)
+            if (member_conscious(&game->crew[index]))
                 game->crew[index].edge = minimum_int(
                     game->crew[index].max_edge, game->crew[index].edge + 1);
     }
@@ -1105,7 +1533,7 @@ game_event game_begin_encounter(game_state *game)
         game->crew[index].status = CHUM_STATUS_CLEAR;
     }
     preferred = game->reputation % CHUM_CREW_COUNT;
-    game->active_crew = game->crew[preferred].hp > 0 ? preferred :
+    game->active_crew = member_conscious(&game->crew[preferred]) ? preferred :
                         next_living_crew(game, preferred);
     game->action_points = CHUM_MAX_ACTION_POINTS;
     game->target_enemy = 0;
@@ -1207,6 +1635,36 @@ game_event game_move(game_state *game, int dx, int dy)
     const chum_mission *mission;
     if (!game || absolute_int(dx) + absolute_int(dy) != 1)
         return GAME_EVENT_NONE;
+    if (game->mode == GAME_MODE_NEW_GAME)
+        return game->onboarding_page == 0 ?
+               game_new_game_select(game, dx != 0 ? dx : dy) :
+               GAME_EVENT_NONE;
+    if (game->mode == GAME_MODE_CHARACTER) {
+        if (dx != 0) {
+            game->character_crew =
+                (game->character_crew + dx + CHUM_CREW_COUNT) %
+                CHUM_CREW_COUNT;
+            if (member_conscious(&game->crew[game->character_crew])) {
+                game->active_crew = game->character_crew;
+                (void)snprintf(game->message, sizeof game->message,
+                               "%s is now the active field leader.",
+                               game_crew_name(game->character_crew));
+            } else {
+                (void)snprintf(
+                    game->message, sizeof game->message,
+                    "%s can be inspected but is unavailable for field lead.",
+                    game_crew_name(game->character_crew));
+            }
+        } else {
+            game->character_cursor =
+                (game->character_cursor + dy +
+                 (game->character_section ?
+                  CHUM_SKILL_COUNT : CHUM_ATTRIBUTE_COUNT)) %
+                (game->character_section ?
+                 CHUM_SKILL_COUNT : CHUM_ATTRIBUTE_COUNT);
+        }
+        return GAME_EVENT_CONFIRM;
+    }
     if (game->mode == GAME_MODE_ENCOUNTER)
         return move_tactical(game, dx, dy);
     if (game->mode == GAME_MODE_MATRIX)
@@ -1311,7 +1769,9 @@ static game_event rest_at_safehouse(game_state *game)
         return GAME_EVENT_NONE;
     for (index = 0; index < CHUM_CREW_COUNT; ++index)
         if (game->crew[index].hp < game->crew[index].max_hp ||
-            game->crew[index].edge < game->crew[index].max_edge)
+            game->crew[index].edge < game->crew[index].max_edge ||
+            game->crew[index].stun > 0 ||
+            game->crew[index].runner_state != CHUM_RUNNER_ACTIVE)
             needs_recovery = true;
     if (!needs_recovery) {
         set_message(game, "The crew is already rested and field-ready.");
@@ -1326,11 +1786,24 @@ static game_event rest_at_safehouse(game_state *game)
         chum_crew_member *member = &game->crew[index];
         member->hp = minimum_int(
             member->max_hp, member->hp + maximum_int(20, member->max_hp / 2));
+        member->stun = member->runner_state == CHUM_RUNNER_ACTIVE ?
+                       0 :
+                       maximum_int(
+                           0, member->stun -
+                              maximum_int(4, member->max_stun / 2));
         member->edge = minimum_int(member->max_edge, member->edge + 1);
         member->status = CHUM_STATUS_CLEAR;
+        if (member->runner_state == CHUM_RUNNER_INCAPACITATED) {
+            member->runner_state = CHUM_RUNNER_RECOVERING;
+            member->recovery_runs = 1;
+        } else if (member->runner_state == CHUM_RUNNER_RECOVERING) {
+            if (member->recovery_runs > 0) member->recovery_runs--;
+            if (member->recovery_runs == 0)
+                member->runner_state = CHUM_RUNNER_ACTIVE;
+        }
     }
     set_message(game,
-                "Safehouse rest costs 20 credits; the crew recovers HP and Edge.");
+                "Safehouse rest costs 20 credits; HP, Stun, and recovery advance.");
     return GAME_EVENT_CONFIRM;
 }
 
@@ -1338,6 +1811,7 @@ game_event game_dialogue_choice(game_state *game, bool supportive)
 {
     const chum_dialogue *dialogue;
     chum_crew_member *member;
+    chum_derived_stats social_stats;
     kilix_story_action actions[4];
     kilix_story_state story;
     uint64_t flags[2];
@@ -1365,8 +1839,12 @@ game_event game_dialogue_choice(game_state *game, bool supportive)
         UINT32_C(32) + (uint32_t)game->dialogue_id, 0
     };
     if (supportive) {
+        int social_bonus =
+            game_derive_stats(&game->crew[game->active_crew], &social_stats) ?
+            social_stats.social_score / 8 : 0;
         loyalty = minimum_int(CHUM_MAX_LOYALTY,
-                              member->loyalty + dialogue->loyalty_gain);
+                              member->loyalty + dialogue->loyalty_gain +
+                              social_bonus);
         set_message(game, dialogue->accept);
     } else {
         loyalty = maximum_int(0, member->loyalty - 2);
@@ -1404,6 +1882,16 @@ game_event game_action(game_state *game)
     int contact;
     uint32_t bit;
     if (!game) return GAME_EVENT_NONE;
+    if (game->mode == GAME_MODE_NEW_GAME)
+        return game_new_game_confirm(game);
+    if (game->mode == GAME_MODE_CHARACTER)
+        return game->character_section ?
+               game_buy_skill(
+                   game, game->character_crew,
+                   (chum_skill)game->character_cursor) :
+               game_buy_attribute(
+                   game, game->character_crew,
+                   (chum_attribute)game->character_cursor);
     if (game->mode == GAME_MODE_CINEMATIC)
         return game_cinematic_advance(game);
     if (game->mode == GAME_MODE_JOURNAL)
@@ -1459,7 +1947,7 @@ bool game_standard_attack_aim(game_state *game, int crew_index,
     if (!game || game->mode != GAME_MODE_ENCOUNTER ||
         crew_index < 0 || crew_index >= CHUM_CREW_COUNT ||
         enemy_index < 0 || enemy_index >= game->enemy_count ||
-        game->crew[crew_index].hp <= 0 ||
+        !member_conscious(&game->crew[crew_index]) ||
         game->enemies[enemy_index].hp <= 0)
         return false;
     game->standard_aim_actor = crew_index;
@@ -1475,6 +1963,7 @@ bool game_standard_attack_preview(const game_state *game, int crew_index,
 {
     const chum_crew_member *actor;
     const chum_enemy *target;
+    chum_derived_stats derived;
     int raw_min;
     int raw_max;
     int modifier;
@@ -1483,11 +1972,12 @@ bool game_standard_attack_preview(const game_state *game, int crew_index,
     if (!game || !preview || game->mode != GAME_MODE_ENCOUNTER ||
         crew_index < 0 || crew_index >= CHUM_CREW_COUNT ||
         enemy_index < 0 || enemy_index >= game->enemy_count ||
-        game->crew[crew_index].hp <= 0 ||
+        !member_conscious(&game->crew[crew_index]) ||
         game->enemies[enemy_index].hp <= 0)
         return false;
     actor = &game->crew[crew_index];
     target = &game->enemies[enemy_index];
+    if (!game_derive_stats(actor, &derived)) return false;
     preview->valid_target = true;
     preview->distance = battle_distance(
         actor->battle_x, actor->battle_y, target->x, target->y);
@@ -1500,7 +1990,7 @@ bool game_standard_attack_preview(const game_state *game, int crew_index,
     preview->armor = target->armor;
     preview->can_fire = preview->in_range && preview->line_of_sight;
 
-    raw_min = member_weapon_damage(actor);
+    raw_min = member_weapon_damage(actor) + derived.firearm_score / 8;
     raw_max = raw_min + 3;
     if (actor->status == CHUM_STATUS_SUPPRESSED) {
         raw_min -= 2;
@@ -1516,7 +2006,8 @@ bool game_standard_attack_preview(const game_state *game, int crew_index,
         preview->hit_chance = 0;
         return true;
     }
-    chance = 76 + member_cyberware(actor) * 2 + actor->loyalty -
+    chance = 45 + derived.firearm_score * 2 +
+             member_cyberware(actor) * 2 + actor->loyalty -
              maximum_int(0, preview->distance - 1) * 3;
     if (preview->target_in_cover) chance -= 18;
     if (actor->status == CHUM_STATUS_SUPPRESSED) chance -= 16;
@@ -1674,7 +2165,8 @@ game_event game_tactical_action(game_state *game, chum_action action)
         game->active_crew < 0 || game->active_crew >= CHUM_CREW_COUNT)
         return GAME_EVENT_NONE;
     actor = &game->crew[game->active_crew];
-    if (actor->hp <= 0 || game->action_points <= 0) return GAME_EVENT_NONE;
+    if (!member_conscious(actor) || game->action_points <= 0)
+        return GAME_EVENT_NONE;
 
     if (action == CHUM_ACTION_TARGET) {
         bool was_aiming = game->standard_aim_actor >= 0;
@@ -1788,6 +2280,7 @@ game_event game_tactical_action(game_state *game, chum_action action)
         return GAME_EVENT_HIT;
     }
     if (action == CHUM_ACTION_ROLE) {
+        chum_derived_stats derived;
         cost = 2;
         if (game->action_points < cost || actor->edge <= 0) {
             set_message(game, "Role actions require two AP and one Edge.");
@@ -1795,16 +2288,45 @@ game_event game_tactical_action(game_state *game, chum_action action)
         }
         actor->edge--;
         if (game->active_crew == CHUM_ROLE_STREET_SAMURAI) {
-            if (!target_in_weapon_range(game, actor, target, 1)) {
-                actor->edge++;
-                set_message(game, "Razor Burst has no line of sight or range.");
-                return GAME_EVENT_NONE;
+            if (!game_derive_stats(actor, &derived)) return GAME_EVENT_NONE;
+            if (game->starter_archetype == CHUM_ARCHETYPE_IRON_JACKAL) {
+                if (!target_in_weapon_range(game, actor, target, 1)) {
+                    actor->edge++;
+                    set_message(
+                        game,
+                        "Jackal Burst has no line of sight or range.");
+                    return GAME_EVENT_NONE;
+                }
+                damage = 11 + derived.firearm_score / 2 +
+                         member_cyberware(actor) + actor->loyalty / 3;
+                if (damage_enemy(game, game->target_enemy, damage, true))
+                    return GAME_EVENT_HIT;
+                target->status = CHUM_STATUS_MARKED;
+                set_message(
+                    game,
+                    "Jackal Burst pierces armor and marks the target.");
+            } else if (game->starter_archetype ==
+                       CHUM_ARCHETYPE_GHOST_WIRE) {
+                game->trace = minimum_int(100, game->trace + 12);
+                damage = 6 + derived.matrix_score +
+                         member_cyberware(actor);
+                if (damage_enemy(game, game->target_enemy, damage, true))
+                    return GAME_EVENT_HIT;
+                target->status = CHUM_STATUS_JAMMED;
+                game->enemy_disabled_turns = 1;
+                set_message(
+                    game,
+                    "Ghost Wire forks hostile telemetry and jams the target.");
+            } else {
+                damage = 5 + derived.magic_score;
+                (void)add_stun(game, game->active_crew, 3);
+                if (damage_enemy(game, game->target_enemy, damage, true))
+                    return GAME_EVENT_HIT;
+                target->status = CHUM_STATUS_SUPPRESSED;
+                set_message(
+                    game,
+                    "Ember Veil ignores armor; channeling adds three Stun.");
             }
-            damage = 17 + member_cyberware(actor) * 2 + actor->loyalty / 3;
-            if (damage_enemy(game, game->target_enemy, damage, true))
-                return GAME_EVENT_HIT;
-            target->status = CHUM_STATUS_MARKED;
-            set_message(game, "Razor Burst pierces armor and marks the target.");
         } else if (game->active_crew == CHUM_ROLE_DECKER) {
             game->trace = minimum_int(100, game->trace + 20);
             damage = 8 + member_cyberware(actor) * 2 + actor->loyalty / 3;
@@ -1845,21 +2367,53 @@ static void leave_matrix(game_state *game, const char *message)
     set_message(game, message);
 }
 
+static int best_matrix_operator(const game_state *game)
+{
+    int best = -1;
+    int best_score = -1;
+    int offset;
+    if (!game) return -1;
+    for (offset = 0; offset < CHUM_CREW_COUNT; ++offset) {
+        int index = (game->active_crew + offset) % CHUM_CREW_COUNT;
+        chum_derived_stats derived;
+        if (!member_conscious(&game->crew[index]) ||
+            !game_derive_stats(&game->crew[index], &derived))
+            continue;
+        if (derived.matrix_score > best_score) {
+            best = index;
+            best_score = derived.matrix_score;
+        }
+    }
+    return best;
+}
+
 static void matrix_turn(game_state *game)
 {
-    chum_crew_member *decker = &game->crew[CHUM_ROLE_DECKER];
+    chum_crew_member *operator;
     int damage;
+    if (!game || game->matrix_operator < 0 ||
+        game->matrix_operator >= CHUM_CREW_COUNT)
+        return;
+    operator = &game->crew[game->matrix_operator];
     if (game->matrix_ice_hp > 0) {
-        damage = 5 + game->reputation / 2;
-        decker->hp -= damage;
-        if (decker->hp < 1) decker->hp = 1;
+        damage = 1 + game->reputation / 12;
+        if (add_stun(game, game->matrix_operator, damage)) {
+            leave_matrix(
+                game,
+                "Matrix feedback incapacitates the operator; the link drops.");
+            return;
+        }
     }
     game->trace = minimum_int(100, game->trace + 8);
     game->matrix_ap = CHUM_MATRIX_MAX_AP;
     if (game->trace >= 100) {
-        decker->hp = maximum_int(1, decker->hp - 12);
+        (void)add_stun(game, game->matrix_operator, 6);
         game->trace = 55;
-        leave_matrix(game, "Black ICE dumpshocks Cipher; the trace consequence persists.");
+        leave_matrix(
+            game,
+            member_conscious(operator) ?
+            "Black ICE dumpshocks the operator; Stun and trace persist." :
+            "Black ICE incapacitates the operator; Stun and trace persist.");
     }
 }
 
@@ -1867,16 +2421,19 @@ game_event game_enter_matrix(game_state *game)
 {
     int x;
     int y;
+    int operator_id;
     if (!game || (game->mode != GAME_MODE_WORLD &&
-                  game->mode != GAME_MODE_ENCOUNTER) ||
-        game->crew[CHUM_ROLE_DECKER].hp <= 0)
+                  game->mode != GAME_MODE_ENCOUNTER))
         return GAME_EVENT_NONE;
+    operator_id = best_matrix_operator(game);
+    if (operator_id < 0) return GAME_EVENT_NONE;
     if (game->mode == GAME_MODE_WORLD &&
         world_tile(game, game->player_x, game->player_y) != 'T') {
         set_message(game, "Cipher needs a physical terminal to enter the matrix.");
         return GAME_EVENT_NONE;
     }
     game->matrix_return_mode = game->mode;
+    game->matrix_operator = operator_id;
     clear_standard_attack(game);
     clear_enemy_attack(game);
     game->mode = GAME_MODE_MATRIX;
@@ -1892,7 +2449,9 @@ game_event game_enter_matrix(game_state *game)
                 game->matrix_x = x;
                 game->matrix_y = y;
             }
-    set_message(game, "Matrix link open. Reach O; programs spend AP and raise trace.");
+    (void)snprintf(game->message, sizeof game->message,
+                   "%s opens the Matrix link. Reach O; programs spend AP.",
+                   game_crew_name(operator_id));
     return GAME_EVENT_MATRIX;
 }
 
@@ -1930,9 +2489,18 @@ static game_event move_matrix(game_state *game, int dx, int dy)
 
 game_event game_matrix_action(game_state *game, chum_program program)
 {
+    chum_derived_stats derived;
+    chum_crew_member *operator;
     char node;
     if (!game || game->mode != GAME_MODE_MATRIX || game->matrix_ap <= 0 ||
         program < CHUM_PROGRAM_SPOOF || program > CHUM_PROGRAM_SPIKE)
+        return GAME_EVENT_NONE;
+    if (game->matrix_operator < 0 ||
+        game->matrix_operator >= CHUM_CREW_COUNT)
+        return GAME_EVENT_NONE;
+    operator = &game->crew[game->matrix_operator];
+    if (!member_conscious(operator) ||
+        !game_derive_stats(operator, &derived))
         return GAME_EVENT_NONE;
     game->matrix_program = program;
     node = game_content_matrix()->rows[game->matrix_y][game->matrix_x];
@@ -1958,11 +2526,15 @@ game_event game_matrix_action(game_state *game, chum_program program)
         }
         set_message(game, "Spoof suppresses one hostile phase but raises trace.");
     } else if (program == CHUM_PROGRAM_SLEAZE) {
-        game->trace = maximum_int(0, game->trace - 18);
-        set_message(game, "Sleaze scrubs eighteen percent trace from the route.");
+        int reduction = 8 + derived.matrix_score;
+        game->trace = maximum_int(0, game->trace - reduction);
+        (void)snprintf(game->message, sizeof game->message,
+                       "Sleaze scrubs %d percent trace from the route.",
+                       reduction);
     } else {
         game->trace = minimum_int(100, game->trace + 12);
-        game->matrix_ice_hp -= 16 + member_cyberware(&game->crew[CHUM_ROLE_DECKER]);
+        game->matrix_ice_hp -=
+            8 + derived.matrix_score + member_cyberware(operator);
         if (game->matrix_ice_hp < 0) game->matrix_ice_hp = 0;
         set_message(game, game->matrix_ice_hp == 0 ?
                     "Spike crashes the ICE process." :
@@ -1976,6 +2548,20 @@ game_event game_matrix_action(game_state *game, chum_program program)
 game_event game_back(game_state *game)
 {
     if (!game) return GAME_EVENT_NONE;
+    if (game->mode == GAME_MODE_NEW_GAME) {
+        if (game->onboarding_page > 0) {
+            game->onboarding_page--;
+            set_message(game, "Onboarding stepped back.");
+            return GAME_EVENT_CONFIRM;
+        }
+        game->quit = true;
+        return GAME_EVENT_NONE;
+    }
+    if (game->mode == GAME_MODE_CHARACTER) {
+        game->mode = GAME_MODE_WORLD;
+        set_message(game, "Character sheet closed; purchases remain final.");
+        return GAME_EVENT_CONFIRM;
+    }
     if (game->mode == GAME_MODE_CINEMATIC)
         return game_cinematic_skip(game);
     if (game->mode == GAME_MODE_INTERLUDE) {
@@ -2029,6 +2615,18 @@ void game_autopilot(game_state *game)
     unsigned int direction;
     unsigned int attempt;
     if (!game) return;
+    if (game->mode == GAME_MODE_NEW_GAME) {
+        if (game->onboarding_page < 2)
+            (void)game_new_game_confirm(game);
+        else
+            (void)game_tutorial_attempt(
+                game, (chum_tutorial_route)game->starter_archetype);
+        return;
+    }
+    if (game->mode == GAME_MODE_CHARACTER) {
+        (void)game_back(game);
+        return;
+    }
     if (game->mode == GAME_MODE_CINEMATIC) {
         (void)game_cinematic_advance(game);
         return;
@@ -2086,11 +2684,11 @@ static bool tactical_positions_valid(const game_state *game)
     int second;
     for (first = 0; first < CHUM_CREW_COUNT; ++first) {
         const chum_crew_member *member = &game->crew[first];
-        if (member->hp <= 0) continue;
+        if (!member_conscious(member)) continue;
         if (!battle_tile_open(game, member->battle_x, member->battle_y))
             return false;
         for (second = first + 1; second < CHUM_CREW_COUNT; ++second)
-            if (game->crew[second].hp > 0 &&
+            if (member_conscious(&game->crew[second]) &&
                 game->crew[second].battle_x == member->battle_x &&
                 game->crew[second].battle_y == member->battle_y)
                 return false;
@@ -2122,6 +2720,8 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
     int cinematic_count = game_content_cinematic_count();
     int index;
     bool living = false;
+    uint32_t valid_equipment_mask =
+        (UINT32_C(1) << CHUM_EQUIPMENT_COUNT) - UINT32_C(1);
     valid_cinematic_mask =
         cinematic_count >= 32 ? UINT32_MAX :
         (UINT32_C(1) << (unsigned int)cinematic_count) - UINT32_C(1);
@@ -2156,6 +2756,7 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
         const chum_equipment *weapon = game_content_equipment(member->weapon_id);
         const chum_equipment *armor = game_content_equipment(member->armor_id);
         const chum_equipment *cyber = game_content_equipment(member->cyberware_id);
+        chum_derived_stats derived;
         if (member->max_hp < 1 || member->hp < 0 || member->hp > member->max_hp)
             message = "crew HP is invalid";
         else if (member->max_edge < 1 || member->edge < 0 ||
@@ -2164,12 +2765,38 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
         else if (member->armor < 0 || member->armor > 12 ||
                  member->cyberware < 0 || member->cyberware > 12 ||
                  member->loyalty < 0 || member->loyalty > CHUM_MAX_LOYALTY ||
-                 member->xp < 0 || member->xp >= 40)
+                 member->xp < 0 || member->xp >= 40 ||
+                 member->advancement < 0 ||
+                 member->advancement > CHUM_ADVANCEMENT_MAX)
             message = "crew advancement is invalid";
+        else if (!game_validate_build(member, NULL, 0u) ||
+                 !game_derive_stats(member, &derived) ||
+                 member->max_hp != derived.physical_max ||
+                 member->max_stun != derived.stun_max ||
+                 member->stun < 0 || member->stun > member->max_stun)
+            message = "crew build or derived statistics are invalid";
         else if (!weapon || weapon->slot != CHUM_SLOT_WEAPON ||
                  !armor || armor->slot != CHUM_SLOT_ARMOR ||
                  !cyber || cyber->slot != CHUM_SLOT_CYBERWARE)
             message = "crew loadout is invalid";
+        else if ((member->owned_equipment_mask & ~valid_equipment_mask) != 0u ||
+                 (member->owned_equipment_mask &
+                  equipment_bit(member->weapon_id)) == 0u ||
+                 (member->owned_equipment_mask &
+                  equipment_bit(member->armor_id)) == 0u ||
+                 (member->owned_equipment_mask &
+                  equipment_bit(member->cyberware_id)) == 0u)
+            message = "crew loadout ownership is invalid";
+        else if (member->availability < 0 || member->availability > 100 ||
+                 member->fee < 0 || member->fee > 9999 ||
+                 member->recovery_runs < 0 || member->recovery_runs > 99 ||
+                 member->runner_state < CHUM_RUNNER_ACTIVE ||
+                 member->runner_state > CHUM_RUNNER_INCAPACITATED ||
+                 (member->runner_state == CHUM_RUNNER_ACTIVE &&
+                  member->recovery_runs != 0) ||
+                 (member->runner_state == CHUM_RUNNER_RECOVERING &&
+                  member->recovery_runs == 0))
+            message = "crew roster state is invalid";
         else if (member->status < CHUM_STATUS_CLEAR ||
                  member->status > CHUM_STATUS_SUPPRESSED ||
                  member->overwatch < 0 || member->overwatch > 1)
@@ -2177,12 +2804,31 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
         else if (member->battle_x < 0 || member->battle_x >= CHUM_BATTLE_COLUMNS ||
                  member->battle_y < 0 || member->battle_y >= CHUM_BATTLE_ROWS)
             message = "crew battle position is invalid";
-        if (member->hp > 0) living = true;
+        if (member_conscious(member)) living = true;
     }
     if (!message && !living) message = "the entire crew is down";
     if (!message && (game->mode < GAME_MODE_WORLD ||
-                     game->mode > GAME_MODE_INTERLUDE))
+                     game->mode > GAME_MODE_CHARACTER))
         message = "game mode is invalid";
+    if (!message &&
+        (game->starter_archetype < 0 ||
+         game->starter_archetype >= CHUM_STARTER_ARCHETYPE_COUNT ||
+         game->onboarding_page < 0 || game->onboarding_page > 2 ||
+         game->tutorial_complete < 0 || game->tutorial_complete > 1 ||
+         (game->mode == GAME_MODE_NEW_GAME &&
+          game->tutorial_complete != 0) ||
+         (game->mode != GAME_MODE_NEW_GAME &&
+          (game->tutorial_complete != 1 || game->onboarding_page != 0))))
+        message = "new-game onboarding state is invalid";
+    if (!message &&
+        (game->character_crew < 0 ||
+         game->character_crew >= CHUM_CREW_COUNT ||
+         game->character_section < 0 || game->character_section > 1 ||
+         game->character_cursor < 0 ||
+         game->character_cursor >=
+            (game->character_section ?
+             CHUM_SKILL_COUNT : CHUM_ATTRIBUTE_COUNT)))
+        message = "character sheet state is invalid";
     if (!message &&
         (game->player_facing < GAME_PLAYER_DOWN ||
          game->player_facing > GAME_PLAYER_UP ||
@@ -2280,7 +2926,8 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
            game->standard_aim_actor >= CHUM_CREW_COUNT ||
            game->standard_aim_target < 0 ||
            game->standard_aim_target >= game->enemy_count ||
-           game->crew[game->standard_aim_actor].hp <= 0 ||
+           !member_conscious(
+               &game->crew[game->standard_aim_actor]) ||
            game->enemies[game->standard_aim_target].hp <= 0))))
         message = "standard attack aim is invalid";
     for (index = 0; !message && index < game->enemy_count; ++index) {
@@ -2297,6 +2944,12 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
     if (!message && (game->matrix_return_mode != GAME_MODE_WORLD &&
                      game->matrix_return_mode != GAME_MODE_ENCOUNTER))
         message = "matrix return mode is invalid";
+    if (!message &&
+        (game->matrix_operator < 0 ||
+         game->matrix_operator >= CHUM_CREW_COUNT ||
+         (game->mode == GAME_MODE_MATRIX &&
+          !member_conscious(&game->crew[game->matrix_operator]))))
+        message = "matrix operator is invalid";
     if (!message && (game->extraction_ready < 0 ||
                      game->extraction_ready > 1 ||
                      (game->extraction_ready != 0 &&
@@ -2452,8 +3105,31 @@ size_t game_save_encode(const game_state *game,
     WRITE_STATE_INT(interlude_id); WRITE_STATE_INT(interlude_page);
     WRITE_STATE_INT(standard_aim_actor);
     WRITE_STATE_INT(standard_aim_target);
+    WRITE_STATE_INT(starter_archetype);
+    WRITE_STATE_INT(onboarding_page);
+    WRITE_STATE_INT(tutorial_complete);
+    WRITE_STATE_INT(character_crew);
+    WRITE_STATE_INT(character_section);
+    WRITE_STATE_INT(character_cursor);
+    WRITE_STATE_INT(matrix_operator);
+    for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+        const chum_crew_member *member = &game->crew[index];
+        int value;
+        write_int(payload, &offset, member->stun);
+        write_int(payload, &offset, member->max_stun);
+        write_int(payload, &offset, member->advancement);
+        for (value = 0; value < CHUM_ATTRIBUTE_COUNT; ++value)
+            write_int(payload, &offset, member->attributes[value]);
+        for (value = 0; value < CHUM_SKILL_COUNT; ++value)
+            write_int(payload, &offset, member->skills[value]);
+        write_u32(payload, &offset, member->owned_equipment_mask);
+        write_int(payload, &offset, member->availability);
+        write_int(payload, &offset, member->fee);
+        write_int(payload, &offset, member->recovery_runs);
+        write_int(payload, &offset, (int)member->runner_state);
+    }
 #undef WRITE_STATE_INT
-    return offset <= GAME_SAVE_BYTES ? GAME_SAVE_BYTES : 0u;
+    return offset == GAME_V6_STATE_BYTES ? GAME_SAVE_BYTES : 0u;
 }
 
 static bool decode_legacy(game_state *game, const uint8_t *payload,
@@ -2553,24 +3229,53 @@ static bool decode_v2(game_state *game, const uint8_t *payload,
         restored.enemy_count = 0;
         restored.target_enemy = -1;
     }
+    for (index = 0; index < CHUM_CREW_COUNT; ++index)
+        normalize_migrated_member(&restored.crew[index]);
     set_message(&restored, "Version-2 crew save migrated with loadouts and campaign state.");
     if (!game_validate(&restored, NULL, 0u)) return false;
     *game = restored;
     return true;
 }
 
+static void normalize_migrated_member(chum_crew_member *member)
+{
+    chum_derived_stats derived;
+    int physical_damage;
+    if (!member || !game_derive_stats(member, &derived)) return;
+    physical_damage = maximum_int(0, member->max_hp - member->hp);
+    member->max_hp = derived.physical_max;
+    member->hp = maximum_int(
+        0, member->max_hp - minimum_int(member->max_hp, physical_damage));
+    member->max_stun = derived.stun_max;
+    member->stun = 0;
+    member->armor = member->attributes[CHUM_ATTRIBUTE_GRIT] / 2;
+    member->advancement = minimum_int(
+        CHUM_ADVANCEMENT_MAX, member->advancement + member->xp / 10);
+    member->owned_equipment_mask |=
+        equipment_bit(member->weapon_id) |
+        equipment_bit(member->armor_id) |
+        equipment_bit(member->cyberware_id);
+    member->runner_state =
+        member->hp > 0 ? CHUM_RUNNER_ACTIVE :
+                         CHUM_RUNNER_INCAPACITATED;
+    member->recovery_runs = 0;
+}
+
 static bool decode_production(game_state *game, const uint8_t *payload,
                               size_t payload_size, uint32_t version,
                               bool has_cinematics,
-                              bool has_interlude_state)
+                              bool has_interlude_state,
+                              bool has_character_state)
 {
     game_state restored;
+    size_t wire_size =
+        has_character_state ? GAME_SAVE_BYTES : GAME_V5_BYTES;
     size_t offset = 8u;
     int mode;
     int index;
     uint32_t unused;
     if (!game || !payload) return false;
-    if (payload_size != GAME_SAVE_BYTES ||
+    if (payload_size != wire_size ||
         get_u32(payload) != GAME_SAVE_MAGIC ||
         get_u32(payload + 4u) != version)
         return false;
@@ -2668,19 +3373,64 @@ static bool decode_production(game_state *game, const uint8_t *payload,
             offset != GAME_V5_STATE_BYTES)
             return false;
     }
+    if (has_character_state) {
+        if (!READ_STATE_INT(starter_archetype) ||
+            !READ_STATE_INT(onboarding_page) ||
+            !READ_STATE_INT(tutorial_complete) ||
+            !READ_STATE_INT(character_crew) ||
+            !READ_STATE_INT(character_section) ||
+            !READ_STATE_INT(character_cursor) ||
+            !READ_STATE_INT(matrix_operator))
+            return false;
+        for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+            chum_crew_member *member = &restored.crew[index];
+            int value;
+            int runner_state;
+            if (!read_int(payload, payload_size, &offset, &member->stun) ||
+                !read_int(payload, payload_size, &offset,
+                          &member->max_stun) ||
+                !read_int(payload, payload_size, &offset,
+                          &member->advancement))
+                return false;
+            for (value = 0; value < CHUM_ATTRIBUTE_COUNT; ++value)
+                if (!read_int(payload, payload_size, &offset,
+                              &member->attributes[value]))
+                    return false;
+            for (value = 0; value < CHUM_SKILL_COUNT; ++value)
+                if (!read_int(payload, payload_size, &offset,
+                              &member->skills[value]))
+                    return false;
+            if (!read_u32(payload, payload_size, &offset,
+                          &member->owned_equipment_mask) ||
+                !read_int(payload, payload_size, &offset,
+                          &member->availability) ||
+                !read_int(payload, payload_size, &offset, &member->fee) ||
+                !read_int(payload, payload_size, &offset,
+                          &member->recovery_runs) ||
+                !read_int(payload, payload_size, &offset, &runner_state))
+                return false;
+            member->runner_state = (chum_runner_state)runner_state;
+        }
+        if (offset != GAME_V6_STATE_BYTES) return false;
+    } else {
+        for (index = 0; index < CHUM_CREW_COUNT; ++index)
+            normalize_migrated_member(&restored.crew[index]);
+    }
 #undef READ_STATE_INT
-    while (offset < GAME_SAVE_BYTES) {
+    while (offset < wire_size) {
         if (!read_u32(payload, payload_size, &offset, &unused) || unused != 0u)
             return false;
     }
     restored.quit = false;
     set_message(
         &restored,
-        has_interlude_state ?
-        "Campaign, story transition, and cinematic journal restored." :
+        has_character_state ?
+        "Version-6 runner builds, onboarding, and campaign restored." :
+        (has_interlude_state ?
+        "Version-5 campaign migrated with deterministic runner builds." :
         (has_cinematics ?
          "Version-4 campaign migrated with story transitions enabled." :
-         "Version-3 campaign migrated with an empty cinematic journal."));
+         "Version-3 campaign migrated with an empty cinematic journal.")));
     if (!game_validate(&restored, NULL, 0u)) return false;
     *game = restored;
     return true;
@@ -2690,7 +3440,7 @@ static bool decode_v3(game_state *game, const uint8_t *payload,
                       size_t payload_size)
 {
     return decode_production(
-        game, payload, payload_size, GAME_V3_VERSION, false, false);
+        game, payload, payload_size, GAME_V3_VERSION, false, false, false);
 }
 
 static bool decode_v4(game_state *game, const uint8_t *payload,
@@ -2698,7 +3448,8 @@ static bool decode_v4(game_state *game, const uint8_t *payload,
 {
     int index;
     if (!decode_production(
-            game, payload, payload_size, GAME_V4_VERSION, true, false))
+            game, payload, payload_size, GAME_V4_VERSION,
+            true, false, false))
         return false;
     if (game->mode == GAME_MODE_WORLD) {
         for (index = 0; index < CHUM_INTERLUDE_COUNT; ++index) {
@@ -2727,7 +3478,14 @@ static bool decode_v5(game_state *game, const uint8_t *payload,
                       size_t payload_size)
 {
     return decode_production(
-        game, payload, payload_size, GAME_SAVE_VERSION, true, true);
+        game, payload, payload_size, GAME_V5_VERSION, true, true, false);
+}
+
+static bool decode_v6(game_state *game, const uint8_t *payload,
+                      size_t payload_size)
+{
+    return decode_production(
+        game, payload, payload_size, GAME_SAVE_VERSION, true, true, true);
 }
 
 typedef struct save_decode_context {
@@ -2777,15 +3535,23 @@ static bool migrate_v5(kilixstate_reader *reader, void *context)
         decode_v5(decode->game, decode->payload, decode->payload_size));
 }
 
+static bool migrate_v6(kilixstate_reader *reader, void *context)
+{
+    save_decode_context *decode = context;
+    return finish_migration(reader,
+        decode_v6(decode->game, decode->payload, decode->payload_size));
+}
+
 bool game_save_decode(game_state *game, const uint8_t *payload,
                       size_t payload_size)
 {
     static const kilixstate_migration migrations[] = {
         {UINT32_C(1), GAME_LEGACY_BYTES - 4u, false, migrate_v1},
         {UINT32_C(2), GAME_V2_BYTES - 4u, false, migrate_v2},
-        {GAME_V3_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v3},
-        {GAME_V4_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v4},
-        {GAME_SAVE_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v5}
+        {GAME_V3_VERSION, GAME_V5_BYTES - 4u, false, migrate_v3},
+        {GAME_V4_VERSION, GAME_V5_BYTES - 4u, false, migrate_v4},
+        {GAME_V5_VERSION, GAME_V5_BYTES - 4u, false, migrate_v5},
+        {GAME_SAVE_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v6}
     };
     save_decode_context context = {game, payload, payload_size};
     if (!game || !payload || payload_size < 8u) return false;
@@ -2852,8 +3618,9 @@ bool game_genre_selftest(char *error, size_t error_size)
     game_state game;
     game_state restored;
     uint8_t payload[GAME_SAVE_BYTES];
-    uint8_t v4[GAME_SAVE_BYTES];
-    uint8_t v3[GAME_SAVE_BYTES];
+    uint8_t v5[GAME_V5_BYTES];
+    uint8_t v4[GAME_V5_BYTES];
+    uint8_t v3[GAME_V5_BYTES];
     uint8_t v2[GAME_V2_BYTES];
     uint8_t legacy[GAME_LEGACY_BYTES] = {0};
     chum_shot_preview shot;
@@ -2862,6 +3629,131 @@ bool game_genre_selftest(char *error, size_t error_size)
     int enemy_hp;
     int tick;
     if (!game_content_validate(error, error_size)) return false;
+
+    {
+        int archetype_index;
+        int physical_maxima[CHUM_STARTER_ARCHETYPE_COUNT] = {0};
+        for (archetype_index = 0;
+             archetype_index < CHUM_STARTER_ARCHETYPE_COUNT;
+             ++archetype_index) {
+            const chum_starter_archetype *archetype;
+            chum_derived_stats derived;
+            int step;
+            game_begin_new_game(&game);
+            for (step = 0; step < archetype_index; ++step)
+                if (game_new_game_select(&game, 1) == GAME_EVENT_NONE)
+                    return fail_test(
+                        error, error_size,
+                        "starter archetype selection did not move");
+            archetype =
+                game_content_starter_archetype(archetype_index);
+            if (!archetype ||
+                game.starter_archetype != archetype_index ||
+                game.crew[0].weapon_id != archetype->weapon_id ||
+                !game_derive_stats(&game.crew[0], &derived) ||
+                game_new_game_confirm(&game) == GAME_EVENT_NONE ||
+                game_new_game_confirm(&game) == GAME_EVENT_NONE ||
+                game.onboarding_page != 2)
+                return fail_test(
+                    error, error_size,
+                    "starter archetype onboarding is incomplete");
+            physical_maxima[archetype_index] = derived.physical_max;
+            if (game_tutorial_attempt(
+                    &game,
+                    (chum_tutorial_route)((archetype_index + 1) %
+                                          CHUM_STARTER_ARCHETYPE_COUNT)) ==
+                    GAME_EVENT_CINEMATIC ||
+                game.mode != GAME_MODE_NEW_GAME)
+                return fail_test(
+                    error, error_size,
+                    "off-specialty tutorial route passed unexpectedly");
+            if (game_tutorial_attempt(
+                    &game, (chum_tutorial_route)archetype_index) !=
+                    GAME_EVENT_CINEMATIC ||
+                game.mode != GAME_MODE_CINEMATIC ||
+                !game.tutorial_complete ||
+                !game_validate(&game, NULL, 0u))
+                return fail_test(
+                    error, error_size,
+                    "starter archetype did not pass its tutorial route");
+        }
+        if (physical_maxima[0] == physical_maxima[1] ||
+            physical_maxima[0] == physical_maxima[2] ||
+            physical_maxima[1] == physical_maxima[2])
+            return fail_test(
+                error, error_size,
+                "starter archetypes do not produce distinct derived builds");
+    }
+
+    game_init(&game);
+    if (game_open_character(&game) == GAME_EVENT_NONE)
+        return fail_test(error, error_size,
+                         "character sheet did not open");
+    game.crew[1].runner_state = CHUM_RUNNER_RECOVERING;
+    game.crew[1].recovery_runs = 1;
+    if (game_move(&game, 1, 0) == GAME_EVENT_NONE ||
+        game.character_crew != 1 || game.active_crew != 0 ||
+        game_move(&game, 1, 0) == GAME_EVENT_NONE ||
+        game.character_crew != 2 || game.active_crew != 2)
+        return fail_test(
+            error, error_size,
+            "character sheet selected an unavailable field leader");
+    game.crew[0].advancement = 30;
+    {
+        int old_max = game.crew[0].max_hp;
+        int old_firearms = game.crew[0].skills[CHUM_SKILL_FIREARMS];
+        if (game_buy_attribute(
+                &game, 0, CHUM_ATTRIBUTE_POWER) != GAME_EVENT_REWARD ||
+            game.crew[0].max_hp <= old_max ||
+            game_skill_upgrade_cost(
+                &game.crew[0], CHUM_SKILL_FIREARMS) != -1 ||
+            game_buy_skill(
+                &game, 0, CHUM_SKILL_FIREARMS) != GAME_EVENT_CONFIRM ||
+            game.crew[0].skills[CHUM_SKILL_FIREARMS] != old_firearms ||
+            game_buy_attribute(
+                &game, 0, CHUM_ATTRIBUTE_REFLEX) != GAME_EVENT_REWARD ||
+            game_buy_skill(
+                &game, 0, CHUM_SKILL_FIREARMS) != GAME_EVENT_REWARD ||
+            game.crew[0].skills[CHUM_SKILL_FIREARMS] != old_firearms + 1 ||
+            !game_validate_build(&game.crew[0], NULL, 0u))
+            return fail_test(
+                error, error_size,
+                "advancement costs, cap, or prerequisite behavior failed");
+    }
+    if (game_back(&game) == GAME_EVENT_NONE ||
+        game.mode != GAME_MODE_WORLD)
+        return fail_test(error, error_size,
+                         "character sheet did not close");
+
+    game_init(&game);
+    if (!apply_starter_archetype(&game, CHUM_ARCHETYPE_GHOST_WIRE))
+        return fail_test(error, error_size,
+                         "Ghost Wire starter build did not apply");
+    game.active_crew = 0;
+    game.area_id = 1;
+    game.player_x = 14;
+    game.player_y = 7;
+    old_x = game.crew[0].hp;
+    if (game_enter_matrix(&game) != GAME_EVENT_MATRIX ||
+        game.matrix_operator != 0) {
+        return fail_test(error, error_size,
+                         "active Matrix specialist was not selected");
+    }
+    matrix_turn(&game);
+    if (game.crew[0].stun <= 0 || game.crew[0].hp != old_x)
+        return fail_test(error, error_size,
+                         "Matrix feedback did not use the Stun track");
+
+    game_init(&game);
+    if (!apply_starter_archetype(&game, CHUM_ARCHETYPE_EMBER_SEER) ||
+        game_begin_encounter(&game) == GAME_EVENT_NONE)
+        return fail_test(error, error_size,
+                         "Ember Seer combat setup failed");
+    game.active_crew = 0;
+    if (game_tactical_action(&game, CHUM_ACTION_ROLE) == GAME_EVENT_NONE ||
+        game.crew[0].stun != 3)
+        return fail_test(error, error_size,
+                         "magic channeling did not apply deterministic drain");
 
     game_init(&game);
     game.crew[0].hp = 20;
@@ -2876,7 +3768,7 @@ bool game_genre_selftest(char *error, size_t error_size)
     for (tick = 0; tick < 8; ++tick) {
         int damage = game_standard_attack_raw_damage(
             &game, CHUM_ROLE_STREET_SAMURAI);
-        if (damage < 13 || damage > 16)
+        if (damage < 15 || damage > 18)
             return fail_test(error, error_size,
                              "Predator standard-attack range drifted");
     }
@@ -2950,6 +3842,10 @@ bool game_genre_selftest(char *error, size_t error_size)
         game.mission_id != 0 || game.mission_phase != 1 ||
         game.crew[CHUM_ROLE_DECKER].loyalty <= loyalty)
         return fail_test(error, error_size, "loyalty/mission choice failed");
+    if (game_equip(&game, 0, CHUM_SLOT_WEAPON, 2))
+        return fail_test(error, error_size,
+                         "runner equipped gear owned by another member");
+    game.crew[0].owned_equipment_mask |= equipment_bit(2);
     if (!game_equip(&game, 0, CHUM_SLOT_WEAPON, 2) ||
         game.crew[0].weapon_id != 2 ||
         game_equip(&game, 0, CHUM_SLOT_ARMOR, 2))
@@ -3087,7 +3983,11 @@ bool game_genre_selftest(char *error, size_t error_size)
     (void)game_begin_encounter(&game);
     game.crew[CHUM_ROLE_DECKER].hp = 0;
     finish_encounter(&game);
-    if (game.crew[CHUM_ROLE_DECKER].hp != 1)
+    if (game.crew[CHUM_ROLE_DECKER].hp !=
+            game.crew[CHUM_ROLE_DECKER].max_hp / 4 ||
+        game.crew[CHUM_ROLE_DECKER].runner_state !=
+            CHUM_RUNNER_RECOVERING ||
+        game.crew[CHUM_ROLE_DECKER].recovery_runs != 1)
         return fail_test(error, error_size,
                          "victory did not stabilize a downed decker");
 
@@ -3108,11 +4008,20 @@ bool game_genre_selftest(char *error, size_t error_size)
         !game_save_decode(&restored, payload, sizeof payload) ||
         restored.mission_phase != game.mission_phase ||
         restored.inventory[0] != game.inventory[0])
-        return fail_test(error, error_size, "v5 save round-trip failed");
+        return fail_test(error, error_size, "v6 save round-trip failed");
+    (void)memcpy(v5, payload, sizeof v5);
+    put_u32(v5 + 4u, GAME_V5_VERSION);
+    (void)memset(v5 + GAME_V5_STATE_BYTES, 0,
+                 GAME_V5_BYTES - GAME_V5_STATE_BYTES);
+    if (!game_save_decode(&restored, v5, sizeof v5) ||
+        restored.mission_phase != game.mission_phase ||
+        restored.starter_archetype != CHUM_ARCHETYPE_IRON_JACKAL ||
+        restored.crew[0].max_stun < 1)
+        return fail_test(error, error_size, "v5 migration failed");
     (void)memcpy(v4, payload, sizeof v4);
     put_u32(v4 + 4u, GAME_V4_VERSION);
     (void)memset(v4 + GAME_V4_STATE_BYTES, 0,
-                 GAME_SAVE_BYTES - GAME_V4_STATE_BYTES);
+                 GAME_V5_BYTES - GAME_V4_STATE_BYTES);
     if (!game_save_decode(&restored, v4, sizeof v4) ||
         restored.mission_phase != game.mission_phase ||
         restored.interlude_id != -1)
@@ -3120,7 +4029,7 @@ bool game_genre_selftest(char *error, size_t error_size)
     (void)memcpy(v3, payload, sizeof v3);
     put_u32(v3 + 4u, GAME_V3_VERSION);
     (void)memset(v3 + GAME_V3_STATE_BYTES, 0,
-                 GAME_SAVE_BYTES - GAME_V3_STATE_BYTES);
+                 GAME_V5_BYTES - GAME_V3_STATE_BYTES);
     if (!game_save_decode(&restored, v3, sizeof v3) ||
         restored.cinematic_seen_mask != 0u ||
         restored.cinematic_id != -1)
@@ -3135,7 +4044,7 @@ bool game_genre_selftest(char *error, size_t error_size)
     (void)memcpy(v4, payload, sizeof v4);
     put_u32(v4 + 4u, GAME_V4_VERSION);
     (void)memset(v4 + GAME_V4_STATE_BYTES, 0,
-                 GAME_SAVE_BYTES - GAME_V4_STATE_BYTES);
+                 GAME_V5_BYTES - GAME_V4_STATE_BYTES);
     if (!game_save_decode(&game, v4, sizeof v4) ||
         game.mode != GAME_MODE_INTERLUDE || game.interlude_id != 0 ||
         game.interlude_page != 0 ||
@@ -3146,7 +4055,7 @@ bool game_genre_selftest(char *error, size_t error_size)
         restored.mode != GAME_MODE_INTERLUDE ||
         restored.interlude_page != 1)
         return fail_test(error, error_size,
-                         "v4 act-break migration or v5 interlude resume failed");
+                         "v4 act-break migration or v6 interlude resume failed");
     while (restored.mode == GAME_MODE_INTERLUDE)
         (void)game_interlude_advance(&restored);
     if (restored.mode != GAME_MODE_CINEMATIC ||
@@ -3192,11 +4101,11 @@ bool game_genre_selftest(char *error, size_t error_size)
     if (game_save_decode(&restored, payload, sizeof payload))
         return fail_test(error, error_size, "unknown save version accepted");
     if (game_save_decode(&restored, payload, sizeof payload - 4u))
-        return fail_test(error, error_size, "truncated v5 save accepted");
+        return fail_test(error, error_size, "truncated v6 save accepted");
     payload[4] = (uint8_t)GAME_SAVE_VERSION;
     payload[GAME_SAVE_BYTES - 1u] = UINT8_C(1);
     if (game_save_decode(&restored, payload, sizeof payload))
-        return fail_test(error, error_size, "nonzero v5 reserved data accepted");
+        return fail_test(error, error_size, "nonzero v6 reserved data accepted");
     create_v2_fixture(v2);
     if (!game_save_decode(&restored, v2, sizeof v2) ||
         restored.credits != 123 || restored.reputation != 2 ||

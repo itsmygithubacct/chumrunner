@@ -15,16 +15,19 @@
 #define GAME_LOGICAL_HEIGHT 240
 #define GAME_WORLD_COLUMNS 20
 #define GAME_WORLD_ROWS 12
-#define GAME_SAVE_BYTES 512u
+#define GAME_SAVE_BYTES 768u
 #define GAME_AUDIO_CUE_COUNT 10u
 
 #define CHUM_CREW_COUNT 3
+#define CHUM_STARTER_ARCHETYPE_COUNT 3
+#define CHUM_ATTRIBUTE_COUNT 6
+#define CHUM_SKILL_COUNT 6
 #define CHUM_AREA_COUNT 6
 #define CHUM_MISSION_COUNT 6
 #define CHUM_DIALOGUE_COUNT 6
 #define CHUM_INTERLUDE_COUNT 2
 #define CHUM_ITEM_COUNT 4
-#define CHUM_EQUIPMENT_COUNT 8
+#define CHUM_EQUIPMENT_COUNT 9
 #define CHUM_ENEMY_ARCHETYPE_COUNT 4
 #define CHUM_ENEMY_MAX 3
 #define CHUM_BATTLEFIELD_COUNT 6
@@ -38,19 +41,22 @@
 #define CHUM_CINEMATIC_CAPTION_LINES 2
 
 /* Updated only after deterministic release-gate output is reviewed. */
-#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x6c9bead4)
-#define GAME_EXPECTED_RENDER_CRC UINT32_C(0xc7cf02ba)
-#define GAME_EXPECTED_RECOIL_RENDER_CRC UINT32_C(0x284da77c)
-#define GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC UINT32_C(0x6b53dbac)
-#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0xd8c285a3)
-#define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0xee28ea32)
-#define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0x9e3ee67d)
-#define GAME_EXPECTED_MATRIX_RENDER_CRC UINT32_C(0xaaa4c917)
-#define GAME_EXPECTED_BRINE_RENDER_CRC UINT32_C(0x341aba05)
-#define GAME_EXPECTED_SUMP_RENDER_CRC UINT32_C(0x9302cf1c)
-#define GAME_EXPECTED_CINDER_RENDER_CRC UINT32_C(0xa8012089)
+#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x1099b68a)
+#define GAME_EXPECTED_RENDER_CRC UINT32_C(0xc30c6fee)
+#define GAME_EXPECTED_RECOIL_RENDER_CRC UINT32_C(0x7715715c)
+#define GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC UINT32_C(0x391d5965)
+#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0xf6db6d72)
+#define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0x5fe60e57)
+#define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0x81ec1c77)
+#define GAME_EXPECTED_MATRIX_RENDER_CRC UINT32_C(0x9db59764)
+#define GAME_EXPECTED_BRINE_RENDER_CRC UINT32_C(0x789442c8)
+#define GAME_EXPECTED_SUMP_RENDER_CRC UINT32_C(0x4118b5bf)
+#define GAME_EXPECTED_CINDER_RENDER_CRC UINT32_C(0xf19b0134)
 #define GAME_EXPECTED_INTERLUDE_RENDER_CRC UINT32_C(0xaa6cc460)
 #define GAME_EXPECTED_ACT2_INTERLUDE_RENDER_CRC UINT32_C(0x1bcb55d0)
+#define GAME_EXPECTED_NEW_GAME_RENDER_CRC UINT32_C(0xc8054857)
+#define GAME_EXPECTED_ONBOARDING_RENDER_CRC UINT32_C(0xee2d8b31)
+#define GAME_EXPECTED_CHARACTER_RENDER_CRC UINT32_C(0x0e50e83f)
 #define GAME_EXPECTED_CINEMATIC_FIRST_CRC UINT32_C(0x4396dc4d)
 #define GAME_EXPECTED_CINEMATIC_FINAL_CRC UINT32_C(0x7078d9a6)
 #define GAME_EXPECTED_CINEMATIC_REDUCED_CRC UINT32_C(0x5969d086)
@@ -64,7 +70,9 @@ typedef enum game_mode {
     GAME_MODE_DIALOGUE = 3,
     GAME_MODE_CINEMATIC = 4,
     GAME_MODE_JOURNAL = 5,
-    GAME_MODE_INTERLUDE = 6
+    GAME_MODE_INTERLUDE = 6,
+    GAME_MODE_NEW_GAME = 7,
+    GAME_MODE_CHARACTER = 8
 } game_mode;
 
 typedef enum game_player_facing {
@@ -106,6 +114,43 @@ typedef enum chum_role {
     CHUM_ROLE_DECKER = 1,
     CHUM_ROLE_RIGGER = 2
 } chum_role;
+
+typedef enum chum_starter_archetype_id {
+    CHUM_ARCHETYPE_IRON_JACKAL = 0,
+    CHUM_ARCHETYPE_GHOST_WIRE = 1,
+    CHUM_ARCHETYPE_EMBER_SEER = 2
+} chum_starter_archetype_id;
+
+typedef enum chum_attribute {
+    CHUM_ATTRIBUTE_POWER = 0,
+    CHUM_ATTRIBUTE_GRIT = 1,
+    CHUM_ATTRIBUTE_REFLEX = 2,
+    CHUM_ATTRIBUTE_LOGIC = 3,
+    CHUM_ATTRIBUTE_WILL = 4,
+    CHUM_ATTRIBUTE_PRESENCE = 5
+} chum_attribute;
+
+typedef enum chum_skill {
+    CHUM_SKILL_FIREARMS = 0,
+    CHUM_SKILL_CLOSE_COMBAT = 1,
+    CHUM_SKILL_MATRIX = 2,
+    CHUM_SKILL_SOCIAL = 3,
+    CHUM_SKILL_SECURITY = 4,
+    CHUM_SKILL_MAGIC = 5
+} chum_skill;
+
+typedef enum chum_tutorial_route {
+    CHUM_TUTORIAL_COMBAT = 0,
+    CHUM_TUTORIAL_MATRIX = 1,
+    CHUM_TUTORIAL_MAGIC = 2
+} chum_tutorial_route;
+
+typedef enum chum_runner_state {
+    CHUM_RUNNER_ACTIVE = 0,
+    CHUM_RUNNER_AVAILABLE = 1,
+    CHUM_RUNNER_RECOVERING = 2,
+    CHUM_RUNNER_INCAPACITATED = 3
+} chum_runner_state;
 
 typedef enum chum_action {
     CHUM_ACTION_AIM = 0,
@@ -258,6 +303,31 @@ typedef struct chum_interlude {
     size_t page_count;
 } chum_interlude;
 
+typedef struct chum_starter_archetype {
+    const char *id;
+    const char *name;
+    const char *specialty;
+    const char *summary;
+    int attributes[CHUM_ATTRIBUTE_COUNT];
+    int skills[CHUM_SKILL_COUNT];
+    int weapon_id;
+    int armor_id;
+    int cyberware_id;
+} chum_starter_archetype;
+
+typedef struct chum_derived_stats {
+    int physical_max;
+    int stun_max;
+    int initiative;
+    int defense;
+    int firearm_score;
+    int close_combat_score;
+    int matrix_score;
+    int social_score;
+    int security_score;
+    int magic_score;
+} chum_derived_stats;
+
 typedef struct game_profile {
     const char *id;
     const char *title;
@@ -293,6 +363,16 @@ typedef struct chum_crew_member {
     int battle_x;
     int battle_y;
     int overwatch;
+    int stun;
+    int max_stun;
+    int advancement;
+    int attributes[CHUM_ATTRIBUTE_COUNT];
+    int skills[CHUM_SKILL_COUNT];
+    uint32_t owned_equipment_mask;
+    int availability;
+    int fee;
+    int recovery_runs;
+    chum_runner_state runner_state;
 } chum_crew_member;
 
 typedef struct chum_enemy {
@@ -358,6 +438,7 @@ typedef struct game_state {
     int matrix_ap;
     chum_program matrix_program;
     game_mode matrix_return_mode;
+    int matrix_operator;
     int extraction_ready;
 
     int cinematic_id;
@@ -371,6 +452,12 @@ typedef struct game_state {
     int cinematic_skip_ticks;
     int interlude_id;
     int interlude_page;
+    int starter_archetype;
+    int onboarding_page;
+    int tutorial_complete;
+    int character_crew;
+    int character_section;
+    int character_cursor;
 
     bool quit;
     char message[96];
@@ -393,14 +480,37 @@ const chum_matrix_map *game_content_matrix(void);
 const chum_cinematic *game_content_cinematic(int index);
 int game_content_cinematic_count(void);
 const chum_interlude *game_content_interlude(int index);
+const chum_starter_archetype *game_content_starter_archetype(int index);
 bool game_content_validate(char *error, size_t error_size);
 
 const char *game_crew_name(int index);
 const char *game_crew_role_name(int index);
 const char *game_crew_role_action(int index);
 const char *game_status_name(chum_status status);
+const char *game_attribute_name(chum_attribute attribute);
+const char *game_skill_name(chum_skill skill);
+const char *game_runner_state_name(chum_runner_state state);
 
 void game_init(game_state *game);
+void game_begin_new_game(game_state *game);
+game_event game_new_game_select(game_state *game, int direction);
+game_event game_new_game_confirm(game_state *game);
+game_event game_tutorial_attempt(game_state *game,
+                                 chum_tutorial_route route);
+game_event game_open_character(game_state *game);
+game_event game_character_toggle_section(game_state *game);
+bool game_derive_stats(const chum_crew_member *member,
+                       chum_derived_stats *derived);
+bool game_validate_build(const chum_crew_member *member,
+                         char *error, size_t error_size);
+int game_attribute_upgrade_cost(const chum_crew_member *member,
+                                chum_attribute attribute);
+int game_skill_upgrade_cost(const chum_crew_member *member,
+                            chum_skill skill);
+game_event game_buy_attribute(game_state *game, int crew_index,
+                              chum_attribute attribute);
+game_event game_buy_skill(game_state *game, int crew_index,
+                          chum_skill skill);
 void game_update(game_state *game);
 game_event game_move(game_state *game, int dx, int dy);
 game_event game_action(game_state *game);

@@ -72,6 +72,12 @@ const chum_interlude *game_content_interlude(int index)
            &CHUM_GENERATED_INTERLUDES[index] : NULL;
 }
 
+const chum_starter_archetype *game_content_starter_archetype(int index)
+{
+    return index >= 0 && index < CHUM_STARTER_ARCHETYPE_COUNT ?
+           &CHUM_GENERATED_STARTER_ARCHETYPES[index] : NULL;
+}
+
 static bool content_fail(char *error, size_t error_size, const char *message)
 {
     if (error && error_size) (void)snprintf(error, error_size, "%s", message);
@@ -90,6 +96,8 @@ bool game_content_validate(char *error, size_t error_size)
         ARRAY_COUNT(CHUM_GENERATED_INTERLUDES) != CHUM_INTERLUDE_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_ITEMS) != CHUM_ITEM_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_EQUIPMENT) != CHUM_EQUIPMENT_COUNT ||
+        ARRAY_COUNT(CHUM_GENERATED_STARTER_ARCHETYPES) !=
+            CHUM_STARTER_ARCHETYPE_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_ENEMIES) != CHUM_ENEMY_ARCHETYPE_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_BATTLEFIELDS) != CHUM_BATTLEFIELD_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_CINEMATICS) !=
@@ -97,6 +105,34 @@ bool game_content_validate(char *error, size_t error_size)
         CHUM_GENERATED_CINEMATIC_COUNT < 1 ||
         CHUM_GENERATED_CINEMATIC_COUNT > CHUM_CINEMATIC_MAX)
         return content_fail(error, error_size, "compiled content count mismatch");
+    for (index = 0; index < CHUM_STARTER_ARCHETYPE_COUNT; ++index) {
+        const chum_starter_archetype *archetype =
+            game_content_starter_archetype(index);
+        int value;
+        if (!archetype || !archetype->id || !archetype->name ||
+            !archetype->specialty || !archetype->summary ||
+            !game_content_equipment(archetype->weapon_id) ||
+            game_content_equipment(archetype->weapon_id)->slot !=
+                CHUM_SLOT_WEAPON ||
+            !game_content_equipment(archetype->armor_id) ||
+            game_content_equipment(archetype->armor_id)->slot !=
+                CHUM_SLOT_ARMOR ||
+            !game_content_equipment(archetype->cyberware_id) ||
+            game_content_equipment(archetype->cyberware_id)->slot !=
+                CHUM_SLOT_CYBERWARE)
+            return content_fail(error, error_size,
+                                "compiled starter archetype invalid");
+        for (value = 0; value < CHUM_ATTRIBUTE_COUNT; ++value)
+            if (archetype->attributes[value] < 1 ||
+                archetype->attributes[value] > 8)
+                return content_fail(error, error_size,
+                                    "starter attribute out of range");
+        for (value = 0; value < CHUM_SKILL_COUNT; ++value)
+            if (archetype->skills[value] < 0 ||
+                archetype->skills[value] > 8)
+                return content_fail(error, error_size,
+                                    "starter skill out of range");
+    }
     for (index = 0; index < CHUM_INTERLUDE_COUNT; ++index) {
         const chum_interlude *interlude = game_content_interlude(index);
         size_t page;

@@ -371,7 +371,43 @@
     {"id": "dermal-plate", "name": "DERMAL PLATE", "slot": "armor", "power": 3, "range": 0},
     {"id": "ghost-link", "name": "GHOST LINK", "slot": "cyberware", "power": 3, "range": 0},
     {"id": "reflex-rig", "name": "REFLEX RIG", "slot": "cyberware", "power": 4, "range": 0},
-    {"id": "control-rig", "name": "CONTROL RIG", "slot": "cyberware", "power": 3, "range": 0}
+    {"id": "control-rig", "name": "CONTROL RIG", "slot": "cyberware", "power": 3, "range": 0},
+    {"id": "unaugmented", "name": "UNMODIFIED", "slot": "cyberware", "power": 0, "range": 0}
+  ],
+  "starter_archetypes": [
+    {
+      "id": "iron-jackal",
+      "name": "IRON JACKAL",
+      "specialty": "COMBAT",
+      "summary": "Durable point operative. Firearms and close assault turn pressure into control.",
+      "attributes": [6, 6, 5, 2, 4, 3],
+      "skills": [6, 4, 1, 2, 3, 0],
+      "weapon": "predator",
+      "armor": "dermal-plate",
+      "cyberware": "reflex-rig"
+    },
+    {
+      "id": "ghost-wire",
+      "name": "GHOST WIRE",
+      "specialty": "MATRIX",
+      "summary": "Fast systems intruder. Logic and Matrix craft open routes before alarms harden.",
+      "attributes": [2, 3, 5, 7, 5, 3],
+      "skills": [3, 1, 7, 3, 5, 0],
+      "weapon": "needle-smg",
+      "armor": "mesh-coat",
+      "cyberware": "ghost-link"
+    },
+    {
+      "id": "ember-seer",
+      "name": "EMBER SEER",
+      "specialty": "MAGIC",
+      "summary": "Unaugmented channeler. Will and presence fuel magic without surrendering social reach.",
+      "attributes": [3, 4, 4, 4, 7, 6],
+      "skills": [2, 2, 2, 5, 4, 7],
+      "weapon": "predator",
+      "armor": "mesh-coat",
+      "cyberware": "unaugmented"
+    }
   ],
   "enemies": [
     {"id": "street-enforcer", "name": "STREET ENFORCER", "hp": 38, "armor": 2, "damage": 9, "range": 5, "ai": "assault"},

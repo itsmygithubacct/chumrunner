@@ -83,6 +83,16 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign["equipment"][3]["range"] = 4
         self.rejected(campaign, "non-weapon range must be zero")
 
+    def test_rejects_invalid_starter_attribute(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["starter_archetypes"][0]["attributes"][0] = 9
+        self.rejected(campaign, "attribute 0 must be an integer from 1 to 8")
+
+    def test_rejects_starter_loadout_slot_mismatch(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["starter_archetypes"][2]["cyberware"] = "predator"
+        self.rejected(campaign, "cyberware must reference cyberware")
+
     def test_rejects_unreachable_physical_objective(self) -> None:
         campaign = copy.deepcopy(self.campaign)
         campaign["areas"][2]["map"][4] = campaign["areas"][2]["map"][4].replace("J", ".")
