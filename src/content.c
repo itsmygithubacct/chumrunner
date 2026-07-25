@@ -182,12 +182,19 @@ bool game_content_validate(char *error, size_t error_size)
         if (equipment->slot == CHUM_SLOT_WEAPON) {
             if (!game_content_ammo(equipment->ammo_id) ||
                 equipment->range < 1 || equipment->range > 20 ||
+                equipment->optimal_range < 1 ||
+                equipment->optimal_range > equipment->range ||
+                equipment->action_cost < 1 ||
+                equipment->action_cost > 3 ||
                 equipment->accuracy < -9 || equipment->accuracy > 9 ||
                 equipment->magazine < 1 || equipment->magazine > 99 ||
                 equipment->noise < 0 || equipment->noise > 20)
                 return content_fail(error, error_size,
                                     "compiled weapon metadata invalid");
-        } else if (equipment->range != 0 || equipment->accuracy != 0 ||
+        } else if (equipment->range != 0 ||
+                   equipment->optimal_range != 0 ||
+                   equipment->action_cost != 0 ||
+                   equipment->accuracy != 0 ||
                    equipment->magazine != 0 || equipment->noise != 0 ||
                    equipment->ammo_id != -1)
             return content_fail(error, error_size,
@@ -296,6 +303,24 @@ bool game_content_validate(char *error, size_t error_size)
                 return content_fail(error, error_size,
                                     "starter skill out of range");
     }
+    for (index = 0; index < CHUM_ENEMY_ARCHETYPE_COUNT; ++index) {
+        const chum_enemy_archetype *enemy = game_content_enemy(index);
+        if (!enemy || !enemy->id || !enemy->name ||
+            enemy->hp < 1 || enemy->hp > 999 ||
+            enemy->armor < 0 || enemy->armor > 99 ||
+            enemy->damage < 1 || enemy->damage > 99 ||
+            enemy->range < 1 || enemy->range > 20 ||
+            enemy->preferred_range < 1 ||
+            enemy->preferred_range > enemy->range ||
+            enemy->perception < 1 || enemy->perception > 30 ||
+            enemy->morale < 1 || enemy->morale > 100 ||
+            enemy->visual_row < 0 ||
+            enemy->visual_row >= CHUM_ENEMY_VISUAL_COUNT ||
+            enemy->ai < CHUM_AI_ASSAULT ||
+            enemy->ai > CHUM_AI_SUPPORT)
+            return content_fail(error, error_size,
+                                "compiled enemy metadata invalid");
+    }
     for (index = 0; index < CHUM_INTERLUDE_COUNT; ++index) {
         const chum_interlude *interlude = game_content_interlude(index);
         size_t page;
@@ -353,10 +378,17 @@ bool game_content_validate(char *error, size_t error_size)
     }
     for (index = 0; index < CHUM_BATTLEFIELD_COUNT; ++index) {
         const chum_battlefield *field = game_content_battlefield(index);
-        for (row = 0; row < CHUM_BATTLE_ROWS; ++row)
+        for (row = 0; row < CHUM_BATTLE_ROWS; ++row) {
+            int column;
             if (!field || !field->rows[row] ||
                 strlen(field->rows[row]) != CHUM_BATTLE_COLUMNS)
                 return content_fail(error, error_size, "compiled battlefield invalid");
+            for (column = 0; column < CHUM_BATTLE_COLUMNS; ++column)
+                if (!strchr(".#cdhot", field->rows[row][column]))
+                    return content_fail(
+                        error, error_size,
+                        "compiled battlefield tile invalid");
+        }
     }
     for (row = 0; row < CHUM_MATRIX_ROWS; ++row) {
         const char *tiles = game_content_matrix()->rows[row];

@@ -80,7 +80,7 @@ static bool enemy_cell(int column, int row, ki_td_rgba8 *image)
     kilix_asset_region region;
     if (image) *image = (ki_td_rgba8){0};
     if (!image || column < 0 || column >= 8 ||
-        row < 0 || row >= CHUM_ENEMY_ARCHETYPE_COUNT)
+        row < 0 || row >= CHUM_ENEMY_VISUAL_COUNT)
         return false;
     region = kilix_asset_atlas_cell(
         &game_enemy_atlas, (uint32_t)column, (uint32_t)row);
@@ -318,7 +318,7 @@ bool game_graphics_init(void)
     enemies = kilix_asset_manifest_find_atlas(
         &game_graphics_manifest, "enemies");
     if (!enemies || enemies->columns != 8u ||
-        enemies->rows != CHUM_ENEMY_ARCHETYPE_COUNT ||
+        enemies->rows != CHUM_ENEMY_VISUAL_COUNT ||
         enemies->width != 1776u || enemies->height != 888u ||
         enemies->cell_width != CHARACTER_CELL ||
         enemies->cell_height != CHARACTER_CELL ||
@@ -328,7 +328,7 @@ bool game_graphics_init(void)
                                    &game_enemies) != KILIX_ASSET_OK ||
         !kilix_asset_atlas_init_grid(&game_enemy_atlas,
                                      game_enemies, 8u,
-                                     CHUM_ENEMY_ARCHETYPE_COUNT)) {
+                                     CHUM_ENEMY_VISUAL_COUNT)) {
         game_graphics_shutdown();
         return false;
     }
@@ -751,11 +751,22 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
                          288.0f, 130.0f, GAME_PROFILE.panel, 0.58f);
     for (y = 0; y < CHUM_BATTLE_ROWS; ++y) {
         for (x = 0; x < CHUM_BATTLE_COLUMNS; ++x) {
-            uint32_t color = field->rows[y][x] == '#' ? GAME_PROFILE.wall :
-                             (field->rows[y][x] == 'c' ?
-                              UINT32_C(0x32707a) : GAME_PROFILE.ground);
-            float alpha = field->rows[y][x] == '#' ? 0.88f :
-                          (field->rows[y][x] == 'c' ? 0.72f : 0.58f);
+            char tile = field->rows[y][x];
+            uint32_t color =
+                tile == '#' ? GAME_PROFILE.wall :
+                (tile == 'c' ? UINT32_C(0x32707a) :
+                 (tile == 'h' ? UINT32_C(0xc24745) :
+                  (tile == 't' ? UINT32_C(0x2f9ca7) :
+                   (tile == 'o' ? UINT32_C(0x5aa85e) :
+                    (tile == 'd' ?
+                     (game->facility_door_open || game->sensors_disabled ?
+                      UINT32_C(0x5c7f72) : UINT32_C(0xb47a3c)) :
+                     GAME_PROFILE.ground)))));
+            float alpha =
+                tile == '#' ? 0.88f :
+                (tile == 'c' ? 0.72f :
+                 (tile == 'h' || tile == 't' ||
+                  tile == 'o' || tile == 'd' ? 0.84f : 0.58f));
             ki_td_soft_fill_rect(renderer, world_view,
                                  BATTLE_X + (float)x * BATTLE_TILE_W,
                                  BATTLE_Y + (float)y * BATTLE_TILE_H,
@@ -896,21 +907,28 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
         py = BATTLE_Y + (float)enemy->y * BATTLE_TILE_H + 10.0f;
         pose = game->enemy_attack_ticks > 0 &&
                game->enemy_attack_actor == index ? 4 :
-               (enemy->status == CHUM_STATUS_JAMMED ? 6 : 0);
+               (enemy->surrendered ? 7 :
+                (enemy->status == CHUM_STATUS_JAMMED ? 6 : 0));
         if (index == game->target_enemy)
             ki_td_soft_fill_circle(renderer, world_view, px, py - 5.0f,
                                    7.0f, GAME_PROFILE.enemy, 0.34f);
-        if (enemy_cell(pose, enemy->archetype, &hostile)) {
+        {
+            const chum_enemy_archetype *archetype =
+                game_content_enemy(enemy->archetype);
+            int visual_row = archetype ? archetype->visual_row : 0;
+            if (enemy_cell(pose, visual_row, &hostile)) {
             if (pose == 4) px -= 2.0f;
             (void)draw_foot_anchored(renderer, world_view, &hostile,
-                                     px, py, 22, 22, 1.0f);
-        } else {
-            ki_td_soft_fill_rect(
-                renderer, world_view, px - 4.0f, py - 8.0f,
-                index == game->target_enemy ? 9.0f : 7.0f,
-                index == game->target_enemy ? 9.0f : 7.0f,
-                index == game->target_enemy ? GAME_PROFILE.enemy :
-                                              UINT32_C(0xa82d5b), 1.0f);
+                                     px, py, 22, 22,
+                                     enemy->surrendered ? 0.58f : 1.0f);
+            } else {
+                ki_td_soft_fill_rect(
+                    renderer, world_view, px - 4.0f, py - 8.0f,
+                    index == game->target_enemy ? 9.0f : 7.0f,
+                    index == game->target_enemy ? 9.0f : 7.0f,
+                    index == game->target_enemy ? GAME_PROFILE.enemy :
+                                                  UINT32_C(0xa82d5b), 1.0f);
+            }
         }
     }
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
@@ -941,9 +959,12 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
     text_at(canvas, ui_view, 171.0f, 111.0f, "HOSTILES", GAME_PROFILE.enemy, 1);
     for (index = 0; index < game->enemy_count; ++index) {
         const chum_enemy *enemy = &game->enemies[index];
-        (void)snprintf(label, sizeof label, "%d:%s %d/%d", index + 1,
-                       game_status_name(enemy->status), enemy->hp,
-                       enemy->max_hp);
+        (void)snprintf(
+            label, sizeof label, "%d:%s %d/%d M%d",
+            index + 1,
+            enemy->surrendered ? "CAPTURED" :
+            game_status_name(enemy->status),
+            enemy->hp, enemy->max_hp, enemy->morale);
         text_at(canvas, ui_view, 171.0f, 122.0f + (float)index * 10.0f,
                 label, index == game->target_enemy ? GAME_PROFILE.enemy :
                                                      GAME_PROFILE.text, 1);
@@ -959,23 +980,27 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
                        aim_preview.damage_min, aim_preview.damage_max);
         text_at(canvas, ui_view, 25.0f, 139.0f,
                 label, preview_color, 1);
-        (void)snprintf(label, sizeof label, "RNG %d/%d ARM %d CVR %s %s",
+        (void)snprintf(label, sizeof label, "RNG %d/%d OPT%d %+d ARM%d N%d",
                        aim_preview.distance, aim_preview.weapon_range,
+                       aim_preview.optimal_range,
+                       aim_preview.range_modifier,
                        aim_preview.armor,
-                       aim_preview.target_in_cover ? "Y" : "N",
-                       !aim_preview.line_of_sight ? "NO LOS" :
-                       (aim_preview.in_range ? "READY" : "FAR"));
+                       aim_preview.noise);
         text_at(canvas, ui_view, 25.0f, 151.0f,
                 label, preview_color, 1);
-        (void)snprintf(label, sizeof label, "R%d AP%d TR%d%%",
-                       game->combat_round, game->action_points, game->trace);
+        (void)snprintf(label, sizeof label, "R%d AP%d/%d %s",
+                       game->combat_round, game->action_points,
+                       aim_preview.action_cost,
+                       game_alert_name(game->facility_alert));
         text_at(canvas, ui_view, 211.0f, 151.0f,
                 label, GAME_PROFILE.accent, 1);
     } else {
         (void)snprintf(
-            label, sizeof label, "ROUND %d AP %d COVER %d TRACE %d%%",
+            label, sizeof label, "R%d AP%d CVR%d %s N%d %s",
             game->combat_round, game->action_points,
-            game->cover, game->trace);
+            game->cover, game_alert_name(game->facility_alert),
+            game->facility_noise,
+            game_posture_name(game->crew_posture[game->active_crew]));
         text_at(canvas, ui_view, 25.0f, 151.0f,
                 label, GAME_PROFILE.accent, 1);
     }
@@ -2134,14 +2159,14 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
             GAME_PROFILE.player, 1);
     if (game->mode == GAME_MODE_WORLD)
         text_at(canvas, &ui_view, 22.0f, 212.0f,
-                "WASD MOVE ENTER USE T TERM I PACK V SHOP P SERVICE K SHEET",
+                "WASD MOVE ENTER USE F STEALTH H ACCESS T TERM I PACK P SERVICE",
                 GAME_PROFILE.text, 1);
     else if (game->mode == GAME_MODE_ENCOUNTER)
         text_at(
             canvas, &ui_view, 22.0f, 212.0f,
             game->standard_aim_actor >= 0 ?
             "6 TARGET  ENTER/Z FIRE  ESC CANCEL" :
-            "WASD 1 FIRE 2 ROLE 3 COVER 4 SWAP 5 OW 6 TARGET 7 ITEM 8 RELOAD",
+            "1F 2ROLE 3CVR 4SWAP 5OW 6TGT 7ITEM 8RLD 9MELEE 0TAKE E USE P POST",
             GAME_PROFILE.text, 1);
     else if (game->mode == GAME_MODE_MATRIX)
         text_at(canvas, &ui_view, 22.0f, 212.0f,

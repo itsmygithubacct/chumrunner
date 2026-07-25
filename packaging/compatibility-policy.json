@@ -70,7 +70,9 @@
       "street-enforcer",
       "watch-drone",
       "kestrel-guard",
-      "ice-hound"
+      "ice-hound",
+      "signal-sentry",
+      "field-medic"
     ],
     "factions": [
       "tide-assembly",
@@ -139,10 +141,10 @@
     ]
   },
   "save_policy": {
-    "current_version": 8,
+    "current_version": 9,
     "payload_bytes": 2048,
-    "supported_versions": [1, 2, 3, 4, 5, 6, 7, 8],
-    "fixture_versions": [1, 2, 3, 4, 5, 6, 7],
+    "supported_versions": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    "fixture_versions": [1, 2, 3, 4, 5, 6, 7, 8],
     "wire_bytes": {
       "1": 40,
       "2": 160,
@@ -151,7 +153,8 @@
       "5": 512,
       "6": 768,
       "7": 1024,
-      "8": 2048
+      "8": 2048,
+      "9": 2048
     },
     "state_bytes": {
       "3": 436,
@@ -159,7 +162,8 @@
       "5": 480,
       "6": 748,
       "7": 1012,
-      "8": 1912
+      "8": 1912,
+      "9": 2008
     },
     "rules": [
       "Never reinterpret bytes within a released version.",

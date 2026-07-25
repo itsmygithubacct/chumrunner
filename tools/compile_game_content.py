@@ -18,7 +18,7 @@ BATTLE_H = 7
 MATRIX_W = 7
 MATRIX_H = 5
 WORLD_TILES = set("#.P~NcJTDE<>")
-BATTLE_TILES = set(".#c")
+BATTLE_TILES = set(".#cdhot")
 MATRIX_TILES = set(".#SIO")
 CONTENT_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 CREW_SPAWNS = ((1, 1), (1, 3), (1, 5))
@@ -60,7 +60,7 @@ def positions(rows: list[str], wanted: str) -> set[tuple[int, int]]:
 
 
 def reachable(rows: list[str], start: tuple[int, int], doors_open: bool) -> set[tuple[int, int]]:
-    blocked = set("#~") if doors_open else set("#~D")
+    blocked = set("#~") if doors_open else set("#~Dd")
     found = {start}
     pending = deque([start])
     while pending:
@@ -103,7 +103,7 @@ def validate(root: object) -> dict[str, object]:
     run_families = require_list(root, "run_families", 7)
     key_items = require_list(root, "key_items", 6)
     starter_archetypes = require_list(root, "starter_archetypes", 3)
-    enemies = require_list(root, "enemies", 4)
+    enemies = require_list(root, "enemies", 6)
     battlefields = require_list(root, "battlefields", 6)
     ids: set[str] = set()
     for group_name in (
@@ -386,15 +386,35 @@ def validate(root: object) -> dict[str, object]:
         check_integer(item.get("noise"), f"equipment {index} noise", 0, 20)
         if item["slot"] == "weapon":
             check_integer(item.get("range"), f"equipment {index} range", 1, 20)
+            check_integer(
+                item.get("optimal_range"),
+                f"equipment {index} optimal_range",
+                1,
+                item["range"],
+            )
+            check_integer(
+                item.get("action_cost"),
+                f"equipment {index} action_cost",
+                1,
+                3,
+            )
             if item.get("ammo") not in ammo_by_id:
                 fail(f"equipment {index} weapon ammo reference is invalid")
             if item["magazine"] < 1:
                 fail(f"equipment {index} weapon magazine must be positive")
-        elif type(item.get("range")) is not int or item["range"] != 0:
-            fail(f"equipment {index} non-weapon range must be zero")
-        elif (item.get("ammo") is not None or item["accuracy"] != 0 or
-              item["magazine"] != 0 or item["noise"] != 0):
-            fail(f"equipment {index} non-weapon fields must be zero/null")
+        else:
+            if (type(item.get("range")) is not int or item["range"] != 0 or
+                    type(item.get("optimal_range")) is not int or
+                    item["optimal_range"] != 0 or
+                    type(item.get("action_cost")) is not int or
+                    item["action_cost"] != 0):
+                fail(
+                    f"equipment {index} non-weapon range must be zero; "
+                    "optimal_range/action_cost must be zero"
+                )
+            if (item.get("ammo") is not None or item["accuracy"] != 0 or
+                    item["magazine"] != 0 or item["noise"] != 0):
+                fail(f"equipment {index} non-weapon fields must be zero/null")
     equipment_by_id = {
         item["id"]: (index, item["slot"])
         for index, item in enumerate(equipment)
@@ -460,7 +480,7 @@ def validate(root: object) -> dict[str, object]:
                 fail(
                     f"starter archetype {index} {key} must reference {slot}"
                 )
-    valid_ai = {"assault", "ranged", "cover", "hunter"}
+    valid_ai = {"assault", "ranged", "cover", "hunter", "sentry", "support"}
     for index, enemy in enumerate(enemies):
         if not isinstance(enemy, dict) or enemy.get("ai") not in valid_ai:
             fail(f"enemy {index} AI is invalid")
@@ -469,12 +489,44 @@ def validate(root: object) -> dict[str, object]:
         check_integer(enemy.get("armor"), f"enemy {index} armor", 0, 99)
         check_integer(enemy.get("damage"), f"enemy {index} damage", 1, 99)
         check_integer(enemy.get("range"), f"enemy {index} range", 1, 20)
+        check_integer(
+            enemy.get("preferred_range"),
+            f"enemy {index} preferred_range",
+            1,
+            enemy["range"],
+        )
+        check_integer(
+            enemy.get("perception"), f"enemy {index} perception", 1, 30)
+        check_integer(enemy.get("morale"), f"enemy {index} morale", 1, 100)
+        check_integer(
+            enemy.get("visual_row"),
+            f"enemy {index} visual_row",
+            0,
+            3,
+        )
+    battle_features = {tile: 0 for tile in "dhot"}
     for index, rows in enumerate(battlefields):
         checked = check_rows(rows, BATTLE_H, BATTLE_W,
                              BATTLE_TILES, f"battlefield {index}")
+        for tile in battle_features:
+            battle_features[tile] += sum(row.count(tile) for row in checked)
         for x, y in CREW_SPAWNS + ENEMY_SPAWNS:
             if checked[y][x] == "#":
                 fail(f"battlefield {index} blocks a runtime spawn at {x},{y}")
+    missing_features = [
+        tile for tile, count in battle_features.items() if count == 0
+    ]
+    if missing_features:
+        fail(
+            "battlefields require door, hazard, objective, and terminal "
+            f"features; missing {missing_features}"
+        )
+    facility = battlefields[2]
+    facility_reachable = reachable(
+        facility, CREW_SPAWNS[0], doors_open=True)
+    if (not positions(facility, "o").intersection(facility_reachable) or
+            not positions(facility, "t").intersection(facility_reachable)):
+        fail("facility objective and terminal must be reachable from crew spawn")
     matrix = check_rows(root.get("matrix"), MATRIX_H, MATRIX_W, MATRIX_TILES, "matrix")
     if sum(row.count("S") for row in matrix) != 1 or sum(row.count("O") for row in matrix) != 1:
         fail("matrix requires exactly one start and one objective")
@@ -665,8 +717,9 @@ def emit(root: dict[str, object]) -> str:
         lines.append(
             f"    {{{c_string(item['id'])}, {c_string(item['name'])}, "
             f"{slot_ids[item['slot']]}, {item['power']}, {item['range']}, "
-            f"{item['price']}, {item['accuracy']}, {item['magazine']}, "
-            f"{item['noise']}, {linked_ammo}}},"
+            f"{item['optimal_range']}, {item['action_cost']}, {item['price']}, "
+            f"{item['accuracy']}, {item['magazine']}, {item['noise']}, "
+            f"{linked_ammo}}},"
         )
     lines.extend(["};", ""])
     equipment_index = {
@@ -719,10 +772,23 @@ def emit(root: dict[str, object]) -> str:
             f"{equipment_index[archetype['cyberware']]}}},"
         )
     lines.extend(["};", ""])
-    ai_ids = {"assault": "CHUM_AI_ASSAULT", "ranged": "CHUM_AI_RANGED", "cover": "CHUM_AI_COVER", "hunter": "CHUM_AI_HUNTER"}
+    ai_ids = {
+        "assault": "CHUM_AI_ASSAULT",
+        "ranged": "CHUM_AI_RANGED",
+        "cover": "CHUM_AI_COVER",
+        "hunter": "CHUM_AI_HUNTER",
+        "sentry": "CHUM_AI_SENTRY",
+        "support": "CHUM_AI_SUPPORT",
+    }
     lines.append("static const chum_enemy_archetype CHUM_GENERATED_ENEMIES[CHUM_ENEMY_ARCHETYPE_COUNT] = {")
     for enemy in root["enemies"]:
-        lines.append(f"    {{{c_string(enemy['id'])}, {c_string(enemy['name'])}, {enemy['hp']}, {enemy['armor']}, {enemy['damage']}, {enemy['range']}, {ai_ids[enemy['ai']]}}},")
+        lines.append(
+            f"    {{{c_string(enemy['id'])}, {c_string(enemy['name'])}, "
+            f"{enemy['hp']}, {enemy['armor']}, {enemy['damage']}, "
+            f"{enemy['range']}, {enemy['preferred_range']}, "
+            f"{enemy['perception']}, {enemy['morale']}, "
+            f"{enemy['visual_row']}, {ai_ids[enemy['ai']]}}},"
+        )
     lines.extend(["};", ""])
     lines.append("static const chum_battlefield CHUM_GENERATED_BATTLEFIELDS[CHUM_BATTLEFIELD_COUNT] = {")
     for rows in root["battlefields"]:

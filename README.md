@@ -29,6 +29,14 @@ deadline, physical or network objectives, alternate settlement consequences,
 and an explicit recovery route after failure or expiry. Authored and repeatable
 work use the same objective and settlement records.
 
+Restricted facilities share one persistent security model across the world,
+dialogue, Matrix, and tactical layers. A crew can cross a checkpoint
+unnoticed, negotiate clearance, disable sensors from the Matrix, fight through
+an alarmed site, or escape after a failed attempt. Detection, noise, staged
+alerts, locked doors, terminals, hazards, reinforcements, pursuit pressure,
+captured hostiles, and objective possession remain coherent when play changes
+modes or the run is saved.
+
 `content/campaign.json` is the only authoritative source for maps, collision
 tiles, battlefields, the matrix graph, contracts, seven run families, five
 factions, twelve contacts, clues, key items, conversations, items, ammunition,
@@ -61,14 +69,24 @@ does not own game data or runtime logic.
   extraction routes.
 - Encounters use a 10x7 grid, three AP, movement collision, range, line of
   sight, environmental cover, targeting, switching, items, overwatch,
-  suppression, marking, jamming, burning, and hostile pathfinding.
+  suppression, marking, jamming, burning, doors, hazards, terminals, objective
+  zones, retreat, and hostile pathfinding. Firearms expose accuracy, power,
+  armor interaction, optimal and maximum range, AP cost, and noise as separate
+  forecast factors.
 - Street Enforcers assault, Watch Drones preserve range, Kestrel Guards seek
-  cover, and ICE Hounds prioritize Cipher. Armor, cover, status, and loadouts
-  all participate in damage resolution. Each archetype uses its authored atlas
-  row, including attack and jammed poses.
+  cover, ICE Hounds prioritize Cipher, Signal Sentries detect intruders, and
+  Field Medics support wounded allies. Their authored perception, morale,
+  preferred range, target priorities, retreat, and surrender rules produce
+  distinct behavior. Armor, cover, status, and loadouts all participate in
+  damage resolution.
+- Companion postures are persistent per runner: hold establishes overwatch,
+  follow regroups around the active operative, and aggressive closes distance
+  and fires. Adjacent melee, restraint, firearms, and area charges create
+  separate positioning, ammunition, noise, and capture choices.
 - A won encounter stabilizes downed operatives into an explicit recovering
-  state. Withdrawal or a crew wipe records its consequence and reopens the
-  contract fight for another run.
+  state. Withdrawal charges pursuit costs, carries incapacitated runners into
+  recovery, and preserves alarms and secured objectives; a crew wipe returns
+  the team to a defined safehouse recovery with the failed route recorded.
 - Every runner has a bounded personal inventory, equipped loadout, compatible
   reserve ammunition, and persistent magazines. The Null Market safehouse
   keeps a separate 96-slot group stash; items, ammunition splits or full
@@ -97,8 +115,9 @@ does not own game data or runtime logic.
 In the world, use WASD or arrows to move, Enter/Space to talk or use a nearby
 terminal, `T` for the pocket terminal, `I` for carried inventory or the
 safehouse stash, `V` beside a contact for its supplier catalog, `P` for
-safehouse services or a district entry transit kiosk, `M` to jack in, and `B`
-to begin an optional encounter.
+safehouse services or a district entry transit kiosk, `M` to jack in, `F` to
+toggle stealth near a restricted facility, `H` to negotiate checkpoint
+clearance, and `B` to begin an optional encounter.
 `Z`/`X` cycle the active operative's owned weapon/armor; cyberware changes
 require the clinic. `K` opens the character sheet and
 also makes the viewed conscious runner the active field leader; use A/D to
@@ -131,9 +150,13 @@ hostile attacks expose their source, target, projectile path, hit response,
 and damage message.
 `2` uses the role action, `3` takes cover, `4` switches operative, `5`
 sets overwatch, `7` uses a context-appropriate item, and
-`M` opens a combat-linked matrix run. In the matrix, use WASD/arrows to route,
+`9` makes an adjacent melee attack, `0` restrains a low-morale adjacent
+hostile, `E` interacts with a nearby terminal or objective, and `P` cycles the
+active runner's hold/follow/aggressive posture. `M` opens a combat-linked
+matrix run. In the matrix, use WASD/arrows to route,
 `1` for Spoof, `2` for Sleaze, and `3` for Spike. Escape backs out of dialogue
-or matrix mode and withdraws from combat. F5 saves, F9 loads, and Q quits.
+or matrix mode and withdraws from combat with the current objective and alarm
+state. F5 saves, F9 loads, and Q quits.
 
 During an illustrated cinematic, Enter or Space advances the current caption
 page, holding `S` skips after a short confirmation delay, `M` toggles reduced
@@ -153,7 +176,7 @@ make test
 ./chumrunner
 ```
 
-Version-8 saves are fixed-width, validated 2048-byte payloads and preserve
+Version-9 saves are fixed-width, validated 2048-byte payloads and preserve
 runner builds, physical/Stun condition, advancement, personal ownership,
 recovery state, onboarding and character-sheet state, the selected Matrix
 operator, active cinematic and interlude progress, seen scenes, journal
@@ -161,11 +184,13 @@ selection, reduced-motion preference, an active tactical shot preview,
 personal consumables and ammunition, loaded magazines, group-stash contents,
 deck condition, economy-menu state, campaign time, learned contacts, clues,
 maps, key items, faction and contact reputation, active contract lifecycle,
-and settlement history. The loader explicitly migrates the prior 1024-byte
-version-7 and 768-byte version-6 formats, 512-byte version-5 through version-3
-formats, 160-byte version-2 crew format, and 40-byte version-1 prototype
-through the shared bounded migration dispatcher; direct golden fixtures cover
-all seven prior versions.
+settlement history, facility awareness and alarm state, noise, stealth,
+sensors, clearance, doors, objectives, route outcome, reinforcements, pursuit,
+enemy morale and surrender, captured hostiles, and companion postures. The
+loader explicitly migrates the prior 2048-byte version-8, 1024-byte version-7,
+768-byte version-6, 512-byte version-5 through version-3, 160-byte version-2,
+and 40-byte version-1 formats through the shared bounded migration dispatcher;
+direct golden fixtures cover all eight prior versions.
 
 `make test` runs genre contracts, enforced deterministic simulation and
 world/dialogue/matrix/tactical/crew-recoil/hostile-attack/Brine Ward/Sump
@@ -178,7 +203,10 @@ save/load, shared-link audits, and 6,144 seeded economy campaigns covering
 bounded shortfalls and anti-profit store behavior. Contract tests validate
 10,000 generated offers and then play all seven families end to end through
 world travel, encounters or Matrix routing, extraction, and terminal
-settlement.
+settlement. The infiltration replay covers five facility outcomes, four
+combat-entry origins, three district-security profiles, deadline escape,
+hazards, terminals, reinforcements, postures, morale, nonlethal capture, and
+all six enemy roles across 1,000 seeded turns.
 `make release-gate` adds all shared-library suites, strict Clang warnings,
 ASan/UBSan, sound-provider auditing, a clean rebuild, and a deterministic
 self-contained archive in `dist/` with its SHA-256 file.
@@ -190,11 +218,11 @@ prints a PASS/FAIL/evidence line for every requirement.
 `make profile-complete` is the final completion gate; it deliberately remains
 red while any required item is partial or missing.
 
-`packaging/compatibility-policy.json` freezes 101 ordered campaign, cinematic,
+`packaging/compatibility-policy.json` freezes 103 ordered campaign, cinematic,
 archetype, ammunition, vendor, faction, contact, clue, run-family, and key-item
-IDs and save versions 1-8,
+IDs and save versions 1-9,
 including their wire sizes, production-state boundaries, migration readers,
-and seven prior-version
+and eight prior-version
 golden fixtures.
 `make compatibility` rejects accidental ID renames/removals, payload drift,
 missing migration dispatch, and missing or malformed fixtures. Intentional

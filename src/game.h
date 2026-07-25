@@ -38,7 +38,8 @@
 #define CHUM_CONTRACT_HISTORY_COUNT 8
 #define CHUM_PERSONAL_CAPACITY 12
 #define CHUM_STASH_CAPACITY 96
-#define CHUM_ENEMY_ARCHETYPE_COUNT 4
+#define CHUM_ENEMY_ARCHETYPE_COUNT 6
+#define CHUM_ENEMY_VISUAL_COUNT 4
 #define CHUM_ENEMY_MAX 3
 #define CHUM_BATTLEFIELD_COUNT 6
 #define CHUM_BATTLE_COLUMNS 10
@@ -51,19 +52,19 @@
 #define CHUM_CINEMATIC_CAPTION_LINES 2
 
 /* Updated only after deterministic release-gate output is reviewed. */
-#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0xdff92403)
+#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0xfccf894b)
 #define GAME_EXPECTED_ECONOMY_CRC UINT32_C(0x03127cf0)
 #define GAME_EXPECTED_CONTRACT_CRC UINT32_C(0xd9663aab)
-#define GAME_EXPECTED_RENDER_CRC UINT32_C(0xc2a8cd58)
-#define GAME_EXPECTED_RECOIL_RENDER_CRC UINT32_C(0x8dc9e65b)
-#define GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC UINT32_C(0xde8a9d52)
-#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0xefe7b8ea)
-#define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0x564b40b8)
+#define GAME_EXPECTED_RENDER_CRC UINT32_C(0x2681fce7)
+#define GAME_EXPECTED_RECOIL_RENDER_CRC UINT32_C(0x67a44eff)
+#define GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC UINT32_C(0x7f8a0872)
+#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x73d8112f)
+#define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0x9c13ae1b)
 #define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0xe44b2da7)
 #define GAME_EXPECTED_MATRIX_RENDER_CRC UINT32_C(0x3fbaaf07)
-#define GAME_EXPECTED_BRINE_RENDER_CRC UINT32_C(0x94a97e04)
-#define GAME_EXPECTED_SUMP_RENDER_CRC UINT32_C(0xed3c0c51)
-#define GAME_EXPECTED_CINDER_RENDER_CRC UINT32_C(0xbe296103)
+#define GAME_EXPECTED_BRINE_RENDER_CRC UINT32_C(0x5ef190a7)
+#define GAME_EXPECTED_SUMP_RENDER_CRC UINT32_C(0x2764e2f2)
+#define GAME_EXPECTED_CINDER_RENDER_CRC UINT32_C(0x74718fa0)
 #define GAME_EXPECTED_INTERLUDE_RENDER_CRC UINT32_C(0xaa6cc460)
 #define GAME_EXPECTED_ACT2_INTERLUDE_RENDER_CRC UINT32_C(0x1bcb55d0)
 #define GAME_EXPECTED_NEW_GAME_RENDER_CRC UINT32_C(0xc8054857)
@@ -181,7 +182,11 @@ typedef enum chum_action {
     CHUM_ACTION_TARGET = 5,
     CHUM_ACTION_ITEM = 6,
     CHUM_ACTION_FIRE = 7,
-    CHUM_ACTION_RELOAD = 8
+    CHUM_ACTION_RELOAD = 8,
+    CHUM_ACTION_MELEE = 9,
+    CHUM_ACTION_NONLETHAL = 10,
+    CHUM_ACTION_INTERACT = 11,
+    CHUM_ACTION_POSTURE = 12
 } chum_action;
 
 typedef struct chum_shot_preview {
@@ -192,6 +197,10 @@ typedef struct chum_shot_preview {
     bool can_fire;
     int distance;
     int weapon_range;
+    int optimal_range;
+    int range_modifier;
+    int action_cost;
+    int noise;
     int hit_chance;
     int damage_min;
     int damage_max;
@@ -303,8 +312,40 @@ typedef enum chum_enemy_ai {
     CHUM_AI_ASSAULT = 0,
     CHUM_AI_RANGED = 1,
     CHUM_AI_COVER = 2,
-    CHUM_AI_HUNTER = 3
+    CHUM_AI_HUNTER = 3,
+    CHUM_AI_SENTRY = 4,
+    CHUM_AI_SUPPORT = 5
 } chum_enemy_ai;
+
+typedef enum chum_runner_posture {
+    CHUM_POSTURE_HOLD = 0,
+    CHUM_POSTURE_FOLLOW = 1,
+    CHUM_POSTURE_AGGRESSIVE = 2
+} chum_runner_posture;
+
+typedef enum chum_alert_level {
+    CHUM_ALERT_UNAWARE = 0,
+    CHUM_ALERT_SUSPICIOUS = 1,
+    CHUM_ALERT_ALARMED = 2,
+    CHUM_ALERT_LOCKDOWN = 3
+} chum_alert_level;
+
+typedef enum chum_encounter_origin {
+    CHUM_ENCOUNTER_WORLD = 0,
+    CHUM_ENCOUNTER_REINFORCEMENT = 1,
+    CHUM_ENCOUNTER_SOCIAL = 2,
+    CHUM_ENCOUNTER_MATRIX = 3
+} chum_encounter_origin;
+
+typedef enum chum_facility_route {
+    CHUM_FACILITY_NONE = 0,
+    CHUM_FACILITY_UNNOTICED = 1,
+    CHUM_FACILITY_NEGOTIATED = 2,
+    CHUM_FACILITY_MATRIX_ASSISTED = 3,
+    CHUM_FACILITY_TACTICAL = 4,
+    CHUM_FACILITY_ESCAPED = 5,
+    CHUM_FACILITY_FAILED = 6
+} chum_facility_route;
 
 typedef enum chum_story_trigger {
     CHUM_STORY_TRIGGER_COMPLETION = 0,
@@ -370,6 +411,8 @@ typedef struct chum_equipment {
     chum_equipment_slot slot;
     int power;
     int range;
+    int optimal_range;
+    int action_cost;
     int price;
     int accuracy;
     int magazine;
@@ -446,6 +489,10 @@ typedef struct chum_enemy_archetype {
     int armor;
     int damage;
     int range;
+    int preferred_range;
+    int perception;
+    int morale;
+    int visual_row;
     chum_enemy_ai ai;
 } chum_enemy_archetype;
 
@@ -631,6 +678,8 @@ typedef struct chum_enemy {
     int alert;
     int magazine;
     int reserve_ammo;
+    int morale;
+    int surrendered;
 } chum_enemy;
 
 typedef struct game_state {
@@ -726,6 +775,22 @@ typedef struct game_state {
     uint32_t contract_serial;
     chum_terminal_section terminal_section;
     int terminal_cursor;
+    int facility_area;
+    chum_alert_level facility_alert;
+    int facility_awareness;
+    int facility_noise;
+    int stealth_mode;
+    int sensors_disabled;
+    int facility_clearance;
+    int facility_door_open;
+    int facility_objective_secured;
+    chum_facility_route facility_route;
+    chum_encounter_origin encounter_origin;
+    int reinforcement_timer;
+    int reinforcement_waves;
+    int escape_pressure;
+    int captured_hostiles;
+    chum_runner_posture crew_posture[CHUM_CREW_COUNT];
 
     bool quit;
     char message[96];
@@ -766,6 +831,9 @@ const char *game_attribute_name(chum_attribute attribute);
 const char *game_skill_name(chum_skill skill);
 const char *game_runner_state_name(chum_runner_state state);
 const char *game_contact_kind_name(chum_contact_kind kind);
+const char *game_posture_name(chum_runner_posture posture);
+const char *game_alert_name(chum_alert_level alert);
+const char *game_facility_route_name(chum_facility_route route);
 const char *game_contract_state_name(chum_contract_state state);
 const char *game_contract_outcome_name(chum_contract_outcome outcome);
 
@@ -854,6 +922,8 @@ game_event game_contract_resolve(
     chum_contract_outcome outcome);
 game_event game_contract_settle(game_state *game);
 void game_advance_campaign_time(game_state *game, int hours);
+game_event game_toggle_stealth(game_state *game);
+game_event game_facility_negotiate(game_state *game);
 game_event game_cinematic_start(game_state *game, int cinematic_id);
 game_event game_cinematic_advance(game_state *game);
 game_event game_cinematic_skip(game_state *game);
@@ -871,6 +941,7 @@ bool game_economy_selftest(char *error, size_t error_size,
 bool game_contract_selftest(char *error, size_t error_size,
                             chum_contract_report *report);
 bool game_contract_world_selftest(char *error, size_t error_size);
+bool game_infiltration_selftest(char *error, size_t error_size);
 bool game_campaign_selftest(char *error, size_t error_size, uint32_t *hash);
 
 size_t game_save_encode(const game_state *game,

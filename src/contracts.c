@@ -554,6 +554,8 @@ game_event game_contract_activate(game_state *game)
     if (!contract_transition(contract, CHUM_CONTRACT_ACTIVE))
         return GAME_EVENT_NONE;
     contract->settlement_code = 0;
+    game->facility_area = -1;
+    game->facility_route = CHUM_FACILITY_NONE;
     if (contract->target_area == game->area_id &&
         (contract->objective_mask & CHUM_OBJECTIVE_ARRIVE) != 0u)
         (void)contract_record_objective(

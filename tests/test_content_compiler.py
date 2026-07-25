@@ -93,6 +93,33 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign["equipment"][0]["ammo"] = "missing-round"
         self.rejected(campaign, "weapon ammo reference is invalid")
 
+    def test_rejects_weapon_optimal_range_past_maximum(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["equipment"][0]["optimal_range"] = 7
+        self.rejected(campaign, "optimal_range must be an integer from 1 to 6")
+
+    def test_rejects_zero_weapon_action_cost(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["equipment"][0]["action_cost"] = 0
+        self.rejected(campaign, "action_cost must be an integer from 1 to 3")
+
+    def test_rejects_invalid_enemy_perception(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["enemies"][4]["perception"] = 0
+        self.rejected(campaign, "perception must be an integer from 1 to 30")
+
+    def test_rejects_enemy_visual_row_outside_atlas(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["enemies"][5]["visual_row"] = 4
+        self.rejected(campaign, "visual_row must be an integer from 0 to 3")
+
+    def test_rejects_missing_facility_feature(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["battlefields"][2] = [
+            row.replace("d", ".") for row in campaign["battlefields"][2]
+        ]
+        self.rejected(campaign, "missing ['d']")
+
     def test_rejects_invalid_vendor_policy(self) -> None:
         campaign = copy.deepcopy(self.campaign)
         campaign["vendors"][0]["policy"] = "free"
