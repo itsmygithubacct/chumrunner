@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-ECO-007",
+  "capacities": {
+    "shared_slots": 96,
+    "personal_slots": 12
+  },
+  "storage_domains": [
+    {
+      "id": "shared-consumables",
+      "scope": "group-stash",
+      "field": "inventory"
+    },
+    {
+      "id": "shared-ammunition",
+      "scope": "group-stash",
+      "field": "stash_ammo"
+    },
+    {
+      "id": "shared-equipment",
+      "scope": "group-stash",
+      "field": "stash_equipment_mask"
+    },
+    {
+      "id": "personal-loadout",
+      "scope": "runner",
+      "field": "inventory+ammo+weapon_ammo+owned_equipment_mask"
+    },
+    {
+      "id": "protected-key-items",
+      "scope": "campaign",
+      "field": "key_item_mask"
+    },
+    {
+      "id": "protected-matrix-data",
+      "scope": "runner-deck",
+      "field": "matrix_file_mask"
+    }
+  ],
+  "access_states": [
+    {
+      "id": "active",
+      "value": 0,
+      "inventory_access": true
+    },
+    {
+      "id": "available",
+      "value": 1,
+      "inventory_access": true
+    },
+    {
+      "id": "recovering",
+      "value": 2,
+      "inventory_access": true
+    },
+    {
+      "id": "incapacitated",
+      "value": 3,
+      "inventory_access": true
+    },
+    {
+      "id": "captured",
+      "value": 4,
+      "inventory_access": false
+    },
+    {
+      "id": "lost",
+      "value": 5,
+      "inventory_access": false
+    }
+  ],
+  "lifecycle_invariants": {
+    "shared_holdings": "unchanged-by-runner-state",
+    "personal_holdings": "remain-with-owner",
+    "dismissal": "available-runner-may-transfer-at-safehouse",
+    "incapacitation": "incapacitated-runner-may-transfer-at-safehouse",
+    "capture": "holdings-persist-but-access-is-atomic-rejection",
+    "permanent_loss": "holdings-persist-but-access-is-atomic-rejection"
+  },
+  "protected_records": [
+    {
+      "id": "mission-key-items",
+      "field": "key_item_mask",
+      "protection": "campaign-scoped-and-not-a-stash-record"
+    },
+    {
+      "id": "mission-bound-data",
+      "field": "matrix_file_mask",
+      "protection": "delete-and-sale-rejected"
+    }
+  ],
+  "save_contract": {
+    "current_version": 12,
+    "payload_bytes": 4096,
+    "legacy_version": 6,
+    "legacy_shared_consumables": "preserved",
+    "legacy_personal_equipment": "preserved",
+    "legacy_ammunition": "deterministic-authored-normalization",
+    "legacy_key_items": "reconstructed-from-mission-history",
+    "canonical_states": [
+      "active",
+      "available",
+      "recovering",
+      "incapacitated",
+      "captured",
+      "lost"
+    ]
+  },
+  "native_test": {
+    "function": "game_stash_lifecycle_selftest",
+    "command": "--stash-lifecycle-test",
+    "make_target": "test-stash-lifecycle",
+    "storage_domains": 6,
+    "lifecycle_states": 6,
+    "ownership_preservations": 6,
+    "accessible_states": 4,
+    "locked_states": 2,
+    "transfer_checks": 6,
+    "protected_checks": 4,
+    "migration_checks": 6,
+    "roundtrips": 6
+  }
+}

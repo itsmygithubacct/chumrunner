@@ -967,6 +967,18 @@ typedef struct chum_inventory_ownership_report {
     int roundtrips;
 } chum_inventory_ownership_report;
 
+typedef struct chum_stash_lifecycle_report {
+    int storage_domains;
+    int lifecycle_states;
+    int ownership_preservations;
+    int accessible_states;
+    int locked_states;
+    int transfer_checks;
+    int protected_checks;
+    int migration_checks;
+    int roundtrips;
+} chum_stash_lifecycle_report;
+
 typedef struct chum_contract {
     uint32_t uid;
     uint32_t seed;
@@ -1547,6 +1559,9 @@ bool game_acquisition_route_selftest(
 bool game_inventory_ownership_selftest(
     char *error, size_t error_size,
     chum_inventory_ownership_report *report);
+bool game_stash_lifecycle_selftest(
+    char *error, size_t error_size,
+    chum_stash_lifecycle_report *report);
 bool game_runner_loadout_selftest(
     char *error, size_t error_size,
     chum_runner_loadout_report *report);

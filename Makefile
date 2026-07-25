@@ -90,6 +90,8 @@ STORE_AVAILABILITY_POLICY := packaging/store-availability-policy.json
 STORE_AVAILABILITY_CHECKER := tools/check_store_availability_policy.py
 ACQUISITION_ROUTE_POLICY := packaging/acquisition-route-policy.json
 ACQUISITION_ROUTE_CHECKER := tools/check_acquisition_route_policy.py
+STASH_LIFECYCLE_POLICY := packaging/stash-lifecycle-policy.json
+STASH_LIFECYCLE_CHECKER := tools/check_stash_lifecycle_policy.py
 
 AUDIO_PROVIDER := cyberpunk
 AUDIO_STYLE_FLAG := --style
@@ -131,7 +133,7 @@ $(CINEMATIC_GENERATED): $(CINEMATIC_SOURCE) $(CINEMATIC_COMPILER) | build
 build:
 	mkdir -p $@
 
-test: $(BIN) test-headless test-campaign test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-combat-choices test-recovery-economy test-special test-matrix test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-inventory-verbs test-fixtures test-content test-audio \
+test: $(BIN) test-headless test-campaign test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-combat-choices test-recovery-economy test-special test-matrix test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-fixtures test-content test-audio \
 	test-graphics test-provenance test-link
 
 test-headless: $(BIN) | build
@@ -234,6 +236,11 @@ test-inventory-ownership: $(BIN)
 	$(PYTHON) $(INVENTORY_OWNERSHIP_CHECKER) \
 		$(INVENTORY_OWNERSHIP_POLICY) --project-root .
 	./$(BIN) --inventory-ownership-test
+
+test-stash-lifecycle: $(BIN)
+	$(PYTHON) $(STASH_LIFECYCLE_CHECKER) \
+		$(STASH_LIFECYCLE_POLICY) --project-root .
+	./$(BIN) --stash-lifecycle-test
 
 test-inventory-verbs: $(BIN)
 	$(PYTHON) $(INVENTORY_VERBS_CHECKER) \
@@ -357,6 +364,10 @@ acquisition-route-policy:
 	$(PYTHON) $(ACQUISITION_ROUTE_CHECKER) \
 		$(ACQUISITION_ROUTE_POLICY) --project-root .
 
+stash-lifecycle-policy:
+	$(PYTHON) $(STASH_LIFECYCLE_CHECKER) \
+		$(STASH_LIFECYCLE_POLICY) --project-root .
+
 provenance: test-provenance
 
 audio:
@@ -401,7 +412,7 @@ release-gate:
 	$(MAKE) dist
 
 DIST_DIR := dist
-DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.36.0.tar.gz
+DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.37.0.tar.gz
 
 dist: $(BIN) test-package
 
@@ -415,8 +426,8 @@ clean:
 	$(RM) -r build $(BIN) $(DIST_DIR)
 
 
-.PHONY: all test test-headless test-campaign test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-combat-choices test-recovery-economy test-special test-matrix test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-inventory-verbs test-fixtures test-content \
+.PHONY: all test test-headless test-campaign test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-combat-choices test-recovery-economy test-special test-matrix test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-fixtures test-content \
 	test-audio test-graphics test-link audio audio-check test-shared test-clang sanitize \
 	test-provenance authoring-gate profile profile-complete compatibility \
 	content-schema save-boundary-policy failure-recovery-matrix \
-	archetype-route-matrix advancement-policy world-topology-policy area-action-policy loyalty-policy roster-consequence-policy runner-loadout-policy combat-choice-policy recovery-economy-policy campaign-economy-policy inventory-ownership-policy inventory-verbs-policy store-availability-policy acquisition-route-policy provenance release-gate dist test-package clean
+	archetype-route-matrix advancement-policy world-topology-policy area-action-policy loyalty-policy roster-consequence-policy runner-loadout-policy combat-choice-policy recovery-economy-policy campaign-economy-policy inventory-ownership-policy inventory-verbs-policy store-availability-policy acquisition-route-policy stash-lifecycle-policy provenance release-gate dist test-package clean

@@ -5032,6 +5032,10 @@ game_event game_matrix_file_acquire(game_state *game, int owner, int file_id)
     file = game_content_matrix_file(file_id);
     bit = matrix_file_bit(file_id);
     if (!deck || !file || bit == 0u) return GAME_EVENT_NONE;
+    if (!member_inventory_accessible(member)) {
+        set_message(game, "Captured or lost runner data is inaccessible.");
+        return GAME_EVENT_CONFIRM;
+    }
     if ((member->matrix_file_mask & bit) != 0u) {
         set_message(game, "That file is already stored on this deck.");
         return GAME_EVENT_CONFIRM;
@@ -5073,6 +5077,11 @@ game_event game_matrix_file_transfer(game_state *game, int from_owner,
     if (!deck || !file || bit == 0u ||
         (source->matrix_file_mask & bit) == 0u)
         return GAME_EVENT_NONE;
+    if (!member_inventory_accessible(source) ||
+        !member_inventory_accessible(destination)) {
+        set_message(game, "Captured or lost runner data is inaccessible.");
+        return GAME_EVENT_CONFIRM;
+    }
     if ((destination->matrix_file_mask & bit) != 0u) {
         set_message(game, "The destination deck already holds that file.");
         return GAME_EVENT_CONFIRM;
@@ -5105,6 +5114,10 @@ game_event game_matrix_file_delete(game_state *game, int owner, int file_id)
     bit = matrix_file_bit(file_id);
     if (!file || bit == 0u || (member->matrix_file_mask & bit) == 0u)
         return GAME_EVENT_NONE;
+    if (!member_inventory_accessible(member)) {
+        set_message(game, "Captured or lost runner data is inaccessible.");
+        return GAME_EVENT_CONFIRM;
+    }
     if (file->mission_bound) {
         set_message(game, "Mission-bound data cannot be deleted.");
         return GAME_EVENT_CONFIRM;
@@ -5130,6 +5143,10 @@ game_event game_matrix_file_sell(game_state *game, int owner, int file_id)
     bit = matrix_file_bit(file_id);
     if (!file || bit == 0u || (member->matrix_file_mask & bit) == 0u)
         return GAME_EVENT_NONE;
+    if (!member_inventory_accessible(member)) {
+        set_message(game, "Captured or lost runner data is inaccessible.");
+        return GAME_EVENT_CONFIRM;
+    }
     if (file->mission_bound) {
         set_message(game, "Mission-bound data cannot be sold.");
         return GAME_EVENT_CONFIRM;
@@ -17273,6 +17290,427 @@ bool game_roster_consequence_selftest(
         return fail_roster_consequence_test(
             error, error_size,
             "roster consequence acceptance coverage is incomplete");
+    if (report) *report = result;
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
+typedef struct stash_lifecycle_snapshot {
+    int shared_items[CHUM_ITEM_COUNT];
+    int shared_ammo[CHUM_AMMO_COUNT];
+    uint32_t shared_equipment;
+    int personal_items[CHUM_ITEM_COUNT];
+    int personal_ammo[CHUM_AMMO_COUNT];
+    int weapon_ammo[CHUM_EQUIPMENT_COUNT];
+    uint32_t owned_equipment;
+    int weapon_id;
+    int armor_id;
+    int cyberware_id;
+    int deck_id;
+    int deck_condition;
+    uint32_t program_library;
+    uint32_t active_programs;
+    uint32_t matrix_files;
+    uint32_t installed_cyberware;
+    uint32_t integrated_cyberware;
+    uint32_t known_spells;
+    int active_spell;
+    uint32_t key_items;
+} stash_lifecycle_snapshot;
+
+static bool fail_stash_lifecycle_test(
+    char *error, size_t error_size, const char *message)
+{
+    if (error && error_size)
+        (void)snprintf(
+            error, error_size, "%s",
+            message ? message : "stash lifecycle test failed");
+    return false;
+}
+
+static void stash_lifecycle_snapshot_take(
+    const game_state *game, int owner,
+    stash_lifecycle_snapshot *snapshot)
+{
+    const chum_crew_member *member;
+    if (!game || !snapshot ||
+        owner < 0 || owner >= CHUM_CREW_COUNT)
+        return;
+    member = &game->crew[owner];
+    (void)memset(snapshot, 0, sizeof *snapshot);
+    (void)memcpy(
+        snapshot->shared_items, game->inventory,
+        sizeof snapshot->shared_items);
+    (void)memcpy(
+        snapshot->shared_ammo, game->stash_ammo,
+        sizeof snapshot->shared_ammo);
+    snapshot->shared_equipment = game->stash_equipment_mask;
+    (void)memcpy(
+        snapshot->personal_items, member->inventory,
+        sizeof snapshot->personal_items);
+    (void)memcpy(
+        snapshot->personal_ammo, member->ammo,
+        sizeof snapshot->personal_ammo);
+    (void)memcpy(
+        snapshot->weapon_ammo, member->weapon_ammo,
+        sizeof snapshot->weapon_ammo);
+    snapshot->owned_equipment = member->owned_equipment_mask;
+    snapshot->weapon_id = member->weapon_id;
+    snapshot->armor_id = member->armor_id;
+    snapshot->cyberware_id = member->cyberware_id;
+    snapshot->deck_id = member->deck_id;
+    snapshot->deck_condition = member->deck_condition;
+    snapshot->program_library = member->program_library_mask;
+    snapshot->active_programs = member->active_program_mask;
+    snapshot->matrix_files = member->matrix_file_mask;
+    snapshot->installed_cyberware = member->installed_cyberware_mask;
+    snapshot->integrated_cyberware = member->integrated_cyberware_mask;
+    snapshot->known_spells = member->known_spell_mask;
+    snapshot->active_spell = member->active_spell;
+    snapshot->key_items = game->key_item_mask;
+}
+
+static bool stash_lifecycle_snapshot_matches(
+    const game_state *game, int owner,
+    const stash_lifecycle_snapshot *snapshot)
+{
+    const chum_crew_member *member;
+    if (!game || !snapshot ||
+        owner < 0 || owner >= CHUM_CREW_COUNT)
+        return false;
+    member = &game->crew[owner];
+    return memcmp(
+               snapshot->shared_items, game->inventory,
+               sizeof snapshot->shared_items) == 0 &&
+           memcmp(
+               snapshot->shared_ammo, game->stash_ammo,
+               sizeof snapshot->shared_ammo) == 0 &&
+           snapshot->shared_equipment == game->stash_equipment_mask &&
+           memcmp(
+               snapshot->personal_items, member->inventory,
+               sizeof snapshot->personal_items) == 0 &&
+           memcmp(
+               snapshot->personal_ammo, member->ammo,
+               sizeof snapshot->personal_ammo) == 0 &&
+           memcmp(
+               snapshot->weapon_ammo, member->weapon_ammo,
+               sizeof snapshot->weapon_ammo) == 0 &&
+           snapshot->owned_equipment == member->owned_equipment_mask &&
+           snapshot->weapon_id == member->weapon_id &&
+           snapshot->armor_id == member->armor_id &&
+           snapshot->cyberware_id == member->cyberware_id &&
+           snapshot->deck_id == member->deck_id &&
+           snapshot->deck_condition == member->deck_condition &&
+           snapshot->program_library == member->program_library_mask &&
+           snapshot->active_programs == member->active_program_mask &&
+           snapshot->matrix_files == member->matrix_file_mask &&
+           snapshot->installed_cyberware ==
+               member->installed_cyberware_mask &&
+           snapshot->integrated_cyberware ==
+               member->integrated_cyberware_mask &&
+           snapshot->known_spells == member->known_spell_mask &&
+           snapshot->active_spell == member->active_spell &&
+           snapshot->key_items == game->key_item_mask;
+}
+
+static bool stash_lifecycle_seed(game_state *game, int owner)
+{
+    chum_crew_member *member;
+    if (!game || owner < 0 || owner >= CHUM_CREW_COUNT)
+        return false;
+    member = &game->crew[owner];
+    game->inventory[1] += 2;
+    game->stash_ammo[1] += 2;
+    game->stash_equipment_mask |= equipment_bit(1);
+    member->inventory[0] += 2;
+    member->ammo[0] += 2;
+    member->matrix_file_mask |= matrix_file_bit(0);
+    game->key_item_mask |= UINT32_C(1);
+    return game_validate(game, NULL, 0u);
+}
+
+static bool stash_lifecycle_round_trip(
+    const game_state *game, const char *label,
+    char *error, size_t error_size)
+{
+    game_state restored;
+    uint8_t first[GAME_SAVE_BYTES];
+    uint8_t second[GAME_SAVE_BYTES];
+    if (!game_validate(game, NULL, 0u) ||
+        game_save_encode(game, first) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, first, sizeof first) ||
+        game_save_encode(&restored, second) != GAME_SAVE_BYTES ||
+        memcmp(first, second, sizeof first) != 0) {
+        char message[96];
+        (void)snprintf(
+            message, sizeof message,
+            "%.32s did not round-trip canonically",
+            label ? label : "stash state");
+        return fail_stash_lifecycle_test(
+            error, error_size, message);
+    }
+    return true;
+}
+
+static bool stash_lifecycle_prepare_state(
+    game_state *game, chum_runner_state state, int owner,
+    stash_lifecycle_snapshot *snapshot)
+{
+    int move_x;
+    int move_y;
+    if (!game || !snapshot ||
+        owner <= 0 || owner >= CHUM_CREW_COUNT)
+        return false;
+    if (state == CHUM_RUNNER_CAPTURED ||
+        state == CHUM_RUNNER_LOST) {
+        if (!setup_infiltration_fixture(game, &move_x, &move_y))
+            return false;
+        if (state == CHUM_RUNNER_LOST)
+            game->consequence_flags |= CHUM_PERMANENT_LOSS_FLAG;
+        if (game_move(game, move_x, move_y) != GAME_EVENT_ENCOUNTER ||
+            !stash_lifecycle_seed(game, owner))
+            return false;
+        stash_lifecycle_snapshot_take(game, owner, snapshot);
+        failure_down_member(&game->crew[owner]);
+        if (game_back(game) != GAME_EVENT_CONFIRM)
+            return false;
+    } else {
+        game_init(game);
+        game->credits = 1000;
+        if (!stash_lifecycle_seed(game, owner))
+            return false;
+        stash_lifecycle_snapshot_take(game, owner, snapshot);
+        if (state == CHUM_RUNNER_ACTIVE) {
+            if (game_open_services(game) == GAME_EVENT_NONE ||
+                game_service_purchase(
+                    game, CHUM_SERVICE_RUNNER_CONTRACT, owner) ==
+                    GAME_EVENT_NONE ||
+                game_service_purchase(
+                    game, CHUM_SERVICE_RUNNER_CONTRACT, owner) !=
+                    GAME_EVENT_REWARD)
+                return false;
+        } else if (state == CHUM_RUNNER_AVAILABLE) {
+            if (game_open_services(game) == GAME_EVENT_NONE ||
+                game_service_purchase(
+                    game, CHUM_SERVICE_RUNNER_CONTRACT, owner) ==
+                    GAME_EVENT_NONE)
+                return false;
+        } else if (state == CHUM_RUNNER_RECOVERING) {
+            failure_down_member(&game->crew[owner]);
+            if (game_open_services(game) == GAME_EVENT_NONE ||
+                game_service_purchase(
+                    game, CHUM_SERVICE_REST, 0) ==
+                    GAME_EVENT_NONE)
+                return false;
+        } else if (state == CHUM_RUNNER_INCAPACITATED) {
+            failure_down_member(&game->crew[owner]);
+        } else {
+            return false;
+        }
+    }
+    return game->crew[owner].runner_state == state &&
+           stash_lifecycle_snapshot_matches(
+               game, owner, snapshot);
+}
+
+static bool stash_lifecycle_open_inventory(game_state *game)
+{
+    if (!game) return false;
+    if (game->mode == GAME_MODE_SERVICES)
+        return game_service_purchase(
+                   game, CHUM_SERVICE_STASH,
+                   game->active_crew) == GAME_EVENT_CONFIRM &&
+               game->mode == GAME_MODE_INVENTORY;
+    if (game->mode != GAME_MODE_WORLD) return false;
+    if (game->area_id != 0 || !safehouse_access(game)) {
+        if (!roster_open_safehouse_services(game))
+            return false;
+        return game_service_purchase(
+                   game, CHUM_SERVICE_STASH,
+                   game->active_crew) == GAME_EVENT_CONFIRM &&
+               game->mode == GAME_MODE_INVENTORY;
+    }
+    return game_open_inventory(game) == GAME_EVENT_CONFIRM &&
+           game->mode == GAME_MODE_INVENTORY;
+}
+
+bool game_stash_lifecycle_selftest(
+    char *error, size_t error_size,
+    chum_stash_lifecycle_report *report)
+{
+    static const chum_runner_state states[] = {
+        CHUM_RUNNER_ACTIVE,
+        CHUM_RUNNER_AVAILABLE,
+        CHUM_RUNNER_RECOVERING,
+        CHUM_RUNNER_INCAPACITATED,
+        CHUM_RUNNER_CAPTURED,
+        CHUM_RUNNER_LOST
+    };
+    static const bool accessible[] = {
+        true, true, true, true, false, false
+    };
+    const int owner = 2;
+    chum_stash_lifecycle_report result = {0};
+    game_state game;
+    game_state restored;
+    stash_lifecycle_snapshot snapshot;
+    uint8_t current[GAME_SAVE_BYTES];
+    uint8_t v6[GAME_V6_BYTES];
+    size_t index;
+
+    result.storage_domains = 6;
+    for (index = 0u; index < sizeof states / sizeof states[0]; ++index) {
+        int personal_before;
+        int shared_before;
+        game_event transfer;
+        if (!stash_lifecycle_prepare_state(
+                &game, states[index], owner, &snapshot))
+            return fail_stash_lifecycle_test(
+                error, error_size,
+                "roster transition changed shared or personal ownership");
+        result.lifecycle_states++;
+        result.ownership_preservations++;
+        if (member_inventory_accessible(&game.crew[owner]) !=
+                accessible[index])
+            return fail_stash_lifecycle_test(
+                error, error_size,
+                "runner-state inventory access differs from policy");
+        if (accessible[index])
+            result.accessible_states++;
+        else
+            result.locked_states++;
+        if (!stash_lifecycle_round_trip(
+                &game, game_runner_state_name(states[index]),
+                error, error_size))
+            return false;
+        result.roundtrips++;
+        if (!stash_lifecycle_open_inventory(&game))
+            return fail_stash_lifecycle_test(
+                error, error_size,
+                "safehouse stash was unreachable for lifecycle replay");
+        personal_before = game.crew[owner].inventory[0];
+        shared_before = game.inventory[0];
+        transfer = game_inventory_transfer(
+            &game, owner, -1, CHUM_INVENTORY_ITEMS, 0, 1);
+        if (accessible[index]) {
+            if (transfer != GAME_EVENT_CONFIRM ||
+                game.crew[owner].inventory[0] != personal_before - 1 ||
+                game.inventory[0] != shared_before + 1)
+                return fail_stash_lifecycle_test(
+                    error, error_size,
+                    "accessible runner could not transfer to the stash");
+        } else if (transfer != GAME_EVENT_CONFIRM ||
+                   game.crew[owner].inventory[0] != personal_before ||
+                   game.inventory[0] != shared_before) {
+            return fail_stash_lifecycle_test(
+                error, error_size,
+                "absent-runner stash rejection was not atomic");
+        }
+        result.transfer_checks++;
+    }
+    result.protected_checks += 2;
+
+    game_init(&game);
+    game.credits = 100;
+    if (!stash_lifecycle_seed(&game, owner))
+        return fail_stash_lifecycle_test(
+            error, error_size,
+            "protected-record fixture is invalid");
+    {
+        uint32_t files = game.crew[owner].matrix_file_mask;
+        int credits = game.credits;
+        if (game_matrix_file_delete(
+                &game, owner, 0) != GAME_EVENT_CONFIRM ||
+            game.crew[owner].matrix_file_mask != files)
+            return fail_stash_lifecycle_test(
+                error, error_size,
+                "mission-bound data was deleted");
+        result.protected_checks++;
+        if (game_matrix_file_sell(
+                &game, owner, 0) != GAME_EVENT_CONFIRM ||
+            game.crew[owner].matrix_file_mask != files ||
+            game.credits != credits)
+            return fail_stash_lifecycle_test(
+                error, error_size,
+                "mission-bound data was sold");
+        result.protected_checks++;
+    }
+
+    game_init(&game);
+    game.credits = 1000;
+    game.inventory[1] = 5;
+    game.mission_flags |= UINT32_C(1);
+    game.key_item_mask |= UINT32_C(1);
+    if (game_open_services(&game) == GAME_EVENT_NONE ||
+        game_service_purchase(
+            &game, CHUM_SERVICE_RUNNER_CONTRACT, owner) ==
+            GAME_EVENT_NONE ||
+        game.crew[owner].runner_state != CHUM_RUNNER_AVAILABLE ||
+        game_save_encode(&game, current) != GAME_SAVE_BYTES)
+        return fail_stash_lifecycle_test(
+            error, error_size,
+            "v6 lifecycle migration fixture did not encode");
+    (void)memcpy(v6, current, sizeof v6);
+    put_u32(v6 + 4u, GAME_V6_VERSION);
+    (void)memset(
+        v6 + GAME_V6_STATE_BYTES, 0,
+        sizeof v6 - GAME_V6_STATE_BYTES);
+    if (!game_save_decode(&restored, v6, sizeof v6))
+        return fail_stash_lifecycle_test(
+            error, error_size,
+            "v6 lifecycle migration did not decode");
+    if (restored.inventory[1] != 5)
+        return fail_stash_lifecycle_test(
+            error, error_size,
+            "v6 shared consumables did not migrate");
+    result.migration_checks++;
+    if (restored.crew[owner].owned_equipment_mask !=
+            game.crew[owner].owned_equipment_mask)
+        return fail_stash_lifecycle_test(
+            error, error_size,
+            "v6 personal equipment ownership did not migrate");
+    result.migration_checks++;
+    if (restored.crew[owner].runner_state != CHUM_RUNNER_AVAILABLE)
+        return fail_stash_lifecycle_test(
+            error, error_size,
+            "v6 dismissed-runner state did not migrate");
+    result.migration_checks++;
+    if (restored.stash_ammo[0] != game_content_ammo(0)->bundle)
+        return fail_stash_lifecycle_test(
+            error, error_size,
+            "v6 shared ammunition was not normalized");
+    result.migration_checks++;
+    {
+        const chum_equipment *weapon =
+            game_content_equipment(restored.crew[owner].weapon_id);
+        if (!weapon ||
+            restored.crew[owner].weapon_ammo[
+                restored.crew[owner].weapon_id] <= 0 ||
+            restored.crew[owner].ammo[weapon->ammo_id] !=
+                game_content_ammo(weapon->ammo_id)->bundle)
+            return fail_stash_lifecycle_test(
+                error, error_size,
+                "v6 personal ammunition was not normalized");
+    }
+    result.migration_checks++;
+    if ((restored.key_item_mask & UINT32_C(1)) == 0u)
+        return fail_stash_lifecycle_test(
+            error, error_size,
+            "v6 protected key item was not reconstructed");
+    result.migration_checks++;
+
+    if (result.storage_domains != 6 ||
+        result.lifecycle_states != 6 ||
+        result.ownership_preservations != 6 ||
+        result.accessible_states != 4 ||
+        result.locked_states != 2 ||
+        result.transfer_checks != 6 ||
+        result.protected_checks != 4 ||
+        result.migration_checks != 6 ||
+        result.roundtrips != 6)
+        return fail_stash_lifecycle_test(
+            error, error_size,
+            "stash lifecycle acceptance coverage is incomplete");
     if (report) *report = result;
     if (error && error_size) error[0] = '\0';
     return true;

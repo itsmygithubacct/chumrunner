@@ -32,6 +32,7 @@ STATIC_FILES = (
     "packaging/recovery-economy-policy.json",
     "packaging/campaign-economy-policy.json",
     "packaging/acquisition-route-policy.json",
+    "packaging/stash-lifecycle-policy.json",
     "packaging/inventory-ownership-policy.json",
     "packaging/inventory-verbs-policy.json",
     "packaging/store-availability-policy.json",

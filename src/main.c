@@ -488,6 +488,28 @@ static int inventory_ownership_test(void)
     return EXIT_SUCCESS;
 }
 
+static int stash_lifecycle_test(void)
+{
+    char error[160];
+    chum_stash_lifecycle_report report = {0};
+    if (!game_stash_lifecycle_selftest(
+            error, sizeof error, &report)) {
+        (void)fprintf(
+            stderr, "FAIL stash lifecycle: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS stash-lifecycle domains=%d states=%d preserved=%d "
+        "accessible=%d locked=%d transfers=%d protected=%d "
+        "migrations=%d roundtrips=%d save=v12\n",
+        report.storage_domains, report.lifecycle_states,
+        report.ownership_preservations, report.accessible_states,
+        report.locked_states, report.transfer_checks,
+        report.protected_checks, report.migration_checks,
+        report.roundtrips);
+    return EXIT_SUCCESS;
+}
+
 static bool write_scenario_render(ki_td_soft_renderer *renderer,
                                   const char *base_path,
                                   const char *scenario)
@@ -2504,7 +2526,8 @@ static void usage(const char *program)
         "--advancement-test | --world-topology-test | --area-action-test | "
         "--loyalty-test | --roster-consequence-test | "
         "--runner-loadout-test | "
-        "--inventory-ownership-test | --inventory-verbs-test | "
+        "--inventory-ownership-test | --stash-lifecycle-test | "
+        "--inventory-verbs-test | "
         "--fixture-test DIR | --fixture-export FILE | "
         "--audio-test | --version]\n",
         program);
@@ -2563,6 +2586,9 @@ int main(int argc, char **argv)
             argv[1], "--inventory-ownership-test") == 0)
         return inventory_ownership_test();
     if (argc == 2 && strcmp(
+            argv[1], "--stash-lifecycle-test") == 0)
+        return stash_lifecycle_test();
+    if (argc == 2 && strcmp(
             argv[1], "--inventory-verbs-test") == 0)
         return inventory_verbs_test();
     if (argc == 3 && strcmp(argv[1], "--render-test") == 0)
@@ -2578,7 +2604,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.36.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.37.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

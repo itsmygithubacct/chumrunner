@@ -156,7 +156,11 @@ does not own game data or runtime logic.
 - Every runner has a bounded personal inventory, equipped loadout, compatible
   reserve ammunition, and persistent magazines. The Null Market safehouse
   keeps a separate 96-slot group stash; items, ammunition splits or full
-  bundles, and unequipped gear can be moved among owners.
+  bundles, and unequipped gear can be moved among owners. Active, dismissed and
+  incapacitated runners retain their personal holdings and can prepare through
+  the safehouse; captured or permanently lost holdings persist but remain
+  inaccessible. Key items remain campaign-scoped, and mission-bound data
+  cannot be deleted or sold.
 - General, weapons, technical, magical, and restricted suppliers expose
   distinct stock and access policies. Prices include each catalog's markup and
   the buyer's visible Social discount; immediate buy/sell round trips always
@@ -475,6 +479,14 @@ inventory-ownership-policy` checks the runtime and v12 save contract;
 `make test-inventory-ownership` also fills every runner exactly to capacity,
 proves overflow and equipped-gear transfers reject atomically, exercises all
 loadout families, and canonically round-trips the result.
+
+`packaging/stash-lifecycle-policy.json` locks the separation between shared
+consumables, ammunition, and equipment; personal loadouts; campaign key items;
+and runner-deck files. `make stash-lifecycle-policy` checks all six roster-state
+access rules and the unchanged v12 wire layout; `make test-stash-lifecycle`
+replays dismissal, incapacitation, capture, recovery, and permanent loss,
+proves six normal or atomic-rejection transfers, protects mission-bound data,
+migrates the v6 ownership boundary, and canonically saves every state.
 
 `packaging/inventory-verbs-policy.json` locks inspect, use, equip, trade,
 single-round split, authored-bundle distribution, drop, and sell controls plus
