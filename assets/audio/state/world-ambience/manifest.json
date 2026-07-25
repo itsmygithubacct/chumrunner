@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "generator": "environment_ambience_generator",
+  "command": "render",
+  "format": "mono 44100 Hz signed 16-bit PCM WAV",
+  "audio": {
+    "sample_rate": 44100,
+    "channels": 1,
+    "sample_width": 2,
+    "encoding": "signed PCM WAV"
+  },
+  "seed_scheme": "stable-v2",
+  "artifacts": [
+    {
+      "file": "world_crowd.wav",
+      "cue": "crowd",
+      "seed": 911948580004874392,
+      "variation": 1,
+      "options": {
+        "seconds": 8.0,
+        "intensity": 0.55
+      },
+      "loop": true,
+      "duration_seconds": 8.0,
+      "peak_dbfs": -12.0,
+      "rms_dbfs": -18.444,
+      "sha256": "24e6bd6f8b76825550e35c7342f2ff3a109bf904afdcbec55f783226f1225d03",
+      "seam": {
+        "step_ratio": 0.071981,
+        "level_ratio": 0.980006,
+        "seamless": true
+      },
+      "sources": []
+    }
+  ]
+}

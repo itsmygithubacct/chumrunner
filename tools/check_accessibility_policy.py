@@ -360,7 +360,7 @@ def validate(
             "--accessibility-check",
             "--accessibility",
             "PASS accessibility settings=6 text-speeds=4 battle-speeds=3",
-            "0.39.0",
+            "0.40.0",
         ),
         "accessibility CLI acceptance",
     )
@@ -387,7 +387,7 @@ def validate(
             "$(ACCESSIBILITY_CHECKER)",
             "./$(BIN) --accessibility-test build/accessibility",
             "./$(BIN) --accessibility-check accessibility.cfg",
-            "chumrunner-0.39.0.tar.gz",
+            "chumrunner-0.40.0.tar.gz",
         ),
         "accessibility build wiring",
     )

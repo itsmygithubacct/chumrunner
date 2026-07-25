@@ -16,7 +16,7 @@
 #define GAME_WORLD_COLUMNS 20
 #define GAME_WORLD_ROWS 12
 #define GAME_SAVE_BYTES 4096u
-#define GAME_AUDIO_CUE_COUNT 10u
+#define GAME_AUDIO_CUE_COUNT 16u
 
 #define CHUM_CREW_COUNT 3
 #define CHUM_STARTER_ARCHETYPE_COUNT 3
@@ -181,7 +181,13 @@ typedef enum game_audio_cue {
     GAME_AUDIO_MATRIX_SUCCESS = 6,
     GAME_AUDIO_TRACE = 7,
     GAME_AUDIO_REWARD = 8,
-    GAME_AUDIO_DIALOGUE = 9
+    GAME_AUDIO_DIALOGUE = 9,
+    GAME_AUDIO_ALARM_RAISE = 10,
+    GAME_AUDIO_ALARM_CLEAR = 11,
+    GAME_AUDIO_AMBIENCE_WORLD = 12,
+    GAME_AUDIO_MUSIC_WORLD = 13,
+    GAME_AUDIO_MUSIC_COMBAT = 14,
+    GAME_AUDIO_MUSIC_MATRIX = 15
 } game_audio_cue;
 
 typedef enum chum_role {
@@ -1377,10 +1383,6 @@ typedef struct game_state {
     char message[96];
 } game_state;
 
-typedef struct game_audio {
-    kilix_game_audio runtime;
-} game_audio;
-
 extern const game_profile GAME_PROFILE;
 
 const chum_area *game_content_area(int index);
@@ -1653,13 +1655,6 @@ kilixstate_result game_save_store(kilixstate_store *store,
                                   const game_state *game);
 kilixstate_result game_load_store(kilixstate_store *store,
                                   game_state *game);
-
-bool game_audio_init(game_audio *audio, bool live);
-void game_audio_play(game_audio *audio, game_audio_cue cue);
-void game_audio_update(game_audio *audio, float seconds);
-void game_audio_shutdown(game_audio *audio);
-bool game_audio_selftest(void);
-bool game_audio_assets_selftest(size_t *loaded_cues);
 
 bool game_graphics_init(void);
 void game_graphics_shutdown(void);

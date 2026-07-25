@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-PROD-006",
+  "config": {
+    "path": "audio.cfg",
+    "version": 1,
+    "format": "exact-key-value",
+    "transactional": true,
+    "required_keys": [
+      "version",
+      "master-volume",
+      "sfx-volume",
+      "ui-volume",
+      "ambience-volume",
+      "music-volume",
+      "mute"
+    ]
+  },
+  "buses": [
+    {"id": "master", "default": 100, "persistent": true},
+    {"id": "sfx", "default": 90, "persistent": true},
+    {"id": "ui", "default": 90, "persistent": true},
+    {"id": "ambience", "default": 65, "persistent": true},
+    {"id": "music", "default": 70, "persistent": true}
+  ],
+  "state": {
+    "contexts": ["world", "combat", "matrix"],
+    "world_ambience": {
+      "cue": "world-crowd",
+      "bus": "ambience",
+      "loop": true,
+      "stops_outside_world": true
+    },
+    "music_scenes": [
+      {"context": "world", "cue": "world-score", "loop": true},
+      {"context": "combat", "cue": "combat-score", "loop": true},
+      {"context": "matrix", "cue": "matrix-score", "loop": true}
+    ],
+    "ui_cues": ["confirm", "dialogue"],
+    "alarm": {
+      "enter_cue": "alarm-raise",
+      "exit_cue": "alarm-clear",
+      "ambience_duck": 0.35,
+      "music_duck": 0.45,
+      "fade_seconds": 0.5
+    },
+    "enter_exit_traced": true,
+    "settings_persistence": "versioned-config-and-second-init"
+  },
+  "assets": [
+    {
+      "id": "world-crowd",
+      "path": "assets/audio/state/world-ambience/world_crowd.wav",
+      "manifest": "assets/audio/state/world-ambience/manifest.json",
+      "generator": "environment_ambience_generator",
+      "source_cue": "crowd",
+      "loop": true,
+      "sha256": "24e6bd6f8b76825550e35c7342f2ff3a109bf904afdcbec55f783226f1225d03"
+    },
+    {
+      "id": "world-score",
+      "path": "assets/audio/state/world-music/world_score.wav",
+      "manifest": "assets/audio/state/world-music/manifest.json",
+      "generator": "environment_ambience_generator",
+      "source_cue": "mechanical",
+      "loop": true,
+      "sha256": "7e031b442e749e15dda372673d6ba95efd536825cda6f52aea9e98d16cf649e0"
+    },
+    {
+      "id": "combat-score",
+      "path": "assets/audio/state/combat-music/combat_score.wav",
+      "manifest": "assets/audio/state/combat-music/manifest.json",
+      "generator": "environment_ambience_generator",
+      "source_cue": "dungeon",
+      "loop": true,
+      "sha256": "0f000f6e68625ab6a7844ee126cacd0834f23a46337ffd08231c30eec7e73320"
+    },
+    {
+      "id": "matrix-score",
+      "path": "assets/audio/state/matrix-music/matrix_score.wav",
+      "manifest": "assets/audio/state/matrix-music/manifest.json",
+      "generator": "environment_ambience_generator",
+      "source_cue": "space",
+      "loop": true,
+      "sha256": "53fc80cc3fcf045790b2370328887bb0f15826169902aa83bdbb11efc046adeb"
+    }
+  ],
+  "automated_test": {
+    "function": "game_audio_state_selftest",
+    "command": "--audio-state-test audio.cfg",
+    "config_command": "--audio-check audio.cfg",
+    "make_target": "test-audio-state",
+    "settings": 6,
+    "buses": 5,
+    "contexts": 3,
+    "entries": 4,
+    "exits": 3,
+    "music_transitions": 4,
+    "ambience_starts": 2,
+    "ambience_stops": 1,
+    "alarm_entries": 1,
+    "alarm_exits": 1,
+    "ducks": 1,
+    "fades": 4,
+    "persistence_roundtrips": 1
+  },
+  "manual_checklist": {
+    "document": "docs/audio-state-checklist.md",
+    "scenarios": [
+      "world-ambience-loop",
+      "world-combat-matrix-transitions",
+      "ui-and-sfx-routing",
+      "alarm-enter-duck-and-clear",
+      "independent-volume-buses",
+      "mute-and-session-persistence",
+      "loop-seams-and-crossfades",
+      "missing-output-device-silence"
+    ]
+  }
+}

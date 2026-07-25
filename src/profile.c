@@ -16,7 +16,13 @@ const game_profile GAME_PROFILE = {
         "assets/audio/core/noir/security/hack_success.wav",
         "assets/audio/core/noir/security/trace_warning.wav",
         "assets/audio/core/noir/world/credits_transfer.wav",
-        "assets/audio/core/noir/interface/dialogue_blip.wav"
+        "assets/audio/core/noir/interface/dialogue_blip.wav",
+        "assets/audio/core/noir/stealth/alarm_raise.wav",
+        "assets/audio/core/noir/stealth/alarm_clear.wav",
+        "assets/audio/state/world-ambience/world_crowd.wav",
+        "assets/audio/state/world-music/world_score.wav",
+        "assets/audio/state/combat-music/combat_score.wav",
+        "assets/audio/state/matrix-music/matrix_score.wav"
     },
     .encounter_stride = 96,
     .background = UINT32_C(0x061018),

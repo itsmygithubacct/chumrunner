@@ -1,5 +1,6 @@
 #include "game.h"
 #include "accessibility.h"
+#include "audio.h"
 #include "input.h"
 
 #include <errno.h>
@@ -1507,6 +1508,58 @@ static int audio_test(void)
     return EXIT_SUCCESS;
 }
 
+static int audio_config_check(const char *path)
+{
+    game_audio_settings settings;
+    char error[160];
+
+    game_audio_settings_init(&settings);
+    if (!game_audio_load_config(
+            &settings, path, true, error, sizeof error)) {
+        (void)fprintf(stderr, "FAIL audio-config: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS audio-config game=%s schema=%d master=%d sfx=%d ui=%d "
+        "ambience=%d music=%d mute=%s\n",
+        GAME_PROFILE.id, GAME_AUDIO_CONFIG_VERSION,
+        settings.volumes[KILIX_GAME_AUDIO_BUS_MASTER],
+        settings.volumes[KILIX_GAME_AUDIO_BUS_SFX],
+        settings.volumes[KILIX_GAME_AUDIO_BUS_UI],
+        settings.volumes[KILIX_GAME_AUDIO_BUS_AMBIENCE],
+        settings.volumes[KILIX_GAME_AUDIO_BUS_MUSIC],
+        settings.muted ? "true" : "false");
+    return EXIT_SUCCESS;
+}
+
+static int audio_state_test(const char *path)
+{
+    game_audio_settings settings;
+    game_audio_trace report;
+    char error[160];
+
+    game_audio_settings_init(&settings);
+    if (!game_audio_load_config(
+            &settings, path, true, error, sizeof error)) {
+        (void)fprintf(stderr, "FAIL audio-state config: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (!game_audio_state_selftest(&settings, &report)) {
+        (void)fprintf(stderr, "FAIL audio-state behavioral acceptance\n");
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS audio-state settings=6 buses=5 contexts=3 "
+        "entries=%d exits=%d transitions=%d ambience=%d/%d "
+        "alarms=%d/%d ducks=%d fades=%d persistence=%d\n",
+        report.context_entries, report.context_exits,
+        report.music_transitions, report.ambience_starts,
+        report.ambience_stops, report.alarm_entries,
+        report.alarm_exits, report.ducks, report.fades,
+        report.persistence_roundtrips);
+    return EXIT_SUCCESS;
+}
+
 static void set_status(game_state *game, const char *prefix,
                        kilixstate_result result)
 {
@@ -2993,7 +3046,8 @@ static int accessibility_test(const char *path)
 
 static int run_interactive(
     const char *controls_path, bool controls_required,
-    const char *accessibility_path, bool accessibility_required)
+    const char *accessibility_path, bool accessibility_required,
+    const char *audio_path, bool audio_required)
 {
     kittyts_options terminal_options;
     kilix_game_clock clock;
@@ -3004,6 +3058,7 @@ static int run_interactive(
     game_input input;
     game_state game;
     game_accessibility_settings accessibility;
+    game_audio_settings audio_settings;
     kilixstate_result load_result = KILIXSTATE_NOT_INITIALIZED;
     int saved_reduced_motion = 0;
     bool store_ready;
@@ -3014,6 +3069,7 @@ static int run_interactive(
     int64_t last_input_ms;
     char controls_error[160];
     char accessibility_error[160];
+    char audio_error[160];
 
     game_init(&game);
     store_ready = init_state_store(&store, NULL);
@@ -3037,7 +3093,19 @@ static int run_interactive(
     game_accessibility_apply(&game, &accessibility);
     if (load_result == KILIXSTATE_OK && !accessibility_required)
         game.cinematic_reduced_motion = saved_reduced_motion;
-    (void)game_audio_init(&audio, true);
+    game_audio_settings_init(&audio_settings);
+    if (audio_path &&
+        !game_audio_load_config(
+            &audio_settings, audio_path, audio_required,
+            audio_error, sizeof audio_error)) {
+        (void)fprintf(
+            stderr, "%s: audio initialization failed: %s\n",
+            GAME_PROFILE.id, audio_error);
+        if (store_ready) kilixstate_store_close(&store);
+        return EXIT_FAILURE;
+    }
+    (void)game_audio_init(&audio, true, &audio_settings);
+    game_audio_sync(&audio, &game);
     if (!game_input_init(&input) ||
         (controls_path &&
          !game_input_load_config(
@@ -3138,6 +3206,7 @@ static int run_interactive(
             &game, &audio, &store, store_ready);
         game_set_prompt_device(
             &game, game_input_prompt_device(&input));
+        game_audio_sync(&audio, &game);
         last_input_ms = input_now_ms;
         frame = kilix_game_clock_advance(&clock, now);
         for (step = 0u; step < frame.steps; ++step) {
@@ -3191,6 +3260,7 @@ static void usage(const char *program)
         "--controls-check FILE | --controls FILE | "
         "--accessibility-test FILE | --accessibility-check FILE | "
         "--accessibility FILE | "
+        "--audio-state-test FILE | --audio-check FILE | --audio FILE | "
         "--fixture-test DIR | --fixture-export FILE | "
         "--audio-test | --version]\n",
         program);
@@ -3201,7 +3271,8 @@ int main(int argc, char **argv)
     if (game_graphics_init()) (void)atexit(game_graphics_shutdown);
     if (argc == 1)
         return run_interactive(
-            NULL, false, "accessibility.cfg", false);
+            NULL, false, "accessibility.cfg", false,
+            "audio.cfg", false);
     if (argc == 2 && strcmp(argv[1], "--selftest") == 0) return selftest();
     if (argc == 2 && strcmp(argv[1], "--campaign-test") == 0)
         return campaign_test();
@@ -3263,13 +3334,22 @@ int main(int argc, char **argv)
         return controls_check(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--controls") == 0)
         return run_interactive(
-            argv[2], true, "accessibility.cfg", false);
+            argv[2], true, "accessibility.cfg", false,
+            "audio.cfg", false);
     if (argc == 3 && strcmp(argv[1], "--accessibility-check") == 0)
         return accessibility_check(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--accessibility-test") == 0)
         return accessibility_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--accessibility") == 0)
-        return run_interactive(NULL, false, argv[2], true);
+        return run_interactive(
+            NULL, false, argv[2], true, "audio.cfg", false);
+    if (argc == 3 && strcmp(argv[1], "--audio-check") == 0)
+        return audio_config_check(argv[2]);
+    if (argc == 3 && strcmp(argv[1], "--audio-state-test") == 0)
+        return audio_state_test(argv[2]);
+    if (argc == 3 && strcmp(argv[1], "--audio") == 0)
+        return run_interactive(
+            NULL, false, "accessibility.cfg", false, argv[2], true);
     if (argc == 3 && strcmp(argv[1], "--render-test") == 0)
         return render_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--cinematic-test") == 0)
@@ -3283,7 +3363,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.39.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.40.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

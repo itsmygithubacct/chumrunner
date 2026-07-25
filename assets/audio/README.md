@@ -22,6 +22,20 @@ semantic cues from the generated 64-file bank:
 - `core/noir/security/trace_warning.wav`
 - `core/noir/world/credits_transfer.wav`
 - `core/noir/interface/dialogue_blip.wav`
+- `core/noir/stealth/alarm_raise.wav`
+- `core/noir/stealth/alarm_clear.wav`
+
+Four dependency-free procedural ambience renders provide continuous state:
+
+- `state/world-ambience/world_crowd.wav`
+- `state/world-music/world_score.wav`
+- `state/combat-music/combat_score.wav`
+- `state/matrix-music/matrix_score.wav`
+
+Each loop directory retains its generator-emitted manifest with the exact cue,
+options, checksum, and seam measurement. The runtime treats the crowd as
+ambience and crossfades the other three as world, combat, and Matrix score
+scenes.
 
 The remaining authored cues form the production reserve for weapon variants,
 reload and dry-fire feedback, explosives, stealth alarms, lockpicking,

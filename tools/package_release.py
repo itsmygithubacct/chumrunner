@@ -17,8 +17,10 @@ STATIC_FILES = (
     "LICENSE",
     "controls.cfg",
     "accessibility.cfg",
+    "audio.cfg",
     "docs/controller-device-matrix.md",
     "docs/accessibility-checklist.md",
+    "docs/audio-state-checklist.md",
     "content/campaign.json",
     "packaging/kilix-content.json",
     "packaging/full-parity-profile.json",
@@ -39,12 +41,18 @@ STATIC_FILES = (
     "packaging/stash-lifecycle-policy.json",
     "packaging/controller-input-policy.json",
     "packaging/accessibility-policy.json",
+    "packaging/audio-state-policy.json",
     "packaging/inventory-ownership-policy.json",
     "packaging/inventory-verbs-policy.json",
     "packaging/store-availability-policy.json",
     "packaging/release-provenance.json",
+    "assets/audio/README.md",
     "assets/audio/source-provenance.json",
     "assets/audio/core/noir/manifest.json",
+    "assets/audio/state/world-ambience/manifest.json",
+    "assets/audio/state/world-music/manifest.json",
+    "assets/audio/state/combat-music/manifest.json",
+    "assets/audio/state/matrix-music/manifest.json",
     "assets/graphics/README.md",
     "assets/graphics/manifest.json",
 )
@@ -91,9 +99,15 @@ def package_files(root: Path, binary: Path) -> list[tuple[Path, PurePosixPath, i
         (root / source, PurePosixPath(destination), 0o644)
         for source, destination in LICENSE_FILES
     )
-    audio_root = root / "assets/audio/core/noir"
-    files.extend((path, PurePosixPath(path.relative_to(root).as_posix()), 0o644)
-                 for path in sorted(audio_root.rglob("*.wav")))
+    audio_roots = (
+        root / "assets/audio/core/noir",
+        root / "assets/audio/state",
+    )
+    files.extend(
+        (path, PurePosixPath(path.relative_to(root).as_posix()), 0o644)
+        for audio_root in audio_roots
+        for path in sorted(audio_root.rglob("*.wav"))
+    )
     graphics_roots = (
         root / "assets/graphics/atlases",
         root / "assets/graphics/bitmaps",

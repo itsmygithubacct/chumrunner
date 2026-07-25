@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "generator": "environment_ambience_generator",
+  "command": "render",
+  "format": "mono 44100 Hz signed 16-bit PCM WAV",
+  "audio": {
+    "sample_rate": 44100,
+    "channels": 1,
+    "sample_width": 2,
+    "encoding": "signed PCM WAV"
+  },
+  "seed_scheme": "stable-v2",
+  "artifacts": [
+    {
+      "file": "combat_score.wav",
+      "cue": "dungeon",
+      "seed": 5191255562714422063,
+      "variation": 1,
+      "options": {
+        "seconds": 12.0,
+        "intensity": 0.68
+      },
+      "loop": true,
+      "duration_seconds": 12.0,
+      "peak_dbfs": -15.0,
+      "rms_dbfs": -23.313,
+      "sha256": "0f000f6e68625ab6a7844ee126cacd0834f23a46337ffd08231c30eec7e73320",
+      "seam": {
+        "step_ratio": 0.024837,
+        "level_ratio": 1.285036,
+        "seamless": true
+      },
+      "sources": []
+    }
+  ]
+}

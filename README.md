@@ -251,6 +251,14 @@ interactions carry glyph labels as well as color, and tactical state is
 written out in text. The acceptance and physical review steps are in
 `docs/accessibility-checklist.md`.
 
+Persistent audio levels are in `audio.cfg`. Master, SFX, UI, ambience, and
+music buses have independent 0-100 gains plus a non-destructive mute setting;
+start with `./chumrunner --audio FILE` to load a complete alternate file.
+World exploration runs separate crowd and score loops, combat and Matrix
+states crossfade to their own score beds, and facility alarms play enter/clear
+cues while smoothly ducking and restoring ambience and music. The listening
+and output-device review is in `docs/audio-state-checklist.md`.
+
 Inventory, supplier, and service screens use A/D to change runner or owner,
 W/S to select a row, and `X` to change inventory section. In inventory, `T`
 moves one unit, `R` moves an authored ammunition bundle, `G` drops, and Enter
@@ -529,6 +537,14 @@ documentation, save classification, and release inventory; `make test-accessibil
 also executes the behavioral walks and validates
 `accessibility.cfg`.
 
+`packaging/audio-state-policy.json` locks six persistent settings, all five
+buses, world/combat/Matrix state, world ambience, four score transitions,
+UI/SFX routing, alarm enter/clear, ducking, fades, four seamless generated
+loops, and the physical listening checklist. `make audio-state-policy` audits
+the runtime, exact asset hashes and manifests, documentation, and release
+inventory; `make test-audio-state` executes the offline event trace and
+validates `audio.cfg`.
+
 `packaging/inventory-verbs-policy.json` locks inspect, use, equip, trade,
 single-round split, authored-bundle distribution, drop, and sell controls plus
 eleven invalid cases. `make inventory-verbs-policy` audits the dispatcher;
@@ -544,10 +560,12 @@ requirements, specialist qualifications, and the restricted contact gate.
 district/progression/qualification/contact/faction/reputation states, and
 proves purchases recheck access without partially changing inventory.
 
-The runtime uses game-kit's semantic audio buses for ten cues selected from the
-complete 64-file cyberpunk/noir bank. `make audio` remains the explicit authoring operation;
-the checked-in manifest and source ledger retain deterministic and CC0 Foley
-provenance.
+The runtime uses game-kit's five semantic audio buses for twelve one-shot cues
+selected from the complete 64-file cyberpunk/noir bank plus four seamless
+procedural loops for district ambience and world, combat, and Matrix score
+state. `make audio` remains the explicit one-shot-bank authoring operation;
+the checked-in bank manifest, four loop manifests, and source ledger retain
+deterministic synthesis and CC0 Foley provenance.
 
 ## Graphics pack
 
