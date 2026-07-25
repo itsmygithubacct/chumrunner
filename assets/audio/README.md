@@ -37,6 +37,19 @@ options, checksum, and seam measurement. The runtime treats the crowd as
 ambience and crossfades the other three as world, combat, and Matrix score
 scenes.
 
+The complete release inventory is 68 WAVs: 64 one-shots and four state loops.
+Every output path and hash is owned by one of the five manifests. Of those
+outputs, 66 are entirely procedural. The terminal-key and implant-activation
+cues each add one CC0 1.0 physical layer. `source-provenance.json` records the
+source collections, while `foley-transformations.json` records the two used
+original hashes, excerpt intervals, conversion operations, excerpt hashes,
+mix amounts, and final output hashes.
+
+`make test-audio-provenance` rejects missing, changed, duplicate, unsupported,
+or unmanifested audio and verifies the source/license chain. The same checker
+runs against the finished release archive. See `docs/audio-provenance.md` for
+the public inventory and update procedure.
+
 The remaining authored cues form the production reserve for weapon variants,
 reload and dry-fire feedback, explosives, stealth alarms, lockpicking,
 overwatch, runner state, transport, clinics, safehouses, matrix threats, and

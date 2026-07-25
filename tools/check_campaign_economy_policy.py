@@ -456,7 +456,7 @@ def validate(
     for token in (
         "income=%d expenses=%d payroll=%d/%d/%d upgrades=%d",
         "anti-profit=%d bankruptcy-recoveries=%d",
-        "0.40.0",
+        "0.41.0",
     ):
         if token not in main_source:
             fail(f"campaign economy CLI is missing: {token}")

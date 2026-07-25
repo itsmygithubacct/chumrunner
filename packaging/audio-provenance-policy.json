@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-PROD-007",
+  "audio_root": "assets/audio",
+  "recipes": [
+    {
+      "id": "core-noir",
+      "manifest": "assets/audio/core/noir/manifest.json",
+      "manifest_sha256": "7e75a9b52e523c0b795dff361fb7bb62fb955bb9ee1431ccb0c05254cd3d154c",
+      "generator": "cyberpunk_sound_generator",
+      "generator_package": "python-sound-generator",
+      "generator_version": "0.2.0",
+      "command": "pack",
+      "artifact_count": 64,
+      "invocation": [
+        "cyberpunk",
+        "pack",
+        "core",
+        "--style",
+        "noir",
+        "--foley-mix",
+        "0.35",
+        "--out",
+        "assets/audio"
+      ]
+    },
+    {
+      "id": "world-ambience",
+      "manifest": "assets/audio/state/world-ambience/manifest.json",
+      "manifest_sha256": "83de95cdaadd201f71804d2a7b2ada275e5823d2eefe61deb89425d9c574e286",
+      "generator": "environment_ambience_generator",
+      "generator_package": "python-sound-generator",
+      "generator_version": "0.2.0",
+      "command": "render",
+      "artifact_count": 1,
+      "invocation": [
+        "python-api",
+        "python_sound_generator.generators.environment_ambience_generator.render",
+        "cue=crowd",
+        "seed=911948580004874392",
+        "seconds=8.0",
+        "intensity=0.55",
+        "stem=world_crowd"
+      ]
+    },
+    {
+      "id": "world-music",
+      "manifest": "assets/audio/state/world-music/manifest.json",
+      "manifest_sha256": "aadf43d604340b8358d47e1d29b91529bae21949c019d47bf8a39c2289d9ad1d",
+      "generator": "environment_ambience_generator",
+      "generator_package": "python-sound-generator",
+      "generator_version": "0.2.0",
+      "command": "render",
+      "artifact_count": 1,
+      "invocation": [
+        "python-api",
+        "python_sound_generator.generators.environment_ambience_generator.render",
+        "cue=mechanical",
+        "seed=1585586603020969056",
+        "seconds=8.0",
+        "intensity=0.45",
+        "stem=world_score"
+      ]
+    },
+    {
+      "id": "combat-music",
+      "manifest": "assets/audio/state/combat-music/manifest.json",
+      "manifest_sha256": "2123628c8b80274c73d63f3564043ebdd5816d83620541c5e3bebbade7674055",
+      "generator": "environment_ambience_generator",
+      "generator_package": "python-sound-generator",
+      "generator_version": "0.2.0",
+      "command": "render",
+      "artifact_count": 1,
+      "invocation": [
+        "python-api",
+        "python_sound_generator.generators.environment_ambience_generator.render",
+        "cue=dungeon",
+        "seed=5191255562714422063",
+        "seconds=12.0",
+        "intensity=0.68",
+        "stem=combat_score"
+      ]
+    },
+    {
+      "id": "matrix-music",
+      "manifest": "assets/audio/state/matrix-music/manifest.json",
+      "manifest_sha256": "37a5f944d9df5d00c46d702d7a3ca281dd200be9bfc6d9b05a123743206ae0cc",
+      "generator": "environment_ambience_generator",
+      "generator_package": "python-sound-generator",
+      "generator_version": "0.2.0",
+      "command": "render",
+      "artifact_count": 1,
+      "invocation": [
+        "python-api",
+        "python_sound_generator.generators.environment_ambience_generator.render",
+        "cue=space",
+        "seed=3718998625325908476",
+        "seconds=12.0",
+        "intensity=0.58",
+        "stem=matrix_score"
+      ]
+    }
+  ],
+  "licensed_sources": {
+    "ledger": "assets/audio/source-provenance.json",
+    "ledger_sha256": "eb0b980f15a6da768661433f80689d42568b224cff887713a96a9cb86e0bdbb1",
+    "transformations": "assets/audio/foley-transformations.json",
+    "allowed_licenses": [
+      "CC0 1.0",
+      "Public Domain"
+    ],
+    "source_policy": "CC0 1.0 or public domain only",
+    "collections": 2,
+    "source_inventory": 4,
+    "used_sources": 2
+  },
+  "release": {
+    "source_wavs": 68,
+    "recipe_only_wavs": 66,
+    "recipe_with_foley_wavs": 2,
+    "manifests": 5,
+    "reject_untracked_audio": true,
+    "archive_scan": true,
+    "document": "docs/audio-provenance.md",
+    "make_target": "test-audio-provenance"
+  }
+}

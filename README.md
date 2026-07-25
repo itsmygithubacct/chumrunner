@@ -545,6 +545,14 @@ the runtime, exact asset hashes and manifests, documentation, and release
 inventory; `make test-audio-state` executes the offline event trace and
 validates `audio.cfg`.
 
+`packaging/audio-provenance-policy.json` accounts for all 68 shipped WAVs
+through five exact generator manifests. It resolves the two CC0 Foley layers
+through source, original-file, excerpt, transformation, mix, and output hashes;
+the other 66 WAVs are entirely procedural. `make test-audio-provenance`
+compares the source tree with that inventory, while `make test-package` repeats
+the comparison inside the finished archive and rejects any extra audio file.
+The public chain and addition rules are in `docs/audio-provenance.md`.
+
 `packaging/inventory-verbs-policy.json` locks inspect, use, equip, trade,
 single-round split, authored-bundle distribution, drop, and sell controls plus
 eleven invalid cases. `make inventory-verbs-policy` audits the dispatcher;
@@ -564,8 +572,10 @@ The runtime uses game-kit's five semantic audio buses for twelve one-shot cues
 selected from the complete 64-file cyberpunk/noir bank plus four seamless
 procedural loops for district ambience and world, combat, and Matrix score
 state. `make audio` remains the explicit one-shot-bank authoring operation;
-the checked-in bank manifest, four loop manifests, and source ledger retain
-deterministic synthesis and CC0 Foley provenance.
+the checked-in bank manifest, four loop manifests, source ledger, and exact
+Foley transformation record retain deterministic recipes and CC0 provenance.
+The release gate requires a one-to-one match between all five manifests and
+the 68 packaged WAV paths and bytes.
 
 ## Graphics pack
 

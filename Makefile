@@ -98,8 +98,11 @@ ACCESSIBILITY_POLICY := packaging/accessibility-policy.json
 ACCESSIBILITY_CHECKER := tools/check_accessibility_policy.py
 AUDIO_STATE_POLICY := packaging/audio-state-policy.json
 AUDIO_STATE_CHECKER := tools/check_audio_state_policy.py
+AUDIO_PROVENANCE_POLICY := packaging/audio-provenance-policy.json
+AUDIO_PROVENANCE_CHECKER := tools/check_audio_provenance.py
 
 AUDIO_PROVIDER := cyberpunk
+AUDIO_GENERATOR_VERSION := 0.2.0
 AUDIO_STYLE_FLAG := --style
 AUDIO_STYLE := noir
 AUDIO_CHECK_CUE := terminal_confirm
@@ -140,7 +143,7 @@ $(CINEMATIC_GENERATED): $(CINEMATIC_SOURCE) $(CINEMATIC_COMPILER) | build
 build:
 	mkdir -p $@
 
-test: $(BIN) test-headless test-campaign test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-combat-choices test-recovery-economy test-special test-matrix test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-fixtures test-content test-audio \
+test: $(BIN) test-headless test-campaign test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-combat-choices test-recovery-economy test-special test-matrix test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-fixtures test-content test-audio \
 	test-graphics test-provenance test-link
 
 test-headless: $(BIN) | build
@@ -272,6 +275,10 @@ test-audio-state: $(BIN)
 	./$(BIN) --audio-check audio.cfg
 	./$(BIN) --audio-state-test audio.cfg
 
+test-audio-provenance:
+	$(PYTHON) $(AUDIO_PROVENANCE_CHECKER) \
+		$(AUDIO_PROVENANCE_POLICY) --project-root .
+
 test-fixtures: $(BIN)
 	./$(BIN) --fixture-test tests/fixtures
 
@@ -303,6 +310,8 @@ test-link: $(BIN)
 
 audio-check:
 	test -d "$(SOUND_GENERATOR_DIR)/python_sound_generator"
+	test "$$(PYTHONPATH="$(SOUND_GENERATOR_DIR)" $(PYTHON) \
+		-m python_sound_generator --version)" = "$(AUDIO_GENERATOR_VERSION)"
 	PYTHONPATH="$(SOUND_GENERATOR_DIR)" $(PYTHON) -m python_sound_generator \
 		$(AUDIO_PROVIDER) info $(AUDIO_CHECK_CUE) \
 		$(AUDIO_STYLE_FLAG) $(AUDIO_STYLE) >/dev/null
@@ -310,7 +319,7 @@ audio-check:
 		$(AUDIO_PROVIDER) sources >/dev/null
 	@echo "PASS: $(AUDIO_PROVIDER) audio provider ($(AUDIO_STYLE))"
 
-authoring-gate: audio-check
+authoring-gate: audio-check audio-provenance-policy
 
 profile:
 	$(PYTHON) $(PARITY_CHECKER) $(PARITY_PROFILE) --details
@@ -405,6 +414,10 @@ audio-state-policy:
 	$(PYTHON) $(AUDIO_STATE_CHECKER) \
 		$(AUDIO_STATE_POLICY) --project-root .
 
+audio-provenance-policy:
+	$(PYTHON) $(AUDIO_PROVENANCE_CHECKER) \
+		$(AUDIO_PROVENANCE_POLICY) --project-root .
+
 provenance: test-provenance
 
 audio:
@@ -449,7 +462,7 @@ release-gate:
 	$(MAKE) dist
 
 DIST_DIR := dist
-DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.40.0.tar.gz
+DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.41.0.tar.gz
 
 dist: $(BIN) test-package
 
@@ -458,13 +471,16 @@ test-package: $(BIN) test-graphics test-provenance
 		--output $(DIST_ARCHIVE) --source-root .
 	$(PYTHON) $(PROVENANCE_CHECKER) $(PROVENANCE_POLICY) --source-root . \
 		--archive $(DIST_ARCHIVE)
+	$(PYTHON) $(AUDIO_PROVENANCE_CHECKER) \
+		$(AUDIO_PROVENANCE_POLICY) --project-root . \
+		--archive $(DIST_ARCHIVE)
 
 clean:
 	$(RM) -r build $(BIN) $(DIST_DIR)
 
 
-.PHONY: all test test-headless test-campaign test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-combat-choices test-recovery-economy test-special test-matrix test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-fixtures test-content \
+.PHONY: all test test-headless test-campaign test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-combat-choices test-recovery-economy test-special test-matrix test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-fixtures test-content \
 	test-audio test-graphics test-link audio audio-check test-shared test-clang sanitize \
 	test-provenance authoring-gate profile profile-complete compatibility \
 	content-schema save-boundary-policy failure-recovery-matrix \
-	archetype-route-matrix advancement-policy world-topology-policy area-action-policy loyalty-policy roster-consequence-policy runner-loadout-policy combat-choice-policy recovery-economy-policy campaign-economy-policy inventory-ownership-policy inventory-verbs-policy store-availability-policy acquisition-route-policy stash-lifecycle-policy controller-input-policy accessibility-policy audio-state-policy provenance release-gate dist test-package clean
+	archetype-route-matrix advancement-policy world-topology-policy area-action-policy loyalty-policy roster-consequence-policy runner-loadout-policy combat-choice-policy recovery-economy-policy campaign-economy-policy inventory-ownership-policy inventory-verbs-policy store-availability-policy acquisition-route-policy stash-lifecycle-policy controller-input-policy accessibility-policy audio-state-policy audio-provenance-policy provenance release-gate dist test-package clean
