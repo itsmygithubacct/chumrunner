@@ -10,7 +10,7 @@
       "source": {
         "type": "git",
         "repository": "https://github.com/itsmygithubacct/chumrunner",
-        "ref": "37a80ef570d5556e64c2b84c3138a2e06d7b2f96"
+        "ref": "354590854c40b02fece68b4b5b84d971f1910bc6"
       },
       "binary": "chumrunner",
       "build": [
