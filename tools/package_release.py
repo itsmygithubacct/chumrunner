@@ -23,6 +23,7 @@ STATIC_FILES = (
     "packaging/failure-recovery-matrix.json",
     "packaging/archetype-route-matrix.json",
     "packaging/advancement-policy.json",
+    "packaging/world-topology-policy.json",
     "packaging/release-provenance.json",
     "assets/audio/source-provenance.json",
     "assets/audio/core/noir/manifest.json",

@@ -38,6 +38,21 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign["areas"][0]["map"][3] = "short"
         self.rejected(campaign, "must be 20 characters")
 
+    def test_rejects_portal_without_authored_link(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["areas"][0]["links"].pop()
+        self.rejected(campaign, "portal tiles and authored links differ")
+
+    def test_rejects_one_way_world_link(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["areas"][8]["links"][0]["destination"] = "azure-transit"
+        self.rejected(campaign, "has no return link")
+
+    def test_rejects_mission_instance_gate_for_wrong_district(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["areas"][9]["links"][1]["gate_value"] = 3
+        self.rejected(campaign, "mission does not target its district")
+
     def test_rejects_incomplete_campaign_scale(self) -> None:
         campaign = copy.deepcopy(self.campaign)
         campaign["missions"].pop()

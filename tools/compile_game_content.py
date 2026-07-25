@@ -17,7 +17,8 @@ BATTLE_W = 10
 BATTLE_H = 7
 MATRIX_W = 7
 MATRIX_H = 5
-WORLD_TILES = set("#.P~NcJTDE<>")
+DISTRICT_COUNT = 8
+WORLD_TILES = set("#.P~NcJTDE<>I")
 BATTLE_TILES = set(".#cdhot")
 MATRIX_TILES = set(".#SIOCDGXUE")
 CONTENT_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
@@ -33,7 +34,9 @@ ROOT_FIELDS = frozenset({
 })
 RECORD_SCHEMAS = {
     "areas": (
-        frozenset({"id", "name", "map", "entry"}),
+        frozenset({
+            "id", "name", "kind", "district", "map", "entry", "links",
+        }),
         frozenset(),
     ),
     "factions": (
@@ -165,6 +168,9 @@ RECORD_SCHEMAS = {
         frozenset(),
     ),
 }
+AREA_LINK_FIELDS = frozenset({
+    "at", "destination", "arrival", "gate", "gate_value",
+})
 DIALOGUE_CHOICE_REQUIRED_FIELDS = frozenset({
     "label", "result", "outcome", "starts_contract",
 })
@@ -268,7 +274,7 @@ def validate(root: object) -> dict[str, object]:
             f"missing={sorted(ROOT_FIELDS - root_fields)} "
             f"unexpected={sorted(root_fields - ROOT_FIELDS)}"
         )
-    areas = require_list(root, "areas", 8)
+    areas = require_list(root, "areas", 11)
     missions = require_list(root, "missions", 12)
     dialogues = require_list(root, "dialogues", 12)
     interludes = require_list(root, "interludes", 2)
@@ -403,7 +409,7 @@ def validate(root: object) -> dict[str, object]:
         if contact.get("faction") not in faction_index:
             fail(f"contact {index} faction is unknown")
         check_integer(contact.get("area"), f"contact {index} area",
-                      0, len(areas) - 1)
+                      0, DISTRICT_COUNT - 1)
         check_integer(
             contact.get("minimum_reputation"),
             f"contact {index} minimum_reputation", -10, 10
@@ -426,7 +432,7 @@ def validate(root: object) -> dict[str, object]:
             fail(f"clue {index} contact is unknown")
         check_integer(
             clue.get("unlock_area"), f"clue {index} unlock_area",
-            0, len(areas) - 1
+            0, DISTRICT_COUNT - 1
         )
     for index, key_item in enumerate(key_items):
         if not isinstance(key_item, dict):
@@ -435,12 +441,43 @@ def validate(root: object) -> dict[str, object]:
         check_text(
             key_item.get("summary"), f"key item {index} summary", 95
         )
+    area_index = {
+        area["id"]: index
+        for index, area in enumerate(areas)
+    }
+    area_kinds = {
+        "exterior",
+        "public-interior",
+        "restricted-interior",
+        "mission-instance",
+    }
+    area_gates = {
+        "open",
+        "mapped",
+        "mission-stage",
+        "active-mission",
+    }
     area_rows: list[list[str]] = []
     area_reachable: list[set[tuple[int, int]]] = []
+    area_links: list[list[dict[str, object]]] = []
+    kind_counts = {kind: 0 for kind in area_kinds}
+    directed_edges: set[tuple[int, int]] = set()
     for index, area in enumerate(areas):
         if not isinstance(area, dict):
             fail(f"area {index} must be an object")
         check_text(area.get("name"), f"area {index} name", 48)
+        kind = area.get("kind")
+        if kind not in area_kinds:
+            fail(f"area {index} kind is invalid")
+        kind_counts[kind] += 1
+        district = area.get("district")
+        if district not in area_index:
+            fail(f"area {index} district is unknown")
+        district_id = area_index[district]
+        if district_id >= 8 or areas[district_id].get("kind") != "exterior":
+            fail(f"area {index} district must reference an exterior")
+        if ((kind == "exterior") != (district_id == index)):
+            fail(f"area {index} exterior/district ownership is invalid")
         rows = check_rows(area.get("map"), WORLD_H, WORLD_W,
                           WORLD_TILES, f"area {index}")
         entry = area.get("entry")
@@ -448,20 +485,123 @@ def validate(root: object) -> dict[str, object]:
                 not all(type(value) is int for value in entry)):
             fail(f"area {index} entry must be [x, y]")
         x, y = entry
-        if not (0 <= x < WORLD_W and 0 <= y < WORLD_H) or rows[y][x] in "#~D":
+        if (not (0 <= x < WORLD_W and 0 <= y < WORLD_H) or
+                rows[y][x] in "#~D<>I"):
             fail(f"area {index} entry is blocked")
         accessible = reachable(rows, (x, y), doors_open=False)
-        required_tiles = {"N"}
-        if index < len(areas) - 1:
-            required_tiles.add(">")
-        if index > 0:
-            required_tiles.add("<")
-        for tile in sorted(required_tiles):
-            targets = positions(rows, tile)
-            if not targets or not targets.intersection(accessible):
-                fail(f"area {index} requires a reachable {tile} tile")
+        if kind == "exterior" and not positions(rows, "N").intersection(
+                accessible):
+            fail(f"area {index} requires a reachable N tile")
+        links = area.get("links")
+        if not isinstance(links, list) or not links:
+            fail(f"area {index} links must be a non-empty list")
+        checked_links: list[dict[str, object]] = []
+        linked_positions: set[tuple[int, int]] = set()
+        linked_destinations: set[int] = set()
+        for link_index, link in enumerate(links):
+            checked = check_object_fields(
+                link, f"area {index} link {link_index}",
+                AREA_LINK_FIELDS,
+            )
+            source = checked.get("at")
+            arrival = checked.get("arrival")
+            if (not isinstance(source, list) or len(source) != 2 or
+                    not all(type(value) is int for value in source)):
+                fail(f"area {index} link {link_index} at must be [x, y]")
+            if (not isinstance(arrival, list) or len(arrival) != 2 or
+                    not all(type(value) is int for value in arrival)):
+                fail(
+                    f"area {index} link {link_index} arrival must be [x, y]"
+                )
+            source_x, source_y = source
+            if (not (0 <= source_x < WORLD_W and
+                     0 <= source_y < WORLD_H) or
+                    rows[source_y][source_x] not in "<>I"):
+                fail(f"area {index} link {link_index} source is not a portal")
+            source_position = (source_x, source_y)
+            if source_position in linked_positions:
+                fail(f"area {index} link sources must be unique")
+            linked_positions.add(source_position)
+            if source_position not in accessible:
+                fail(f"area {index} link {link_index} is unreachable")
+            destination = checked.get("destination")
+            if destination not in area_index:
+                fail(f"area {index} link {link_index} destination is unknown")
+            destination_id = area_index[destination]
+            if destination_id == index or destination_id in linked_destinations:
+                fail(f"area {index} link destinations must be unique")
+            linked_destinations.add(destination_id)
+            gate = checked.get("gate")
+            if gate not in area_gates:
+                fail(f"area {index} link {link_index} gate is invalid")
+            gate_value = check_integer(
+                checked.get("gate_value"),
+                f"area {index} link {link_index} gate_value",
+                0, len(missions),
+            )
+            if gate in {"open", "mapped"} and gate_value != 0:
+                fail(f"area {index} link {link_index} gate_value must be zero")
+            if gate == "mission-stage" and gate_value == 0:
+                fail(f"area {index} link {link_index} stage gate is inactive")
+            if gate == "active-mission" and gate_value >= len(missions):
+                fail(f"area {index} link {link_index} mission is invalid")
+            checked_links.append(checked)
+            directed_edges.add((index, destination_id))
+        portal_positions = (
+            positions(rows, "<") |
+            positions(rows, ">") |
+            positions(rows, "I")
+        )
+        if linked_positions != portal_positions:
+            fail(f"area {index} portal tiles and authored links differ")
         area_rows.append(rows)
         area_reachable.append(accessible)
+        area_links.append(checked_links)
+    if kind_counts != {
+            "exterior": 8,
+            "public-interior": 1,
+            "restricted-interior": 1,
+            "mission-instance": 1,
+    }:
+        fail("area kinds must cover eight districts and three interior types")
+    if sum(len(links) for links in area_links) != 20:
+        fail("area topology must contain exactly 20 directed links")
+    for source_id, links in enumerate(area_links):
+        for link_index, link in enumerate(links):
+            destination_id = area_index[link["destination"]]
+            arrival_x, arrival_y = link["arrival"]
+            destination_rows = area_rows[destination_id]
+            if (not (0 <= arrival_x < WORLD_W and
+                     0 <= arrival_y < WORLD_H) or
+                    destination_rows[arrival_y][arrival_x] in "#~D<>I"):
+                fail(
+                    f"area {source_id} link {link_index} arrival is blocked"
+                )
+            if (destination_id, source_id) not in directed_edges:
+                fail(
+                    f"area {source_id} link {link_index} has no return link"
+                )
+            if link["gate"] == "active-mission":
+                mission = missions[link["gate_value"]]
+                destination_district = area_index[
+                    areas[destination_id]["district"]
+                ]
+                if mission["target_area"] != destination_district:
+                    fail(
+                        f"area {source_id} link {link_index} mission "
+                        "does not target its district"
+                    )
+    connected = {0}
+    pending_areas = deque([0])
+    while pending_areas:
+        source_id = pending_areas.popleft()
+        for edge_source, destination_id in directed_edges:
+            if edge_source != source_id or destination_id in connected:
+                continue
+            connected.add(destination_id)
+            pending_areas.append(destination_id)
+    if len(connected) != len(areas):
+        fail("area topology is not connected from Null Market")
     for index, mission in enumerate(missions):
         if not isinstance(mission, dict):
             fail(f"mission {index} must be an object")
@@ -474,7 +614,7 @@ def validate(root: object) -> dict[str, object]:
             95,
         )
         if (type(mission.get("target_area")) is not int or
-                mission["target_area"] not in range(len(areas))):
+                mission["target_area"] not in range(DISTRICT_COUNT)):
             fail(f"mission {index} target_area is invalid")
         check_integer(mission.get("reward"), f"mission {index} reward", 1, 9999)
         check_integer(
@@ -534,7 +674,7 @@ def validate(root: object) -> dict[str, object]:
         check_text(dialogue.get("prompt"), f"dialogue {index} prompt", 64)
         dialogue_area = check_integer(
             dialogue.get("area"), f"dialogue {index} area",
-            0, len(areas) - 1
+            0, DISTRICT_COUNT - 1
         )
         if not positions(area_rows[dialogue_area], "N").intersection(
                 area_reachable[dialogue_area]):
@@ -1011,7 +1151,7 @@ def validate(root: object) -> dict[str, object]:
             fail(f"vendor {index} policy is invalid")
         check_text(vendor.get("name"), f"vendor {index} name", 48)
         check_integer(vendor.get("area"), f"vendor {index} area",
-                      0, len(areas) - 1)
+                      0, DISTRICT_COUNT - 1)
         check_integer(vendor.get("unlock_stage"),
                       f"vendor {index} unlock_stage", 0, len(missions))
         check_integer(vendor.get("markup"), f"vendor {index} markup", 50, 200)
@@ -1133,10 +1273,50 @@ def emit(root: dict[str, object]) -> str:
         "#define CHUMRUNNER_CONTENT_GENERATED_H",
         "",
     ]
+    area_index = {
+        area["id"]: index
+        for index, area in enumerate(root["areas"])
+    }
+    area_kind_ids = {
+        "exterior": "CHUM_AREA_EXTERIOR",
+        "public-interior": "CHUM_AREA_PUBLIC_INTERIOR",
+        "restricted-interior": "CHUM_AREA_RESTRICTED_INTERIOR",
+        "mission-instance": "CHUM_AREA_MISSION_INSTANCE",
+    }
+    area_gate_ids = {
+        "open": "CHUM_AREA_GATE_OPEN",
+        "mapped": "CHUM_AREA_GATE_MAPPED",
+        "mission-stage": "CHUM_AREA_GATE_MISSION_STAGE",
+        "active-mission": "CHUM_AREA_GATE_ACTIVE_MISSION",
+    }
+    for index, area in enumerate(root["areas"]):
+        lines.append(
+            "static const chum_area_link "
+            f"CHUM_GENERATED_AREA_LINKS_{index}[] = {{"
+        )
+        for link in area["links"]:
+            lines.append(
+                "    {"
+                f"{link['at'][0]}, {link['at'][1]}, "
+                f"{area_index[link['destination']]}, "
+                f"{link['arrival'][0]}, {link['arrival'][1]}, "
+                f"{area_gate_ids[link['gate']]}, {link['gate_value']}"
+                "},"
+            )
+        lines.extend(["};", ""])
     lines.append("static const chum_area CHUM_GENERATED_AREAS[CHUM_AREA_COUNT] = {")
-    for area in root["areas"]:
+    for index, area in enumerate(root["areas"]):
         rows = ", ".join(c_string(row) for row in area["map"])
-        lines.append(f"    {{{c_string(area['id'])}, {c_string(area['name'])}, {{{rows}}}, {area['entry'][0]}, {area['entry'][1]}}},")
+        lines.append(
+            f"    {{{c_string(area['id'])}, {c_string(area['name'])}, "
+            f"{{{rows}}}, {area['entry'][0]}, {area['entry'][1]}, "
+            f"{area_kind_ids[area['kind']]}, "
+            f"{area_index[area['district']]}, "
+            f"CHUM_GENERATED_AREA_LINKS_{index}, "
+            f"sizeof CHUM_GENERATED_AREA_LINKS_{index} / "
+            f"sizeof CHUM_GENERATED_AREA_LINKS_{index}[0]"
+            "},"
+        )
     lines.extend(["};", ""])
     faction_index = {
         faction["id"]: index

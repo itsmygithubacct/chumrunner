@@ -22,7 +22,9 @@
 #define CHUM_STARTER_ARCHETYPE_COUNT 3
 #define CHUM_ATTRIBUTE_COUNT 6
 #define CHUM_SKILL_COUNT 6
-#define CHUM_AREA_COUNT 8
+#define CHUM_DISTRICT_COUNT 8
+#define CHUM_AREA_COUNT 11
+#define CHUM_AREA_LINK_COUNT 20
 #define CHUM_MISSION_COUNT 12
 #define CHUM_DIALOGUE_COUNT 12
 #define CHUM_DIALOGUE_CHOICE_MAX 4
@@ -61,14 +63,14 @@
 #define CHUM_CINEMATIC_CAPTION_LINES 2
 
 /* Updated only after deterministic release-gate output is reviewed. */
-#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0xa64b8f88)
+#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0xad44e09b)
 #define GAME_EXPECTED_ECONOMY_CRC UINT32_C(0x5d07727f)
 #define GAME_EXPECTED_CONTRACT_CRC UINT32_C(0xcf5e0094)
-#define GAME_EXPECTED_RENDER_CRC UINT32_C(0x2681fce7)
-#define GAME_EXPECTED_RECOIL_RENDER_CRC UINT32_C(0x8f3f8f61)
-#define GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC UINT32_C(0x9711c9ec)
-#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x251f9c93)
-#define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0x4d87b911)
+#define GAME_EXPECTED_RENDER_CRC UINT32_C(0xcd1b4770)
+#define GAME_EXPECTED_RECOIL_RENDER_CRC UINT32_C(0x64a534f6)
+#define GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC UINT32_C(0x7c8b727b)
+#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x4241bc41)
+#define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0xbcc14cd9)
 #define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0x901fc846)
 #define GAME_EXPECTED_MATRIX_RENDER_CRC UINT32_C(0x5008640f)
 #define GAME_EXPECTED_BRINE_RENDER_CRC UINT32_C(0x8f6587ad)
@@ -457,6 +459,20 @@ typedef enum chum_story_trigger {
     CHUM_STORY_TRIGGER_MATRIX = 2
 } chum_story_trigger;
 
+typedef enum chum_area_kind {
+    CHUM_AREA_EXTERIOR = 0,
+    CHUM_AREA_PUBLIC_INTERIOR = 1,
+    CHUM_AREA_RESTRICTED_INTERIOR = 2,
+    CHUM_AREA_MISSION_INSTANCE = 3
+} chum_area_kind;
+
+typedef enum chum_area_gate {
+    CHUM_AREA_GATE_OPEN = 0,
+    CHUM_AREA_GATE_MAPPED = 1,
+    CHUM_AREA_GATE_MISSION_STAGE = 2,
+    CHUM_AREA_GATE_ACTIVE_MISSION = 3
+} chum_area_gate;
+
 typedef enum chum_status {
     CHUM_STATUS_CLEAR = 0,
     CHUM_STATUS_MARKED = 1,
@@ -465,12 +481,26 @@ typedef enum chum_status {
     CHUM_STATUS_SUPPRESSED = 4
 } chum_status;
 
+typedef struct chum_area_link {
+    int source_x;
+    int source_y;
+    int destination_area;
+    int destination_x;
+    int destination_y;
+    chum_area_gate gate;
+    int gate_value;
+} chum_area_link;
+
 typedef struct chum_area {
     const char *id;
     const char *name;
     const char *world[GAME_WORLD_ROWS];
     int entry_x;
     int entry_y;
+    chum_area_kind kind;
+    int district_id;
+    const chum_area_link *links;
+    size_t link_count;
 } chum_area;
 
 typedef struct chum_mission {
@@ -864,6 +894,18 @@ typedef struct chum_advancement_report {
     int migrations;
     int roundtrips;
 } chum_advancement_report;
+
+typedef struct chum_world_topology_report {
+    int areas;
+    int exterior_districts;
+    int public_interiors;
+    int restricted_interiors;
+    int mission_instances;
+    int directed_links;
+    int visited_nodes;
+    int gate_rejections;
+    int roundtrips;
+} chum_world_topology_report;
 
 typedef struct game_profile {
     const char *id;
@@ -1285,6 +1327,9 @@ bool game_archetype_route_selftest(
 bool game_advancement_selftest(
     char *error, size_t error_size,
     chum_advancement_report *report);
+bool game_world_topology_selftest(
+    char *error, size_t error_size,
+    chum_world_topology_report *report);
 bool game_save_boundary_selftest(char *error, size_t error_size,
                                  chum_save_boundary_report *report);
 bool game_campaign_selftest(char *error, size_t error_size, uint32_t *hash);

@@ -174,6 +174,8 @@ bool game_content_validate(char *error, size_t error_size)
     int row;
     int start_count = 0;
     int objective_count = 0;
+    int area_kind_counts[4] = {0, 0, 0, 0};
+    size_t area_link_count = 0u;
     uint32_t program_role_mask = 0u;
     uint32_t ice_family_mask = 0u;
     uint32_t objective_kind_mask = 0u;
@@ -410,7 +412,8 @@ bool game_content_validate(char *error, size_t error_size)
         if (!vendor || !vendor->id || !vendor->name ||
             vendor->policy < CHUM_VENDOR_GENERAL ||
             vendor->policy > CHUM_VENDOR_RESTRICTED ||
-            vendor->area_id < 0 || vendor->area_id >= CHUM_AREA_COUNT ||
+            vendor->area_id < 0 ||
+            vendor->area_id >= CHUM_DISTRICT_COUNT ||
             vendor->unlock_stage < 0 ||
             vendor->unlock_stage > CHUM_MISSION_COUNT ||
             vendor->markup < 50 || vendor->markup > 200 ||
@@ -530,7 +533,7 @@ bool game_content_validate(char *error, size_t error_size)
             !dialogue->id || !dialogue->speaker ||
             !dialogue->prompt || strlen(dialogue->prompt) > 64u ||
             dialogue->area_id < 0 ||
-            dialogue->area_id >= CHUM_AREA_COUNT ||
+            dialogue->area_id >= CHUM_DISTRICT_COUNT ||
             !dialogue->choices ||
             dialogue->choice_count < 2u ||
             dialogue->choice_count > CHUM_DIALOGUE_CHOICE_MAX)
@@ -626,7 +629,7 @@ bool game_content_validate(char *error, size_t error_size)
         if (!mission || !mission->id || !mission->name || !mission->brief ||
             !mission->objective || !mission->matrix_success ||
             mission->target_area < 0 ||
-            mission->target_area >= CHUM_AREA_COUNT ||
+            mission->target_area >= CHUM_DISTRICT_COUNT ||
             mission->reward < 1 ||
             !game_content_cinematic(mission->cinematic_id) ||
             mission->cinematic_trigger < CHUM_STORY_TRIGGER_COMPLETION ||
@@ -644,13 +647,73 @@ bool game_content_validate(char *error, size_t error_size)
         const chum_area *area = game_content_area(index);
         if (!area || !area->id || !area->name || area->entry_x < 0 ||
             area->entry_x >= GAME_WORLD_COLUMNS || area->entry_y < 0 ||
-            area->entry_y >= GAME_WORLD_ROWS)
+            area->entry_y >= GAME_WORLD_ROWS ||
+            area->kind < CHUM_AREA_EXTERIOR ||
+            area->kind > CHUM_AREA_MISSION_INSTANCE ||
+            area->district_id < 0 ||
+            area->district_id >= CHUM_DISTRICT_COUNT ||
+            !area->links || area->link_count == 0u ||
+            ((area->kind == CHUM_AREA_EXTERIOR) !=
+             (area->district_id == index)))
             return content_fail(error, error_size, "compiled area metadata invalid");
+        area_kind_counts[(int)area->kind]++;
+        area_link_count += area->link_count;
         for (row = 0; row < GAME_WORLD_ROWS; ++row)
             if (!area->world[row] ||
                 strlen(area->world[row]) != GAME_WORLD_COLUMNS)
                 return content_fail(error, error_size, "compiled area dimensions invalid");
+        {
+            size_t link_index;
+            for (link_index = 0u;
+                 link_index < area->link_count; ++link_index) {
+                const chum_area_link *link = &area->links[link_index];
+                const chum_area *destination =
+                    game_content_area(link->destination_area);
+                char source_tile;
+                char arrival_tile;
+                if (link->source_x < 0 ||
+                    link->source_x >= GAME_WORLD_COLUMNS ||
+                    link->source_y < 0 ||
+                    link->source_y >= GAME_WORLD_ROWS ||
+                    !destination ||
+                    link->destination_x < 0 ||
+                    link->destination_x >= GAME_WORLD_COLUMNS ||
+                    link->destination_y < 0 ||
+                    link->destination_y >= GAME_WORLD_ROWS ||
+                    link->gate < CHUM_AREA_GATE_OPEN ||
+                    link->gate > CHUM_AREA_GATE_ACTIVE_MISSION ||
+                    link->gate_value < 0 ||
+                    link->gate_value > CHUM_MISSION_COUNT ||
+                    ((link->gate == CHUM_AREA_GATE_OPEN ||
+                      link->gate == CHUM_AREA_GATE_MAPPED) &&
+                     link->gate_value != 0) ||
+                    (link->gate == CHUM_AREA_GATE_MISSION_STAGE &&
+                     link->gate_value == 0) ||
+                    (link->gate == CHUM_AREA_GATE_ACTIVE_MISSION &&
+                     link->gate_value >= CHUM_MISSION_COUNT))
+                    return content_fail(
+                        error, error_size,
+                        "compiled area link metadata invalid");
+                source_tile =
+                    area->world[link->source_y][link->source_x];
+                arrival_tile =
+                    destination->world[
+                        link->destination_y][link->destination_x];
+                if (!strchr("<>I", source_tile) ||
+                    strchr("#~D<>I", arrival_tile))
+                    return content_fail(
+                        error, error_size,
+                        "compiled area link position invalid");
+            }
+        }
     }
+    if (area_link_count != (size_t)CHUM_AREA_LINK_COUNT ||
+        area_kind_counts[CHUM_AREA_EXTERIOR] != CHUM_DISTRICT_COUNT ||
+        area_kind_counts[CHUM_AREA_PUBLIC_INTERIOR] != 1 ||
+        area_kind_counts[CHUM_AREA_RESTRICTED_INTERIOR] != 1 ||
+        area_kind_counts[CHUM_AREA_MISSION_INSTANCE] != 1)
+        return content_fail(
+            error, error_size, "compiled area topology count mismatch");
     for (index = 0; index < CHUM_BATTLEFIELD_COUNT; ++index) {
         const chum_battlefield *field = game_content_battlefield(index);
         for (row = 0; row < CHUM_BATTLE_ROWS; ++row) {

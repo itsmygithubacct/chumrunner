@@ -44,6 +44,9 @@
 #define CHUM_SKILL_MAX 8
 #define CHUM_ADVANCEMENT_MAX 99
 #define CHUM_FACILITY_BATTLEFIELD 2
+#define CHUM_PUBLIC_INTERIOR_AREA 8
+#define CHUM_RESTRICTED_INTERIOR_AREA 9
+#define CHUM_MISSION_INSTANCE_AREA 10
 #define CHUM_AWARENESS_SUSPICIOUS 30
 #define CHUM_AWARENESS_ALARMED 60
 #define CHUM_AWARENESS_LOCKDOWN 90
@@ -299,6 +302,23 @@ static const chum_area *current_area(const game_state *game)
     return game_content_area(game ? game->area_id : -1);
 }
 
+static int area_district_id(int area_id)
+{
+    const chum_area *area = game_content_area(area_id);
+    return area ? area->district_id : -1;
+}
+
+static int current_district_id(const game_state *game)
+{
+    return area_district_id(game ? game->area_id : -1);
+}
+
+static bool game_in_district(const game_state *game, int district_id)
+{
+    return game && district_id >= 0 &&
+           current_district_id(game) == district_id;
+}
+
 static int active_target_area(const game_state *game)
 {
     if (!game) return -1;
@@ -311,13 +331,16 @@ static int active_target_area(const game_state *game)
 
 static int district_security(const game_state *game, int area_id)
 {
-    static const int base_security[CHUM_AREA_COUNT] =
+    static const int base_security[CHUM_DISTRICT_COUNT] =
         {1, 2, 4, 3, 2, 4, 5, 5};
+    int district_id = area_district_id(area_id);
     int security;
     int faction_id;
-    if (!game || area_id < 0 || area_id >= CHUM_AREA_COUNT) return 1;
-    security = base_security[area_id] + game->mission_stage / 3;
-    faction_id = area_id % CHUM_FACTION_COUNT;
+    if (!game || district_id < 0 ||
+        district_id >= CHUM_DISTRICT_COUNT)
+        return 1;
+    security = base_security[district_id] + game->mission_stage / 3;
+    faction_id = district_id % CHUM_FACTION_COUNT;
     if (game_faction_hostile(game, faction_id)) security++;
     else if (game->faction_reputation[faction_id] >= 4) security--;
     return clamp_int(security, 1, 5);
@@ -326,14 +349,14 @@ static int district_security(const game_state *game, int area_id)
 static bool facility_active(const game_state *game)
 {
     return game && game->facility_area >= 0 &&
-           game->facility_area < CHUM_AREA_COUNT &&
-           game->area_id == game->facility_area;
+           game->facility_area < CHUM_DISTRICT_COUNT &&
+           game_in_district(game, game->facility_area);
 }
 
 static void prepare_facility(game_state *game, int area_id)
 {
     int index;
-    if (!game || area_id < 0 || area_id >= CHUM_AREA_COUNT) return;
+    if (!game || area_id < 0 || area_id >= CHUM_DISTRICT_COUNT) return;
     game->facility_area = area_id;
     game->facility_alert = CHUM_ALERT_UNAWARE;
     game->facility_awareness = 0;
@@ -440,7 +463,7 @@ game_event game_toggle_stealth(game_state *game)
     int target_area;
     if (!game || game->mode != GAME_MODE_WORLD) return GAME_EVENT_NONE;
     target_area = active_target_area(game);
-    if (target_area < 0 || game->area_id != target_area) {
+    if (target_area < 0 || !game_in_district(game, target_area)) {
         set_message(game, "Stealth routing is only available at an active job site.");
         return GAME_EVENT_CONFIRM;
     }
@@ -468,7 +491,7 @@ game_event game_facility_negotiate(game_state *game)
     int threshold;
     if (!game || game->mode != GAME_MODE_WORLD) return GAME_EVENT_NONE;
     target_area = active_target_area(game);
-    if (target_area < 0 || game->area_id != target_area) {
+    if (target_area < 0 || !game_in_district(game, target_area)) {
         set_message(game, "There is no active restricted-site access to negotiate.");
         return GAME_EVENT_CONFIRM;
     }
@@ -510,7 +533,7 @@ game_event game_facility_technical(game_state *game)
     int threshold;
     if (!game || game->mode != GAME_MODE_WORLD) return GAME_EVENT_NONE;
     target_area = active_target_area(game);
-    if (target_area < 0 || game->area_id != target_area) {
+    if (target_area < 0 || !game_in_district(game, target_area)) {
         set_message(game, "There is no active facility system to bypass.");
         return GAME_EVENT_CONFIRM;
     }
@@ -552,7 +575,7 @@ game_event game_facility_magic(game_state *game)
     int drain;
     if (!game || game->mode != GAME_MODE_WORLD) return GAME_EVENT_NONE;
     target_area = active_target_area(game);
-    if (target_area < 0 || game->area_id != target_area) {
+    if (target_area < 0 || !game_in_district(game, target_area)) {
         set_message(game, "There is no active facility threshold to reshape.");
         return GAME_EVENT_CONFIRM;
     }
@@ -1587,13 +1610,13 @@ static void secure_facility_objective(
     if (route == CHUM_FACILITY_TACTICAL)
         objectives |= CHUM_OBJECTIVE_COMBAT;
     if (game->story_contract.state == CHUM_CONTRACT_ACTIVE &&
-        game->story_contract.target_area == game->area_id) {
+        game_in_district(game, game->story_contract.target_area)) {
         game->mission_phase = 4;
         game->extraction_ready = 1;
         game_contract_story_objective(game, objectives, outcome);
     }
     if (game->generated_contract.state == CHUM_CONTRACT_ACTIVE &&
-        game->generated_contract.target_area == game->area_id) {
+        game_in_district(game, game->generated_contract.target_area)) {
         (void)game_contract_record_objective(
             game,
             objectives & game->generated_contract.objective_mask,
@@ -1680,7 +1703,8 @@ static void finish_encounter(game_state *game)
         game->inventory[
             (game->mission_stage + game->area_id) % CHUM_ITEM_COUNT]++;
     if (game->mission_id >= 0 &&
-        game->area_id == game_content_mission(game->mission_id)->target_area &&
+        game_in_district(
+            game, game_content_mission(game->mission_id)->target_area) &&
         game->mission_phase == 2) {
         game->mission_phase = 3;
         game_contract_story_objective(
@@ -1726,7 +1750,7 @@ static void finish_encounter(game_state *game)
         member->overwatch = 0;
     }
     if (game->generated_contract.state == CHUM_CONTRACT_ACTIVE &&
-        game->generated_contract.target_area == game->area_id &&
+        game_in_district(game, game->generated_contract.target_area) &&
         (game->generated_contract.objective_mask &
          CHUM_OBJECTIVE_COMBAT) != 0u) {
         uint32_t objectives =
@@ -2725,14 +2749,15 @@ int game_inventory_load(const game_state *game, int owner)
 
 static bool safehouse_access(const game_state *game)
 {
-    return game && game->area_id == 0 &&
+    return game && current_district_id(game) == 0 &&
            world_tile(game, game->player_x, game->player_y) == 'P';
 }
 
 static bool transit_stop_access(const game_state *game)
 {
     const chum_area *area = current_area(game);
-    return game && area && game->player_x == area->entry_x &&
+    return game && area && area->kind == CHUM_AREA_EXTERIOR &&
+           game->player_x == area->entry_x &&
            game->player_y == area->entry_y;
 }
 
@@ -3491,7 +3516,7 @@ game_event game_begin_encounter(game_state *game)
     clear_standard_attack(game);
     clear_enemy_attack(game);
     if (game->generated_contract.state == CHUM_CONTRACT_ACTIVE &&
-        game->generated_contract.target_area == game->area_id) {
+        game_in_district(game, game->generated_contract.target_area)) {
         if (game->generated_contract.risk >= 7) contract_pressure++;
         if (game_faction_hostile(
                 game, game->generated_contract.opposition_faction_id))
@@ -3504,7 +3529,8 @@ game_event game_begin_encounter(game_state *game)
     for (index = 0; index < game->enemy_count; ++index) {
         int archetype_id = restricted ?
             (index == 0 ? 2 : 4) :
-            (game->area_id + game->mission_stage + security + index) %
+            (current_district_id(game) + game->mission_stage +
+             security + index) %
                 CHUM_ENEMY_ARCHETYPE_COUNT;
         const chum_enemy_archetype *archetype = game_content_enemy(archetype_id);
         int hp = archetype->hp + game->reputation * 3;
@@ -3614,22 +3640,88 @@ static void complete_mission(game_state *game)
     }
 }
 
-static game_event transition_area(game_state *game, int direction)
+static const chum_area_link *area_link_at(
+    const chum_area *area, int x, int y)
 {
-    int next_area = game->area_id + direction;
+    size_t index;
+    if (!area) return NULL;
+    for (index = 0u; index < area->link_count; ++index)
+        if (area->links[index].source_x == x &&
+            area->links[index].source_y == y)
+            return &area->links[index];
+    return NULL;
+}
+
+static bool area_link_allowed(
+    const game_state *game, const chum_area_link *link)
+{
+    if (!game || !link) return false;
+    switch (link->gate) {
+    case CHUM_AREA_GATE_OPEN:
+        return true;
+    case CHUM_AREA_GATE_MAPPED:
+        return (game->map_mask &
+                (UINT32_C(1) <<
+                 (unsigned int)link->destination_area)) != 0u;
+    case CHUM_AREA_GATE_MISSION_STAGE:
+        return game->mission_stage >= link->gate_value;
+    case CHUM_AREA_GATE_ACTIVE_MISSION:
+        return game->mission_id == link->gate_value &&
+               game->story_contract.state == CHUM_CONTRACT_ACTIVE &&
+               game_in_district(
+                   game, game->story_contract.target_area);
+    }
+    return false;
+}
+
+static void describe_blocked_area_link(
+    game_state *game, const chum_area_link *link)
+{
+    if (!game || !link) return;
+    switch (link->gate) {
+    case CHUM_AREA_GATE_MAPPED:
+        set_message(
+            game,
+            "That destination is not yet indexed in the pocket terminal.");
+        break;
+    case CHUM_AREA_GATE_MISSION_STAGE:
+        set_message(
+            game,
+            "Kestrel quarantine remains sealed until the crew earns clearance.");
+        break;
+    case CHUM_AREA_GATE_ACTIVE_MISSION:
+        set_message(
+            game,
+            "The ward instance exists only while Mercy Protocol is active.");
+        break;
+    case CHUM_AREA_GATE_OPEN:
+        set_message(game, "That authored route is temporarily unavailable.");
+        break;
+    }
+}
+
+static game_event transition_area_link(
+    game_state *game, const chum_area_link *link, bool count_step)
+{
+    const chum_area *source;
     const chum_area *destination;
-    if (next_area < 0 || next_area >= CHUM_AREA_COUNT) {
-        set_message(game, "The district perimeter is sealed tonight.");
+    int source_district;
+    int destination_district;
+    bool district_crossing;
+    if (!game || !link) return GAME_EVENT_NONE;
+    destination = game_content_area(link->destination_area);
+    source = current_area(game);
+    if (!source || !destination) return GAME_EVENT_NONE;
+    if (!area_link_allowed(game, link)) {
+        describe_blocked_area_link(game, link);
         return GAME_EVENT_CONFIRM;
     }
-    if ((game->map_mask &
-         (UINT32_C(1) << (unsigned int)next_area)) == 0u) {
-        set_message(game,
-                    "That destination is not yet indexed in the pocket terminal.");
-        return GAME_EVENT_CONFIRM;
-    }
-    if (game->generated_contract.state == CHUM_CONTRACT_ACTIVE &&
-        game->generated_contract.target_area == game->area_id &&
+    source_district = source->district_id;
+    destination_district = destination->district_id;
+    district_crossing = source_district != destination_district;
+    if (district_crossing &&
+        game->generated_contract.state == CHUM_CONTRACT_ACTIVE &&
+        game->generated_contract.target_area == source_district &&
         (game->generated_contract.objective_mask &
          CHUM_OBJECTIVE_EXTRACT) != 0u) {
         const chum_run_family *family =
@@ -3647,26 +3739,51 @@ static game_event transition_area(game_state *game, int direction)
             (void)game_contract_resolve(
                 game, CHUM_CONTRACT_SUCCESS, outcome);
     }
-    if (game->extraction_ready) complete_mission(game);
-    game->area_id = next_area;
-    game_advance_campaign_time(game, 1);
-    if (active_target_area(game) == next_area &&
-        game->facility_area != next_area)
-        prepare_facility(game, next_area);
-    destination = current_area(game);
-    if (direction > 0) {
-        game->player_x = destination->entry_x;
-        game->player_y = destination->entry_y;
-    } else {
-        int portal_x = destination->entry_x;
-        int portal_y = destination->entry_y;
-        if (find_world_tile(game, '>', &portal_x, &portal_y)) portal_x--;
-        game->player_x = portal_x;
-        game->player_y = portal_y;
+    if (district_crossing && game->extraction_ready)
+        complete_mission(game);
+    if (count_step) {
+        game->steps++;
+        game->walk_ticks = 12u;
     }
-    (void)snprintf(game->message, sizeof game->message,
-                   "Entered %s. Routes and heat carry across districts.",
-                   destination->name);
+    game->area_id = link->destination_area;
+    game->map_mask |=
+        UINT32_C(1) << (unsigned int)link->destination_area;
+    game->player_x = link->destination_x;
+    game->player_y = link->destination_y;
+    if (district_crossing) game_advance_campaign_time(game, 1);
+    if (active_target_area(game) == destination_district &&
+        game->facility_area != destination_district)
+        prepare_facility(game, destination_district);
+    (void)snprintf(
+        game->message, sizeof game->message,
+        "Entered %s. %s",
+        destination->name,
+        district_crossing ?
+        "Routes, time, and heat carry across districts." :
+        "The local interior shares its district state.");
+    return GAME_EVENT_CONFIRM;
+}
+
+static game_event transition_area(game_state *game, int direction)
+{
+    const chum_area *area;
+    int destination_id;
+    size_t index;
+    if (!game || (direction != -1 && direction != 1))
+        return GAME_EVENT_NONE;
+    area = current_area(game);
+    destination_id = game->area_id + direction;
+    if (!area || area->kind != CHUM_AREA_EXTERIOR ||
+        destination_id < 0 ||
+        destination_id >= CHUM_DISTRICT_COUNT) {
+        set_message(game, "The district perimeter is sealed tonight.");
+        return GAME_EVENT_CONFIRM;
+    }
+    for (index = 0u; index < area->link_count; ++index)
+        if (area->links[index].destination_area == destination_id)
+            return transition_area_link(
+                game, &area->links[index], false);
+    set_message(game, "No authored district link exists in that direction.");
     return GAME_EVENT_CONFIRM;
 }
 
@@ -3692,6 +3809,7 @@ game_event game_move(game_state *game, int dx, int dy)
     int next_x;
     int next_y;
     char tile;
+    const chum_area_link *link;
     const chum_mission *mission;
     if (!game || absolute_int(dx) + absolute_int(dy) != 1)
         return GAME_EVENT_NONE;
@@ -3749,13 +3867,14 @@ game_event game_move(game_state *game, int dx, int dy)
             set_message(game, "That route is blocked by authored collision data.");
         return GAME_EVENT_NONE;
     }
+    link = area_link_at(current_area(game), next_x, next_y);
+    if (link)
+        return transition_area_link(game, link, true);
     game->player_x = next_x;
     game->player_y = next_y;
     game->steps++;
     game->walk_ticks = 12u;
     tile = world_tile(game, next_x, next_y);
-    if (tile == '>') return transition_area(game, 1);
-    if (tile == '<') return transition_area(game, -1);
     {
         game_event observed = observe_facility_step(game, tile);
         if (observed != GAME_EVENT_NONE) return observed;
@@ -3766,7 +3885,8 @@ game_event game_move(game_state *game, int dx, int dy)
             return GAME_EVENT_REWARD;
         }
         if (game->generated_contract.state == CHUM_CONTRACT_ACTIVE &&
-            game->generated_contract.target_area == game->area_id &&
+            game_in_district(
+                game, game->generated_contract.target_area) &&
             (game->generated_contract.objective_mask &
              CHUM_OBJECTIVE_EXTRACT) != 0u) {
             const chum_run_family *family =
@@ -3789,9 +3909,11 @@ game_event game_move(game_state *game, int dx, int dy)
         return GAME_EVENT_CONFIRM;
     }
     mission = game_content_mission(game->mission_id);
-    if (tile == 'J' && active_target_area(game) == game->area_id) {
-        if (game->facility_area != game->area_id)
-            prepare_facility(game, game->area_id);
+    if (tile == 'J' &&
+        game_in_district(game, active_target_area(game))) {
+        int district_id = current_district_id(game);
+        if (game->facility_area != district_id)
+            prepare_facility(game, district_id);
         if (mission && game->mission_phase == 1)
             game_contract_story_objective(
                 game, CHUM_OBJECTIVE_ARRIVE, CHUM_OUTCOME_NONE);
@@ -4077,12 +4199,15 @@ static game_event deck_repair_service(game_state *game, int owner)
 
 static game_event transit_service(game_state *game, int direction)
 {
+    const chum_area *source = current_area(game);
     const chum_area *destination;
     int destination_id = game->area_id + direction;
     int maximum_unlocked =
-        minimum_int(CHUM_AREA_COUNT - 1, game->mission_stage + 1);
+        minimum_int(CHUM_DISTRICT_COUNT - 1, game->mission_stage + 1);
     int cost = direction > 0 ? 12 : 8;
-    if (destination_id < 0 || destination_id >= CHUM_AREA_COUNT ||
+    if (!source || source->kind != CHUM_AREA_EXTERIOR ||
+        destination_id < 0 ||
+        destination_id >= CHUM_DISTRICT_COUNT ||
         destination_id > maximum_unlocked ||
         (game->map_mask &
          (UINT32_C(1) << (unsigned int)destination_id)) == 0u) {
@@ -4097,7 +4222,7 @@ static game_event transit_service(game_state *game, int direction)
     destination = game_content_area(destination_id);
     if (!destination) return GAME_EVENT_NONE;
     if (game->generated_contract.state == CHUM_CONTRACT_ACTIVE &&
-        game->generated_contract.target_area == game->area_id &&
+        game_in_district(game, game->generated_contract.target_area) &&
         (game->generated_contract.objective_mask &
          CHUM_OBJECTIVE_EXTRACT) != 0u) {
         const chum_run_family *family =
@@ -6074,9 +6199,9 @@ game_event game_enter_matrix(game_state *game)
                   game->mode != GAME_MODE_ENCOUNTER))
         return GAME_EVENT_NONE;
     if (game->mode == GAME_MODE_WORLD &&
-        active_target_area(game) == game->area_id &&
-        game->facility_area != game->area_id)
-        prepare_facility(game, game->area_id);
+        game_in_district(game, active_target_area(game)) &&
+        game->facility_area != current_district_id(game))
+        prepare_facility(game, current_district_id(game));
     operator_id = best_matrix_operator(game);
     if (operator_id < 0) {
         set_message(game,
@@ -6097,7 +6222,7 @@ game_event game_enter_matrix(game_state *game)
     game->mode = GAME_MODE_MATRIX;
     game->matrix_procedural =
         game->generated_contract.state == CHUM_CONTRACT_ACTIVE &&
-        game->generated_contract.target_area == game->area_id &&
+        game_in_district(game, game->generated_contract.target_area) &&
         (game->generated_contract.objective_mask &
          CHUM_OBJECTIVE_MATRIX) != 0u;
     if (game->matrix_procedural) {
@@ -6352,7 +6477,7 @@ static game_event matrix_complete_objective(game_state *game)
             game, CHUM_OBJECTIVE_MATRIX, outcome);
     }
     if (game->generated_contract.state == CHUM_CONTRACT_ACTIVE &&
-        game->generated_contract.target_area == game->area_id &&
+        game_in_district(game, game->generated_contract.target_area) &&
         (game->generated_contract.objective_mask &
          CHUM_OBJECTIVE_MATRIX) != 0u) {
         (void)game_contract_record_objective(
@@ -7319,7 +7444,7 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
     }
     if (!message &&
         (game->facility_area < -1 ||
-         game->facility_area >= CHUM_AREA_COUNT ||
+         game->facility_area >= CHUM_DISTRICT_COUNT ||
          game->facility_alert < CHUM_ALERT_UNAWARE ||
          game->facility_alert > CHUM_ALERT_LOCKDOWN ||
          game->facility_awareness < 0 || game->facility_awareness > 100 ||
@@ -9940,10 +10065,16 @@ static bool route_world_to(game_state *game, char wanted)
             for (index = 0; index < 4; ++index) {
                 int next_x = x + directions[index][0];
                 int next_y = y + directions[index][1];
+                const chum_area_link *link;
                 if (next_x < 0 || next_x >= GAME_WORLD_COLUMNS ||
                     next_y < 0 || next_y >= GAME_WORLD_ROWS ||
                     visited[next_y][next_x] ||
                     !tile_walkable(game, next_x, next_y))
+                    continue;
+                link = area_link_at(
+                    current_area(game), next_x, next_y);
+                if (link &&
+                    world_tile(game, next_x, next_y) != wanted)
                     continue;
                 visited[next_y][next_x] = true;
                 previous_x[next_y][next_x] = x;
@@ -9979,10 +10110,133 @@ static bool route_world_to(game_state *game, char wanted)
     return false;
 }
 
+static bool route_world_via_link(game_state *game, int destination_id)
+{
+    static const int directions[4][2] = {
+        {1, 0}, {0, 1}, {0, -1}, {-1, 0}
+    };
+    const chum_area *source;
+    int source_id;
+    int target_x = -1;
+    int target_y = -1;
+    int route_guard;
+    size_t link_index;
+    if (!game) return false;
+    source = current_area(game);
+    source_id = game->area_id;
+    if (!source) return false;
+    for (link_index = 0u;
+         link_index < source->link_count; ++link_index) {
+        if (source->links[link_index].destination_area != destination_id)
+            continue;
+        target_x = source->links[link_index].source_x;
+        target_y = source->links[link_index].source_y;
+        break;
+    }
+    if (target_x < 0) return false;
+    for (route_guard = 0; route_guard < 2000; ++route_guard) {
+        int queue_x[GAME_WORLD_COLUMNS * GAME_WORLD_ROWS];
+        int queue_y[GAME_WORLD_COLUMNS * GAME_WORLD_ROWS];
+        int previous_x[GAME_WORLD_ROWS][GAME_WORLD_COLUMNS];
+        int previous_y[GAME_WORLD_ROWS][GAME_WORLD_COLUMNS];
+        bool visited[GAME_WORLD_ROWS][GAME_WORLD_COLUMNS] = {{false}};
+        int head = 0;
+        int tail = 0;
+        int goal_x = -1;
+        int goal_y = -1;
+        int direction_index;
+        int previous_area;
+
+        if (game->area_id == destination_id) return true;
+        if (game->area_id != source_id) return false;
+        if (game->mode == GAME_MODE_ENCOUNTER) {
+            if (!resolve_scripted_encounter(game)) return false;
+            continue;
+        }
+        if (game->mode != GAME_MODE_WORLD) return false;
+        queue_x[tail] = game->player_x;
+        queue_y[tail] = game->player_y;
+        tail++;
+        visited[game->player_y][game->player_x] = true;
+        previous_x[game->player_y][game->player_x] = game->player_x;
+        previous_y[game->player_y][game->player_x] = game->player_y;
+        while (head < tail) {
+            int x = queue_x[head];
+            int y = queue_y[head];
+            head++;
+            if (x == target_x && y == target_y) {
+                goal_x = x;
+                goal_y = y;
+                break;
+            }
+            for (direction_index = 0;
+                 direction_index < 4; ++direction_index) {
+                int next_x = x + directions[direction_index][0];
+                int next_y = y + directions[direction_index][1];
+                const chum_area_link *other_link;
+                if (next_x < 0 || next_x >= GAME_WORLD_COLUMNS ||
+                    next_y < 0 || next_y >= GAME_WORLD_ROWS ||
+                    visited[next_y][next_x] ||
+                    !tile_walkable(game, next_x, next_y))
+                    continue;
+                other_link = area_link_at(source, next_x, next_y);
+                if (other_link &&
+                    (next_x != target_x || next_y != target_y))
+                    continue;
+                visited[next_y][next_x] = true;
+                previous_x[next_y][next_x] = x;
+                previous_y[next_y][next_x] = y;
+                queue_x[tail] = next_x;
+                queue_y[tail] = next_y;
+                tail++;
+            }
+        }
+        if (goal_x < 0) return false;
+        while (previous_x[goal_y][goal_x] != game->player_x ||
+               previous_y[goal_y][goal_x] != game->player_y) {
+            int next_x = previous_x[goal_y][goal_x];
+            int next_y = previous_y[goal_y][goal_x];
+            goal_x = next_x;
+            goal_y = next_y;
+        }
+        previous_area = game->area_id;
+        (void)game_move(
+            game, goal_x - game->player_x,
+            goal_y - game->player_y);
+        if (game->area_id == destination_id) return true;
+        if (game->area_id != previous_area) return false;
+    }
+    return false;
+}
+
 static bool travel_to_area(game_state *game, int target_area)
 {
     int guard = 0;
-    while (game->area_id != target_area && guard++ < CHUM_AREA_COUNT) {
+    if (!game || target_area < 0 ||
+        target_area >= CHUM_DISTRICT_COUNT)
+        return false;
+    while (current_area(game) &&
+           current_area(game)->kind != CHUM_AREA_EXTERIOR &&
+           guard++ < CHUM_AREA_COUNT) {
+        const chum_area *area = current_area(game);
+        int parent_id = -1;
+        size_t link_index;
+        for (link_index = 0u;
+             link_index < area->link_count; ++link_index) {
+            const chum_area *candidate = game_content_area(
+                area->links[link_index].destination_area);
+            if (!candidate || candidate->district_id != area->district_id ||
+                candidate->kind >= area->kind)
+                continue;
+            parent_id = area->links[link_index].destination_area;
+            break;
+        }
+        if (parent_id < 0 ||
+            !route_world_via_link(game, parent_id))
+            return false;
+    }
+    while (game->area_id != target_area &&
+           guard++ < CHUM_DISTRICT_COUNT) {
         int previous_area = game->area_id;
         char portal = target_area > game->area_id ? '>' : '<';
         if (!route_world_to(game, portal) ||
@@ -10226,7 +10480,8 @@ bool game_contract_world_selftest(char *error, size_t error_size)
         }
         if ((contract.objective_mask & CHUM_OBJECTIVE_EXTRACT) != 0u) {
             adjacent_area =
-                target_area + (target_area + 1 < CHUM_AREA_COUNT ? 1 : -1);
+                target_area +
+                (target_area + 1 < CHUM_DISTRICT_COUNT ? 1 : -1);
             if (!travel_to_area(&game, adjacent_area))
                 return fail_contract_world_test(
                     error, error_size, expected_family, "extraction", &game);
@@ -11899,7 +12154,7 @@ bool game_dialogue_selftest(char *error, size_t error_size)
     repair.player_x = game_content_area(repair.area_id)->entry_x;
     repair.player_y = game_content_area(repair.area_id)->entry_y;
     repair.map_mask =
-        (UINT32_C(1) << (CHUM_AREA_COUNT - 1)) - UINT32_C(1);
+        (UINT32_C(1) << (CHUM_DISTRICT_COUNT - 1)) - UINT32_C(1);
     repair.active_crew = 2;
     repair.credits = 100;
     repair.crew[2].attributes[CHUM_ATTRIBUTE_REFLEX] =
@@ -11930,7 +12185,7 @@ bool game_dialogue_selftest(char *error, size_t error_size)
         (repair.clue_mask &
          (UINT32_C(1) << (unsigned int)repair_clue_id)) == 0u ||
         (repair.map_mask &
-         (UINT32_C(1) << (CHUM_AREA_COUNT - 1))) == 0u)
+         (UINT32_C(1) << (CHUM_DISTRICT_COUNT - 1))) == 0u)
         return fail_test(
             error, error_size,
             "allied manual-controller route failed");
@@ -12571,7 +12826,7 @@ bool game_failure_selftest(char *error, size_t error_size,
 
     {
         const char *case_id = "zero-credit-return-routes";
-        for (index = 1; index < CHUM_AREA_COUNT; ++index) {
+        for (index = 1; index < CHUM_DISTRICT_COUNT; ++index) {
             const chum_area *area;
             game_init(&game);
             game.map_mask =
@@ -12615,7 +12870,7 @@ bool game_failure_selftest(char *error, size_t error_size,
         result.combat_losses != 6 ||
         result.run_failures != 3 ||
         result.travel_exhaustion != 1 ||
-        result.zero_credit_routes != CHUM_AREA_COUNT - 1 ||
+        result.zero_credit_routes != CHUM_DISTRICT_COUNT - 1 ||
         result.roundtrips != 16)
         return fail_failure_test(
             error, error_size, "failure-matrix",
@@ -13380,6 +13635,252 @@ bool game_advancement_selftest(
     return true;
 }
 
+static const chum_area_link *area_link_to_destination(
+    const game_state *game, int destination_id)
+{
+    const chum_area *area = current_area(game);
+    size_t index;
+    if (!area) return NULL;
+    for (index = 0u; index < area->link_count; ++index)
+        if (area->links[index].destination_area == destination_id)
+            return &area->links[index];
+    return NULL;
+}
+
+static bool place_adjacent_to_area_link(
+    game_state *game, const chum_area_link *link,
+    int *move_x, int *move_y)
+{
+    static const int directions[4][2] = {
+        {-1, 0}, {1, 0}, {0, -1}, {0, 1}
+    };
+    const chum_area *area = current_area(game);
+    int direction_index;
+    if (!game || !area || !link) return false;
+    for (direction_index = 0;
+         direction_index < 4; ++direction_index) {
+        int x = link->source_x + directions[direction_index][0];
+        int y = link->source_y + directions[direction_index][1];
+        if (!tile_walkable(game, x, y) ||
+            area_link_at(area, x, y))
+            continue;
+        game->player_x = x;
+        game->player_y = y;
+        if (move_x) *move_x = link->source_x - x;
+        if (move_y) *move_y = link->source_y - y;
+        return true;
+    }
+    return false;
+}
+
+static bool traverse_area_link_for_test(
+    game_state *game, int destination_id,
+    bool checked[CHUM_AREA_COUNT][CHUM_AREA_COUNT],
+    int *checked_count, uint32_t *visited_mask)
+{
+    const chum_area_link *link =
+        area_link_to_destination(game, destination_id);
+    int source_id;
+    int move_x;
+    int move_y;
+    if (!game || !checked || !checked_count || !visited_mask ||
+        !link)
+        return false;
+    source_id = game->area_id;
+    if (!place_adjacent_to_area_link(
+            game, link, &move_x, &move_y) ||
+        game_move(game, move_x, move_y) == GAME_EVENT_NONE ||
+        game->area_id != destination_id)
+        return false;
+    if (!checked[source_id][destination_id]) {
+        checked[source_id][destination_id] = true;
+        (*checked_count)++;
+    }
+    *visited_mask |=
+        UINT32_C(1) << (unsigned int)destination_id;
+    return true;
+}
+
+static bool reject_area_link_for_test(
+    game_state *game, int destination_id)
+{
+    const chum_area_link *link =
+        area_link_to_destination(game, destination_id);
+    uint32_t map_mask;
+    uint32_t steps;
+    int area_id;
+    int campaign_hour;
+    int player_x;
+    int player_y;
+    int move_x;
+    int move_y;
+    if (!game || !link ||
+        !place_adjacent_to_area_link(
+            game, link, &move_x, &move_y))
+        return false;
+    area_id = game->area_id;
+    player_x = game->player_x;
+    player_y = game->player_y;
+    steps = game->steps;
+    map_mask = game->map_mask;
+    campaign_hour = game->campaign_hour;
+    return game_move(game, move_x, move_y) == GAME_EVENT_CONFIRM &&
+           game->area_id == area_id &&
+           game->player_x == player_x &&
+           game->player_y == player_y &&
+           game->steps == steps &&
+           game->map_mask == map_mask &&
+           game->campaign_hour == campaign_hour &&
+           (game->map_mask &
+            (UINT32_C(1) <<
+             (unsigned int)destination_id)) == 0u;
+}
+
+bool game_world_topology_selftest(
+    char *error, size_t error_size,
+    chum_world_topology_report *report)
+{
+    bool checked[CHUM_AREA_COUNT][CHUM_AREA_COUNT] = {{false}};
+    chum_world_topology_report result = {0};
+    game_state game;
+    game_state restored;
+    uint8_t first[GAME_SAVE_BYTES];
+    uint8_t second[GAME_SAVE_BYTES];
+    uint32_t visited_mask = UINT32_C(1);
+    int checked_count = 0;
+    int area_id;
+    if (!game_content_validate(error, error_size))
+        return false;
+    for (area_id = 0; area_id < CHUM_AREA_COUNT; ++area_id) {
+        const chum_area *area = game_content_area(area_id);
+        if (!area)
+            return fail_test(
+                error, error_size,
+                "world topology area record is missing");
+        result.areas++;
+        result.directed_links += (int)area->link_count;
+        if (area->kind == CHUM_AREA_EXTERIOR)
+            result.exterior_districts++;
+        else if (area->kind == CHUM_AREA_PUBLIC_INTERIOR)
+            result.public_interiors++;
+        else if (area->kind == CHUM_AREA_RESTRICTED_INTERIOR)
+            result.restricted_interiors++;
+        else if (area->kind == CHUM_AREA_MISSION_INSTANCE)
+            result.mission_instances++;
+    }
+
+    game_init(&game);
+    if (!reject_area_link_for_test(&game, 1))
+        return fail_test(
+            error, error_size,
+            "mapped district admitted the crew before discovery");
+    result.gate_rejections++;
+    game.map_mask =
+        (UINT32_C(1) << CHUM_DISTRICT_COUNT) - UINT32_C(1);
+    if (!traverse_area_link_for_test(
+            &game, CHUM_PUBLIC_INTERIOR_AREA,
+            checked, &checked_count, &visited_mask) ||
+        !traverse_area_link_for_test(
+            &game, 0, checked, &checked_count, &visited_mask))
+        return fail_test(
+            error, error_size,
+            "public interior did not traverse through normal movement");
+    for (area_id = 0; area_id < CHUM_DISTRICT_COUNT - 1; ++area_id) {
+        if (!traverse_area_link_for_test(
+                &game, area_id + 1,
+                checked, &checked_count, &visited_mask) ||
+            !traverse_area_link_for_test(
+                &game, area_id,
+                checked, &checked_count, &visited_mask) ||
+            !traverse_area_link_for_test(
+                &game, area_id + 1,
+                checked, &checked_count, &visited_mask))
+            return fail_test(
+                error, error_size,
+                "district chain did not traverse both directions");
+    }
+
+    game_init(&game);
+    game.area_id = CHUM_FACILITY_BATTLEFIELD;
+    game.player_x =
+        game_content_area(game.area_id)->entry_x;
+    game.player_y =
+        game_content_area(game.area_id)->entry_y;
+    game.map_mask =
+        (UINT32_C(1) << CHUM_DISTRICT_COUNT) - UINT32_C(1);
+    if (!reject_area_link_for_test(
+            &game, CHUM_RESTRICTED_INTERIOR_AREA))
+        return fail_test(
+            error, error_size,
+            "restricted interior admitted the crew before clearance");
+    result.gate_rejections++;
+    game.mission_stage = CHUM_FACILITY_BATTLEFIELD;
+    if (!traverse_area_link_for_test(
+            &game, CHUM_RESTRICTED_INTERIOR_AREA,
+            checked, &checked_count, &visited_mask))
+        return fail_test(
+            error, error_size,
+            "cleared crew could not enter the restricted interior");
+    if (!reject_area_link_for_test(
+            &game, CHUM_MISSION_INSTANCE_AREA))
+        return fail_test(
+            error, error_size,
+            "mission instance admitted the crew without an active mission");
+    result.gate_rejections++;
+    game.mission_id = CHUM_FACILITY_BATTLEFIELD;
+    game.mission_phase = 1;
+    if (!game_contract_begin_story(
+            &game, game.mission_id))
+        return fail_test(
+            error, error_size,
+            "mission-instance story contract did not initialize");
+    prepare_facility(&game, CHUM_FACILITY_BATTLEFIELD);
+    if (!traverse_area_link_for_test(
+            &game, CHUM_MISSION_INSTANCE_AREA,
+            checked, &checked_count, &visited_mask))
+        return fail_test(
+            error, error_size,
+            "active mission could not enter its authored instance");
+    if (game_save_encode(&game, first) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, first, sizeof first) ||
+        restored.area_id != CHUM_MISSION_INSTANCE_AREA ||
+        game_save_encode(&restored, second) != GAME_SAVE_BYTES ||
+        memcmp(first, second, sizeof first) != 0)
+        return fail_test(
+            error, error_size,
+            "mission-instance position did not round-trip canonically");
+    result.roundtrips++;
+    game = restored;
+    if (!traverse_area_link_for_test(
+            &game, CHUM_RESTRICTED_INTERIOR_AREA,
+            checked, &checked_count, &visited_mask) ||
+        !traverse_area_link_for_test(
+            &game, CHUM_FACILITY_BATTLEFIELD,
+            checked, &checked_count, &visited_mask))
+        return fail_test(
+            error, error_size,
+            "mission-instance return route did not remain open");
+
+    result.visited_nodes = mask_count(visited_mask);
+    if (result.areas != CHUM_AREA_COUNT ||
+        result.exterior_districts != CHUM_DISTRICT_COUNT ||
+        result.public_interiors != 1 ||
+        result.restricted_interiors != 1 ||
+        result.mission_instances != 1 ||
+        result.directed_links != CHUM_AREA_LINK_COUNT ||
+        checked_count != CHUM_AREA_LINK_COUNT ||
+        result.visited_nodes != CHUM_AREA_COUNT ||
+        result.gate_rejections != 3 ||
+        result.roundtrips != 1 ||
+        !game_validate(&game, error, error_size))
+        return fail_test(
+            error, error_size,
+            "world topology acceptance coverage is incomplete");
+    if (report) *report = result;
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
 static bool prepare_campaign_crew(game_state *game)
 {
     int ammo_id;
@@ -13469,8 +13970,9 @@ static bool run_campaign_script(game_state *game)
             game_dialogue_choice(game, mission_index != 1) == GAME_EVENT_NONE)
             return false;
         mission = game_content_mission(game->mission_id);
-        if (!mission || !travel_to_area(game, mission->target_area) ||
-            !route_world_to(game, 'J') ||
+        if (!mission || !travel_to_area(game, mission->target_area))
+            return false;
+        if (!route_world_to(game, 'J') ||
             game->mode != GAME_MODE_ENCOUNTER ||
             !resolve_scripted_encounter(game))
             return false;

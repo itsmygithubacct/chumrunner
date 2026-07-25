@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-WORLD-001",
+  "root_area": "null-market",
+  "stable_prefix": {
+    "kind": "exterior",
+    "count": 8,
+    "ids": [
+      "null-market",
+      "azure-transit",
+      "kestrel-lab",
+      "brine-ward",
+      "sump-gardens",
+      "cinder-steps",
+      "pale-quarter",
+      "glassbank"
+    ]
+  },
+  "node_classes": [
+    {
+      "kind": "exterior",
+      "count": 8
+    },
+    {
+      "kind": "public-interior",
+      "count": 1
+    },
+    {
+      "kind": "restricted-interior",
+      "count": 1
+    },
+    {
+      "kind": "mission-instance",
+      "count": 1
+    }
+  ],
+  "appended_nodes": [
+    {
+      "id": "mara-back-room",
+      "kind": "public-interior",
+      "district": "null-market"
+    },
+    {
+      "id": "kestrel-quarantine",
+      "kind": "restricted-interior",
+      "district": "kestrel-lab"
+    },
+    {
+      "id": "mercy-protocol-ward",
+      "kind": "mission-instance",
+      "district": "kestrel-lab"
+    }
+  ],
+  "gate_classes": [
+    {
+      "kind": "open",
+      "early_rejection": false
+    },
+    {
+      "kind": "mapped",
+      "early_rejection": true
+    },
+    {
+      "kind": "mission-stage",
+      "early_rejection": true
+    },
+    {
+      "kind": "active-mission",
+      "early_rejection": true
+    }
+  ],
+  "graph": {
+    "areas": 11,
+    "directed_links": 20,
+    "portal_tile": "I",
+    "bidirectional": true,
+    "connected": true,
+    "interior_travel_hours": 0,
+    "district_travel_hours": 1
+  },
+  "native_test": {
+    "function": "game_world_topology_selftest",
+    "command": "--world-topology-test",
+    "make_target": "test-world-topology",
+    "visited_nodes": 11,
+    "directed_links": 20,
+    "gate_rejections": 3,
+    "roundtrips": 1
+  }
+}

@@ -295,6 +295,28 @@ static int advancement_test(void)
     return EXIT_SUCCESS;
 }
 
+static int world_topology_test(void)
+{
+    char error[160];
+    chum_world_topology_report report = {0};
+    if (!game_world_topology_selftest(
+            error, sizeof error, &report)) {
+        (void)fprintf(
+            stderr, "FAIL world topology: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS world-topology areas=%d districts=%d public=%d "
+        "restricted=%d instances=%d links=%d visited=%d "
+        "gate-rejections=%d roundtrips=%d\n",
+        report.areas, report.exterior_districts,
+        report.public_interiors, report.restricted_interiors,
+        report.mission_instances, report.directed_links,
+        report.visited_nodes, report.gate_rejections,
+        report.roundtrips);
+    return EXIT_SUCCESS;
+}
+
 static bool write_scenario_render(ki_td_soft_renderer *renderer,
                                   const char *base_path,
                                   const char *scenario)
@@ -1858,7 +1880,7 @@ static void usage(const char *program)
         "--economy-test | --contract-test | --infiltration-test | "
         "--special-test | --matrix-test | --dialogue-test | "
         "--save-boundary-test | --failure-test | --archetype-route-test | "
-        "--advancement-test | "
+        "--advancement-test | --world-topology-test | "
         "--fixture-test DIR | --fixture-export FILE | "
         "--audio-test | --version]\n",
         program);
@@ -1891,6 +1913,8 @@ int main(int argc, char **argv)
         return archetype_route_test();
     if (argc == 2 && strcmp(argv[1], "--advancement-test") == 0)
         return advancement_test();
+    if (argc == 2 && strcmp(argv[1], "--world-topology-test") == 0)
+        return world_topology_test();
     if (argc == 3 && strcmp(argv[1], "--render-test") == 0)
         return render_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--cinematic-test") == 0)
@@ -1904,7 +1928,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.24.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.25.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

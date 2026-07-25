@@ -9,12 +9,18 @@ consequences.
 ## Campaign and content
 
 The included campaign follows twelve complete contracts across eight connected
-areas: Null Market,
+districts: Null Market,
 Azure Transit, Kestrel Lab, flooded Relay Six in Brine Ward, the Sump Gardens
 cooperative, Cinder Steps, the Pale Quarter, and Glassbank. Each has an authored contact
 conversation, mission site, battlefield, matrix objective, reward,
 advancement, and extraction state. The Act I break reveals LOW TIDE and
 connects directly to Voss's safehouse call before three playable Act II jobs.
+The connected city graph preserves those eight exterior IDs and adds distinct
+public interiors, restricted interiors, and mission instances. Mara's back
+room is always enterable, Kestrel quarantine requires earned campaign
+clearance, and the Mercy Protocol ward exists only while that story mission is
+active. Interior movement shares district security and costs no campaign hour;
+cross-district links retain map-discovery gates and one-hour travel.
 In Sump Gardens,
 protecting the threatened vote unlocks its illustrated outcome; evacuating the
 meeting records Kestrel's receiver without showing a contradictory victory
@@ -66,7 +72,7 @@ terminals, hazards, reinforcements, pursuit pressure, captured hostiles, and
 objective possession remain coherent when play changes modes or the run is
 saved.
 
-`content/campaign.json` is the only authoritative source for eight maps,
+`content/campaign.json` is the only authoritative source for eleven maps,
 collision tiles, battlefields, Matrix systems, cyberdecks, programs, ICE, files and
 objectives, contracts, seven run families, five
 factions, twelve contacts, clues, key items, conversations, items, ammunition,
@@ -80,7 +86,7 @@ coverage, ranges, cyberware metadata, spell targeting and sustaining, runtime
 spawn cells, campaign routes, cinematic policy, program compatibility, and
 Matrix topology before generating
 `build/content_generated.h`. Generated output is never checked in.
-`make content-schema` executes a locked negative corpus for all 32 campaign
+`make content-schema` executes a locked negative corpus for all 33 campaign
 and cinematic record shapes and all 42 cross-reference families, including
 mission and interlude links to the independently authored cinematic index.
 
@@ -105,9 +111,9 @@ does not own game data or runtime logic.
   prerequisites. Matrix and Magic ranks are the program and spell expertise
   paths; individual spell training and program licenses remain credit-priced
   safehouse services. Advancement purchases are final.
-- Exploration spans eight connected areas with authored collision, contacts,
-  terminals, mission triggers, locked doors, infiltration cover, and explicit
-  extraction routes.
+- Exploration spans eight exterior districts and three linked interiors with
+  authored collision, contacts, terminals, mission triggers, locked doors,
+  infiltration cover, and explicit extraction routes.
 - Encounters use a 10x7 grid, three AP, movement collision, range, line of
   sight, environmental cover, targeting, switching, items, overwatch,
   suppression, marking, jamming, burning, doors, hazards, terminals, objective
@@ -328,7 +334,7 @@ prints a PASS/FAIL/evidence line for every requirement.
 `make profile-complete` is the final completion gate; it deliberately remains
 red while any required item is partial or missing.
 
-`packaging/compatibility-policy.json` freezes 190 ordered campaign, cinematic,
+`packaging/compatibility-policy.json` freezes 193 ordered campaign, cinematic,
 archetype, ammunition, vendor, faction, contact, clue, run-family, and key-item
 IDs, including spells, cyberware, decks, programs, files, ICE, objectives, and
 systems, and save versions 1-12,
@@ -357,6 +363,13 @@ attribute/skill/expertise paths, hard caps, linked-attribute prerequisites,
 the final-purchase rule, and v5/v6 migration behavior. `make
 advancement-policy` checks that contract statically; `make test-advancement`
 also replays every purchase and canonical save path.
+
+`packaging/world-topology-policy.json` locks the append-only eight-district
+prefix, three interior node classes, all 20 bidirectional links, four gate
+classes, and zero-hour local versus one-hour district travel. `make
+world-topology-policy` checks the authored graph; `make test-world-topology`
+also traverses every node and directed link, rejects every early gate, and
+round-trips a save inside the mission instance.
 
 The runtime uses game-kit's semantic audio buses for ten cues selected from the
 complete 64-file cyberpunk/noir bank. `make audio` remains the explicit authoring operation;

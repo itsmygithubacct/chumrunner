@@ -402,6 +402,7 @@ def check_record_negative_corpus(
         count += 1
 
     for identifier, path in (
+        ("area-link", ("areas", 0, "links", 0)),
         ("dialogue-choice", ("dialogues", 0, "choices", 0)),
         ("interlude-page", ("interludes", 0, "pages", 0)),
     ):
@@ -554,7 +555,7 @@ def check(
         cinematic_validator,
     )
     return {
-        "campaign_records": len(campaign_validator.RECORD_SCHEMAS) + 5,
+        "campaign_records": len(campaign_validator.RECORD_SCHEMAS) + 6,
         "cinematic_records": 5,
         "record_cases": record_cases,
         "relation_cases": relation_cases,

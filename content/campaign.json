@@ -4,6 +4,8 @@
     {
       "id": "null-market",
       "name": "NULL MARKET",
+      "kind": "exterior",
+      "district": "null-market",
       "entry": [2, 2],
       "map": [
         "####################",
@@ -16,13 +18,19 @@
         "#..~~~.............#",
         "#........N.........#",
         "#.....######.......#",
-        "#.................>#",
+        "#...............I.>#",
         "####################"
+      ],
+      "links": [
+        {"at": [18, 10], "destination": "azure-transit", "arrival": [2, 10], "gate": "mapped", "gate_value": 0},
+        {"at": [16, 10], "destination": "mara-back-room", "arrival": [2, 10], "gate": "open", "gate_value": 0}
       ]
     },
     {
       "id": "azure-transit",
       "name": "AZURE TRANSIT",
+      "kind": "exterior",
+      "district": "azure-transit",
       "entry": [2, 10],
       "map": [
         "####################",
@@ -37,11 +45,17 @@
         "#..................#",
         "#<................>#",
         "####################"
+      ],
+      "links": [
+        {"at": [1, 10], "destination": "null-market", "arrival": [17, 10], "gate": "open", "gate_value": 0},
+        {"at": [18, 10], "destination": "kestrel-lab", "arrival": [2, 10], "gate": "mapped", "gate_value": 0}
       ]
     },
     {
       "id": "kestrel-lab",
       "name": "KESTREL LAB",
+      "kind": "exterior",
+      "district": "kestrel-lab",
       "entry": [2, 10],
       "map": [
         "####################",
@@ -53,14 +67,21 @@
         "#..#######.#..###..#",
         "#..........#.......#",
         "#..c.......#####...#",
-        "#..................#",
+        "#................I.#",
         "#<................>#",
         "####################"
+      ],
+      "links": [
+        {"at": [1, 10], "destination": "azure-transit", "arrival": [17, 10], "gate": "open", "gate_value": 0},
+        {"at": [18, 10], "destination": "brine-ward", "arrival": [2, 10], "gate": "mapped", "gate_value": 0},
+        {"at": [17, 9], "destination": "kestrel-quarantine", "arrival": [2, 10], "gate": "mission-stage", "gate_value": 2}
       ]
     },
     {
       "id": "brine-ward",
       "name": "BRINE WARD // RELAY SIX",
+      "kind": "exterior",
+      "district": "brine-ward",
       "entry": [2, 10],
       "map": [
         "####################",
@@ -75,11 +96,17 @@
         "#.................E#",
         "#<................>#",
         "####################"
+      ],
+      "links": [
+        {"at": [1, 10], "destination": "kestrel-lab", "arrival": [17, 10], "gate": "open", "gate_value": 0},
+        {"at": [18, 10], "destination": "sump-gardens", "arrival": [2, 10], "gate": "mapped", "gate_value": 0}
       ]
     },
     {
       "id": "sump-gardens",
       "name": "SUMP GARDENS // COOPERATIVE",
+      "kind": "exterior",
+      "district": "sump-gardens",
       "entry": [2, 10],
       "map": [
         "####################",
@@ -94,11 +121,17 @@
         "#.................E#",
         "#<................>#",
         "####################"
+      ],
+      "links": [
+        {"at": [1, 10], "destination": "brine-ward", "arrival": [17, 10], "gate": "open", "gate_value": 0},
+        {"at": [18, 10], "destination": "cinder-steps", "arrival": [2, 10], "gate": "mapped", "gate_value": 0}
       ]
     },
     {
       "id": "cinder-steps",
       "name": "CINDER STEPS // CURFEW",
+      "kind": "exterior",
+      "district": "cinder-steps",
       "entry": [2, 10],
       "map": [
         "####################",
@@ -113,11 +146,17 @@
         "#.................E#",
         "#<................>#",
         "####################"
+      ],
+      "links": [
+        {"at": [1, 10], "destination": "sump-gardens", "arrival": [17, 10], "gate": "open", "gate_value": 0},
+        {"at": [18, 10], "destination": "pale-quarter", "arrival": [2, 10], "gate": "mapped", "gate_value": 0}
       ]
     },
     {
       "id": "pale-quarter",
       "name": "PALE QUARTER // EAST STAIR",
+      "kind": "exterior",
+      "district": "pale-quarter",
       "entry": [2, 10],
       "map": [
         "####################",
@@ -132,11 +171,17 @@
         "#.........####.....#",
         "#<................>#",
         "####################"
+      ],
+      "links": [
+        {"at": [1, 10], "destination": "cinder-steps", "arrival": [17, 10], "gate": "open", "gate_value": 0},
+        {"at": [18, 10], "destination": "glassbank", "arrival": [17, 10], "gate": "mapped", "gate_value": 0}
       ]
     },
     {
       "id": "glassbank",
       "name": "GLASSBANK // OUTER VAULT",
+      "kind": "exterior",
+      "district": "glassbank",
       "entry": [17, 10],
       "map": [
         "####################",
@@ -151,6 +196,82 @@
         "#.........####.....#",
         "#<.................#",
         "####################"
+      ],
+      "links": [
+        {"at": [1, 10], "destination": "pale-quarter", "arrival": [17, 10], "gate": "open", "gate_value": 0}
+      ]
+    },
+    {
+      "id": "mara-back-room",
+      "name": "MARA'S BACK ROOM // PUBLIC",
+      "kind": "public-interior",
+      "district": "null-market",
+      "entry": [2, 10],
+      "map": [
+        "####################",
+        "#....c.............#",
+        "#..P...............#",
+        "#..####............#",
+        "#......c...........#",
+        "#..................#",
+        "#.....######.......#",
+        "#..................#",
+        "#.............c....#",
+        "#..................#",
+        "#I.................#",
+        "####################"
+      ],
+      "links": [
+        {"at": [1, 10], "destination": "null-market", "arrival": [15, 10], "gate": "open", "gate_value": 0}
+      ]
+    },
+    {
+      "id": "kestrel-quarantine",
+      "name": "KESTREL QUARANTINE // RESTRICTED",
+      "kind": "restricted-interior",
+      "district": "kestrel-lab",
+      "entry": [2, 10],
+      "map": [
+        "####################",
+        "#....c............I#",
+        "#..####......####..#",
+        "#........T.........#",
+        "#..c...............#",
+        "#......######......#",
+        "#..................#",
+        "#..####......####..#",
+        "#...........c......#",
+        "#..................#",
+        "#I.................#",
+        "####################"
+      ],
+      "links": [
+        {"at": [1, 10], "destination": "kestrel-lab", "arrival": [16, 9], "gate": "open", "gate_value": 0},
+        {"at": [18, 1], "destination": "mercy-protocol-ward", "arrival": [2, 10], "gate": "active-mission", "gate_value": 2}
+      ]
+    },
+    {
+      "id": "mercy-protocol-ward",
+      "name": "MERCY PROTOCOL // INSTANCE",
+      "kind": "mission-instance",
+      "district": "kestrel-lab",
+      "entry": [2, 10],
+      "map": [
+        "####################",
+        "#....c.............#",
+        "#..####......####..#",
+        "#........T.........#",
+        "#...c..............#",
+        "#......######......#",
+        "#..........J.......#",
+        "#..####......####..#",
+        "#...............E..#",
+        "#..................#",
+        "#I.................#",
+        "####################"
+      ],
+      "links": [
+        {"at": [1, 10], "destination": "kestrel-quarantine", "arrival": [17, 1], "gate": "open", "gate_value": 0}
       ]
     }
   ],

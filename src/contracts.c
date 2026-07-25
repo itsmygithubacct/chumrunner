@@ -175,7 +175,7 @@ static bool area_supports_objectives(
     bool has_terminal = false;
     bool has_exit = false;
     int row;
-    if (!area) return false;
+    if (!area || area->kind != CHUM_AREA_EXTERIOR) return false;
     for (row = 0; row < GAME_WORLD_ROWS; ++row) {
         const char *tiles = area->world[row];
         if (!tiles) return false;
@@ -203,7 +203,7 @@ static int known_area_count(
     int area;
     int count = 0;
     if (!game) return 0;
-    for (area = 0; area < CHUM_AREA_COUNT; ++area)
+    for (area = 0; area < CHUM_DISTRICT_COUNT; ++area)
         if ((game->map_mask & contract_bit(area)) != 0u &&
             area_supports_objectives(area, objective_mask))
             count++;
@@ -215,7 +215,7 @@ static int known_area_at(
 {
     int area;
     if (!game || ordinal < 0) return -1;
-    for (area = 0; area < CHUM_AREA_COUNT; ++area) {
+    for (area = 0; area < CHUM_DISTRICT_COUNT; ++area) {
         if ((game->map_mask & contract_bit(area)) == 0u ||
             !area_supports_objectives(area, objective_mask))
             continue;

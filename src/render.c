@@ -404,19 +404,23 @@ static void draw_backdrop(ki_td_soft_renderer *renderer,
                           const ki_td_view *view, const game_state *game)
 {
     const kilix_asset_image *backdrop;
+    const chum_area *area;
     ki_td_rgba8 image;
+    int district_id;
     if (!renderer || !view || !game) return;
+    area = game_content_area(game->area_id);
+    district_id = area ? area->district_id : -1;
     if (game->mode == GAME_MODE_MATRIX)
         backdrop = game_backdrops[3];
-    else if (game->area_id >= 0 && game->area_id < 3)
-        backdrop = game_backdrops[game->area_id];
-    else if (game->area_id == 3)
+    else if (district_id >= 0 && district_id < 3)
+        backdrop = game_backdrops[district_id];
+    else if (district_id == 3)
         backdrop = game_cinematics[4];
-    else if (game->area_id == 4)
+    else if (district_id == 4)
         backdrop = game_cinematics[5];
-    else if (game->area_id == 5)
+    else if (district_id == 5)
         backdrop = game_cinematics[6];
-    else if (game->area_id == 6)
+    else if (district_id == 6)
         backdrop = game_cinematics[7];
     else
         backdrop = NULL;
@@ -442,6 +446,7 @@ static uint32_t tile_color(char tile)
     case 'E': return GAME_PROFILE.accent;
     case 'D': return UINT32_C(0xa66cff);
     case 'c': return UINT32_C(0x275c69);
+    case 'I':
     case '<':
     case '>': return GAME_PROFILE.player;
     default: return GAME_PROFILE.ground;
@@ -662,7 +667,8 @@ static void draw_world(ki_td_soft_renderer *renderer,
             ki_td_soft_fill_rect(renderer, view, px, py,
                                  TILE_W - 1.0f, TILE_H - 1.0f,
                                  color, alpha);
-            if (tile == 'N' || tile == 'T' || tile == 'J' || tile == 'E')
+            if (tile == 'N' || tile == 'T' || tile == 'J' ||
+                tile == 'E' || tile == 'I')
                 ki_td_soft_fill_circle(renderer, view,
                                        px + TILE_W * 0.5f,
                                        py + TILE_H * 0.5f, 2.1f,
