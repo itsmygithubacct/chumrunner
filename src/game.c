@@ -187,6 +187,81 @@ const char *game_posture_name(chum_runner_posture posture)
            names[(int)posture] : "?";
 }
 
+const char *game_runner_retreat_rule_name(chum_runner_retreat_rule rule)
+{
+    static const char *const names[] = {
+        "HEALTH", "PRESSURE", "ISOLATION"
+    };
+    return rule >= CHUM_RETREAT_HEALTH &&
+           rule <= CHUM_RETREAT_ISOLATION ?
+           names[(int)rule] : "?";
+}
+
+const char *game_runner_ai_action_name(chum_runner_ai_action action)
+{
+    static const char *const names[] = {
+        "NONE", "OVERWATCH", "REGROUP", "ADVANCE", "WITHDRAW", "FIRE"
+    };
+    return action >= CHUM_RUNNER_AI_NONE &&
+           action <= CHUM_RUNNER_AI_FIRE ?
+           names[(int)action] : "?";
+}
+
+const chum_runner_ai_profile *game_authored_runner_ai_profile(
+    int crew_index)
+{
+    int contact_index;
+    int runner_index = 0;
+    if (crew_index < 0 || crew_index >= CHUM_CREW_COUNT) return NULL;
+    for (contact_index = 0;
+         contact_index < CHUM_CONTACT_COUNT;
+         ++contact_index) {
+        const chum_contact *contact =
+            game_content_contact(contact_index);
+        if (!contact || contact->kind != CHUM_CONTACT_RUNNER) continue;
+        if (runner_index == crew_index)
+            return game_content_runner_ai_profile(
+                contact->ai_profile_id);
+        runner_index++;
+    }
+    return NULL;
+}
+
+const chum_runner_ai_profile *game_generate_runner_ai_profile(
+    uint32_t seed)
+{
+    return game_content_runner_ai_profile(
+        (int)(seed % CHUM_RUNNER_AI_PROFILE_COUNT));
+}
+
+static const chum_runner_ai_profile *crew_runner_ai_profile(
+    const game_state *game, int crew_index)
+{
+    if (!game || crew_index < 0 || crew_index >= CHUM_CREW_COUNT)
+        return NULL;
+    if (crew_index == 0) {
+        const chum_starter_archetype *archetype =
+            game_content_starter_archetype(game->starter_archetype);
+        if (archetype)
+            return game_content_runner_ai_profile(
+                archetype->ai_profile_id);
+    }
+    return game_authored_runner_ai_profile(crew_index);
+}
+
+static void reset_runner_ai_postures(game_state *game)
+{
+    int index;
+    if (!game) return;
+    for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+        const chum_runner_ai_profile *profile =
+            crew_runner_ai_profile(game, index);
+        game->crew_posture[index] = profile ?
+            profile->default_posture :
+            (index == 0 ? CHUM_POSTURE_HOLD : CHUM_POSTURE_FOLLOW);
+    }
+}
+
 const char *game_alert_name(chum_alert_level alert)
 {
     static const char *const names[] = {
@@ -472,7 +547,6 @@ static bool facility_active(const game_state *game)
 
 static void prepare_facility(game_state *game, int area_id)
 {
-    int index;
     if (!game || area_id < 0 || area_id >= CHUM_DISTRICT_COUNT) return;
     game->facility_area = area_id;
     game->facility_alert = CHUM_ALERT_UNAWARE;
@@ -489,9 +563,7 @@ static void prepare_facility(game_state *game, int area_id)
     game->reinforcement_waves = 0;
     game->escape_pressure = 0;
     game->captured_hostiles = 0;
-    for (index = 0; index < CHUM_CREW_COUNT; ++index)
-        game->crew_posture[index] = CHUM_POSTURE_FOLLOW;
-    game->crew_posture[0] = CHUM_POSTURE_HOLD;
+    reset_runner_ai_postures(game);
 }
 
 static void refresh_facility_alert(game_state *game)
@@ -2478,6 +2550,39 @@ static bool move_crew_one_step(
     return true;
 }
 
+static bool move_crew_away_one_step(
+    game_state *game, int crew_index, int threat_x, int threat_y)
+{
+    static const int directions[4][2] = {
+        {-1, 0}, {0, -1}, {0, 1}, {1, 0}
+    };
+    chum_crew_member *member = &game->crew[crew_index];
+    int current = battle_distance(
+        member->battle_x, member->battle_y, threat_x, threat_y);
+    int best = current;
+    int best_x = member->battle_x;
+    int best_y = member->battle_y;
+    int index;
+    for (index = 0; index < 4; ++index) {
+        int next_x = member->battle_x + directions[index][0];
+        int next_y = member->battle_y + directions[index][1];
+        int distance;
+        if (!battle_tile_open(game, next_x, next_y) ||
+            battle_occupied(game, next_x, next_y, crew_index, -1))
+            continue;
+        distance = battle_distance(next_x, next_y, threat_x, threat_y);
+        if (distance > best) {
+            best = distance;
+            best_x = next_x;
+            best_y = next_y;
+        }
+    }
+    if (best == current) return false;
+    member->battle_x = best_x;
+    member->battle_y = best_y;
+    return true;
+}
+
 static bool companion_fire(game_state *game, int crew_index, int enemy_index)
 {
     chum_crew_member *member = &game->crew[crew_index];
@@ -2498,6 +2603,136 @@ static bool companion_fire(game_state *game, int crew_index, int enemy_index)
     return true;
 }
 
+static int runner_pressure_score(
+    const game_state *game, const chum_crew_member *member)
+{
+    int active_enemies = 0;
+    int score;
+    int index;
+    for (index = 0; index < game->enemy_count; ++index)
+        if (enemy_active(&game->enemies[index])) active_enemies++;
+    score = active_enemies * 20 +
+            (int)game->facility_alert * 10;
+    if (member->status != CHUM_STATUS_CLEAR) score += 15;
+    if (member->max_stun > 0)
+        score += member->stun * 20 / member->max_stun;
+    return clamp_int(score, 0, 100);
+}
+
+static bool runner_is_isolated(
+    const game_state *game, int crew_index)
+{
+    int index;
+    const chum_crew_member *member = &game->crew[crew_index];
+    for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+        const chum_crew_member *ally;
+        if (index == crew_index) continue;
+        ally = &game->crew[index];
+        if (member_conscious(ally) &&
+            battle_distance(
+                member->battle_x, member->battle_y,
+                ally->battle_x, ally->battle_y) <= 3)
+            return false;
+    }
+    return true;
+}
+
+static bool runner_should_retreat(
+    const game_state *game, int crew_index,
+    const chum_runner_ai_profile *profile)
+{
+    const chum_crew_member *member = &game->crew[crew_index];
+    int pressure;
+    if (profile->retreat_rule == CHUM_RETREAT_HEALTH &&
+        member->max_hp > 0 &&
+        member->hp * 100 <=
+            member->max_hp * profile->retreat_hp_percent)
+        return true;
+    pressure = runner_pressure_score(game, member);
+    if (profile->retreat_rule == CHUM_RETREAT_PRESSURE)
+        return pressure > profile->risk_tolerance;
+    if (profile->retreat_rule == CHUM_RETREAT_ISOLATION)
+        return pressure > profile->risk_tolerance &&
+               runner_is_isolated(game, crew_index);
+    return false;
+}
+
+static chum_runner_ai_action companion_ai_step(
+    game_state *game, int crew_index,
+    const chum_runner_ai_profile *profile,
+    chum_runner_posture posture)
+{
+    chum_crew_member *member;
+    const chum_enemy *enemy;
+    const chum_equipment *weapon;
+    int enemy_index;
+    int distance;
+    int pressure;
+    if (!game || !profile || crew_index < 0 ||
+        crew_index >= CHUM_CREW_COUNT ||
+        posture < CHUM_POSTURE_HOLD ||
+        posture > CHUM_POSTURE_AGGRESSIVE)
+        return CHUM_RUNNER_AI_NONE;
+    member = &game->crew[crew_index];
+    if (!member_conscious(member)) return CHUM_RUNNER_AI_NONE;
+    enemy_index = nearest_active_enemy(
+        game, member->battle_x, member->battle_y);
+    if (enemy_index < 0) return CHUM_RUNNER_AI_NONE;
+    enemy = &game->enemies[enemy_index];
+    weapon = game_content_equipment(member->weapon_id);
+    distance = battle_distance(
+        member->battle_x, member->battle_y, enemy->x, enemy->y);
+    pressure = runner_pressure_score(game, member);
+
+    if (runner_should_retreat(game, crew_index, profile)) {
+        if (move_crew_away_one_step(
+                game, crew_index, enemy->x, enemy->y))
+            return CHUM_RUNNER_AI_WITHDRAW;
+        member->overwatch =
+            weapon && member->weapon_ammo[member->weapon_id] > 0;
+        return member->overwatch ?
+               CHUM_RUNNER_AI_OVERWATCH : CHUM_RUNNER_AI_NONE;
+    }
+    if (pressure > profile->risk_tolerance) {
+        if (distance < profile->preferred_range &&
+            move_crew_away_one_step(
+                game, crew_index, enemy->x, enemy->y))
+            return CHUM_RUNNER_AI_WITHDRAW;
+        member->overwatch =
+            weapon && member->weapon_ammo[member->weapon_id] > 0;
+        return member->overwatch ?
+               CHUM_RUNNER_AI_OVERWATCH : CHUM_RUNNER_AI_NONE;
+    }
+    if (posture == CHUM_POSTURE_HOLD) {
+        member->overwatch =
+            weapon && member->weapon_ammo[member->weapon_id] > 0;
+        return member->overwatch ?
+               CHUM_RUNNER_AI_OVERWATCH : CHUM_RUNNER_AI_NONE;
+    }
+    if (posture == CHUM_POSTURE_FOLLOW) {
+        const chum_crew_member *leader =
+            &game->crew[game->active_crew];
+        if (battle_distance(
+                member->battle_x, member->battle_y,
+                leader->battle_x, leader->battle_y) > 2 &&
+            move_crew_one_step(
+                game, crew_index,
+                leader->battle_x, leader->battle_y))
+            return CHUM_RUNNER_AI_REGROUP;
+        if (companion_fire(game, crew_index, enemy_index))
+            return CHUM_RUNNER_AI_FIRE;
+        return CHUM_RUNNER_AI_NONE;
+    }
+    if (distance > profile->preferred_range &&
+        move_crew_one_step(game, crew_index, enemy->x, enemy->y))
+        return CHUM_RUNNER_AI_ADVANCE;
+    if (companion_fire(game, crew_index, enemy_index))
+        return CHUM_RUNNER_AI_FIRE;
+    if (move_crew_one_step(game, crew_index, enemy->x, enemy->y))
+        return CHUM_RUNNER_AI_ADVANCE;
+    return CHUM_RUNNER_AI_NONE;
+}
+
 static void companion_posture_phase(game_state *game)
 {
     int index;
@@ -2505,35 +2740,12 @@ static void companion_posture_phase(game_state *game)
          index < CHUM_CREW_COUNT && game->mode == GAME_MODE_ENCOUNTER;
          ++index) {
         chum_crew_member *member = &game->crew[index];
-        int enemy_index;
+        const chum_runner_ai_profile *profile;
         if (index == game->active_crew || !member_conscious(member))
             continue;
-        enemy_index = nearest_active_enemy(
-            game, member->battle_x, member->battle_y);
-        if (enemy_index < 0) break;
-        if (game->crew_posture[index] == CHUM_POSTURE_HOLD) {
-            if (member->weapon_ammo[member->weapon_id] > 0)
-                member->overwatch = 1;
-            continue;
-        }
-        if (game->crew_posture[index] == CHUM_POSTURE_FOLLOW) {
-            const chum_crew_member *leader =
-                &game->crew[game->active_crew];
-            if (battle_distance(
-                    member->battle_x, member->battle_y,
-                    leader->battle_x, leader->battle_y) > 2) {
-                (void)move_crew_one_step(
-                    game, index, leader->battle_x, leader->battle_y);
-                continue;
-            }
-            (void)companion_fire(game, index, enemy_index);
-            continue;
-        }
-        if (!companion_fire(game, index, enemy_index)) {
-            const chum_enemy *enemy = &game->enemies[enemy_index];
-            (void)move_crew_one_step(
-                game, index, enemy->x, enemy->y);
-        }
+        profile = crew_runner_ai_profile(game, index);
+        (void)companion_ai_step(
+            game, index, profile, game->crew_posture[index]);
     }
 }
 
@@ -3269,6 +3481,11 @@ static bool apply_starter_archetype(game_state *game, int archetype_id)
     game->crew[0].inventory[1] = 1;
     game->crew[0].inventory[3] = 1;
     game->starter_archetype = archetype_id;
+    game->crew_posture[0] =
+        game_content_runner_ai_profile(archetype->ai_profile_id) ?
+        game_content_runner_ai_profile(
+            archetype->ai_profile_id)->default_posture :
+        CHUM_POSTURE_HOLD;
     return true;
 }
 
@@ -3289,13 +3506,22 @@ static void initialize_support_crew(game_state *game)
     initialize_member(
         &game->crew[2], patch_attributes, patch_skills,
         2, 3, 7, 5, 4, 75, 100, 5);
+    {
+        const chum_runner_ai_profile *cipher_profile =
+            game_authored_runner_ai_profile(1);
+        const chum_runner_ai_profile *patch_profile =
+            game_authored_runner_ai_profile(2);
+        game->crew_posture[1] = cipher_profile ?
+            cipher_profile->default_posture : CHUM_POSTURE_FOLLOW;
+        game->crew_posture[2] = patch_profile ?
+            patch_profile->default_posture : CHUM_POSTURE_FOLLOW;
+    }
 }
 
 void game_init(game_state *game)
 {
     game_accessibility_settings accessibility;
     const chum_area *area;
-    int index;
     if (!game) return;
     (void)memset(game, 0, sizeof *game);
     game->area_id = 0;
@@ -3334,11 +3560,9 @@ void game_init(game_state *game)
     game->encounter_origin = CHUM_ENCOUNTER_WORLD;
     game_accessibility_settings_init(&accessibility);
     game_accessibility_apply(game, &accessibility);
-    for (index = 0; index < CHUM_CREW_COUNT; ++index)
-        game->crew_posture[index] = index == 0 ?
-            CHUM_POSTURE_HOLD : CHUM_POSTURE_FOLLOW;
     (void)apply_starter_archetype(game, CHUM_ARCHETYPE_IRON_JACKAL);
     initialize_support_crew(game);
+    reset_runner_ai_postures(game);
     game->inventory[0] = 1;
     game->inventory[2] = 1;
     game->stash_ammo[0] = game_content_ammo(0)->bundle;
@@ -8997,9 +9221,7 @@ static void normalize_migrated_infiltration(game_state *game)
     game->reinforcement_waves = 0;
     game->escape_pressure = 0;
     game->captured_hostiles = 0;
-    for (index = 0; index < CHUM_CREW_COUNT; ++index)
-        game->crew_posture[index] =
-            index == 0 ? CHUM_POSTURE_HOLD : CHUM_POSTURE_FOLLOW;
+    reset_runner_ai_postures(game);
     for (index = 0; index < CHUM_ENEMY_MAX; ++index) {
         const chum_enemy_archetype *archetype =
             game_content_enemy(game->enemies[index].archetype);
@@ -19105,6 +19327,228 @@ bool game_run_resolution_selftest(
         return fail_test(
             error, error_size,
             "run-resolution acceptance coverage is incomplete");
+    if (report) *report = result;
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
+static void prepare_runner_ai_fixture(game_state *game)
+{
+    game_init(game);
+    game->mode = GAME_MODE_ENCOUNTER;
+    game->mission_id = -1;
+    game->area_id = 0;
+    game->active_crew = 0;
+    game->facility_alert = CHUM_ALERT_ALARMED;
+    game->enemy_count = CHUM_ENEMY_MAX;
+    game->target_enemy = 0;
+    game->crew[0].battle_x = 0;
+    game->crew[0].battle_y = 0;
+    game->crew[1].battle_x = 3;
+    game->crew[1].battle_y = 3;
+    game->crew[2].battle_x = 1;
+    game->crew[2].battle_y = 5;
+    game->crew[2].runner_state = CHUM_RUNNER_AVAILABLE;
+    game->crew[1].hp = game->crew[1].max_hp;
+    game->crew[1].stun = 0;
+    game->crew[1].status = CHUM_STATUS_MARKED;
+    game->crew[1].overwatch = 0;
+    game->enemies[0] = (chum_enemy){
+        0, 200, 200, 0, CHUM_STATUS_CLEAR,
+        7, 3, 1, 3, 6, 100, 0
+    };
+    game->enemies[1] = (chum_enemy){
+        0, 200, 200, 0, CHUM_STATUS_CLEAR,
+        7, 5, 1, 3, 6, 100, 0
+    };
+    game->enemies[2] = (chum_enemy){
+        0, 200, 200, 0, CHUM_STATUS_CLEAR,
+        7, 1, 1, 3, 6, 100, 0
+    };
+}
+
+static bool runner_ai_fixtures_match(
+    const game_state *first, const game_state *second)
+{
+    return first->crew[1].battle_x == second->crew[1].battle_x &&
+           first->crew[1].battle_y == second->crew[1].battle_y &&
+           first->crew[1].overwatch == second->crew[1].overwatch &&
+           memcmp(
+               first->crew[1].weapon_ammo,
+               second->crew[1].weapon_ammo,
+               sizeof first->crew[1].weapon_ammo) == 0 &&
+           first->enemies[0].hp == second->enemies[0].hp;
+}
+
+static void runner_ai_set_pressure(
+    game_state *game, bool isolated)
+{
+    int index;
+    static const int positions[CHUM_ENEMY_MAX][2] = {
+        {7, 1}, {7, 3}, {7, 5}
+    };
+    game->facility_alert = CHUM_ALERT_ALARMED;
+    game->enemy_count = CHUM_ENEMY_MAX;
+    for (index = 0; index < CHUM_ENEMY_MAX; ++index) {
+        game->enemies[index] = (chum_enemy){
+            0, 200, 200, 0, CHUM_STATUS_CLEAR,
+            positions[index][0], positions[index][1],
+            1, 3, 6, 100, 0
+        };
+    }
+    if (isolated) {
+        game->crew[0].battle_x = 0;
+        game->crew[0].battle_y = 0;
+        game->crew[2].runner_state = CHUM_RUNNER_AVAILABLE;
+    }
+}
+
+bool game_runner_ai_selftest(
+    char *error, size_t error_size,
+    chum_runner_ai_report *report)
+{
+    static const chum_runner_ai_action expected_actions[] = {
+        CHUM_RUNNER_AI_OVERWATCH,
+        CHUM_RUNNER_AI_REGROUP,
+        CHUM_RUNNER_AI_WITHDRAW
+    };
+    static const bool expected_over_tolerance[] = {
+        false, false, true
+    };
+    chum_runner_ai_report result = {0};
+    uint32_t behavior_mask = 0u;
+    int profile_index;
+    if (report) (void)memset(report, 0, sizeof *report);
+    if (!game_content_validate(error, error_size))
+        return false;
+
+    for (profile_index = 0;
+         profile_index < CHUM_RUNNER_AI_PROFILE_COUNT;
+         ++profile_index) {
+        const chum_runner_ai_profile *authored =
+            game_authored_runner_ai_profile(profile_index);
+        const chum_runner_ai_profile *generated =
+            game_generate_runner_ai_profile((uint32_t)profile_index);
+        game_state authored_first;
+        game_state authored_second;
+        game_state generated_first;
+        chum_runner_ai_action authored_action;
+        chum_runner_ai_action repeated_action;
+        chum_runner_ai_action generated_action;
+        int pressure;
+        if (!authored || !generated ||
+            authored != game_content_runner_ai_profile(profile_index) ||
+            generated != authored)
+            return fail_test(
+                error, error_size,
+                "authored/generated runner AI profile binding differs");
+        prepare_runner_ai_fixture(&authored_first);
+        prepare_runner_ai_fixture(&authored_second);
+        prepare_runner_ai_fixture(&generated_first);
+        authored_action = companion_ai_step(
+            &authored_first, 1, authored,
+            authored->default_posture);
+        repeated_action = companion_ai_step(
+            &authored_second, 1, authored,
+            authored->default_posture);
+        generated_action = companion_ai_step(
+            &generated_first, 1, generated,
+            generated->default_posture);
+        if (authored_action != expected_actions[profile_index] ||
+            repeated_action != authored_action ||
+            generated_action != authored_action ||
+            !runner_ai_fixtures_match(
+                &authored_first, &authored_second) ||
+            !runner_ai_fixtures_match(
+                &authored_first, &generated_first))
+            return fail_test(
+                error, error_size,
+                "runner AI specialties are not reproducibly distinct");
+        behavior_mask |=
+            UINT32_C(1) << (unsigned int)authored_action;
+        result.profiles++;
+        result.authored_runners++;
+        result.generated_runners++;
+        result.deterministic_replays += 2;
+
+        prepare_runner_ai_fixture(&authored_first);
+        runner_ai_set_pressure(&authored_first, false);
+        pressure = runner_pressure_score(
+            &authored_first, &authored_first.crew[1]);
+        if ((pressure > authored->risk_tolerance) !=
+            expected_over_tolerance[profile_index])
+            return fail_test(
+                error, error_size,
+                "runner AI risk tolerance did not divide pressure");
+        result.risk_checks++;
+    }
+    result.distinct_behaviors = 0;
+    for (profile_index = 0;
+         profile_index <= CHUM_RUNNER_AI_FIRE;
+         ++profile_index)
+        if ((behavior_mask &
+             (UINT32_C(1) << (unsigned int)profile_index)) != 0u)
+            result.distinct_behaviors++;
+
+    for (profile_index = 0;
+         profile_index < CHUM_RUNNER_AI_PROFILE_COUNT;
+         ++profile_index) {
+        const chum_runner_ai_profile *profile =
+            game_content_runner_ai_profile(profile_index);
+        game_state retreat;
+        prepare_runner_ai_fixture(&retreat);
+        if (profile_index == 0)
+            retreat.crew[1].hp = 1;
+        else {
+            runner_ai_set_pressure(
+                &retreat, profile_index == 2);
+            retreat.crew[1].status = CHUM_STATUS_MARKED;
+            if (profile_index == 1)
+                retreat.crew[1].stun =
+                    retreat.crew[1].max_stun / 2;
+        }
+        if (!profile ||
+            !runner_should_retreat(&retreat, 1, profile) ||
+            companion_ai_step(
+                &retreat, 1, profile,
+                profile->default_posture) !=
+                CHUM_RUNNER_AI_WITHDRAW)
+            return fail_test(
+                error, error_size,
+                "runner AI retreat rule did not withdraw");
+        result.retreat_checks++;
+    }
+
+    {
+        game_state current;
+        game_state restored;
+        uint8_t first[GAME_SAVE_BYTES];
+        uint8_t second[GAME_SAVE_BYTES];
+        game_init(&current);
+        if (current.crew_posture[0] != CHUM_POSTURE_HOLD ||
+            current.crew_posture[1] != CHUM_POSTURE_FOLLOW ||
+            current.crew_posture[2] != CHUM_POSTURE_FOLLOW ||
+            game_save_encode(&current, first) != GAME_SAVE_BYTES ||
+            !game_save_decode(&restored, first, sizeof first) ||
+            game_save_encode(&restored, second) != GAME_SAVE_BYTES ||
+            memcmp(first, second, sizeof first) != 0)
+            return fail_test(
+                error, error_size,
+                "runner AI posture defaults did not round-trip canonically");
+        result.canonical_roundtrips++;
+    }
+
+    if (result.profiles != 3 ||
+        result.authored_runners != 3 ||
+        result.generated_runners != 3 ||
+        result.distinct_behaviors != 3 ||
+        result.risk_checks != 3 ||
+        result.retreat_checks != 3 ||
+        result.deterministic_replays != 6 ||
+        result.canonical_roundtrips != 1)
+        return fail_test(
+            error, error_size,
+            "runner AI acceptance coverage is incomplete");
     if (report) *report = result;
     if (error && error_size) error[0] = '\0';
     return true;

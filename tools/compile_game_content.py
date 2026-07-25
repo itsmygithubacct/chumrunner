@@ -29,8 +29,8 @@ ROOT_FIELDS = frozenset({
     "run_families", "key_items", "missions", "dialogues", "interludes",
     "items", "equipment", "spells", "cyberdecks", "programs",
     "matrix_files", "matrix_ice", "matrix_objectives", "matrix_systems",
-    "ammunition", "vendors", "starter_archetypes", "enemies",
-    "battlefields", "matrix",
+    "ammunition", "vendors", "runner_ai_profiles", "starter_archetypes",
+    "enemies", "battlefields", "matrix",
 })
 RECORD_SCHEMAS = {
     "areas": (
@@ -47,7 +47,7 @@ RECORD_SCHEMAS = {
     "contacts": (
         frozenset({
             "id", "name", "kind", "faction", "area",
-            "minimum_reputation", "run_families",
+            "minimum_reputation", "ai_profile", "run_families",
         }),
         frozenset(),
     ),
@@ -159,10 +159,17 @@ RECORD_SCHEMAS = {
         }),
         frozenset(),
     ),
+    "runner_ai_profiles": (
+        frozenset({
+            "id", "specialty", "posture", "risk_tolerance",
+            "preferred_range", "retreat_rule", "retreat_hp_percent",
+        }),
+        frozenset(),
+    ),
     "starter_archetypes": (
         frozenset({
             "id", "name", "specialty", "summary", "attributes", "skills",
-            "weapon", "armor", "cyberware",
+            "weapon", "armor", "cyberware", "ai_profile",
         }),
         frozenset(),
     ),
@@ -301,6 +308,7 @@ def validate(root: object) -> dict[str, object]:
     ammunition = require_list(root, "ammunition", 3)
     vendors = require_list(root, "vendors", 5)
     factions = require_list(root, "factions", 5)
+    runner_ai_profiles = require_list(root, "runner_ai_profiles", 3)
     contacts = require_list(root, "contacts", 12)
     clues = require_list(root, "clues", 14)
     run_families = require_list(root, "run_families", 7)
@@ -321,8 +329,9 @@ def validate(root: object) -> dict[str, object]:
             "areas", "missions", "dialogues", "interludes", "items",
             "equipment", "spells", "cyberdecks", "programs", "matrix_files",
             "matrix_ice", "matrix_objectives", "matrix_systems",
-            "ammunition", "vendors", "starter_archetypes", "enemies",
-            "factions", "contacts", "clues", "run_families", "key_items"):
+            "ammunition", "vendors", "runner_ai_profiles",
+            "starter_archetypes", "enemies", "factions", "contacts",
+            "clues", "run_families", "key_items"):
         for record in require_list(root, group_name):
             if not isinstance(record, dict):
                 fail(f"{group_name} entries must be objects")
@@ -340,6 +349,10 @@ def validate(root: object) -> dict[str, object]:
     family_index = {
         family["id"]: index
         for index, family in enumerate(run_families)
+    }
+    runner_ai_profile_index = {
+        profile["id"]: index
+        for index, profile in enumerate(runner_ai_profiles)
     }
     contact_index = {
         contact["id"]: index
@@ -434,6 +447,47 @@ def validate(root: object) -> dict[str, object]:
             if type(family.get(key)) is not bool:
                 fail(f"run family {index} {key} must be a boolean")
     family_coverage = 0
+    valid_runner_postures = {"hold", "follow", "aggressive"}
+    valid_retreat_rules = {"health", "pressure", "isolation"}
+    specialties: set[str] = set()
+    for index, profile in enumerate(runner_ai_profiles):
+        if not isinstance(profile, dict):
+            fail(f"runner AI profile {index} must be an object")
+        specialty = check_text(
+            profile.get("specialty"),
+            f"runner AI profile {index} specialty",
+            16,
+        )
+        if specialty in specialties:
+            fail("runner AI profile specialties must be unique")
+        specialties.add(specialty)
+        if profile.get("posture") not in valid_runner_postures:
+            fail(f"runner AI profile {index} posture is invalid")
+        check_integer(
+            profile.get("risk_tolerance"),
+            f"runner AI profile {index} risk_tolerance",
+            0,
+            100,
+        )
+        check_integer(
+            profile.get("preferred_range"),
+            f"runner AI profile {index} preferred_range",
+            1,
+            12,
+        )
+        if profile.get("retreat_rule") not in valid_retreat_rules:
+            fail(f"runner AI profile {index} retreat_rule is invalid")
+        check_integer(
+            profile.get("retreat_hp_percent"),
+            f"runner AI profile {index} retreat_hp_percent",
+            1,
+            90,
+        )
+    if (
+        {profile["retreat_rule"] for profile in runner_ai_profiles}
+        != valid_retreat_rules
+    ):
+        fail("runner AI profiles must cover every retreat rule")
     for index, contact in enumerate(contacts):
         if not isinstance(contact, dict):
             fail(f"contact {index} must be an object")
@@ -454,6 +508,12 @@ def validate(root: object) -> dict[str, object]:
                 not all(value in family_index for value in families) or
                 len(families) != len(set(families))):
             fail(f"contact {index} run_families are invalid")
+        ai_profile = contact.get("ai_profile")
+        if contact["kind"] == "runner":
+            if ai_profile not in runner_ai_profile_index:
+                fail(f"contact {index} runner ai_profile is invalid")
+        elif ai_profile is not None:
+            fail(f"contact {index} non-runner ai_profile must be null")
         for family in families:
             family_coverage |= 1 << family_index[family]
     if family_coverage != (1 << len(run_families)) - 1:
@@ -1513,6 +1573,8 @@ def validate(root: object) -> dict[str, object]:
                    f"starter archetype {index} specialty", 16)
         check_text(archetype.get("summary"),
                    f"starter archetype {index} summary", 95)
+        if archetype.get("ai_profile") not in runner_ai_profile_index:
+            fail(f"starter archetype {index} ai_profile is invalid")
         attributes = archetype.get("attributes")
         skills = archetype.get("skills")
         if not isinstance(attributes, list) or len(attributes) != 6:
@@ -1724,6 +1786,10 @@ def emit(root: dict[str, object]) -> str:
         contact["id"]: index
         for index, contact in enumerate(root["contacts"])
     }
+    runner_ai_profile_index = {
+        profile["id"]: index
+        for index, profile in enumerate(root["runner_ai_profiles"])
+    }
     matrix_system_index = {
         system["id"]: index
         for index, system in enumerate(root["matrix_systems"])
@@ -1779,6 +1845,32 @@ def emit(root: dict[str, object]) -> str:
             f"{str(family['alternate_outcome']).lower()}}},"
         )
     lines.extend(["};", ""])
+    posture_ids = {
+        "hold": "CHUM_POSTURE_HOLD",
+        "follow": "CHUM_POSTURE_FOLLOW",
+        "aggressive": "CHUM_POSTURE_AGGRESSIVE",
+    }
+    retreat_rule_ids = {
+        "health": "CHUM_RETREAT_HEALTH",
+        "pressure": "CHUM_RETREAT_PRESSURE",
+        "isolation": "CHUM_RETREAT_ISOLATION",
+    }
+    lines.append(
+        "static const chum_runner_ai_profile "
+        "CHUM_GENERATED_RUNNER_AI_PROFILES"
+        "[CHUM_RUNNER_AI_PROFILE_COUNT] = {"
+    )
+    for profile in root["runner_ai_profiles"]:
+        lines.append(
+            f"    {{{c_string(profile['id'])}, "
+            f"{c_string(profile['specialty'])}, "
+            f"{posture_ids[profile['posture']]}, "
+            f"{profile['risk_tolerance']}, "
+            f"{profile['preferred_range']}, "
+            f"{retreat_rule_ids[profile['retreat_rule']]}, "
+            f"{profile['retreat_hp_percent']}}},"
+        )
+    lines.extend(["};", ""])
     contact_kind_ids = {
         "broker": "CHUM_CONTACT_BROKER",
         "employer": "CHUM_CONTACT_EMPLOYER",
@@ -1794,12 +1886,16 @@ def emit(root: dict[str, object]) -> str:
         family_mask = sum(
             1 << family_index[value] for value in contact["run_families"]
         )
+        ai_profile_id = (
+            runner_ai_profile_index[contact["ai_profile"]]
+            if contact["ai_profile"] is not None else -1
+        )
         lines.append(
             f"    {{{c_string(contact['id'])}, {c_string(contact['name'])}, "
             f"{contact_kind_ids[contact['kind']]}, "
             f"{faction_index[contact['faction']]}, {contact['area']}, "
             f"{contact['minimum_reputation']}, "
-            f"UINT32_C(0x{family_mask:08x})}},"
+            f"UINT32_C(0x{family_mask:08x}), {ai_profile_id}}},"
         )
     lines.extend(["};", ""])
     lines.append(
@@ -2194,7 +2290,8 @@ def emit(root: dict[str, object]) -> str:
             f"{{{attributes}}}, {{{skills}}}, "
             f"{equipment_index[archetype['weapon']]}, "
             f"{equipment_index[archetype['armor']]}, "
-            f"{equipment_index[archetype['cyberware']]}}},"
+            f"{equipment_index[archetype['cyberware']]}, "
+            f"{runner_ai_profile_index[archetype['ai_profile']]}}},"
         )
     lines.extend(["};", ""])
     ai_ids = {

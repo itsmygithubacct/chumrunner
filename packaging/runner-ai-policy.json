@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-RUNNER-011",
+  "profile_fields": [
+    "posture",
+    "risk_tolerance",
+    "preferred_range",
+    "retreat_rule",
+    "retreat_hp_percent"
+  ],
+  "profiles": [
+    {
+      "id": "vanguard-runner-ai",
+      "specialty": "VANGUARD",
+      "posture": "hold",
+      "risk_tolerance": 100,
+      "preferred_range": 2,
+      "retreat_rule": "health",
+      "retreat_hp_percent": 20
+    },
+    {
+      "id": "operator-runner-ai",
+      "specialty": "OPERATOR",
+      "posture": "follow",
+      "risk_tolerance": 99,
+      "preferred_range": 4,
+      "retreat_rule": "pressure",
+      "retreat_hp_percent": 35
+    },
+    {
+      "id": "support-runner-ai",
+      "specialty": "SUPPORT",
+      "posture": "follow",
+      "risk_tolerance": 90,
+      "preferred_range": 6,
+      "retreat_rule": "isolation",
+      "retreat_hp_percent": 50
+    }
+  ],
+  "sources": {
+    "authored": {
+      "record_group": "contacts",
+      "kind": "runner",
+      "bindings": [
+        {
+          "runner": "rook-runner",
+          "profile": "vanguard-runner-ai"
+        },
+        {
+          "runner": "cipher-runner",
+          "profile": "operator-runner-ai"
+        },
+        {
+          "runner": "patch-runner",
+          "profile": "support-runner-ai"
+        }
+      ]
+    },
+    "generated": {
+      "selector": "seed-modulo-profile-count",
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "profiles": [
+        "vanguard-runner-ai",
+        "operator-runner-ai",
+        "support-runner-ai"
+      ]
+    }
+  },
+  "decision_order": [
+    "retreat-rule",
+    "risk-tolerance",
+    "posture",
+    "preferred-range",
+    "legal-fire"
+  ],
+  "fixture": [
+    {
+      "specialty": "VANGUARD",
+      "authored_runner": "rook-runner",
+      "generated_seed": 0,
+      "expected_action": "overwatch"
+    },
+    {
+      "specialty": "OPERATOR",
+      "authored_runner": "cipher-runner",
+      "generated_seed": 1,
+      "expected_action": "regroup"
+    },
+    {
+      "specialty": "SUPPORT",
+      "authored_runner": "patch-runner",
+      "generated_seed": 2,
+      "expected_action": "withdraw"
+    }
+  ],
+  "save_contract": {
+    "version": 12,
+    "bytes": 4096,
+    "profile_storage": "content-derived",
+    "posture_storage": "existing-crew-posture",
+    "new_wire_fields": 0,
+    "roundtrips": 1
+  },
+  "native_test": {
+    "function": "game_runner_ai_selftest",
+    "command": "--runner-ai-test",
+    "make_target": "test-runner-ai",
+    "profiles": 3,
+    "authored_runners": 3,
+    "generated_runners": 3,
+    "distinct_behaviors": 3,
+    "risk_checks": 3,
+    "retreat_checks": 3,
+    "deterministic_replays": 6,
+    "roundtrips": 1
+  }
+}

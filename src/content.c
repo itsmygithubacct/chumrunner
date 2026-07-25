@@ -92,6 +92,12 @@ const chum_faction *game_content_faction(int index)
            &CHUM_GENERATED_FACTIONS[index] : NULL;
 }
 
+const chum_runner_ai_profile *game_content_runner_ai_profile(int index)
+{
+    return index >= 0 && index < CHUM_RUNNER_AI_PROFILE_COUNT ?
+           &CHUM_GENERATED_RUNNER_AI_PROFILES[index] : NULL;
+}
+
 const chum_contact *game_content_contact(int index)
 {
     return index >= 0 && index < CHUM_CONTACT_COUNT ?
@@ -201,6 +207,8 @@ bool game_content_validate(char *error, size_t error_size)
         ARRAY_COUNT(CHUM_GENERATED_AMMO) != CHUM_AMMO_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_VENDORS) != CHUM_VENDOR_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_FACTIONS) != CHUM_FACTION_COUNT ||
+        ARRAY_COUNT(CHUM_GENERATED_RUNNER_AI_PROFILES) !=
+            CHUM_RUNNER_AI_PROFILE_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_CONTACTS) != CHUM_CONTACT_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_CLUES) != CHUM_CLUE_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_RUN_FAMILIES) != CHUM_RUN_FAMILY_COUNT ||
@@ -445,6 +453,24 @@ bool game_content_validate(char *error, size_t error_size)
             return content_fail(error, error_size,
                                 "compiled faction metadata invalid");
     }
+    for (index = 0; index < CHUM_RUNNER_AI_PROFILE_COUNT; ++index) {
+        const chum_runner_ai_profile *profile =
+            game_content_runner_ai_profile(index);
+        if (!profile || !profile->id || !profile->specialty ||
+            profile->default_posture < CHUM_POSTURE_HOLD ||
+            profile->default_posture > CHUM_POSTURE_AGGRESSIVE ||
+            profile->risk_tolerance < 0 ||
+            profile->risk_tolerance > 100 ||
+            profile->preferred_range < 1 ||
+            profile->preferred_range > 12 ||
+            profile->retreat_rule < CHUM_RETREAT_HEALTH ||
+            profile->retreat_rule > CHUM_RETREAT_ISOLATION ||
+            profile->retreat_hp_percent < 1 ||
+            profile->retreat_hp_percent > 90)
+            return content_fail(
+                error, error_size,
+                "compiled runner AI profile metadata invalid");
+    }
     for (index = 0; index < CHUM_RUN_FAMILY_COUNT; ++index) {
         const chum_run_family *family = game_content_run_family(index);
         uint32_t valid_objectives =
@@ -475,7 +501,11 @@ bool game_content_validate(char *error, size_t error_size)
             !game_content_area(contact->area_id) ||
             contact->minimum_reputation < -10 ||
             contact->minimum_reputation > 10 ||
-            (contact->family_mask & ~valid_families) != 0u)
+            (contact->family_mask & ~valid_families) != 0u ||
+            (contact->kind == CHUM_CONTACT_RUNNER &&
+             !game_content_runner_ai_profile(contact->ai_profile_id)) ||
+            (contact->kind != CHUM_CONTACT_RUNNER &&
+             contact->ai_profile_id != -1))
             return content_fail(error, error_size,
                                 "compiled contact metadata invalid");
     }
@@ -508,7 +538,8 @@ bool game_content_validate(char *error, size_t error_size)
                 CHUM_SLOT_ARMOR ||
             !game_content_equipment(archetype->cyberware_id) ||
             game_content_equipment(archetype->cyberware_id)->slot !=
-                CHUM_SLOT_CYBERWARE)
+                CHUM_SLOT_CYBERWARE ||
+            !game_content_runner_ai_profile(archetype->ai_profile_id))
             return content_fail(error, error_size,
                                 "compiled starter archetype invalid");
         for (value = 0; value < CHUM_ATTRIBUTE_COUNT; ++value)

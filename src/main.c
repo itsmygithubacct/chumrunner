@@ -216,6 +216,30 @@ static int run_resolution_test(void)
     return EXIT_SUCCESS;
 }
 
+static int runner_ai_test(void)
+{
+    char error[192];
+    chum_runner_ai_report report = {0};
+    if (!game_runner_ai_selftest(
+            error, sizeof error, &report)) {
+        (void)fprintf(stderr, "FAIL runner AI: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS runner-ai profiles=%d authored=%d generated=%d "
+        "behaviors=%d risk=%d retreats=%d deterministic=%d "
+        "roundtrips=%d\n",
+        report.profiles,
+        report.authored_runners,
+        report.generated_runners,
+        report.distinct_behaviors,
+        report.risk_checks,
+        report.retreat_checks,
+        report.deterministic_replays,
+        report.canonical_roundtrips);
+    return EXIT_SUCCESS;
+}
+
 static int economy_test(void)
 {
     char error[160];
@@ -3353,6 +3377,7 @@ static void usage(const char *program)
         "--campaign-routes-test | "
         "--campaign-cadence-test | "
         "--run-resolution-test | "
+        "--runner-ai-test | "
         "--economy-test | --contract-test | --infiltration-test | "
         "--combat-choice-test | --recovery-economy-test | "
         "--special-test | --matrix-test | "
@@ -3388,6 +3413,8 @@ int main(int argc, char **argv)
     if (argc == 2 &&
         strcmp(argv[1], "--run-resolution-test") == 0)
         return run_resolution_test();
+    if (argc == 2 && strcmp(argv[1], "--runner-ai-test") == 0)
+        return runner_ai_test();
     if (game_graphics_init()) (void)atexit(game_graphics_shutdown);
     if (argc == 1)
         return run_interactive(
@@ -3483,7 +3510,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.45.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.46.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

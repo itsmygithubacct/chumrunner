@@ -90,8 +90,8 @@ coverage, ranges, cyberware metadata, spell targeting and sustaining, runtime
 spawn cells, campaign routes, cinematic policy, program compatibility, and
 Matrix topology before generating
 `build/content_generated.h`. Generated output is never checked in.
-`make content-schema` executes a locked negative corpus for all 34 campaign
-and cinematic record shapes and all 47 cross-reference families, including
+`make content-schema` executes a locked negative corpus for all 35 campaign
+and cinematic record shapes and all 49 cross-reference families, including
 mission and interlude links to the independently authored cinematic index.
 
 `kilix-content` remains the separate immutable application catalog and
@@ -145,8 +145,11 @@ does not own game data or runtime logic.
   damage resolution.
 - Companion postures are persistent per runner: hold establishes overwatch,
   follow regroups around the active operative, and aggressive closes distance
-  and fires. Adjacent melee, restraint, firearms, and area charges create
-  separate positioning, ammunition, noise, and capture choices.
+  and fires. Authored crew and seeded recruits share data-defined Vanguard,
+  Operator, and Support profiles with explicit risk tolerance, preferred
+  range, and health-, pressure-, or isolation-based withdrawal rules.
+  Adjacent melee, restraint, firearms, and area charges create separate
+  positioning, ammunition, noise, and capture choices.
 - A won encounter stabilizes downed operatives into an explicit RECOVERING
   state. Withdrawal charges pursuit costs and moves an incapacitated runner to
   CAPTURED, preserving the alarm, secured objectives, and a contract-desk
@@ -299,6 +302,14 @@ initialization. `make test-run-resolutions` also audits the contract in
 `packaging/run-resolution-policy.json`; player-facing route details are in
 `docs/run-resolutions.md`.
 
+`./chumrunner --runner-ai-test` runs the same battlefield fixture through
+authored, repeated, and seeded-generated Vanguard, Operator, and Support
+profiles before graphics initialization. The replay expects three distinct
+decisions, exercises every risk and retreat policy, and canonically
+round-trips the existing version-12 posture fields. `make test-runner-ai`
+audits `packaging/runner-ai-policy.json`; the decision rules are documented in
+`docs/runner-ai.md`.
+
 Inventory, supplier, and service screens use A/D to change runner or owner,
 W/S to select a row, and `X` to change inventory section. In inventory, `T`
 moves one unit, `R` moves an authored ammunition bundle, `G` drops, and Enter
@@ -444,10 +455,10 @@ prints a PASS/FAIL/evidence line for every requirement.
 `make profile-complete` is the final completion gate; it deliberately remains
 red while any required item is partial or missing.
 
-`packaging/compatibility-policy.json` freezes 193 ordered campaign, cinematic,
-archetype, ammunition, vendor, faction, contact, clue, run-family, and key-item
-IDs, including spells, cyberware, decks, programs, files, ICE, objectives, and
-systems, and save versions 1-12,
+`packaging/compatibility-policy.json` freezes 196 ordered campaign, cinematic,
+archetype, runner-AI, ammunition, vendor, faction, contact, clue, run-family,
+and key-item IDs, including spells, cyberware, decks, programs, files, ICE,
+objectives, and systems, and save versions 1-12,
 including their wire sizes, production-state boundaries, migration readers,
 and eleven prior-version
 golden fixtures.

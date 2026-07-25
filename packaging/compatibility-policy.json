@@ -150,6 +150,11 @@
       "ember-exchange",
       "undertow-cache"
     ],
+    "runner_ai_profiles": [
+      "vanguard-runner-ai",
+      "operator-runner-ai",
+      "support-runner-ai"
+    ],
     "starter_archetypes": [
       "iron-jackal",
       "ghost-wire",

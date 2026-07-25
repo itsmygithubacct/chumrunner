@@ -412,6 +412,35 @@
       "allied_at": 3
     }
   ],
+  "runner_ai_profiles": [
+    {
+      "id": "vanguard-runner-ai",
+      "specialty": "VANGUARD",
+      "posture": "hold",
+      "risk_tolerance": 100,
+      "preferred_range": 2,
+      "retreat_rule": "health",
+      "retreat_hp_percent": 20
+    },
+    {
+      "id": "operator-runner-ai",
+      "specialty": "OPERATOR",
+      "posture": "follow",
+      "risk_tolerance": 99,
+      "preferred_range": 4,
+      "retreat_rule": "pressure",
+      "retreat_hp_percent": 35
+    },
+    {
+      "id": "support-runner-ai",
+      "specialty": "SUPPORT",
+      "posture": "follow",
+      "risk_tolerance": 90,
+      "preferred_range": 6,
+      "retreat_rule": "isolation",
+      "retreat_hp_percent": 50
+    }
+  ],
   "contacts": [
     {
       "id": "mara-velle-contact",
@@ -420,6 +449,7 @@
       "faction": "free-runners",
       "area": 0,
       "minimum_reputation": -10,
+      "ai_profile": null,
       "run_families": ["bodyguard-run", "bounty-run", "courier-run", "enforcement-run", "matrix-run", "acquisition-run", "extraction-run"]
     },
     {
@@ -429,6 +459,7 @@
       "faction": "signal-union",
       "area": 1,
       "minimum_reputation": -4,
+      "ai_profile": null,
       "run_families": ["courier-run", "matrix-run", "acquisition-run"]
     },
     {
@@ -438,6 +469,7 @@
       "faction": "tide-assembly",
       "area": 2,
       "minimum_reputation": -6,
+      "ai_profile": null,
       "run_families": ["bodyguard-run", "extraction-run"]
     },
     {
@@ -447,6 +479,7 @@
       "faction": "signal-union",
       "area": 3,
       "minimum_reputation": -3,
+      "ai_profile": null,
       "run_families": ["courier-run", "enforcement-run", "acquisition-run"]
     },
     {
@@ -456,6 +489,7 @@
       "faction": "sump-compact",
       "area": 4,
       "minimum_reputation": -3,
+      "ai_profile": null,
       "run_families": ["bodyguard-run", "extraction-run"]
     },
     {
@@ -465,6 +499,7 @@
       "faction": "free-runners",
       "area": 5,
       "minimum_reputation": -2,
+      "ai_profile": null,
       "run_families": ["bounty-run", "enforcement-run", "acquisition-run"]
     },
     {
@@ -474,6 +509,7 @@
       "faction": "tide-assembly",
       "area": 1,
       "minimum_reputation": -5,
+      "ai_profile": null,
       "run_families": []
     },
     {
@@ -483,6 +519,7 @@
       "faction": "signal-union",
       "area": 2,
       "minimum_reputation": -5,
+      "ai_profile": null,
       "run_families": ["matrix-run", "acquisition-run"]
     },
     {
@@ -492,6 +529,7 @@
       "faction": "free-runners",
       "area": 0,
       "minimum_reputation": -6,
+      "ai_profile": "vanguard-runner-ai",
       "run_families": []
     },
     {
@@ -501,6 +539,7 @@
       "faction": "signal-union",
       "area": 0,
       "minimum_reputation": -4,
+      "ai_profile": "operator-runner-ai",
       "run_families": []
     },
     {
@@ -510,6 +549,7 @@
       "faction": "tide-assembly",
       "area": 0,
       "minimum_reputation": -4,
+      "ai_profile": "support-runner-ai",
       "run_families": []
     },
     {
@@ -519,6 +559,7 @@
       "faction": "free-runners",
       "area": 5,
       "minimum_reputation": -8,
+      "ai_profile": null,
       "run_families": ["bounty-run", "acquisition-run"]
     }
   ],
@@ -1856,6 +1897,7 @@
       "name": "IRON JACKAL",
       "specialty": "COMBAT",
       "summary": "Durable point operative. Firearms and close assault turn pressure into control.",
+      "ai_profile": "vanguard-runner-ai",
       "attributes": [6, 6, 5, 2, 4, 3],
       "skills": [6, 4, 1, 2, 3, 0],
       "weapon": "predator",
@@ -1867,6 +1909,7 @@
       "name": "GHOST WIRE",
       "specialty": "MATRIX",
       "summary": "Fast systems intruder. Logic and Matrix craft open routes before alarms harden.",
+      "ai_profile": "operator-runner-ai",
       "attributes": [2, 3, 5, 7, 5, 3],
       "skills": [3, 1, 7, 3, 5, 0],
       "weapon": "needle-smg",
@@ -1878,6 +1921,7 @@
       "name": "EMBER SEER",
       "specialty": "MAGIC",
       "summary": "Unaugmented channeler. Will and presence fuel magic without surrendering social reach.",
+      "ai_profile": "support-runner-ai",
       "attributes": [3, 4, 4, 4, 7, 6],
       "skills": [2, 2, 2, 5, 4, 7],
       "weapon": "predator",

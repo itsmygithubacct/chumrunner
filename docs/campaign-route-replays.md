@@ -45,10 +45,10 @@ three profile saves must remain distinct.
 The locked save fingerprints are:
 
 ```text
-low       d798e78a
-median    63a0c432
-high      86c12a5f
-aggregate 2abbc921
+low       482eb658
+median    c92fe049
+high      502f1f98
+aggregate 924ae160
 ```
 
 Across the first replay of each profile, the gate completes 36 story missions

@@ -292,6 +292,46 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign["enemies"][4]["perception"] = 0
         self.rejected(campaign, "perception must be an integer from 1 to 30")
 
+    def test_rejects_invalid_runner_ai_posture(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["runner_ai_profiles"][0]["posture"] = "reckless"
+        self.rejected(campaign, "runner AI profile 0 posture is invalid")
+
+    def test_rejects_invalid_runner_ai_risk_tolerance(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["runner_ai_profiles"][1]["risk_tolerance"] = 101
+        self.rejected(
+            campaign,
+            "runner AI profile 1 risk_tolerance must be an integer",
+        )
+
+    def test_rejects_incomplete_runner_ai_rule_coverage(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["runner_ai_profiles"][2]["retreat_rule"] = "health"
+        self.rejected(
+            campaign,
+            "runner AI profiles must cover every retreat rule",
+        )
+
+    def test_rejects_runner_contact_without_ai_profile(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["contacts"][8]["ai_profile"] = None
+        self.rejected(campaign, "contact 8 runner ai_profile is invalid")
+
+    def test_rejects_non_runner_contact_ai_profile(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["contacts"][0]["ai_profile"] = (
+            campaign["runner_ai_profiles"][0]["id"]
+        )
+        self.rejected(
+            campaign, "contact 0 non-runner ai_profile must be null"
+        )
+
+    def test_rejects_starter_without_ai_profile(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["starter_archetypes"][0]["ai_profile"] = "missing"
+        self.rejected(campaign, "starter archetype 0 ai_profile is invalid")
+
     def test_rejects_enemy_visual_row_outside_atlas(self) -> None:
         campaign = copy.deepcopy(self.campaign)
         campaign["enemies"][5]["visual_row"] = 4

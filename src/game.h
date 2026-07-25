@@ -43,6 +43,7 @@
 #define CHUM_AMMO_COUNT 3
 #define CHUM_VENDOR_COUNT 5
 #define CHUM_FACTION_COUNT 5
+#define CHUM_RUNNER_AI_PROFILE_COUNT 3
 #define CHUM_CONTACT_COUNT 12
 #define CHUM_CLUE_COUNT 14
 #define CHUM_RUN_FAMILY_COUNT 7
@@ -71,11 +72,11 @@
 #define GAME_EXPECTED_RENDER_CRC UINT32_C(0xdb160c3b)
 #define GAME_EXPECTED_RECOIL_RENDER_CRC UINT32_C(0x4f3623a8)
 #define GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC UINT32_C(0x57186525)
-#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x87bb6930)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0xd798e78a)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0x63a0c432)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC UINT32_C(0x86c12a5f)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0x2abbc921)
+#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x180d38e2)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0x482eb658)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0xc92fe049)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC UINT32_C(0x502f1f98)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0x924ae160)
 #define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0x8e4c31ad)
 #define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0x9290ad18)
 #define GAME_EXPECTED_MATRIX_RENDER_CRC UINT32_C(0xd072ba21)
@@ -533,6 +534,21 @@ typedef enum chum_runner_posture {
     CHUM_POSTURE_AGGRESSIVE = 2
 } chum_runner_posture;
 
+typedef enum chum_runner_retreat_rule {
+    CHUM_RETREAT_HEALTH = 0,
+    CHUM_RETREAT_PRESSURE = 1,
+    CHUM_RETREAT_ISOLATION = 2
+} chum_runner_retreat_rule;
+
+typedef enum chum_runner_ai_action {
+    CHUM_RUNNER_AI_NONE = 0,
+    CHUM_RUNNER_AI_OVERWATCH = 1,
+    CHUM_RUNNER_AI_REGROUP = 2,
+    CHUM_RUNNER_AI_ADVANCE = 3,
+    CHUM_RUNNER_AI_WITHDRAW = 4,
+    CHUM_RUNNER_AI_FIRE = 5
+} chum_runner_ai_action;
+
 typedef enum chum_alert_level {
     CHUM_ALERT_UNAWARE = 0,
     CHUM_ALERT_SUSPICIOUS = 1,
@@ -828,6 +844,16 @@ typedef struct chum_faction {
     int allied_at;
 } chum_faction;
 
+typedef struct chum_runner_ai_profile {
+    const char *id;
+    const char *specialty;
+    chum_runner_posture default_posture;
+    int risk_tolerance;
+    int preferred_range;
+    chum_runner_retreat_rule retreat_rule;
+    int retreat_hp_percent;
+} chum_runner_ai_profile;
+
 typedef struct chum_contact {
     const char *id;
     const char *name;
@@ -836,6 +862,7 @@ typedef struct chum_contact {
     int area_id;
     int minimum_reputation;
     uint32_t family_mask;
+    int ai_profile_id;
 } chum_contact;
 
 typedef struct chum_clue {
@@ -942,6 +969,7 @@ typedef struct chum_starter_archetype {
     int weapon_id;
     int armor_id;
     int cyberware_id;
+    int ai_profile_id;
 } chum_starter_archetype;
 
 typedef struct chum_derived_stats {
@@ -1121,6 +1149,17 @@ typedef struct chum_run_resolution_report {
     int atomic_rejections;
     int canonical_roundtrips;
 } chum_run_resolution_report;
+
+typedef struct chum_runner_ai_report {
+    int profiles;
+    int authored_runners;
+    int generated_runners;
+    int distinct_behaviors;
+    int risk_checks;
+    int retreat_checks;
+    int deterministic_replays;
+    int canonical_roundtrips;
+} chum_runner_ai_report;
 
 typedef struct chum_save_boundary_report {
     int modes;
@@ -1471,6 +1510,7 @@ const chum_matrix_objective *game_content_matrix_objective(int index);
 const chum_ammo *game_content_ammo(int index);
 const chum_vendor *game_content_vendor(int index);
 const chum_faction *game_content_faction(int index);
+const chum_runner_ai_profile *game_content_runner_ai_profile(int index);
 const chum_contact *game_content_contact(int index);
 const chum_clue *game_content_clue(int index);
 const chum_run_family *game_content_run_family(int index);
@@ -1496,6 +1536,8 @@ const char *game_roster_loss_mode_name(chum_roster_loss_mode mode);
 const char *game_loyalty_band_name(chum_loyalty_band band);
 const char *game_contact_kind_name(chum_contact_kind kind);
 const char *game_posture_name(chum_runner_posture posture);
+const char *game_runner_retreat_rule_name(chum_runner_retreat_rule rule);
+const char *game_runner_ai_action_name(chum_runner_ai_action action);
 const char *game_alert_name(chum_alert_level alert);
 const char *game_facility_route_name(chum_facility_route route);
 const char *game_spell_role_name(chum_spell_role role);
@@ -1504,6 +1546,10 @@ const char *game_matrix_objective_name(chum_matrix_objective_kind kind);
 const char *game_matrix_trace_stage_name(chum_matrix_trace_stage stage);
 const char *game_contract_state_name(chum_contract_state state);
 const char *game_contract_outcome_name(chum_contract_outcome outcome);
+const chum_runner_ai_profile *game_authored_runner_ai_profile(
+    int crew_index);
+const chum_runner_ai_profile *game_generate_runner_ai_profile(
+    uint32_t seed);
 
 void game_init(game_state *game);
 void game_set_prompt_device(game_state *game, game_prompt_device device);
@@ -1709,6 +1755,9 @@ bool game_campaign_cadence_selftest(
 bool game_run_resolution_selftest(
     char *error, size_t error_size,
     chum_run_resolution_report *report);
+bool game_runner_ai_selftest(
+    char *error, size_t error_size,
+    chum_runner_ai_report *report);
 bool game_infiltration_selftest(char *error, size_t error_size);
 bool game_special_selftest(char *error, size_t error_size);
 bool game_matrix_selftest(char *error, size_t error_size);

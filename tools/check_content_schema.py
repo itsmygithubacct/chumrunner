@@ -38,6 +38,12 @@ RELATION_CASES: tuple[RelationCase, ...] = (
         "contact 0 run_families are invalid",
     ),
     (
+        "contact-runner-ai-profile",
+        "campaign",
+        ((("contacts", 8, "ai_profile"), "missing-runner-ai"),),
+        "contact 8 runner ai_profile is invalid",
+    ),
+    (
         "run-family-optional-objective",
         "campaign",
         ((("run_families", 0, "optional_objectives"), ["extract"]),),
@@ -281,6 +287,13 @@ RELATION_CASES: tuple[RelationCase, ...] = (
         "campaign",
         ((("starter_archetypes", 0, "cyberware"), "predator"),),
         "cyberware must reference cyberware",
+    ),
+    (
+        "archetype-runner-ai-profile",
+        "campaign",
+        ((("starter_archetypes", 0, "ai_profile"),
+          "missing-runner-ai"),),
+        "starter archetype 0 ai_profile is invalid",
     ),
     (
         "cinematic-image",
