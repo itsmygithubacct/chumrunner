@@ -275,7 +275,9 @@ static void apply_generated_contract_loyalty(
     else
         event = CHUM_LOYALTY_ABANDONMENT;
     for (index = 0; index < CHUM_CREW_COUNT; ++index)
-        if (game->crew[index].runner_state != CHUM_RUNNER_AVAILABLE)
+        if (game->crew[index].runner_state == CHUM_RUNNER_ACTIVE ||
+            game->crew[index].runner_state == CHUM_RUNNER_RECOVERING ||
+            game->crew[index].runner_state == CHUM_RUNNER_INCAPACITATED)
             (void)game_loyalty_change(game, index, event, 0);
 }
 

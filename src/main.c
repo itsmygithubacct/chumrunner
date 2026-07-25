@@ -378,6 +378,25 @@ static int loyalty_test(void)
     return EXIT_SUCCESS;
 }
 
+static int roster_consequence_test(void)
+{
+    char error[160];
+    chum_roster_consequence_report report = {0};
+    if (!game_roster_consequence_selftest(
+            error, sizeof error, &report)) {
+        (void)fprintf(
+            stderr, "FAIL roster consequences: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS roster-consequences states=%d modes=%d transitions=%d "
+        "zero-hp=%d recovery-paths=%d access-locks=%d roundtrips=%d\n",
+        report.states, report.loss_modes, report.transitions,
+        report.zero_hp_cases, report.recovery_paths,
+        report.access_locks, report.roundtrips);
+    return EXIT_SUCCESS;
+}
+
 static int inventory_ownership_test(void)
 {
     char error[160];
@@ -1472,6 +1491,14 @@ static void handle_key(const kittykb_event *event, game_state *game,
         else if (!repeat && game->onboarding_page == 2 &&
                  kittykb_event_matches_key(event, '3'))
             result = game_tutorial_attempt(game, CHUM_TUTORIAL_MAGIC);
+        else if (!repeat && game->onboarding_page == 0 &&
+                 event_letter(event, 'l'))
+            result = game_roster_loss_mode_select(
+                game,
+                game_roster_loss_mode_for(game) ==
+                    CHUM_ROSTER_LOSS_RECOVERY ?
+                CHUM_ROSTER_LOSS_PERMANENT :
+                CHUM_ROSTER_LOSS_RECOVERY);
         else if (!repeat && (event->key == KITTYKB_KEY_ENTER ||
                              kittykb_event_matches_key(event, ' ')))
             result = game_new_game_confirm(game);
@@ -2240,7 +2267,7 @@ static void usage(const char *program)
         "--store-availability-test | "
         "--save-boundary-test | --failure-test | --archetype-route-test | "
         "--advancement-test | --world-topology-test | --area-action-test | "
-        "--loyalty-test | "
+        "--loyalty-test | --roster-consequence-test | "
         "--inventory-ownership-test | --inventory-verbs-test | "
         "--fixture-test DIR | --fixture-export FILE | "
         "--audio-test | --version]\n",
@@ -2284,6 +2311,9 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--loyalty-test") == 0)
         return loyalty_test();
     if (argc == 2 && strcmp(
+            argv[1], "--roster-consequence-test") == 0)
+        return roster_consequence_test();
+    if (argc == 2 && strcmp(
             argv[1], "--inventory-ownership-test") == 0)
         return inventory_ownership_test();
     if (argc == 2 && strcmp(
@@ -2302,7 +2332,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.30.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.31.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

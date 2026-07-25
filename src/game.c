@@ -52,6 +52,7 @@
 #define CHUM_AWARENESS_LOCKDOWN 90
 #define CHUM_UNAUGMENTED_EQUIPMENT 8
 #define CHUM_MATRIX_CORE_ACCESS UINT32_C(0x80000000)
+#define CHUM_PERMANENT_LOSS_FLAG UINT32_C(0x80000000)
 #define CHUM_CINEMATIC_EXTRACTION 8
 #define CHUM_CINEMATIC_NO_ONE_IS_BAIT 13
 #define CHUM_CINEMATIC_PRICE_OF_FRIENDS 14
@@ -157,11 +158,22 @@ const char *game_skill_name(chum_skill skill)
 const char *game_runner_state_name(chum_runner_state state)
 {
     static const char *const names[] = {
-        "ACTIVE", "AVAILABLE", "RECOVERING", "INCAPACITATED"
+        "ACTIVE", "AVAILABLE", "RECOVERING", "INCAPACITATED",
+        "CAPTURED", "LOST"
     };
     return state >= CHUM_RUNNER_ACTIVE &&
-           state <= CHUM_RUNNER_INCAPACITATED ?
+           state <= CHUM_RUNNER_LOST ?
            names[(int)state] : "?";
+}
+
+const char *game_roster_loss_mode_name(chum_roster_loss_mode mode)
+{
+    static const char *const names[] = {
+        "RECOVERY", "PERMANENT"
+    };
+    return mode >= CHUM_ROSTER_LOSS_RECOVERY &&
+           mode <= CHUM_ROSTER_LOSS_PERMANENT ?
+           names[(int)mode] : "?";
 }
 
 const char *game_posture_name(chum_runner_posture posture)
@@ -370,6 +382,22 @@ int game_runner_contract_cost(const game_state *game, int crew_index)
             CHUM_LOYALTY_TRUSTED)
         return maximum_int(1, fee - maximum_int(1, fee / 5));
     return fee;
+}
+
+int game_runner_recovery_cost(const game_state *game, int crew_index)
+{
+    const chum_crew_member *member;
+    if (!game || crew_index < 0 || crew_index >= CHUM_CREW_COUNT)
+        return 0;
+    member = &game->crew[crew_index];
+    return maximum_int(40, member->fee / 2);
+}
+
+chum_roster_loss_mode game_roster_loss_mode_for(const game_state *game)
+{
+    return game &&
+           (game->consequence_flags & CHUM_PERMANENT_LOSS_FLAG) != 0u ?
+           CHUM_ROSTER_LOSS_PERMANENT : CHUM_ROSTER_LOSS_RECOVERY;
 }
 
 static const chum_area *current_area(const game_state *game)
@@ -826,6 +854,21 @@ static bool member_conscious(const chum_crew_member *member)
            member->hp > 0 && member->stun < member->max_stun;
 }
 
+static bool member_on_active_roster(const chum_crew_member *member)
+{
+    return member &&
+           (member->runner_state == CHUM_RUNNER_ACTIVE ||
+            member->runner_state == CHUM_RUNNER_RECOVERING ||
+            member->runner_state == CHUM_RUNNER_INCAPACITATED);
+}
+
+static bool member_inventory_accessible(const chum_crew_member *member)
+{
+    return member &&
+           member->runner_state != CHUM_RUNNER_CAPTURED &&
+           member->runner_state != CHUM_RUNNER_LOST;
+}
+
 static bool crew_alive(const game_state *game)
 {
     int index;
@@ -1002,6 +1045,7 @@ bool game_equip(game_state *game, int crew_index,
     if (!equipment || equipment->slot != slot) return false;
     if (slot == CHUM_SLOT_CYBERWARE) return false;
     member = &game->crew[crew_index];
+    if (!member_inventory_accessible(member)) return false;
     if ((member->owned_equipment_mask & equipment_bit(equipment_id)) == 0u)
         return false;
     if (slot == CHUM_SLOT_WEAPON) member->weapon_id = equipment_id;
@@ -1132,6 +1176,13 @@ game_event game_inventory_transfer(game_state *game, int from_owner,
         from_owner == to_owner || quantity < 1 ||
         ((from_owner < 0 || to_owner < 0) && !safehouse_access(game)))
         return GAME_EVENT_NONE;
+    if ((from_owner >= 0 &&
+         !member_inventory_accessible(&game->crew[from_owner])) ||
+        (to_owner >= 0 &&
+         !member_inventory_accessible(&game->crew[to_owner]))) {
+        set_message(game, "Captured or lost runner inventory is inaccessible.");
+        return GAME_EVENT_CONFIRM;
+    }
     if (!owner_has_capacity(game, to_owner, section, record_id, quantity)) {
         set_message(game, "Destination capacity cannot hold that transfer.");
         return GAME_EVENT_CONFIRM;
@@ -1212,6 +1263,10 @@ game_event game_inventory_use(game_state *game, int owner, int item_id)
         game->crew[owner].inventory[item_id] < 1)
         return GAME_EVENT_NONE;
     member = &game->crew[owner];
+    if (!member_inventory_accessible(member)) {
+        set_message(game, "Captured or lost runners cannot use inventory.");
+        return GAME_EVENT_CONFIRM;
+    }
     if (item_id == 0 && member->hp < member->max_hp) {
         member->inventory[item_id]--;
         member->hp = minimum_int(
@@ -1238,6 +1293,11 @@ game_event game_inventory_drop(game_state *game, int owner,
         owner < -1 || owner >= CHUM_CREW_COUNT || quantity < 1 ||
         (owner < 0 && !safehouse_access(game)))
         return GAME_EVENT_NONE;
+    if (owner >= 0 &&
+        !member_inventory_accessible(&game->crew[owner])) {
+        set_message(game, "Captured or lost runner inventory is inaccessible.");
+        return GAME_EVENT_CONFIRM;
+    }
     if (section == CHUM_INVENTORY_ITEMS) {
         int *items = owner_items(game, owner);
         if (record_id < 0 || record_id >= CHUM_ITEM_COUNT ||
@@ -1308,7 +1368,8 @@ bool game_equipment_preview(const game_state *game, int owner,
         (preview->owned ||
          equipment_id == CHUM_UNAUGMENTED_EQUIPMENT ? 0 : 1);
     preview->compatible =
-        preview->load_after <= owner_capacity(owner);
+        preview->load_after <= owner_capacity(owner) &&
+        (owner < 0 || member_inventory_accessible(member));
     preview->price =
         game->mode == GAME_MODE_VENDOR && game->vendor_id >= 0 ?
         vendor_price(
@@ -1527,6 +1588,10 @@ game_event game_vendor_buy(game_state *game, int owner,
         !vendor_policy_accessible(game, vendor) ||
         !vendor_stocked(vendor, section, record_id))
         return GAME_EVENT_NONE;
+    if (!member_inventory_accessible(&game->crew[owner])) {
+        set_message(game, "This runner is absent from the vendor.");
+        return GAME_EVENT_CONFIRM;
+    }
     if (section == CHUM_INVENTORY_ITEMS) {
         const chum_item *item = game_content_item(record_id);
         if (!item) return GAME_EVENT_NONE;
@@ -1584,6 +1649,10 @@ game_event game_vendor_sell(game_state *game, int owner,
         !vendor_policy_accessible(game, vendor) ||
         !vendor_stocked(vendor, section, record_id))
         return GAME_EVENT_NONE;
+    if (!member_inventory_accessible(&game->crew[owner])) {
+        set_message(game, "This runner is absent from the vendor.");
+        return GAME_EVENT_CONFIRM;
+    }
     if (section == CHUM_INVENTORY_ITEMS) {
         const chum_item *item = game_content_item(record_id);
         if (!item || game->crew[owner].inventory[record_id] < 1)
@@ -1745,7 +1814,7 @@ static void restore_crew_after_failure(game_state *game)
     int index;
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
         chum_crew_member *member = &game->crew[index];
-        if (member->runner_state == CHUM_RUNNER_AVAILABLE) continue;
+        if (!member_on_active_roster(member)) continue;
         member->hp = maximum_int(1, member->max_hp / 2);
         member->stun = member->max_stun / 2;
         member->edge = minimum_int(member->max_edge, member->edge + 1);
@@ -1760,7 +1829,9 @@ static void restore_crew_after_failure(game_state *game)
     safehouse = game_content_area(game->area_id);
     game->player_x = safehouse ? safehouse->entry_x : 2;
     game->player_y = safehouse ? safehouse->entry_y : 2;
-    game->active_crew = 0;
+    game->active_crew =
+        member_conscious(&game->crew[0]) ?
+        0 : next_living_crew(game, 0);
     game->mode = GAME_MODE_WORLD;
     game->action_points = CHUM_MAX_ACTION_POINTS;
     game->enemy_count = 0;
@@ -1828,7 +1899,7 @@ static void finish_encounter(game_state *game)
     else game->trace = 0;
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
         chum_crew_member *member = &game->crew[index];
-        if (member->runner_state == CHUM_RUNNER_AVAILABLE) {
+        if (!member_on_active_roster(member)) {
             member->status = CHUM_STATUS_CLEAR;
             member->overwatch = 0;
             continue;
@@ -3107,6 +3178,27 @@ game_event game_new_game_select(game_state *game, int direction)
     return GAME_EVENT_CONFIRM;
 }
 
+game_event game_roster_loss_mode_select(
+    game_state *game, chum_roster_loss_mode mode)
+{
+    if (!game || game->mode != GAME_MODE_NEW_GAME ||
+        game->onboarding_page != 0 ||
+        mode < CHUM_ROSTER_LOSS_RECOVERY ||
+        mode > CHUM_ROSTER_LOSS_PERMANENT)
+        return GAME_EVENT_NONE;
+    if (mode == CHUM_ROSTER_LOSS_PERMANENT)
+        game->consequence_flags |= CHUM_PERMANENT_LOSS_FLAG;
+    else
+        game->consequence_flags &= ~CHUM_PERMANENT_LOSS_FLAG;
+    (void)snprintf(
+        game->message, sizeof game->message,
+        "Roster loss: %s. Downed companions %s on withdrawal.",
+        game_roster_loss_mode_name(mode),
+        mode == CHUM_ROSTER_LOSS_PERMANENT ?
+        "can be lost permanently" : "leave a recovery lead");
+    return GAME_EVENT_CONFIRM;
+}
+
 game_event game_new_game_confirm(game_state *game)
 {
     if (!game || game->mode != GAME_MODE_NEW_GAME)
@@ -3336,6 +3428,9 @@ static int finale_ending_cinematic(const game_state *game)
     if (choice == 3) return CHUM_CINEMATIC_PRICE_OF_FRIENDS;
     if (choice != 1) return -1;
     high_trust =
+        member_on_active_roster(&game->crew[0]) &&
+        member_on_active_roster(&game->crew[1]) &&
+        member_on_active_roster(&game->crew[2]) &&
         game_loyalty_band_for(game->crew[0].loyalty) ==
             CHUM_LOYALTY_TRUSTED &&
         game_loyalty_band_for(game->crew[1].loyalty) ==
@@ -3723,7 +3818,7 @@ static void complete_mission(game_state *game)
             UINT32_C(1) << (unsigned int)completed_mission;
     game->mission_stage++;
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
-        if (game->crew[index].runner_state == CHUM_RUNNER_AVAILABLE)
+        if (!member_on_active_roster(&game->crew[index]))
             continue;
         game->crew[index].xp += 20;
         advance_member(&game->crew[index]);
@@ -4261,7 +4356,7 @@ static game_event rest_at_safehouse(game_state *game)
         !safehouse_access(game))
         return GAME_EVENT_NONE;
     for (index = 0; index < CHUM_CREW_COUNT; ++index)
-        if (game->crew[index].runner_state != CHUM_RUNNER_AVAILABLE &&
+        if (member_on_active_roster(&game->crew[index]) &&
             (game->crew[index].hp < game->crew[index].max_hp ||
             game->crew[index].edge < game->crew[index].max_edge ||
             game->crew[index].stun > 0 ||
@@ -4280,7 +4375,7 @@ static game_event rest_at_safehouse(game_state *game)
     game_advance_campaign_time(game, 8);
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
         chum_crew_member *member = &game->crew[index];
-        if (member->runner_state == CHUM_RUNNER_AVAILABLE) continue;
+        if (!member_on_active_roster(member)) continue;
         member->hp = minimum_int(
             member->max_hp, member->hp + maximum_int(20, member->max_hp / 2));
         member->stun = member->runner_state == CHUM_RUNNER_ACTIVE ?
@@ -4342,6 +4437,14 @@ static game_event clinic_service(game_state *game, int owner)
         set_message(game, "That runner is not under an active crew contract.");
         return GAME_EVENT_CONFIRM;
     }
+    if (!member_on_active_roster(member)) {
+        set_message(
+            game,
+            member->runner_state == CHUM_RUNNER_CAPTURED ?
+            "A captured runner must be recovered through the contract desk." :
+            "A permanently lost runner cannot receive clinic treatment.");
+        return GAME_EVENT_CONFIRM;
+    }
     if (member->hp == member->max_hp && member->stun == 0 &&
         member->sustained_spell < 0 &&
         member->runner_state == CHUM_RUNNER_ACTIVE) {
@@ -4376,8 +4479,8 @@ static game_event deck_repair_service(game_state *game, int owner)
     member = &game->crew[owner];
     deck = game_content_cyberdeck(member->deck_id);
     if (!deck) return GAME_EVENT_NONE;
-    if (member->runner_state == CHUM_RUNNER_AVAILABLE) {
-        set_message(game, "That runner has no active deck-service contract.");
+    if (!member_on_active_roster(member)) {
+        set_message(game, "That runner is absent from the deck bench.");
         return GAME_EVENT_CONFIRM;
     }
     if (member->deck_condition >= deck->max_condition) {
@@ -4456,11 +4559,47 @@ static game_event runner_contract_service(game_state *game, int owner)
 {
     chum_crew_member *member;
     int contract_cost;
-    if (owner <= 0 || owner >= CHUM_CREW_COUNT) {
+    if (owner < 0 || owner >= CHUM_CREW_COUNT) return GAME_EVENT_NONE;
+    member = &game->crew[owner];
+    if (member->runner_state == CHUM_RUNNER_CAPTURED) {
+        bool debt;
+        int recovery_cost = game_runner_recovery_cost(game, owner);
+        debt = game->credits < recovery_cost;
+        if (debt) {
+            game->credits = 0;
+            game->reputation = maximum_int(0, game->reputation - 1);
+        } else {
+            game->credits -= recovery_cost;
+        }
+        member->hp = maximum_int(1, member->max_hp / 4);
+        member->stun = minimum_int(
+            member->max_stun - 1, member->max_stun / 2);
+        member->runner_state = CHUM_RUNNER_RECOVERING;
+        member->recovery_runs = 2;
+        member->status = CHUM_STATUS_CLEAR;
+        member->overwatch = 0;
+        member->sustained_spell = -1;
+        member->magic_barrier = 0;
+        if (debt)
+            (void)snprintf(
+                game->message, sizeof game->message,
+                "%s is recovered on debt; all credits and up to 1 reputation are spent.",
+                game_crew_name(owner));
+        else
+            (void)snprintf(
+                game->message, sizeof game->message,
+                "%s is recovered for %d credits and needs two recovery rests.",
+                game_crew_name(owner), recovery_cost);
+        return GAME_EVENT_REWARD;
+    }
+    if (member->runner_state == CHUM_RUNNER_LOST) {
+        set_message(game, "Permanent roster loss cannot be reversed.");
+        return GAME_EVENT_CONFIRM;
+    }
+    if (owner == 0) {
         set_message(game, "Rook cannot dismiss the player character.");
         return GAME_EVENT_CONFIRM;
     }
-    member = &game->crew[owner];
     if (member->runner_state == CHUM_RUNNER_AVAILABLE) {
         if (!game_contact_available(game, 8 + owner)) {
             (void)snprintf(
@@ -4533,8 +4672,8 @@ game_event game_cyberware_install(game_state *game, int owner,
         set_message(game, "Select owned clinic-grade cyberware to install.");
         return GAME_EVENT_CONFIRM;
     }
-    if (member->runner_state == CHUM_RUNNER_AVAILABLE) {
-        set_message(game, "Cyberware service requires an active contract.");
+    if (!member_on_active_roster(member)) {
+        set_message(game, "Cyberware service requires a present runner.");
         return GAME_EVENT_CONFIRM;
     }
     if ((member->installed_cyberware_mask & bit) != 0u) {
@@ -4588,8 +4727,8 @@ game_event game_cyberware_remove(game_state *game, int owner,
         set_message(game, "Select an installed augmentation to remove.");
         return GAME_EVENT_CONFIRM;
     }
-    if (member->runner_state == CHUM_RUNNER_AVAILABLE) {
-        set_message(game, "Cyberware service requires an active contract.");
+    if (!member_on_active_roster(member)) {
+        set_message(game, "Cyberware service requires a present runner.");
         return GAME_EVENT_CONFIRM;
     }
     if (game->credits < cost) {
@@ -4626,8 +4765,8 @@ game_event game_spell_learn(game_state *game, int owner, int spell_id)
     spell = game_content_spell(spell_id);
     bit = spell_bit(spell_id);
     if (!spell || bit == 0u) return GAME_EVENT_NONE;
-    if (member->runner_state == CHUM_RUNNER_AVAILABLE) {
-        set_message(game, "Spell training requires an active crew contract.");
+    if (!member_on_active_roster(member)) {
+        set_message(game, "Spell training requires a present runner.");
         return GAME_EVENT_CONFIRM;
     }
     if (member->skills[CHUM_SKILL_MAGIC] < 1 ||
@@ -4681,8 +4820,8 @@ game_event game_program_toggle(game_state *game, int owner,
     program = game_content_program((int)program_id);
     bit = program_bit((int)program_id);
     if (!deck || !program || bit == 0u) return GAME_EVENT_NONE;
-    if (member->runner_state == CHUM_RUNNER_AVAILABLE) {
-        set_message(game, "Program preparation requires an active runner.");
+    if (!member_on_active_roster(member)) {
+        set_message(game, "Program preparation requires a present runner.");
         return GAME_EVENT_CONFIRM;
     }
     if (program->minimum_tier > deck->tier) {
@@ -6931,15 +7070,23 @@ static game_event escape_encounter(game_state *game)
         if (member->runner_state != CHUM_RUNNER_INCAPACITATED)
             continue;
         downed++;
-        member->hp = maximum_int(1, member->max_hp / 4);
-        member->stun = minimum_int(
-            member->max_stun - 1, member->max_stun / 2);
-        member->runner_state = CHUM_RUNNER_RECOVERING;
-        member->recovery_runs = 2;
         (void)game_loyalty_change(
             game, index, CHUM_LOYALTY_ABANDONMENT, 0);
+        member->hp = 0;
+        member->stun = member->max_stun;
+        member->recovery_runs = 0;
+        if (index > 0 &&
+            game_roster_loss_mode_for(game) ==
+                CHUM_ROSTER_LOSS_PERMANENT) {
+            member->runner_state = CHUM_RUNNER_LOST;
+            member->availability = 0;
+        } else {
+            member->runner_state = CHUM_RUNNER_CAPTURED;
+        }
         member->status = CHUM_STATUS_CLEAR;
         member->overwatch = 0;
+        member->sustained_spell = -1;
+        member->magic_barrier = 0;
     }
     game->mode = GAME_MODE_WORLD;
     game->enemy_count = 0;
@@ -6982,7 +7129,10 @@ static game_event escape_encounter(game_state *game)
         game->message, sizeof game->message,
         "Escaped %s%s. Pursuit costs %d credits; alarm persists.",
         secured ? "with objective" : "empty-handed",
-        downed > 0 ? ", carrying wounded" : "",
+        downed > 0 ?
+        (game_roster_loss_mode_for(game) ==
+             CHUM_ROSTER_LOSS_PERMANENT ?
+         ", leaving roster losses" : ", leaving a recovery lead") : "",
         cost);
     return GAME_EVENT_CONFIRM;
 }
@@ -7301,6 +7451,9 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
                      game->action_points < 0 ||
                      game->action_points > CHUM_MAX_ACTION_POINTS))
         message = "active crew or action points are invalid";
+    if (!message &&
+        !member_conscious(&game->crew[game->active_crew]))
+        message = "selected active crew member is not conscious";
     for (index = 0; !message && index < CHUM_CREW_COUNT; ++index) {
         const chum_crew_member *member = &game->crew[index];
         const chum_equipment *weapon = game_content_equipment(member->weapon_id);
@@ -7397,13 +7550,29 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
                  member->fee < 0 || member->fee > 9999 ||
                  member->recovery_runs < 0 || member->recovery_runs > 99 ||
                  member->runner_state < CHUM_RUNNER_ACTIVE ||
-                 member->runner_state > CHUM_RUNNER_INCAPACITATED ||
-                 (member->runner_state == CHUM_RUNNER_ACTIVE &&
-                  member->recovery_runs != 0) ||
-                 (member->runner_state == CHUM_RUNNER_AVAILABLE &&
+                 member->runner_state > CHUM_RUNNER_LOST ||
+                 ((member->runner_state == CHUM_RUNNER_ACTIVE ||
+                   member->runner_state == CHUM_RUNNER_AVAILABLE ||
+                   member->runner_state == CHUM_RUNNER_RECOVERING) &&
+                  (member->hp <= 0 ||
+                   member->stun >= member->max_stun)) ||
+                 ((member->runner_state == CHUM_RUNNER_ACTIVE ||
+                   member->runner_state == CHUM_RUNNER_AVAILABLE ||
+                   member->runner_state == CHUM_RUNNER_INCAPACITATED ||
+                   member->runner_state == CHUM_RUNNER_CAPTURED ||
+                   member->runner_state == CHUM_RUNNER_LOST) &&
                   member->recovery_runs != 0) ||
                  (member->runner_state == CHUM_RUNNER_RECOVERING &&
-                  member->recovery_runs == 0))
+                  member->recovery_runs == 0) ||
+                 (member->runner_state == CHUM_RUNNER_INCAPACITATED &&
+                  member->hp > 0 &&
+                  member->stun < member->max_stun) ||
+                 ((member->runner_state == CHUM_RUNNER_CAPTURED ||
+                   member->runner_state == CHUM_RUNNER_LOST) &&
+                  (member->hp != 0 ||
+                   member->stun != member->max_stun)) ||
+                 (member->runner_state == CHUM_RUNNER_LOST &&
+                  member->availability != 0))
             message = "crew roster state is invalid";
         else if (member->status < CHUM_STATUS_CLEAR ||
                  member->status > CHUM_STATUS_SUPPRESSED ||
@@ -11484,11 +11653,12 @@ bool game_infiltration_selftest(char *error, size_t error_size)
         game.facility_route != CHUM_FACILITY_ESCAPED ||
         game.facility_alert < CHUM_ALERT_ALARMED ||
         game.escape_pressure != 1 || game.credits >= 100 ||
-        game.crew[2].runner_state != CHUM_RUNNER_RECOVERING ||
-        game.crew[2].recovery_runs != 2)
+        game.crew[2].runner_state != CHUM_RUNNER_CAPTURED ||
+        game.crew[2].hp != 0 ||
+        game.crew[2].recovery_runs != 0)
         return fail_test(
             error, error_size,
-            "escape did not preserve alarm, pursuit cost, and downed recovery");
+            "escape did not preserve alarm, pursuit cost, and capture");
 
     if (!setup_infiltration_fixture(&game, &move_x, &move_y) ||
         game_move(&game, move_x, move_y) != GAME_EVENT_ENCOUNTER)
@@ -13417,13 +13587,14 @@ bool game_failure_selftest(char *error, size_t error_size,
             game.reputation != 5 ||
             game.mission_phase != 1 ||
             game.story_contract.state != CHUM_CONTRACT_ACTIVE ||
-            game.crew[2].runner_state != CHUM_RUNNER_RECOVERING ||
-            game.crew[2].recovery_runs != 2 ||
+            game.crew[2].runner_state != CHUM_RUNNER_CAPTURED ||
+            game.crew[2].hp != 0 ||
+            game.crew[2].recovery_runs != 0 ||
             game.crew[2].loyalty != loyalty - 1 ||
             !crew_alive(&game))
             return fail_failure_test(
                 error, error_size, case_id,
-                "withdrawal missed retry, pursuit, or wounded-runner costs");
+                "withdrawal missed retry, pursuit, or captured-runner costs");
         if (!failure_round_trip(&game, case_id, error, error_size))
             return false;
         result.cases++;
@@ -14989,6 +15160,420 @@ bool game_loyalty_selftest(
         return fail_loyalty_test(
             error, error_size,
             "loyalty acceptance coverage is incomplete");
+    if (report) *report = result;
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
+static bool fail_roster_consequence_test(
+    char *error, size_t error_size, const char *message)
+{
+    if (error && error_size)
+        (void)snprintf(
+            error, error_size, "%s",
+            message ? message : "roster consequence test failed");
+    return false;
+}
+
+static bool roster_consequence_round_trip(
+    const game_state *game, const char *label,
+    char *error, size_t error_size)
+{
+    game_state restored;
+    uint8_t first[GAME_SAVE_BYTES];
+    uint8_t second[GAME_SAVE_BYTES];
+    char validation[96];
+    const char *reason = "did not round-trip canonically";
+    bool failed = false;
+    if (!game ||
+        !game_validate(game, validation, sizeof validation)) {
+        reason = game ? validation : "state pointer is null";
+        failed = true;
+    } else if (game_save_encode(game, first) != GAME_SAVE_BYTES) {
+        reason = "did not encode";
+        failed = true;
+    } else if (!game_save_decode(&restored, first, sizeof first)) {
+        reason = "did not decode";
+        failed = true;
+    } else if (game_save_encode(&restored, second) != GAME_SAVE_BYTES) {
+        reason = "did not re-encode";
+        failed = true;
+    } else if (memcmp(first, second, sizeof first) != 0) {
+        failed = true;
+    }
+    if (failed) {
+        char message[96];
+        (void)snprintf(
+            message, sizeof message, "%.24s: %.64s",
+            label ? label : "roster state", reason);
+        return fail_roster_consequence_test(
+            error, error_size, message);
+    }
+    return true;
+}
+
+static bool prepare_roster_withdrawal(
+    game_state *game, chum_roster_loss_mode mode, int downed)
+{
+    int move_x;
+    int move_y;
+    int next;
+    if (!game || downed < 0 || downed >= CHUM_CREW_COUNT)
+        return false;
+    game_begin_new_game(game);
+    if (game_roster_loss_mode_select(game, mode) == GAME_EVENT_NONE)
+        return false;
+    if (!setup_infiltration_fixture(game, &move_x, &move_y))
+        return false;
+    if (mode == CHUM_ROSTER_LOSS_PERMANENT)
+        game->consequence_flags |= CHUM_PERMANENT_LOSS_FLAG;
+    if (game_move(game, move_x, move_y) != GAME_EVENT_ENCOUNTER)
+        return false;
+    failure_down_member(&game->crew[downed]);
+    if (game->active_crew == downed) {
+        next = next_living_crew(game, downed);
+        if (next < 0) return false;
+        game->active_crew = next;
+    }
+    return game_back(game) == GAME_EVENT_CONFIRM;
+}
+
+static bool roster_open_safehouse_services(game_state *game)
+{
+    int next;
+    if (!game) return false;
+    game->area_id = 0;
+    game->map_mask |= UINT32_C(1);
+    game->mode = GAME_MODE_WORLD;
+    game->enemy_count = 0;
+    game->target_enemy = -1;
+    game->action_points = CHUM_MAX_ACTION_POINTS;
+    if (!member_conscious(&game->crew[game->active_crew])) {
+        next = next_living_crew(game, game->active_crew);
+        if (next < 0) return false;
+        game->active_crew = next;
+    }
+    if (!find_world_tile(
+            game, 'P', &game->player_x, &game->player_y))
+        return false;
+    return game_open_services(game) == GAME_EVENT_CONFIRM;
+}
+
+bool game_roster_consequence_selftest(
+    char *error, size_t error_size,
+    chum_roster_consequence_report *report)
+{
+    static const chum_runner_state states[] = {
+        CHUM_RUNNER_ACTIVE,
+        CHUM_RUNNER_AVAILABLE,
+        CHUM_RUNNER_RECOVERING,
+        CHUM_RUNNER_INCAPACITATED,
+        CHUM_RUNNER_CAPTURED,
+        CHUM_RUNNER_LOST
+    };
+    chum_roster_consequence_report result = {0};
+    game_state game;
+    game_state invalid;
+    size_t index;
+
+    for (index = 0u; index < sizeof states / sizeof states[0]; ++index) {
+        chum_crew_member *member;
+        game_init(&game);
+        member = &game.crew[2];
+        member->runner_state = states[index];
+        member->recovery_runs =
+            states[index] == CHUM_RUNNER_RECOVERING ? 1 : 0;
+        if (states[index] == CHUM_RUNNER_INCAPACITATED ||
+            states[index] == CHUM_RUNNER_CAPTURED ||
+            states[index] == CHUM_RUNNER_LOST) {
+            member->hp = 0;
+            member->stun = member->max_stun;
+        }
+        if (states[index] == CHUM_RUNNER_LOST)
+            member->availability = 0;
+        if (strcmp(
+                game_runner_state_name(states[index]), "?") == 0 ||
+            !game_validate(&game, NULL, 0u))
+            return fail_roster_consequence_test(
+                error, error_size,
+                "a declared roster state is invalid or unnamed");
+        result.states++;
+    }
+
+    game_init(&game);
+    invalid = game;
+    invalid.crew[2].hp = 0;
+    if (game_validate(&invalid, NULL, 0u))
+        return fail_roster_consequence_test(
+            error, error_size, "ACTIVE accepted zero HP");
+    result.zero_hp_cases++;
+
+    invalid = game;
+    invalid.crew[2].runner_state = CHUM_RUNNER_AVAILABLE;
+    invalid.crew[2].hp = 0;
+    if (game_validate(&invalid, NULL, 0u))
+        return fail_roster_consequence_test(
+            error, error_size, "AVAILABLE accepted zero HP");
+    result.zero_hp_cases++;
+
+    invalid = game;
+    invalid.crew[2].runner_state = CHUM_RUNNER_RECOVERING;
+    invalid.crew[2].recovery_runs = 1;
+    invalid.crew[2].hp = 0;
+    if (game_validate(&invalid, NULL, 0u))
+        return fail_roster_consequence_test(
+            error, error_size, "RECOVERING accepted zero HP");
+    result.zero_hp_cases++;
+
+    invalid = game;
+    invalid.crew[2].runner_state = CHUM_RUNNER_INCAPACITATED;
+    if (game_validate(&invalid, NULL, 0u))
+        return fail_roster_consequence_test(
+            error, error_size,
+            "INCAPACITATED accepted a conscious condition");
+    result.zero_hp_cases++;
+
+    invalid = game;
+    invalid.crew[2].runner_state = CHUM_RUNNER_CAPTURED;
+    invalid.crew[2].stun = invalid.crew[2].max_stun;
+    if (game_validate(&invalid, NULL, 0u))
+        return fail_roster_consequence_test(
+            error, error_size, "CAPTURED accepted positive HP");
+    result.zero_hp_cases++;
+
+    invalid = game;
+    invalid.crew[2].runner_state = CHUM_RUNNER_LOST;
+    invalid.crew[2].availability = 0;
+    invalid.crew[2].stun = invalid.crew[2].max_stun;
+    if (game_validate(&invalid, NULL, 0u))
+        return fail_roster_consequence_test(
+            error, error_size, "LOST accepted positive HP");
+    result.zero_hp_cases++;
+
+    game_begin_new_game(&game);
+    if (game_roster_loss_mode_for(&game) !=
+            CHUM_ROSTER_LOSS_RECOVERY ||
+        game_roster_loss_mode_select(
+            &game, CHUM_ROSTER_LOSS_PERMANENT) ==
+            GAME_EVENT_NONE ||
+        game_roster_loss_mode_for(&game) !=
+            CHUM_ROSTER_LOSS_PERMANENT)
+        return fail_roster_consequence_test(
+            error, error_size,
+            "new-game loss-mode configuration failed");
+    result.loss_modes = 2;
+    if (game_new_game_confirm(&game) == GAME_EVENT_NONE ||
+        game_roster_loss_mode_select(
+            &game, CHUM_ROSTER_LOSS_RECOVERY) !=
+            GAME_EVENT_NONE ||
+        game_roster_loss_mode_for(&game) !=
+            CHUM_ROSTER_LOSS_PERMANENT)
+        return fail_roster_consequence_test(
+            error, error_size,
+            "loss mode changed after onboarding was locked");
+
+    if (!prepare_roster_withdrawal(
+            &game, CHUM_ROSTER_LOSS_RECOVERY, 2) ||
+        game.crew[2].runner_state != CHUM_RUNNER_CAPTURED ||
+        game.crew[2].hp != 0 ||
+        game.crew[2].stun != game.crew[2].max_stun)
+        return fail_roster_consequence_test(
+            error, error_size,
+            "recoverable withdrawal did not capture the downed runner");
+    result.transitions += 2;
+    if (!roster_consequence_round_trip(
+            &game, "captured runner", error, error_size))
+        return false;
+    result.roundtrips++;
+    if (!roster_open_safehouse_services(&game))
+        return fail_roster_consequence_test(
+            error, error_size,
+            "captured-runner recovery desk was unreachable");
+    {
+        int credits = 200;
+        int recovery_cost = game_runner_recovery_cost(&game, 2);
+        game.credits = credits;
+        if (game_service_purchase(
+                &game, CHUM_SERVICE_CLINIC, 2) !=
+                GAME_EVENT_CONFIRM ||
+            game.crew[2].runner_state != CHUM_RUNNER_CAPTURED ||
+            game.credits != credits)
+            return fail_roster_consequence_test(
+                error, error_size,
+                "clinic bypassed captured-runner recovery");
+        result.access_locks++;
+        if (game_service_purchase(
+                &game, CHUM_SERVICE_REST, 0) !=
+                GAME_EVENT_CONFIRM ||
+            game.crew[2].runner_state != CHUM_RUNNER_CAPTURED ||
+            game.credits != credits)
+            return fail_roster_consequence_test(
+                error, error_size,
+                "safehouse rest bypassed captured-runner recovery");
+        result.access_locks++;
+        if (game_service_purchase(
+                &game, CHUM_SERVICE_RUNNER_CONTRACT, 2) !=
+                GAME_EVENT_REWARD ||
+            game.crew[2].runner_state != CHUM_RUNNER_RECOVERING ||
+            game.crew[2].recovery_runs != 2 ||
+            game.credits != credits - recovery_cost)
+            return fail_roster_consequence_test(
+                error, error_size,
+                "paid recovery lead did not return the runner");
+    }
+    result.transitions++;
+    result.recovery_paths++;
+    if (game_service_purchase(
+            &game, CHUM_SERVICE_REST, 0) !=
+            GAME_EVENT_CONFIRM ||
+        game.crew[2].runner_state != CHUM_RUNNER_RECOVERING ||
+        game.crew[2].recovery_runs != 1 ||
+        game_service_purchase(
+            &game, CHUM_SERVICE_REST, 0) !=
+            GAME_EVENT_CONFIRM ||
+        game.crew[2].runner_state != CHUM_RUNNER_ACTIVE)
+        return fail_roster_consequence_test(
+            error, error_size,
+            "recovered runner did not complete staged rest");
+    result.transitions++;
+
+    if (!prepare_roster_withdrawal(
+            &game, CHUM_ROSTER_LOSS_PERMANENT, 2) ||
+        game_roster_loss_mode_for(&game) !=
+            CHUM_ROSTER_LOSS_PERMANENT ||
+        game.crew[2].runner_state != CHUM_RUNNER_LOST ||
+        game.crew[2].availability != 0)
+        return fail_roster_consequence_test(
+            error, error_size,
+            "permanent mode did not apply companion roster loss");
+    result.transitions += 2;
+    if (!roster_consequence_round_trip(
+            &game, "permanent roster loss", error, error_size))
+        return false;
+    result.roundtrips++;
+    if (!roster_open_safehouse_services(&game))
+        return fail_roster_consequence_test(
+            error, error_size,
+            "permanent-loss services fixture was unreachable");
+    {
+        int credits = game.credits;
+        if (game_service_purchase(
+                &game, CHUM_SERVICE_RUNNER_CONTRACT, 2) !=
+                GAME_EVENT_CONFIRM ||
+            game.crew[2].runner_state != CHUM_RUNNER_LOST ||
+            game.credits != credits)
+            return fail_roster_consequence_test(
+                error, error_size,
+                "contract desk reversed permanent roster loss");
+        result.access_locks++;
+        if (game_service_purchase(
+                &game, CHUM_SERVICE_CLINIC, 2) !=
+                GAME_EVENT_CONFIRM ||
+            game.crew[2].runner_state != CHUM_RUNNER_LOST ||
+            game.credits != credits)
+            return fail_roster_consequence_test(
+                error, error_size,
+                "clinic reversed permanent roster loss");
+        result.access_locks++;
+        if (game_service_purchase(
+                &game, CHUM_SERVICE_STASH, 0) !=
+                GAME_EVENT_CONFIRM ||
+            game.mode != GAME_MODE_INVENTORY)
+            return fail_roster_consequence_test(
+                error, error_size,
+                "permanent-loss inventory fixture did not open");
+        {
+            int personal = game.crew[2].inventory[0];
+            int stash = game.inventory[0];
+            if (game_inventory_transfer(
+                    &game, 2, -1, CHUM_INVENTORY_ITEMS,
+                    0, 1) != GAME_EVENT_CONFIRM ||
+                game.crew[2].inventory[0] != personal ||
+                game.inventory[0] != stash)
+                return fail_roster_consequence_test(
+                    error, error_size,
+                    "lost-runner inventory remained accessible");
+        }
+        result.access_locks++;
+    }
+
+    if (!prepare_roster_withdrawal(
+            &game, CHUM_ROSTER_LOSS_PERMANENT, 0) ||
+        game.crew[0].runner_state != CHUM_RUNNER_CAPTURED ||
+        game.crew[0].runner_state == CHUM_RUNNER_LOST ||
+        !roster_open_safehouse_services(&game))
+        return fail_roster_consequence_test(
+            error, error_size,
+            "permanent mode did not preserve a player recovery path");
+    game.credits = 0;
+    game.reputation = 3;
+    if (game_service_purchase(
+            &game, CHUM_SERVICE_RUNNER_CONTRACT, 0) !=
+            GAME_EVENT_REWARD ||
+        game.crew[0].runner_state != CHUM_RUNNER_RECOVERING ||
+        game.crew[0].recovery_runs != 2 ||
+        game.credits != 0 || game.reputation != 2)
+        return fail_roster_consequence_test(
+            error, error_size,
+            "debt-backed player recovery path failed");
+    result.transitions += 2;
+    result.recovery_paths++;
+
+    game_init(&game);
+    game.credits = 1000;
+    if (!roster_open_safehouse_services(&game) ||
+        game_service_purchase(
+            &game, CHUM_SERVICE_RUNNER_CONTRACT, 2) ==
+            GAME_EVENT_NONE ||
+        game.crew[2].runner_state != CHUM_RUNNER_AVAILABLE ||
+        game_service_purchase(
+            &game, CHUM_SERVICE_RUNNER_CONTRACT, 2) !=
+            GAME_EVENT_REWARD ||
+        game.crew[2].runner_state != CHUM_RUNNER_ACTIVE)
+        return fail_roster_consequence_test(
+            error, error_size,
+            "dismissal and paid rehiring transitions failed");
+    result.transitions += 2;
+
+    game_init(&game);
+    if (game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER)
+        return fail_roster_consequence_test(
+            error, error_size,
+            "victory recovery fixture did not start");
+    failure_down_member(&game.crew[2]);
+    finish_encounter(&game);
+    if (game.crew[2].runner_state != CHUM_RUNNER_RECOVERING ||
+        game.crew[2].recovery_runs != 1)
+        return fail_roster_consequence_test(
+            error, error_size,
+            "encounter victory did not stabilize incapacitation");
+    result.transitions++;
+
+    game_init(&game);
+    game.crew[0].runner_state = CHUM_RUNNER_CAPTURED;
+    game.crew[0].hp = 0;
+    game.crew[0].stun = game.crew[0].max_stun;
+    failure_down_member(&game.crew[1]);
+    failure_down_member(&game.crew[2]);
+    restore_crew_after_failure(&game);
+    if (!crew_alive(&game) || game.active_crew == 0 ||
+        game.crew[0].runner_state != CHUM_RUNNER_CAPTURED ||
+        !member_conscious(&game.crew[game.active_crew]))
+        return fail_roster_consequence_test(
+            error, error_size,
+            "crew wipe erased capture or selected an absent runner");
+    result.transitions++;
+
+    if (result.states != 6 ||
+        result.loss_modes != 2 ||
+        result.transitions != 12 ||
+        result.zero_hp_cases != 6 ||
+        result.recovery_paths != 2 ||
+        result.access_locks != 5 ||
+        result.roundtrips != 2)
+        return fail_roster_consequence_test(
+            error, error_size,
+            "roster consequence acceptance coverage is incomplete");
     if (report) *report = result;
     if (error && error_size) error[0] = '\0';
     return true;

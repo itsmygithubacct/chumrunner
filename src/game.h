@@ -81,7 +81,7 @@
 #define GAME_EXPECTED_GLASSBANK_RENDER_CRC UINT32_C(0x342b648c)
 #define GAME_EXPECTED_INTERLUDE_RENDER_CRC UINT32_C(0xaa6cc460)
 #define GAME_EXPECTED_ACT2_INTERLUDE_RENDER_CRC UINT32_C(0x1bcb55d0)
-#define GAME_EXPECTED_NEW_GAME_RENDER_CRC UINT32_C(0xc8054857)
+#define GAME_EXPECTED_NEW_GAME_RENDER_CRC UINT32_C(0xa0a74866)
 #define GAME_EXPECTED_ONBOARDING_RENDER_CRC UINT32_C(0xe069b14e)
 #define GAME_EXPECTED_CHARACTER_RENDER_CRC UINT32_C(0xf3ad988b)
 #define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0xbf550ad5)
@@ -191,8 +191,15 @@ typedef enum chum_runner_state {
     CHUM_RUNNER_ACTIVE = 0,
     CHUM_RUNNER_AVAILABLE = 1,
     CHUM_RUNNER_RECOVERING = 2,
-    CHUM_RUNNER_INCAPACITATED = 3
+    CHUM_RUNNER_INCAPACITATED = 3,
+    CHUM_RUNNER_CAPTURED = 4,
+    CHUM_RUNNER_LOST = 5
 } chum_runner_state;
+
+typedef enum chum_roster_loss_mode {
+    CHUM_ROSTER_LOSS_RECOVERY = 0,
+    CHUM_ROSTER_LOSS_PERMANENT = 1
+} chum_roster_loss_mode;
 
 typedef enum chum_loyalty_event {
     CHUM_LOYALTY_PAY = 0,
@@ -1011,6 +1018,16 @@ typedef struct chum_loyalty_report {
     int roundtrips;
 } chum_loyalty_report;
 
+typedef struct chum_roster_consequence_report {
+    int states;
+    int loss_modes;
+    int transitions;
+    int zero_hp_cases;
+    int recovery_paths;
+    int access_locks;
+    int roundtrips;
+} chum_roster_consequence_report;
+
 typedef struct game_profile {
     const char *id;
     const char *title;
@@ -1262,6 +1279,7 @@ const char *game_status_name(chum_status status);
 const char *game_attribute_name(chum_attribute attribute);
 const char *game_skill_name(chum_skill skill);
 const char *game_runner_state_name(chum_runner_state state);
+const char *game_roster_loss_mode_name(chum_roster_loss_mode mode);
 const char *game_loyalty_band_name(chum_loyalty_band band);
 const char *game_contact_kind_name(chum_contact_kind kind);
 const char *game_posture_name(chum_runner_posture posture);
@@ -1277,6 +1295,8 @@ const char *game_contract_outcome_name(chum_contract_outcome outcome);
 void game_init(game_state *game);
 void game_begin_new_game(game_state *game);
 game_event game_new_game_select(game_state *game, int direction);
+game_event game_roster_loss_mode_select(
+    game_state *game, chum_roster_loss_mode mode);
 game_event game_new_game_confirm(game_state *game);
 game_event game_tutorial_attempt(game_state *game,
                                  chum_tutorial_route route);
@@ -1372,6 +1392,8 @@ chum_loyalty_band game_loyalty_band_for(int loyalty);
 int game_loyalty_change(game_state *game, int crew_index,
                         chum_loyalty_event event, int authored_delta);
 int game_runner_contract_cost(const game_state *game, int crew_index);
+int game_runner_recovery_cost(const game_state *game, int crew_index);
+chum_roster_loss_mode game_roster_loss_mode_for(const game_state *game);
 game_event game_service_option_move(game_state *game, int direction);
 game_event game_cyberware_install(game_state *game, int owner,
                                   int equipment_id);
@@ -1452,6 +1474,9 @@ bool game_area_action_selftest(
 bool game_loyalty_selftest(
     char *error, size_t error_size,
     chum_loyalty_report *report);
+bool game_roster_consequence_selftest(
+    char *error, size_t error_size,
+    chum_roster_consequence_report *report);
 bool game_save_boundary_selftest(char *error, size_t error_size,
                                  chum_save_boundary_report *report);
 bool game_campaign_selftest(char *error, size_t error_size, uint32_t *hash);

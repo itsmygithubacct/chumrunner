@@ -135,12 +135,16 @@ does not own game data or runtime logic.
   follow regroups around the active operative, and aggressive closes distance
   and fires. Adjacent melee, restraint, firearms, and area charges create
   separate positioning, ammunition, noise, and capture choices.
-- A won encounter stabilizes downed operatives into an explicit recovering
-  state. Withdrawal charges pursuit costs, carries incapacitated runners into
-  recovery, and preserves alarms and secured objectives; a crew wipe returns
-  the team to a defined safehouse recovery with the failed route recorded.
-  Enemy damage, battlefield hazards, spell drain, channeling, facility magic,
-  and Matrix dumpshock all share that total-loss recovery boundary.
+- A won encounter stabilizes downed operatives into an explicit RECOVERING
+  state. Withdrawal charges pursuit costs and moves an incapacitated runner to
+  CAPTURED, preserving the alarm, secured objectives, and a contract-desk
+  recovery lead. New-game onboarding can instead enable permanent roster loss:
+  a downed companion becomes LOST and their inventory is inaccessible, while
+  Rook always remains capturable and recoverable so the campaign has a defined
+  continuation. A crew wipe still returns deployed runners to the safehouse
+  with the failed route recorded. Enemy damage, battlefield hazards, spell
+  drain, channeling, facility magic, and Matrix dumpshock all share that
+  total-loss recovery boundary.
 - Every runner has a bounded personal inventory, equipped loadout, compatible
   reserve ammunition, and persistent magazines. The Null Market safehouse
   keeps a separate 96-slot group stash; items, ammunition splits or full
@@ -150,11 +154,13 @@ does not own game data or runtime logic.
   the buyer's visible Social discount; immediate buy/sell round trips always
   lose value.
 - Null Market's paid services cover stash preparation, bunk recovery, full
-  clinic treatment, deck repair, runner dismissal and rehiring, cyberware
-  installation/removal, spell training, and outbound transit. District entry
-  kiosks provide paid forward and return routes. If a fare cannot be paid, the
-  kiosk preserves all resources and every district retains its connected
-  physical return route.
+  clinic treatment, captured-runner recovery, deck repair, runner dismissal
+  and rehiring, cyberware installation/removal, spell training, and outbound
+  transit. A recovery lead costs the larger of 40 credits or half the runner's
+  fee; insufficient funds spend remaining credits and up to one reputation so
+  capture cannot become a money soft lock. District entry kiosks provide paid
+  forward and return routes. If a fare cannot be paid, the kiosk preserves all
+  resources and every district retains its connected physical return route.
 - Cyberware uses a visible six-point capacity. Installed augmentations apply
   data-defined reaction, technical, defensive, resilience, or sensory effects;
   clinic removal frees capacity but does not erase the integration strain that
@@ -374,6 +380,14 @@ STRAINED, PROFESSIONAL, and TRUSTED thresholds, contract-fee effects, and v12
 persistence. `make loyalty-policy` checks the runtime wiring; `make
 test-loyalty` also runs positive, negative, clamped, threshold, integration,
 and canonical save cases.
+
+`packaging/roster-consequence-policy.json` locks all six runner states,
+recovery and permanent loss modes, unambiguous zero-HP invariants, withdrawal
+capture, the paid-or-debt recovery lead, absent-runner access locks, and v12
+persistence. `make roster-consequence-policy` checks the runtime wiring;
+`make test-roster-consequences` replays twelve lifecycle transitions, both
+recovery paths, permanent companion loss, player-character protection, and
+canonical CAPTURED and LOST saves.
 
 `packaging/world-topology-policy.json` locks the append-only eight-district
 prefix, three interior node classes, all 20 bidirectional links, four gate

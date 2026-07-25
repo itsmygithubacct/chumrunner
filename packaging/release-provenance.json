@@ -209,6 +209,7 @@
     "packaging/archetype-route-matrix.json",
     "packaging/advancement-policy.json",
     "packaging/loyalty-policy.json",
+    "packaging/roster-consequence-policy.json",
     "assets/audio/source-provenance.json",
     "assets/graphics/manifest.json",
     "assets/graphics/cinematics/index.json"

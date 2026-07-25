@@ -26,6 +26,7 @@ STATIC_FILES = (
     "packaging/world-topology-policy.json",
     "packaging/area-action-policy.json",
     "packaging/loyalty-policy.json",
+    "packaging/roster-consequence-policy.json",
     "packaging/inventory-ownership-policy.json",
     "packaging/inventory-verbs-policy.json",
     "packaging/store-availability-policy.json",

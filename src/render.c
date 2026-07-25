@@ -1461,8 +1461,14 @@ static void draw_new_game(ki_td_soft_renderer *renderer,
             derived.initiative, derived.defense, member->advancement);
         text_at(canvas, view, 22.0f, 162.0f, line,
                 GAME_PROFILE.accent, 1);
+        (void)snprintf(
+            line, sizeof line, "ROSTER LOSS: %s  [L TOGGLE]",
+            game_roster_loss_mode_name(
+                game_roster_loss_mode_for(game)));
+        text_at(canvas, view, 22.0f, 183.0f, line,
+                GAME_PROFILE.player, 1);
         text_at(canvas, view, 22.0f, 205.0f,
-                "LEFT/RIGHT CHOOSE   ENTER EXPLAIN   ESC QUIT",
+                "LEFT/RIGHT CHOOSE  L LOSS MODE  ENTER EXPLAIN",
                 GAME_PROFILE.text, 1);
     } else if (game->onboarding_page == 1) {
         text_at(canvas, view, 22.0f, 47.0f,
@@ -1951,7 +1957,10 @@ static void draw_services(ki_td_soft_renderer *renderer,
         if (index == CHUM_SERVICE_RUNNER_CONTRACT)
             price = member->runner_state == CHUM_RUNNER_AVAILABLE ?
                     game_runner_contract_cost(
-                        game, game->economy_owner) : 0;
+                        game, game->economy_owner) :
+                    (member->runner_state == CHUM_RUNNER_CAPTURED ?
+                     game_runner_recovery_cost(
+                         game, game->economy_owner) : 0);
         else if (index == CHUM_SERVICE_CYBERWARE_INSTALL &&
                  (member->installed_cyberware_mask &
                   (UINT32_C(1) <<

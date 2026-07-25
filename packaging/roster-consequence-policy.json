@@ -1,0 +1,183 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-RUNNER-009",
+  "configuration": {
+    "default_mode": "recovery",
+    "selection_mode": "new-game-onboarding",
+    "storage_field": "consequence_flags",
+    "storage_bit": 31,
+    "lock_after_onboarding_page": 0
+  },
+  "states": [
+    {
+      "id": "active",
+      "value": 0,
+      "condition": "hp-positive-and-stun-below-maximum",
+      "recovery_runs": 0,
+      "deployed": true,
+      "recoverable": true,
+      "inventory_access": true
+    },
+    {
+      "id": "available",
+      "value": 1,
+      "condition": "hp-positive-and-stun-below-maximum",
+      "recovery_runs": 0,
+      "deployed": false,
+      "recoverable": true,
+      "inventory_access": true
+    },
+    {
+      "id": "recovering",
+      "value": 2,
+      "condition": "hp-positive-and-stun-below-maximum",
+      "recovery_runs": "positive",
+      "deployed": false,
+      "recoverable": true,
+      "inventory_access": true
+    },
+    {
+      "id": "incapacitated",
+      "value": 3,
+      "condition": "hp-zero-or-stun-at-maximum",
+      "recovery_runs": 0,
+      "deployed": false,
+      "recoverable": true,
+      "inventory_access": true
+    },
+    {
+      "id": "captured",
+      "value": 4,
+      "condition": "hp-zero-and-stun-at-maximum",
+      "recovery_runs": 0,
+      "deployed": false,
+      "recoverable": true,
+      "inventory_access": false
+    },
+    {
+      "id": "lost",
+      "value": 5,
+      "condition": "hp-zero-and-stun-at-maximum",
+      "recovery_runs": 0,
+      "deployed": false,
+      "recoverable": false,
+      "inventory_access": false
+    }
+  ],
+  "loss_modes": [
+    {
+      "id": "recovery",
+      "flag_set": false,
+      "companion_withdrawal": "captured",
+      "player_withdrawal": "captured"
+    },
+    {
+      "id": "permanent",
+      "flag_set": true,
+      "companion_withdrawal": "lost",
+      "player_withdrawal": "captured"
+    }
+  ],
+  "transitions": [
+    {
+      "from": "active",
+      "trigger": "zero-physical-or-maximum-stun",
+      "to": "incapacitated",
+      "scope": "all"
+    },
+    {
+      "from": "incapacitated",
+      "trigger": "encounter-victory",
+      "to": "recovering",
+      "scope": "all"
+    },
+    {
+      "from": "recovering",
+      "trigger": "recovery-runs-reach-zero",
+      "to": "active",
+      "scope": "all"
+    },
+    {
+      "from": "incapacitated",
+      "trigger": "crew-wipe-recovery",
+      "to": "active",
+      "scope": "all"
+    },
+    {
+      "from": "incapacitated",
+      "trigger": "tactical-withdrawal",
+      "to": "captured",
+      "scope": "recovery-mode"
+    },
+    {
+      "from": "captured",
+      "trigger": "contract-desk-recovery",
+      "to": "recovering",
+      "scope": "all"
+    },
+    {
+      "from": "incapacitated",
+      "trigger": "tactical-withdrawal",
+      "to": "lost",
+      "scope": "permanent-mode-companion"
+    },
+    {
+      "from": "incapacitated",
+      "trigger": "tactical-withdrawal",
+      "to": "captured",
+      "scope": "permanent-mode-player"
+    },
+    {
+      "from": "active",
+      "trigger": "dismissal",
+      "to": "available",
+      "scope": "companion"
+    },
+    {
+      "from": "available",
+      "trigger": "paid-rehire",
+      "to": "active",
+      "scope": "companion"
+    }
+  ],
+  "recovery": {
+    "service": "runner-contract",
+    "quote": "max(40, fee / 2)",
+    "paid_cost": "credits-minus-quote",
+    "debt_cost": "credits-to-zero-and-reputation-minus-one-floor-zero",
+    "result": "recovering",
+    "recovery_runs": 2
+  },
+  "access_locks": [
+    "captured-clinic",
+    "captured-rest",
+    "captured-inventory",
+    "lost-contract-recovery",
+    "lost-clinic",
+    "lost-rest",
+    "lost-inventory"
+  ],
+  "save_contract": {
+    "version": 12,
+    "bytes": 4096,
+    "runner_state_encoding": "existing-int32",
+    "configuration_encoding": "consequence-flags-bit-31",
+    "legacy_default": "recovery",
+    "roundtrip_states": [
+      "captured",
+      "lost"
+    ]
+  },
+  "native_test": {
+    "function": "game_roster_consequence_selftest",
+    "command": "--roster-consequence-test",
+    "make_target": "test-roster-consequences",
+    "states": 6,
+    "loss_modes": 2,
+    "transition_checks": 12,
+    "zero_hp_cases": 6,
+    "recovery_paths": 2,
+    "access_locks": 5,
+    "roundtrips": 2
+  }
+}
