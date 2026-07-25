@@ -65,6 +65,62 @@
       "hushwalk",
       "latchwind"
     ],
+    "cyberdecks": [
+      "minnow-four",
+      "glass-eel",
+      "black-orca"
+    ],
+    "programs": [
+      "spoof",
+      "sleaze",
+      "spike",
+      "shred",
+      "aegis",
+      "mirror",
+      "hush",
+      "probe",
+      "atlas",
+      "siphon",
+      "forge",
+      "purge"
+    ],
+    "matrix_files": [
+      "payroll-shard",
+      "passenger-index",
+      "patient-ghost",
+      "relay-spool",
+      "vote-witness",
+      "escrow-trace",
+      "weather-cache",
+      "route-scrap"
+    ],
+    "matrix_ice": [
+      "watcher-pulse",
+      "gate-blocker",
+      "razor-ice",
+      "mute-knot",
+      "black-tide"
+    ],
+    "matrix_objectives": [
+      "retrieve-data",
+      "upload-data",
+      "alter-data",
+      "unlock-device",
+      "operate-device",
+      "disable-security",
+      "map-system",
+      "evade-security"
+    ],
+    "matrix_systems": [
+      "ledger-vault",
+      "uplink-choir",
+      "transit-registry",
+      "gatehouse-control",
+      "relay-switchyard",
+      "watcher-grid",
+      "witness-cartograph",
+      "black-escrow"
+    ],
     "vendors": [
       "null-cooperative",
       "razor-counter",
@@ -152,10 +208,10 @@
     ]
   },
   "save_policy": {
-    "current_version": 10,
+    "current_version": 11,
     "payload_bytes": 4096,
-    "supported_versions": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-    "fixture_versions": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    "supported_versions": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+    "fixture_versions": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
     "wire_bytes": {
       "1": 40,
       "2": 160,
@@ -166,7 +222,8 @@
       "7": 1024,
       "8": 2048,
       "9": 2048,
-      "10": 4096
+      "10": 4096,
+      "11": 4096
     },
     "state_bytes": {
       "3": 436,
@@ -176,7 +233,8 @@
       "7": 1012,
       "8": 1912,
       "9": 2008,
-      "10": 2120
+      "10": 2120,
+      "11": 2376
     },
     "rules": [
       "Never reinterpret bytes within a released version.",

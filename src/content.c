@@ -44,6 +44,36 @@ const chum_spell *game_content_spell(int index)
            &CHUM_GENERATED_SPELLS[index] : NULL;
 }
 
+const chum_cyberdeck *game_content_cyberdeck(int index)
+{
+    return index >= 0 && index < CHUM_CYBERDECK_COUNT ?
+           &CHUM_GENERATED_CYBERDECKS[index] : NULL;
+}
+
+const chum_program_record *game_content_program(int index)
+{
+    return index >= 0 && index < CHUM_PROGRAM_COUNT ?
+           &CHUM_GENERATED_PROGRAMS[index] : NULL;
+}
+
+const chum_matrix_file *game_content_matrix_file(int index)
+{
+    return index >= 0 && index < CHUM_MATRIX_FILE_COUNT ?
+           &CHUM_GENERATED_MATRIX_FILES[index] : NULL;
+}
+
+const chum_matrix_ice *game_content_matrix_ice(int index)
+{
+    return index >= 0 && index < CHUM_MATRIX_ICE_COUNT ?
+           &CHUM_GENERATED_MATRIX_ICE[index] : NULL;
+}
+
+const chum_matrix_objective *game_content_matrix_objective(int index)
+{
+    return index >= 0 && index < CHUM_MATRIX_OBJECTIVE_COUNT ?
+           &CHUM_GENERATED_MATRIX_OBJECTIVES[index] : NULL;
+}
+
 const chum_ammo *game_content_ammo(int index)
 {
     return index >= 0 && index < CHUM_AMMO_COUNT ?
@@ -103,6 +133,12 @@ const chum_matrix_map *game_content_matrix(void)
     return &CHUM_GENERATED_MATRIX;
 }
 
+const chum_matrix_system *game_content_matrix_system(int index)
+{
+    return index >= 0 && index < CHUM_MATRIX_SYSTEM_COUNT ?
+           &CHUM_GENERATED_MATRIX_SYSTEMS[index] : NULL;
+}
+
 const chum_cinematic *game_content_cinematic(int index)
 {
     return index >= 0 && index < CHUM_GENERATED_CINEMATIC_COUNT ?
@@ -138,6 +174,9 @@ bool game_content_validate(char *error, size_t error_size)
     int row;
     int start_count = 0;
     int objective_count = 0;
+    uint32_t program_role_mask = 0u;
+    uint32_t ice_family_mask = 0u;
+    uint32_t objective_kind_mask = 0u;
     if (ARRAY_COUNT(CHUM_GENERATED_AREAS) != CHUM_AREA_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_MISSIONS) != CHUM_MISSION_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_DIALOGUES) != CHUM_DIALOGUE_COUNT ||
@@ -145,6 +184,15 @@ bool game_content_validate(char *error, size_t error_size)
         ARRAY_COUNT(CHUM_GENERATED_ITEMS) != CHUM_ITEM_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_EQUIPMENT) != CHUM_EQUIPMENT_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_SPELLS) != CHUM_SPELL_COUNT ||
+        ARRAY_COUNT(CHUM_GENERATED_CYBERDECKS) != CHUM_CYBERDECK_COUNT ||
+        ARRAY_COUNT(CHUM_GENERATED_PROGRAMS) != CHUM_PROGRAM_COUNT ||
+        ARRAY_COUNT(CHUM_GENERATED_MATRIX_FILES) !=
+            CHUM_MATRIX_FILE_COUNT ||
+        ARRAY_COUNT(CHUM_GENERATED_MATRIX_ICE) != CHUM_MATRIX_ICE_COUNT ||
+        ARRAY_COUNT(CHUM_GENERATED_MATRIX_OBJECTIVES) !=
+            CHUM_MATRIX_OBJECTIVE_COUNT ||
+        ARRAY_COUNT(CHUM_GENERATED_MATRIX_SYSTEMS) !=
+            CHUM_MATRIX_SYSTEM_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_AMMO) != CHUM_AMMO_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_VENDORS) != CHUM_VENDOR_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_FACTIONS) != CHUM_FACTION_COUNT ||
@@ -233,6 +281,123 @@ bool game_content_validate(char *error, size_t error_size)
             spell->price < 1 || spell->price > 999)
             return content_fail(error, error_size,
                                 "compiled spell metadata invalid");
+    }
+    for (index = 0; index < CHUM_CYBERDECK_COUNT; ++index) {
+        const chum_cyberdeck *deck = game_content_cyberdeck(index);
+        if (!deck || !deck->id || !deck->name ||
+            deck->tier < 1 || deck->tier > 3 ||
+            deck->processing < 1 || deck->processing > 12 ||
+            deck->attack < 1 || deck->attack > 12 ||
+            deck->memory < 4 || deck->memory > 24 ||
+            deck->storage < 4 || deck->storage > 32 ||
+            deck->load_speed < 1 || deck->load_speed > 6 ||
+            deck->max_condition < 50 || deck->max_condition > 150 ||
+            deck->upgrade_slots < 1 || deck->upgrade_slots > 6 ||
+            deck->price < 1 || deck->price > 9999)
+            return content_fail(error, error_size,
+                                "compiled cyberdeck metadata invalid");
+    }
+    for (index = 0; index < CHUM_PROGRAM_COUNT; ++index) {
+        const chum_program_record *program = game_content_program(index);
+        if (!program || !program->id || !program->name ||
+            program->role < CHUM_PROGRAM_ATTACK ||
+            program->role > CHUM_PROGRAM_UTILITY ||
+            program->effect != (chum_program_effect)index ||
+            program->rating < 1 || program->rating > 12 ||
+            program->size < 1 || program->size > 6 ||
+            program->load_cost < 1 || program->load_cost > 8 ||
+            program->refresh_cost < 1 || program->refresh_cost > 5 ||
+            program->minimum_tier < 1 || program->minimum_tier > 3 ||
+            program->price < 1 || program->price > 999)
+            return content_fail(error, error_size,
+                                "compiled program metadata invalid");
+        program_role_mask |=
+            UINT32_C(1) << (unsigned int)program->role;
+    }
+    if (program_role_mask !=
+        ((UINT32_C(1) << (CHUM_PROGRAM_UTILITY + 1)) - UINT32_C(1)))
+        return content_fail(error, error_size,
+                            "compiled program roles incomplete");
+    for (index = 0; index < CHUM_MATRIX_FILE_COUNT; ++index) {
+        const chum_matrix_file *file = game_content_matrix_file(index);
+        if (!file || !file->id || !file->name ||
+            file->size < 1 || file->size > 8 ||
+            file->value < 0 || file->value > 999)
+            return content_fail(error, error_size,
+                                "compiled matrix-file metadata invalid");
+    }
+    for (index = 0; index < CHUM_MATRIX_ICE_COUNT; ++index) {
+        const chum_matrix_ice *ice = game_content_matrix_ice(index);
+        if (!ice || !ice->id || !ice->name ||
+            ice->family < CHUM_ICE_PROBE ||
+            ice->family > CHUM_ICE_BLACK ||
+            ice->integrity < 1 || ice->integrity > 99 ||
+            ice->trace < 0 || ice->trace > 30 ||
+            ice->deck_damage < 0 || ice->deck_damage > 30 ||
+            ice->stun_damage < 0 || ice->stun_damage > 20 ||
+            ice->persona_damage < 0 || ice->persona_damage > 30)
+            return content_fail(error, error_size,
+                                "compiled matrix-ICE metadata invalid");
+        ice_family_mask |= UINT32_C(1) << (unsigned int)ice->family;
+    }
+    if (ice_family_mask !=
+        ((UINT32_C(1) << (CHUM_ICE_BLACK + 1)) - UINT32_C(1)))
+        return content_fail(error, error_size,
+                            "compiled matrix-ICE families incomplete");
+    for (index = 0; index < CHUM_MATRIX_OBJECTIVE_COUNT; ++index) {
+        const chum_matrix_objective *objective =
+            game_content_matrix_objective(index);
+        if (!objective || !objective->id || !objective->name ||
+            objective->kind < CHUM_MATRIX_RETRIEVE ||
+            objective->kind > CHUM_MATRIX_EVADE ||
+            objective->required_effect < CHUM_EFFECT_SPOOF ||
+            objective->required_effect > CHUM_EFFECT_PURGE ||
+            objective->file_id < -1 ||
+            objective->file_id >= CHUM_MATRIX_FILE_COUNT ||
+            ((objective->kind == CHUM_MATRIX_RETRIEVE) !=
+             (objective->file_id >= 0)))
+            return content_fail(error, error_size,
+                                "compiled matrix-objective metadata invalid");
+        objective_kind_mask |=
+            UINT32_C(1) << (unsigned int)objective->kind;
+    }
+    if (objective_kind_mask !=
+        ((UINT32_C(1) << (CHUM_MATRIX_EVADE + 1)) - UINT32_C(1)))
+        return content_fail(error, error_size,
+                            "compiled matrix objectives incomplete");
+    for (index = 0; index < CHUM_MATRIX_SYSTEM_COUNT; ++index) {
+        const chum_matrix_system *system =
+            game_content_matrix_system(index);
+        int system_start = 0;
+        int system_objective = 0;
+        int system_exit = 0;
+        if (!system || !system->id || !system->name ||
+            !game_content_faction(system->owner_faction_id) ||
+            system->tier < 1 || system->tier > 4 ||
+            !game_content_matrix_objective(system->objective_id) ||
+            system->alert_posture < CHUM_ALERT_UNAWARE ||
+            system->alert_posture > CHUM_ALERT_LOCKDOWN)
+            return content_fail(error, error_size,
+                                "compiled matrix-system metadata invalid");
+        for (row = 0; row < CHUM_MATRIX_ROWS; ++row) {
+            int column;
+            const char *tiles = system->map.rows[row];
+            if (!tiles || strlen(tiles) != CHUM_MATRIX_COLUMNS)
+                return content_fail(error, error_size,
+                                    "compiled matrix-system dimensions invalid");
+            for (column = 0; column < CHUM_MATRIX_COLUMNS; ++column) {
+                if (!strchr(".#SIOCDGXUE", tiles[column]))
+                    return content_fail(error, error_size,
+                                        "compiled matrix-system tile invalid");
+                if (tiles[column] == 'S') system_start++;
+                if (tiles[column] == 'O') system_objective++;
+                if (tiles[column] == 'E') system_exit++;
+            }
+        }
+        if (system_start != 1 || system_objective != 1 ||
+            system_exit != 1)
+            return content_fail(error, error_size,
+                                "compiled matrix-system nodes invalid");
     }
     for (index = 0; index < CHUM_VENDOR_COUNT; ++index) {
         const chum_vendor *vendor = game_content_vendor(index);
@@ -394,6 +559,7 @@ bool game_content_validate(char *error, size_t error_size)
             !game_content_run_family((int)mission->family) ||
             !game_content_contact(mission->employer_contact_id) ||
             !game_content_faction(mission->faction_id) ||
+            !game_content_matrix_system(mission->matrix_system_id) ||
             mission->risk < 1 || mission->risk > 10 ||
             mission->deadline_hours < 1 || mission->deadline_hours > 96)
             return content_fail(error, error_size,
@@ -430,6 +596,9 @@ bool game_content_validate(char *error, size_t error_size)
         if (!tiles || strlen(tiles) != CHUM_MATRIX_COLUMNS)
             return content_fail(error, error_size, "compiled matrix dimensions invalid");
         for (column = 0; column < CHUM_MATRIX_COLUMNS; ++column) {
+            if (!strchr(".#SIOCDGXUE", tiles[column]))
+                return content_fail(error, error_size,
+                                    "compiled matrix tile invalid");
             if (tiles[column] == 'S') start_count++;
             if (tiles[column] == 'O') objective_count++;
         }

@@ -5,7 +5,8 @@
 #include <string.h>
 
 #define GAME_SAVE_MAGIC UINT32_C(0x4d554843)
-#define GAME_SAVE_VERSION UINT32_C(10)
+#define GAME_SAVE_VERSION UINT32_C(11)
+#define GAME_V10_VERSION UINT32_C(10)
 #define GAME_V9_VERSION UINT32_C(9)
 #define GAME_V8_VERSION UINT32_C(8)
 #define GAME_V7_VERSION UINT32_C(7)
@@ -27,6 +28,7 @@
 #define GAME_V8_STATE_BYTES 1912u
 #define GAME_V9_STATE_BYTES 2008u
 #define GAME_V10_STATE_BYTES 2120u
+#define GAME_V11_STATE_BYTES 2376u
 #define GAME_V2_BYTES 160u
 #define GAME_V2_VERSION UINT32_C(2)
 #define GAME_LEGACY_MAGIC UINT32_C(0x3147524b)
@@ -44,10 +46,13 @@
 #define CHUM_AWARENESS_ALARMED 60
 #define CHUM_AWARENESS_LOCKDOWN 90
 #define CHUM_UNAUGMENTED_EQUIPMENT 8
+#define CHUM_MATRIX_CORE_ACCESS UINT32_C(0x80000000)
 
 static uint32_t cinematic_bit(int cinematic_id);
 static uint32_t equipment_bit(int equipment_id);
 static uint32_t spell_bit(int spell_id);
+static uint32_t program_bit(int program_id);
+static uint32_t matrix_file_bit(int file_id);
 static bool safehouse_access(const game_state *game);
 static int vendor_price(const game_state *game, const chum_vendor *vendor,
                         int owner, int base, bool selling);
@@ -56,11 +61,14 @@ static void normalize_migrated_economy(game_state *game);
 static void normalize_migrated_contracts(game_state *game);
 static void normalize_migrated_infiltration(game_state *game);
 static void normalize_migrated_specials(game_state *game);
+static void normalize_migrated_matrix(game_state *game);
 static bool add_stun(game_state *game, int target_index, int amount);
 static bool member_conscious(const chum_crew_member *member);
 static game_event rest_at_safehouse(game_state *game);
 static game_event start_mission_cinematic(
     game_state *game, int mission_id, chum_story_trigger trigger);
+static bool route_matrix_objective(game_state *game);
+static bool complete_matrix_objective_script(game_state *game);
 static void prepare_facility(game_state *game, int area_id);
 static void facility_add_noise(game_state *game, int amount);
 static void secure_facility_objective(
@@ -181,6 +189,34 @@ const char *game_spell_role_name(chum_spell_role role)
     return role >= CHUM_SPELL_OFFENSIVE &&
            role <= CHUM_SPELL_MANIPULATION ?
            names[(int)role] : "?";
+}
+
+const char *game_program_role_name(chum_program_role role)
+{
+    static const char *const names[] = {
+        "ATTACK", "DEFENSE", "MASKING", "SENSING", "UTILITY"
+    };
+    return role >= CHUM_PROGRAM_ATTACK && role <= CHUM_PROGRAM_UTILITY ?
+           names[(int)role] : "?";
+}
+
+const char *game_matrix_objective_name(chum_matrix_objective_kind kind)
+{
+    static const char *const names[] = {
+        "RETRIEVE", "UPLOAD", "ALTER", "UNLOCK",
+        "OPERATE", "DISABLE", "MAP", "EVADE"
+    };
+    return kind >= CHUM_MATRIX_RETRIEVE && kind <= CHUM_MATRIX_EVADE ?
+           names[(int)kind] : "?";
+}
+
+const char *game_matrix_trace_stage_name(chum_matrix_trace_stage stage)
+{
+    static const char *const names[] = {
+        "CLEAR", "ACQUIRING", "ESCALATED", "LOCKED", "RESOLVED"
+    };
+    return stage >= CHUM_TRACE_CLEAR && stage <= CHUM_TRACE_RESOLVED ?
+           names[(int)stage] : "?";
 }
 
 static void set_message(game_state *game, const char *message)
@@ -2560,6 +2596,18 @@ static uint32_t spell_bit(int spell_id)
            UINT32_C(1) << (unsigned int)spell_id : 0u;
 }
 
+static uint32_t program_bit(int program_id)
+{
+    return program_id >= 0 && program_id < 32 ?
+           UINT32_C(1) << (unsigned int)program_id : 0u;
+}
+
+static uint32_t matrix_file_bit(int file_id)
+{
+    return file_id >= 0 && file_id < 32 ?
+           UINT32_C(1) << (unsigned int)file_id : 0u;
+}
+
 static int mask_count(uint32_t mask)
 {
     int count = 0;
@@ -2568,6 +2616,36 @@ static int mask_count(uint32_t mask)
         mask >>= 1;
     }
     return count;
+}
+
+int game_program_memory_used(const chum_crew_member *member)
+{
+    int program_id;
+    int used = 0;
+    if (!member) return 0;
+    for (program_id = 0; program_id < CHUM_PROGRAM_COUNT; ++program_id) {
+        const chum_program_record *program;
+        if ((member->active_program_mask & program_bit(program_id)) == 0u)
+            continue;
+        program = game_content_program(program_id);
+        if (program) used += program->size;
+    }
+    return used;
+}
+
+int game_matrix_storage_used(const chum_crew_member *member)
+{
+    int file_id;
+    int used = 0;
+    if (!member) return 0;
+    for (file_id = 0; file_id < CHUM_MATRIX_FILE_COUNT; ++file_id) {
+        const chum_matrix_file *file;
+        if ((member->matrix_file_mask & matrix_file_bit(file_id)) == 0u)
+            continue;
+        file = game_content_matrix_file(file_id);
+        if (file) used += file->size;
+    }
+    return used;
 }
 
 static int carried_load(const int items[CHUM_ITEM_COUNT],
@@ -2688,7 +2766,35 @@ static void initialize_member(
     member->availability = availability;
     member->fee = fee;
     member->runner_state = CHUM_RUNNER_ACTIVE;
-    member->deck_condition = 100;
+    member->deck_id = skills[CHUM_SKILL_MATRIX] >= 7 ? 2 :
+                      (skills[CHUM_SKILL_MATRIX] >= 5 ? 1 : 0);
+    if (member->deck_id == 2)
+        member->active_program_mask =
+            program_bit(CHUM_PROGRAM_SPOOF) |
+            program_bit(CHUM_PROGRAM_SLEAZE) |
+            program_bit(CHUM_PROGRAM_SPIKE) |
+            program_bit(CHUM_PROGRAM_AEGIS) |
+            program_bit(CHUM_PROGRAM_PROBE);
+    else if (member->deck_id == 1)
+        member->active_program_mask =
+            program_bit(CHUM_PROGRAM_SPOOF) |
+            program_bit(CHUM_PROGRAM_SLEAZE) |
+            program_bit(CHUM_PROGRAM_AEGIS) |
+            program_bit(CHUM_PROGRAM_PROBE);
+    else
+        member->active_program_mask =
+            program_bit(CHUM_PROGRAM_SPOOF) |
+            program_bit(CHUM_PROGRAM_AEGIS) |
+            program_bit(CHUM_PROGRAM_PROBE);
+    member->program_library_mask = member->active_program_mask;
+    if (member->deck_id == 2)
+        member->program_library_mask =
+            (UINT32_C(1) << CHUM_PROGRAM_COUNT) - UINT32_C(1);
+    else if (member->deck_id == 1)
+        member->program_library_mask |=
+            program_bit(CHUM_PROGRAM_SIPHON);
+    member->deck_condition =
+        game_content_cyberdeck(member->deck_id)->max_condition;
     member->max_edge = 2 +
         (attributes[CHUM_ATTRIBUTE_WILL] +
          attributes[CHUM_ATTRIBUTE_PRESENCE]) / 4;
@@ -3841,15 +3947,18 @@ static game_event clinic_service(game_state *game, int owner)
 static game_event deck_repair_service(game_state *game, int owner)
 {
     chum_crew_member *member;
+    const chum_cyberdeck *deck;
     const int cost = 25;
     if (owner < 0 || owner >= CHUM_CREW_COUNT) return GAME_EVENT_NONE;
     member = &game->crew[owner];
+    deck = game_content_cyberdeck(member->deck_id);
+    if (!deck) return GAME_EVENT_NONE;
     if (member->runner_state == CHUM_RUNNER_AVAILABLE) {
         set_message(game, "That runner has no active deck-service contract.");
         return GAME_EVENT_CONFIRM;
     }
-    if (member->deck_condition >= 100) {
-        set_message(game, "The selected runner's deck is already at 100%.");
+    if (member->deck_condition >= deck->max_condition) {
+        set_message(game, "The selected runner's deck is already fully repaired.");
         return GAME_EVENT_CONFIRM;
     }
     if (game->credits < cost) {
@@ -3857,7 +3966,7 @@ static game_event deck_repair_service(game_state *game, int owner)
         return GAME_EVENT_CONFIRM;
     }
     game->credits -= cost;
-    member->deck_condition = 100;
+    member->deck_condition = deck->max_condition;
     (void)snprintf(game->message, sizeof game->message,
                    "%s's deck is restored for %d credits.",
                    game_crew_name(owner), cost);
@@ -4122,6 +4231,206 @@ game_event game_spell_learn(game_state *game, int owner, int spell_id)
     return GAME_EVENT_REWARD;
 }
 
+game_event game_program_toggle(game_state *game, int owner,
+                               chum_program program_id)
+{
+    chum_crew_member *member;
+    const chum_cyberdeck *deck;
+    const chum_program_record *program;
+    uint32_t bit;
+    bool owned;
+    if (!game || game->mode != GAME_MODE_SERVICES ||
+        !safehouse_access(game) ||
+        owner < 0 || owner >= CHUM_CREW_COUNT ||
+        program_id < CHUM_PROGRAM_SPOOF ||
+        program_id > CHUM_PROGRAM_PURGE)
+        return GAME_EVENT_NONE;
+    member = &game->crew[owner];
+    deck = game_content_cyberdeck(member->deck_id);
+    program = game_content_program((int)program_id);
+    bit = program_bit((int)program_id);
+    if (!deck || !program || bit == 0u) return GAME_EVENT_NONE;
+    if (member->runner_state == CHUM_RUNNER_AVAILABLE) {
+        set_message(game, "Program preparation requires an active runner.");
+        return GAME_EVENT_CONFIRM;
+    }
+    if (program->minimum_tier > deck->tier) {
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "%s requires a tier-%d deck; %s is tier %d.",
+            program->name, program->minimum_tier, deck->name, deck->tier);
+        return GAME_EVENT_CONFIRM;
+    }
+    owned = (member->program_library_mask & bit) != 0u;
+    if (!owned) {
+        if (game->credits < program->price) {
+            (void)snprintf(game->message, sizeof game->message,
+                           "%s costs %d credits.", program->name,
+                           program->price);
+            return GAME_EVENT_CONFIRM;
+        }
+        game->credits -= program->price;
+        member->program_library_mask |= bit;
+    }
+    if ((member->active_program_mask & bit) != 0u) {
+        if (mask_count(member->active_program_mask) <= 1) {
+            set_message(game, "A deck must keep at least one active program.");
+            return owned ? GAME_EVENT_CONFIRM : GAME_EVENT_REWARD;
+        }
+        member->active_program_mask &= ~bit;
+        member->program_cooldown[(int)program_id] = 0;
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "%s unloads %s // memory %d/%d.",
+            game_crew_name(owner), program->name,
+            game_program_memory_used(member), deck->memory);
+        return owned ? GAME_EVENT_CONFIRM : GAME_EVENT_REWARD;
+    }
+    if (game_program_memory_used(member) + program->size > deck->memory) {
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "%s is licensed but needs %d memory; %d/%d is active.",
+            program->name, program->size,
+            game_program_memory_used(member), deck->memory);
+        return owned ? GAME_EVENT_CONFIRM : GAME_EVENT_REWARD;
+    }
+    member->active_program_mask |= bit;
+    (void)snprintf(
+        game->message, sizeof game->message,
+        "%s loads %s // memory %d/%d%s.",
+        game_crew_name(owner), program->name,
+        game_program_memory_used(member), deck->memory,
+        owned ? "" : " // license purchased");
+    return owned ? GAME_EVENT_CONFIRM : GAME_EVENT_REWARD;
+}
+
+game_event game_matrix_file_acquire(game_state *game, int owner, int file_id)
+{
+    chum_crew_member *member;
+    const chum_cyberdeck *deck;
+    const chum_matrix_file *file;
+    uint32_t bit;
+    if (!game || owner < 0 || owner >= CHUM_CREW_COUNT)
+        return GAME_EVENT_NONE;
+    member = &game->crew[owner];
+    deck = game_content_cyberdeck(member->deck_id);
+    file = game_content_matrix_file(file_id);
+    bit = matrix_file_bit(file_id);
+    if (!deck || !file || bit == 0u) return GAME_EVENT_NONE;
+    if ((member->matrix_file_mask & bit) != 0u) {
+        set_message(game, "That file is already stored on this deck.");
+        return GAME_EVENT_CONFIRM;
+    }
+    if (game_matrix_storage_used(member) + file->size > deck->storage) {
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "%s needs %d storage; %s has %d/%d occupied.",
+            file->name, file->size, deck->name,
+            game_matrix_storage_used(member), deck->storage);
+        return GAME_EVENT_CONFIRM;
+    }
+    member->matrix_file_mask |= bit;
+    (void)snprintf(
+        game->message, sizeof game->message,
+        "%s stores %s // storage %d/%d.",
+        game_crew_name(owner), file->name,
+        game_matrix_storage_used(member), deck->storage);
+    return GAME_EVENT_REWARD;
+}
+
+game_event game_matrix_file_transfer(game_state *game, int from_owner,
+                                     int to_owner, int file_id)
+{
+    chum_crew_member *source;
+    chum_crew_member *destination;
+    const chum_cyberdeck *deck;
+    const chum_matrix_file *file;
+    uint32_t bit;
+    if (!game || from_owner < 0 || from_owner >= CHUM_CREW_COUNT ||
+        to_owner < 0 || to_owner >= CHUM_CREW_COUNT ||
+        from_owner == to_owner)
+        return GAME_EVENT_NONE;
+    source = &game->crew[from_owner];
+    destination = &game->crew[to_owner];
+    deck = game_content_cyberdeck(destination->deck_id);
+    file = game_content_matrix_file(file_id);
+    bit = matrix_file_bit(file_id);
+    if (!deck || !file || bit == 0u ||
+        (source->matrix_file_mask & bit) == 0u)
+        return GAME_EVENT_NONE;
+    if ((destination->matrix_file_mask & bit) != 0u) {
+        set_message(game, "The destination deck already holds that file.");
+        return GAME_EVENT_CONFIRM;
+    }
+    if (game_matrix_storage_used(destination) + file->size > deck->storage) {
+        set_message(game, "The destination deck has insufficient storage.");
+        return GAME_EVENT_CONFIRM;
+    }
+    source->matrix_file_mask &= ~bit;
+    destination->matrix_file_mask |= bit;
+    if (game->mode == GAME_MODE_TERMINAL &&
+        game->terminal_section == CHUM_TERMINAL_FILES)
+        game->terminal_cursor = 0;
+    (void)snprintf(
+        game->message, sizeof game->message,
+        "%s transfers %s to %s.",
+        game_crew_name(from_owner), file->name, game_crew_name(to_owner));
+    return GAME_EVENT_CONFIRM;
+}
+
+game_event game_matrix_file_delete(game_state *game, int owner, int file_id)
+{
+    chum_crew_member *member;
+    const chum_matrix_file *file;
+    uint32_t bit;
+    if (!game || owner < 0 || owner >= CHUM_CREW_COUNT)
+        return GAME_EVENT_NONE;
+    member = &game->crew[owner];
+    file = game_content_matrix_file(file_id);
+    bit = matrix_file_bit(file_id);
+    if (!file || bit == 0u || (member->matrix_file_mask & bit) == 0u)
+        return GAME_EVENT_NONE;
+    if (file->mission_bound) {
+        set_message(game, "Mission-bound data cannot be deleted.");
+        return GAME_EVENT_CONFIRM;
+    }
+    member->matrix_file_mask &= ~bit;
+    if (game->mode == GAME_MODE_TERMINAL &&
+        game->terminal_section == CHUM_TERMINAL_FILES)
+        game->terminal_cursor = 0;
+    (void)snprintf(game->message, sizeof game->message,
+                   "%s deletes %s.", game_crew_name(owner), file->name);
+    return GAME_EVENT_CONFIRM;
+}
+
+game_event game_matrix_file_sell(game_state *game, int owner, int file_id)
+{
+    chum_crew_member *member;
+    const chum_matrix_file *file;
+    uint32_t bit;
+    if (!game || owner < 0 || owner >= CHUM_CREW_COUNT)
+        return GAME_EVENT_NONE;
+    member = &game->crew[owner];
+    file = game_content_matrix_file(file_id);
+    bit = matrix_file_bit(file_id);
+    if (!file || bit == 0u || (member->matrix_file_mask & bit) == 0u)
+        return GAME_EVENT_NONE;
+    if (file->mission_bound) {
+        set_message(game, "Mission-bound data cannot be sold.");
+        return GAME_EVENT_CONFIRM;
+    }
+    member->matrix_file_mask &= ~bit;
+    game->credits += file->value;
+    if (game->mode == GAME_MODE_TERMINAL &&
+        game->terminal_section == CHUM_TERMINAL_FILES)
+        game->terminal_cursor = 0;
+    (void)snprintf(
+        game->message, sizeof game->message,
+        "%s sells %s for %d credits.",
+        game_crew_name(owner), file->name, file->value);
+    return GAME_EVENT_REWARD;
+}
+
 game_event game_service_option_move(game_state *game, int direction)
 {
     int count;
@@ -4136,6 +4445,12 @@ game_event game_service_option_move(game_state *game, int direction)
         game->service_option =
             (game->service_option + direction + CHUM_SPELL_COUNT) %
             CHUM_SPELL_COUNT;
+        return GAME_EVENT_CONFIRM;
+    }
+    if (game->service_cursor == CHUM_SERVICE_PROGRAM_LOADOUT) {
+        game->service_option =
+            (game->service_option + direction + CHUM_PROGRAM_COUNT) %
+            CHUM_PROGRAM_COUNT;
         return GAME_EVENT_CONFIRM;
     }
     if (game->service_cursor != CHUM_SERVICE_CYBERWARE_INSTALL)
@@ -4195,7 +4510,10 @@ game_event game_service_purchase(game_state *game, chum_service service,
         return runner_contract_service(game, owner);
     if (service == CHUM_SERVICE_CYBERWARE_INSTALL)
         return cyberware_service(game, owner);
-    return game_spell_learn(game, owner, game->service_option);
+    if (service == CHUM_SERVICE_SPELL_TRAINING)
+        return game_spell_learn(game, owner, game->service_option);
+    return game_program_toggle(
+        game, owner, (chum_program)game->service_option);
 }
 
 game_event game_dialogue_choice(game_state *game, bool supportive)
@@ -5136,19 +5454,248 @@ game_event game_tactical_action(game_state *game, chum_action action)
     return GAME_EVENT_HIT;
 }
 
-static bool matrix_open(int x, int y)
+bool game_matrix_generate(int owner, int tier,
+                          chum_matrix_objective_kind objective,
+                          chum_alert_level alert, uint32_t seed,
+                          chum_matrix_generated_map *generated)
 {
-    const chum_matrix_map *matrix = game_content_matrix();
-    return matrix && x >= 0 && x < CHUM_MATRIX_COLUMNS && y >= 0 &&
-           y < CHUM_MATRIX_ROWS && matrix->rows[y][x] != '#';
+    static const char *const base[CHUM_MATRIX_ROWS] = {
+        ".......", ".#.#.#.", ".......", ".#.#.#.", "......."
+    };
+    static const int candidates[17][2] = {
+        {1, 0}, {2, 0}, {3, 0}, {4, 0}, {5, 0},
+        {0, 2}, {1, 2}, {2, 2}, {3, 2}, {4, 2}, {5, 2},
+        {0, 4}, {1, 4}, {2, 4}, {3, 4}, {4, 4}, {5, 4}
+    };
+    static const char roles[5] = {'C', 'D', 'G', 'X', 'U'};
+    int order[17];
+    uint32_t random_state;
+    int ice_count;
+    int index;
+    if (!generated || owner < 0 || owner >= CHUM_FACTION_COUNT ||
+        tier < 1 || tier > 4 ||
+        objective < CHUM_MATRIX_RETRIEVE ||
+        objective > CHUM_MATRIX_EVADE ||
+        alert < CHUM_ALERT_UNAWARE || alert > CHUM_ALERT_LOCKDOWN ||
+        seed == 0u)
+        return false;
+    for (index = 0; index < CHUM_MATRIX_ROWS; ++index)
+        (void)snprintf(
+            generated->rows[index], sizeof generated->rows[index],
+            "%s", base[index]);
+    generated->rows[0][0] = 'S';
+    generated->rows[2][6] = 'O';
+    generated->rows[4][6] = 'E';
+    random_state = seed ^
+        ((uint32_t)owner * UINT32_C(0x9e3779b9)) ^
+        ((uint32_t)tier << 24) ^
+        ((uint32_t)objective << 16) ^
+        ((uint32_t)alert << 8);
+    if (random_state == 0u) random_state = UINT32_C(0x6d2b79f5);
+    for (index = 0; index < 17; ++index) order[index] = index;
+    for (index = 16; index > 0; --index) {
+        int replacement;
+        int temporary;
+        random_state ^= random_state << 13;
+        random_state ^= random_state >> 17;
+        random_state ^= random_state << 5;
+        replacement =
+            (int)(random_state % (uint32_t)(index + 1));
+        temporary = order[index];
+        order[index] = order[replacement];
+        order[replacement] = temporary;
+    }
+    for (index = 0; index < 5; ++index) {
+        int candidate = order[index];
+        generated->rows[candidates[candidate][1]]
+                       [candidates[candidate][0]] = roles[index];
+    }
+    ice_count = clamp_int(tier + (int)alert, 1, 5);
+    for (index = 0; index < ice_count; ++index) {
+        int candidate = order[index + 5];
+        generated->rows[candidates[candidate][1]]
+                       [candidates[candidate][0]] = 'I';
+    }
+    generated->ice_count = ice_count;
+    generated->difficulty = tier * 10 + (int)alert * 5 + ice_count * 3;
+    return true;
+}
+
+char game_matrix_node(const game_state *game, int x, int y)
+{
+    const chum_matrix_map *map = NULL;
+    char node;
+    if (!game || x < 0 || x >= CHUM_MATRIX_COLUMNS ||
+        y < 0 || y >= CHUM_MATRIX_ROWS)
+        return '#';
+    if (game->matrix_procedural) {
+        chum_matrix_generated_map generated;
+        if (!game_matrix_generate(
+                game->matrix_owner, game->matrix_tier,
+                (chum_matrix_objective_kind)game->matrix_objective_id,
+                game->matrix_alert_posture, game->matrix_system_seed,
+                &generated))
+            return '#';
+        node = generated.rows[y][x];
+    } else {
+        const chum_matrix_system *system =
+            game_content_matrix_system(game->matrix_system_id);
+        map = system ? &system->map : game_content_matrix();
+        node = map->rows[y][x];
+    }
+    if (facility_active(game) && game->sensors_disabled && node == 'I')
+        node = '.';
+    if (facility_active(game) && game->facility_door_open && node == 'X')
+        node = 'C';
+    if ((game->matrix_mapped_high & CHUM_MATRIX_CORE_ACCESS) != 0u &&
+        node == '#')
+        node = '.';
+    return node;
+}
+
+static bool matrix_open(const game_state *game, int x, int y)
+{
+    return game && x >= 0 && x < CHUM_MATRIX_COLUMNS &&
+           y >= 0 && y < CHUM_MATRIX_ROWS &&
+           game_matrix_node(game, x, y) != '#';
+}
+
+static int matrix_ap_max(const game_state *game)
+{
+    const chum_cyberdeck *deck;
+    if (!game || game->matrix_operator < 0 ||
+        game->matrix_operator >= CHUM_CREW_COUNT)
+        return CHUM_MATRIX_MAX_AP;
+    deck = game_content_cyberdeck(
+        game->crew[game->matrix_operator].deck_id);
+    return CHUM_MATRIX_MAX_AP + (deck && deck->processing >= 7 ? 1 : 0);
+}
+
+bool game_matrix_node_mapped(const game_state *game, int x, int y)
+{
+    int offset = y * CHUM_MATRIX_COLUMNS + x;
+    if (!game || offset < 0 ||
+        offset >= CHUM_MATRIX_COLUMNS * CHUM_MATRIX_ROWS)
+        return false;
+    if (offset < 32)
+        return (game->matrix_mapped_low &
+                (UINT32_C(1) << (unsigned int)offset)) != 0u;
+    return (game->matrix_mapped_high &
+            (UINT32_C(1) << (unsigned int)(offset - 32))) != 0u;
+}
+
+static void matrix_mark_node(game_state *game, int x, int y)
+{
+    int offset = y * CHUM_MATRIX_COLUMNS + x;
+    if (!game || offset < 0 ||
+        offset >= CHUM_MATRIX_COLUMNS * CHUM_MATRIX_ROWS)
+        return;
+    if (offset < 32)
+        game->matrix_mapped_low |=
+            UINT32_C(1) << (unsigned int)offset;
+    else
+        game->matrix_mapped_high |=
+            UINT32_C(1) << (unsigned int)(offset - 32);
+}
+
+static void matrix_update_trace_stage(game_state *game)
+{
+    if (!game) return;
+    if (game->trace <= 0)
+        game->matrix_trace_stage = CHUM_TRACE_CLEAR;
+    else if (game->trace < 40)
+        game->matrix_trace_stage = CHUM_TRACE_ACQUIRING;
+    else if (game->trace < 75)
+        game->matrix_trace_stage = CHUM_TRACE_ESCALATED;
+    else {
+        game->matrix_trace_stage = CHUM_TRACE_LOCKED;
+        game->matrix_trace_consequence = 1;
+    }
+}
+
+static void matrix_change_trace(game_state *game, int amount)
+{
+    if (!game) return;
+    game->trace = clamp_int(game->trace + amount, 0, 100);
+    matrix_update_trace_stage(game);
 }
 
 static void leave_matrix(game_state *game, const char *message)
 {
     game->mode = game->matrix_return_mode == GAME_MODE_ENCOUNTER ?
                  GAME_MODE_ENCOUNTER : GAME_MODE_WORLD;
-    game->matrix_ap = CHUM_MATRIX_MAX_AP;
+    game->matrix_ap = matrix_ap_max(game);
+    game->matrix_blocked = 0;
+    game->matrix_shield = 0;
     set_message(game, message);
+}
+
+static void matrix_apply_physical_trace(game_state *game, bool forced)
+{
+    if (!game || !facility_active(game)) return;
+    game->facility_awareness = forced ? 100 :
+        maximum_int(game->facility_awareness, 75);
+    game->facility_alert = forced ? CHUM_ALERT_LOCKDOWN :
+        (chum_alert_level)maximum_int(
+            (int)game->facility_alert, (int)CHUM_ALERT_ALARMED);
+    game->facility_noise = maximum_int(
+        game->facility_noise, forced ? 60 : 35);
+    game->sensors_disabled = 0;
+    game->encounter_origin = CHUM_ENCOUNTER_MATRIX;
+    if (!forced) return;
+    if (game->mode == GAME_MODE_WORLD)
+        (void)trigger_facility_encounter(
+            game, CHUM_ENCOUNTER_MATRIX,
+            "Matrix trace hands the crew to physical security.");
+    else
+        game->reinforcement_timer = 1;
+}
+
+game_event game_matrix_disconnect(game_state *game, bool forced)
+{
+    chum_crew_member *operator;
+    const chum_cyberdeck *deck;
+    bool traced;
+    if (!game || game->mode != GAME_MODE_MATRIX ||
+        game->matrix_operator < 0 ||
+        game->matrix_operator >= CHUM_CREW_COUNT)
+        return GAME_EVENT_NONE;
+    operator = &game->crew[game->matrix_operator];
+    deck = game_content_cyberdeck(operator->deck_id);
+    if (!deck) return GAME_EVENT_NONE;
+    traced = game->matrix_trace_stage == CHUM_TRACE_LOCKED ||
+             game->trace >= 75 || game->matrix_trace_consequence != 0;
+    if (forced) {
+        operator->deck_condition = maximum_int(
+            0, operator->deck_condition - maximum_int(4, game->matrix_tier * 2));
+        (void)add_stun(
+            game, game->matrix_operator, 3 + game->matrix_tier);
+        game->matrix_persona = 0;
+        game->trace = maximum_int(55, game->trace);
+        game->matrix_trace_consequence = 1;
+        matrix_update_trace_stage(game);
+        leave_matrix(
+            game,
+            member_conscious(operator) ?
+            "Forced dumpshock routes damage to persona, deck, and Stun." :
+            "Forced dumpshock incapacitates the Matrix operator.");
+        matrix_apply_physical_trace(game, true);
+        return GAME_EVENT_TRACE;
+    }
+    if (traced) {
+        game->trace = maximum_int(45, game->trace - deck->processing);
+        leave_matrix(
+            game,
+            "The operator disconnects, but the locked source trace persists.");
+        matrix_apply_physical_trace(game, false);
+        return GAME_EVENT_TRACE;
+    }
+    game->trace = maximum_int(
+        0, game->trace - (15 + deck->processing * 2));
+    game->matrix_trace_stage = CHUM_TRACE_RESOLVED;
+    game->matrix_trace_consequence = 0;
+    leave_matrix(game, "The operator cancels acquisition and disconnects cleanly.");
+    return GAME_EVENT_MATRIX;
 }
 
 static int best_matrix_operator(const game_state *game)
@@ -5159,74 +5706,109 @@ static int best_matrix_operator(const game_state *game)
     if (!game) return -1;
     for (offset = 0; offset < CHUM_CREW_COUNT; ++offset) {
         int index = (game->active_crew + offset) % CHUM_CREW_COUNT;
+        const chum_crew_member *member = &game->crew[index];
+        const chum_cyberdeck *deck =
+            game_content_cyberdeck(member->deck_id);
         chum_derived_stats derived;
-        if (!member_conscious(&game->crew[index]) ||
-            !game_derive_stats(&game->crew[index], &derived))
+        if (!deck || !member_conscious(member) ||
+            member->deck_condition <= 0 ||
+            member->active_program_mask == 0u ||
+            !game_derive_stats(member, &derived))
             continue;
-        if (derived.matrix_score > best_score) {
+        if (derived.matrix_score + deck->processing > best_score) {
             best = index;
-            best_score = derived.matrix_score;
+            best_score = derived.matrix_score + deck->processing;
         }
     }
     return best;
 }
 
+static void matrix_spawn_ice(game_state *game)
+{
+    const chum_matrix_ice *ice;
+    uint32_t selector;
+    if (!game || game_matrix_node(
+            game, game->matrix_x, game->matrix_y) != 'I')
+        return;
+    selector = game->matrix_system_seed +
+        (uint32_t)(game->matrix_x * 7 + game->matrix_y * 13 +
+                   game->matrix_tier + (int)game->matrix_alert_posture);
+    game->matrix_ice_id =
+        (int)(selector % (uint32_t)CHUM_MATRIX_ICE_COUNT);
+    ice = game_content_matrix_ice(game->matrix_ice_id);
+    if (!ice) return;
+    game->matrix_ice_hp = ice->integrity + game->matrix_tier * 2;
+    game->matrix_blocked = ice->blocking ? 1 : 0;
+    matrix_change_trace(game, ice->trace);
+    (void)snprintf(
+        game->message, sizeof game->message,
+        "%s engages // integrity %d // %s.",
+        ice->name, game->matrix_ice_hp,
+        ice->blocking ? "route blocked" : "countermeasure active");
+}
+
 static void matrix_turn(game_state *game)
 {
     chum_crew_member *operator;
-    int damage;
+    const chum_cyberdeck *deck;
+    const chum_matrix_ice *ice;
+    int program_id;
+    int persona_damage = 0;
     if (!game || game->matrix_operator < 0 ||
         game->matrix_operator >= CHUM_CREW_COUNT)
         return;
     operator = &game->crew[game->matrix_operator];
-    if (game->matrix_ice_hp > 0) {
-        damage = 1 + game->reputation / 12;
-        operator->deck_condition =
-            maximum_int(0, operator->deck_condition - 2);
-        if (operator->deck_condition == 0) {
-            leave_matrix(
-                game,
-                "Deck condition reaches zero; the damaged link drops.");
-            return;
-        }
-        if (add_stun(game, game->matrix_operator, damage)) {
-            leave_matrix(
-                game,
-                "Matrix feedback incapacitates the operator; the link drops.");
-            return;
-        }
-    }
-    game->trace = minimum_int(100, game->trace + 8);
-    game->matrix_ap = CHUM_MATRIX_MAX_AP;
-    if (game->trace >= 100) {
-        bool matrix_facility_alarm = facility_active(game);
-        operator->deck_condition =
-            maximum_int(0, operator->deck_condition - 10);
-        (void)add_stun(game, game->matrix_operator, 6);
-        game->trace = 55;
-        leave_matrix(
-            game,
-            member_conscious(operator) ?
-            "Black ICE dumpshocks the operator; Stun and trace persist." :
-            "Black ICE incapacitates the operator; Stun and trace persist.");
-        if (matrix_facility_alarm) {
-            game->facility_awareness = 100;
-            game->facility_alert = CHUM_ALERT_LOCKDOWN;
-            game->facility_noise = maximum_int(game->facility_noise, 60);
-            game->sensors_disabled = 0;
-            game->encounter_origin = CHUM_ENCOUNTER_MATRIX;
-            if (game->mode == GAME_MODE_WORLD)
-                (void)trigger_facility_encounter(
-                    game, CHUM_ENCOUNTER_MATRIX,
-                    "Matrix trace hands the crew to physical security.");
-            else
-                game->reinforcement_timer = 1;
+    deck = game_content_cyberdeck(operator->deck_id);
+    if (!deck) return;
+    for (program_id = 0; program_id < CHUM_PROGRAM_COUNT; ++program_id)
+        if (operator->program_cooldown[program_id] > 0)
+            operator->program_cooldown[program_id]--;
+    ice = game->matrix_ice_hp > 0 ?
+        game_content_matrix_ice(game->matrix_ice_id) : NULL;
+    if (ice) {
+        if (ice->family == CHUM_ICE_PROBE) {
+            matrix_change_trace(game, ice->trace);
+        } else if (ice->family == CHUM_ICE_BLOCKER) {
+            game->matrix_blocked = 1;
+            matrix_change_trace(game, maximum_int(2, ice->trace / 2));
+        } else if (ice->family == CHUM_ICE_ATTACK) {
+            persona_damage = ice->persona_damage + game->matrix_tier;
+            matrix_change_trace(game, ice->trace);
+        } else if (ice->family == CHUM_ICE_SUPPRESSOR) {
+            operator->program_cooldown[(int)game->matrix_program] += 2;
+            persona_damage = ice->persona_damage;
+            matrix_change_trace(game, ice->trace);
+        } else {
+            operator->deck_condition = maximum_int(
+                0, operator->deck_condition - ice->deck_damage);
+            (void)add_stun(
+                game, game->matrix_operator, ice->stun_damage);
+            persona_damage = ice->persona_damage + game->matrix_tier;
+            matrix_change_trace(game, ice->trace);
         }
     }
+    if (persona_damage > 0 && game->matrix_shield > 0) {
+        int absorbed = minimum_int(game->matrix_shield, persona_damage);
+        game->matrix_shield -= absorbed;
+        persona_damage -= absorbed;
+    }
+    game->matrix_persona = maximum_int(
+        0, game->matrix_persona - persona_damage);
+    matrix_change_trace(
+        game, 4 + (int)game->matrix_alert_posture * 2);
+    if (game->matrix_persona <= 0 || operator->deck_condition <= 0 ||
+        !member_conscious(operator) || game->trace >= 100) {
+        (void)game_matrix_disconnect(game, true);
+        return;
+    }
+    game->matrix_ap = matrix_ap_max(game);
 }
 
 game_event game_enter_matrix(game_state *game)
 {
+    const chum_matrix_system *system;
+    const chum_cyberdeck *deck;
+    chum_crew_member *operator;
     int x;
     int y;
     int operator_id;
@@ -5240,37 +5822,92 @@ game_event game_enter_matrix(game_state *game)
     operator_id = best_matrix_operator(game);
     if (operator_id < 0) {
         set_message(game,
-                    "No conscious runner has a working deck for this link.");
+                    "No conscious runner has a working prepared deck.");
         return GAME_EVENT_CONFIRM;
     }
     if (game->mode == GAME_MODE_WORLD &&
         world_tile(game, game->player_x, game->player_y) != 'T') {
-        set_message(game, "Cipher needs a physical terminal to enter the matrix.");
+        set_message(game, "A physical terminal is required to enter the Matrix.");
         return GAME_EVENT_NONE;
     }
+    operator = &game->crew[operator_id];
+    deck = game_content_cyberdeck(operator->deck_id);
     game->matrix_return_mode = game->mode;
     game->matrix_operator = operator_id;
     clear_standard_attack(game);
     clear_enemy_attack(game);
     game->mode = GAME_MODE_MATRIX;
-    game->matrix_ice_hp = 30 + game->reputation * 3;
+    game->matrix_procedural =
+        game->generated_contract.state == CHUM_CONTRACT_ACTIVE &&
+        game->generated_contract.target_area == game->area_id &&
+        (game->generated_contract.objective_mask &
+         CHUM_OBJECTIVE_MATRIX) != 0u;
+    if (game->matrix_procedural) {
+        game->matrix_system_id = 0;
+        game->matrix_owner =
+            game->generated_contract.opposition_faction_id;
+        game->matrix_tier = clamp_int(
+            1 + game->generated_contract.risk / 2, 1, 4);
+        game->matrix_objective_id =
+            (int)(game->generated_contract.seed %
+                  (uint32_t)CHUM_MATRIX_OBJECTIVE_COUNT);
+        game->matrix_alert_posture = (chum_alert_level)clamp_int(
+            game->generated_contract.opposition / 30, 0, 3);
+        game->matrix_system_seed = game->generated_contract.seed;
+    } else {
+        const chum_mission *mission =
+            game_content_mission(game->mission_id);
+        game->matrix_system_id = mission ? mission->matrix_system_id : 0;
+        system = game_content_matrix_system(game->matrix_system_id);
+        if (!system) system = game_content_matrix_system(0);
+        game->matrix_owner = system->owner_faction_id;
+        game->matrix_tier = system->tier;
+        game->matrix_objective_id = system->objective_id;
+        game->matrix_alert_posture = system->alert_posture;
+        game->matrix_system_seed =
+            UINT32_C(0x4d415452) ^
+            (uint32_t)(game->matrix_system_id + 1);
+    }
+    if (facility_active(game) &&
+        game->facility_alert > game->matrix_alert_posture)
+        game->matrix_alert_posture = game->facility_alert;
+    if (game->matrix_trace_stage == CHUM_TRACE_RESOLVED)
+        game->matrix_trace_stage = CHUM_TRACE_CLEAR;
     if (facility_active(game) &&
         game->facility_alert >= CHUM_ALERT_ALARMED)
-        game->trace = minimum_int(100, game->trace + 15);
+        matrix_change_trace(game, 15);
+    else
+        matrix_update_trace_stage(game);
     game->matrix_progress = 0;
-    game->matrix_ap = CHUM_MATRIX_MAX_AP;
-    game->matrix_program = CHUM_PROGRAM_SPOOF;
+    game->matrix_ap = matrix_ap_max(game);
+    game->matrix_program =
+        (operator->active_program_mask &
+         program_bit(CHUM_PROGRAM_SPOOF)) != 0u ?
+        CHUM_PROGRAM_SPOOF : CHUM_PROGRAM_PROBE;
     game->matrix_x = 0;
     game->matrix_y = 0;
+    game->matrix_ice_hp = 0;
+    game->matrix_ice_id = -1;
+    game->matrix_blocked = 0;
+    game->matrix_shield = 0;
+    game->matrix_mapped_low = 0u;
+    game->matrix_mapped_high = 0u;
+    game->matrix_persona_max =
+        40 + deck->processing * 8 + deck->upgrade_slots * 4;
+    game->matrix_persona = game->matrix_persona_max;
     for (y = 0; y < CHUM_MATRIX_ROWS; ++y)
         for (x = 0; x < CHUM_MATRIX_COLUMNS; ++x)
-            if (game_content_matrix()->rows[y][x] == 'S') {
+            if (game_matrix_node(game, x, y) == 'S') {
                 game->matrix_x = x;
                 game->matrix_y = y;
             }
-    (void)snprintf(game->message, sizeof game->message,
-                   "%s opens the Matrix link. Reach O; programs spend AP.",
-                   game_crew_name(operator_id));
+    matrix_mark_node(game, game->matrix_x, game->matrix_y);
+    (void)snprintf(
+        game->message, sizeof game->message,
+        "%s enters via %s // %s // memory %d/%d.",
+        game_crew_name(operator_id), deck->name,
+        game_content_matrix_objective(game->matrix_objective_id)->name,
+        game_program_memory_used(operator), deck->memory);
     return GAME_EVENT_MATRIX;
 }
 
@@ -5279,117 +5916,389 @@ static game_event move_matrix(game_state *game, int dx, int dy)
     int next_x;
     int next_y;
     char node;
-    if (game->matrix_ap <= 0) return GAME_EVENT_NONE;
+    bool visited;
+    if (!game || game->matrix_ap <= 0) return GAME_EVENT_NONE;
+    if (game->matrix_blocked && game->matrix_ice_hp > 0) {
+        set_message(game, "Blocking ICE must be crashed or evaded before movement.");
+        return GAME_EVENT_CONFIRM;
+    }
     next_x = game->matrix_x + dx;
     next_y = game->matrix_y + dy;
-    if (!matrix_open(next_x, next_y)) {
-        set_message(game, "That matrix route is blocked by hardened architecture.");
+    if (!matrix_open(game, next_x, next_y)) {
+        set_message(game, "That route is blocked by hardened architecture.");
         return GAME_EVENT_NONE;
     }
+    visited = game_matrix_node_mapped(game, next_x, next_y);
     game->matrix_x = next_x;
     game->matrix_y = next_y;
     game->matrix_ap--;
-    game->trace = minimum_int(100, game->trace + 3);
-    node = game_content_matrix()->rows[next_y][next_x];
-    if (node == 'I') {
-        game->trace = minimum_int(100, game->trace + 10);
-        set_message(game, "ICE node crossed; trace spikes ten percent.");
+    matrix_change_trace(game, 2 + game->matrix_tier / 2);
+    node = game_matrix_node(game, next_x, next_y);
+    matrix_mark_node(game, next_x, next_y);
+    if (node == 'I' && !visited) {
+        matrix_spawn_ice(game);
     } else if (node == 'O') {
+        const chum_matrix_objective *objective =
+            game_content_matrix_objective(game->matrix_objective_id);
+        const chum_program_record *required = objective ?
+            game_content_program((int)objective->required_effect) : NULL;
         game->matrix_progress = maximum_int(game->matrix_progress, 1);
-        set_message(game, "Objective node reached. Run Spoof to secure the payload.");
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "Objective reached // run %s.",
+            required ? required->name : "the required program");
+    } else if (node == 'E') {
+        set_message(game, "Exit node reached; Escape disconnects voluntarily.");
     } else {
-        (void)snprintf(game->message, sizeof game->message,
-                       "Matrix node %d,%d // AP %d // trace %d%%.",
-                       next_x, next_y, game->matrix_ap, game->trace);
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "Node %c %d,%d // AP %d // trace %d%%.",
+            node, next_x, next_y, game->matrix_ap, game->trace);
     }
-    if (game->matrix_ap <= 0 || game->trace >= 100) matrix_turn(game);
+    if (game->mode == GAME_MODE_MATRIX &&
+        (game->matrix_ap <= 0 || game->trace >= 100))
+        matrix_turn(game);
     return node == 'I' ? GAME_EVENT_TRACE : GAME_EVENT_MATRIX;
 }
 
-game_event game_matrix_action(game_state *game, chum_program program)
+game_event game_matrix_program_select(game_state *game, int direction)
 {
-    chum_derived_stats derived;
-    chum_crew_member *operator;
-    char node;
-    if (!game || game->mode != GAME_MODE_MATRIX || game->matrix_ap <= 0 ||
-        program < CHUM_PROGRAM_SPOOF || program > CHUM_PROGRAM_SPIKE)
-        return GAME_EVENT_NONE;
-    if (game->matrix_operator < 0 ||
+    const chum_crew_member *operator;
+    int candidate;
+    int step;
+    if (!game || game->mode != GAME_MODE_MATRIX ||
+        (direction != -1 && direction != 1) ||
+        game->matrix_operator < 0 ||
         game->matrix_operator >= CHUM_CREW_COUNT)
         return GAME_EVENT_NONE;
     operator = &game->crew[game->matrix_operator];
-    if (!member_conscious(operator) ||
+    candidate = (int)game->matrix_program;
+    for (step = 0; step < CHUM_PROGRAM_COUNT; ++step) {
+        const chum_program_record *program;
+        candidate =
+            (candidate + direction + CHUM_PROGRAM_COUNT) %
+            CHUM_PROGRAM_COUNT;
+        if ((operator->program_library_mask & program_bit(candidate)) == 0u)
+            continue;
+        game->matrix_program = (chum_program)candidate;
+        program = game_content_program(candidate);
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "%s selected // %s // cooldown %d.",
+            program->name,
+            (operator->active_program_mask & program_bit(candidate)) != 0u ?
+            "ACTIVE" : "STORED",
+            operator->program_cooldown[candidate]);
+        return GAME_EVENT_CONFIRM;
+    }
+    return GAME_EVENT_NONE;
+}
+
+game_event game_matrix_load_program(game_state *game, chum_program program_id)
+{
+    chum_crew_member *operator;
+    const chum_cyberdeck *deck;
+    const chum_program_record *program;
+    uint32_t bit;
+    int cost;
+    if (!game || game->mode != GAME_MODE_MATRIX ||
+        game->matrix_operator < 0 ||
+        game->matrix_operator >= CHUM_CREW_COUNT ||
+        program_id < CHUM_PROGRAM_SPOOF ||
+        program_id > CHUM_PROGRAM_PURGE)
+        return GAME_EVENT_NONE;
+    operator = &game->crew[game->matrix_operator];
+    deck = game_content_cyberdeck(operator->deck_id);
+    program = game_content_program((int)program_id);
+    bit = program_bit((int)program_id);
+    if (!deck || !program || bit == 0u ||
+        (operator->program_library_mask & bit) == 0u)
+        return GAME_EVENT_NONE;
+    game->matrix_program = program_id;
+    if ((operator->active_program_mask & bit) != 0u) {
+        set_message(game, "That program is already active.");
+        return GAME_EVENT_CONFIRM;
+    }
+    if (program->minimum_tier > deck->tier) {
+        set_message(game, "This deck is incompatible with the selected program.");
+        return GAME_EVENT_CONFIRM;
+    }
+    if (game_program_memory_used(operator) + program->size > deck->memory) {
+        set_message(game, "Mid-run load rejected: active memory is full.");
+        return GAME_EVENT_CONFIRM;
+    }
+    cost = maximum_int(1, program->load_cost - deck->load_speed);
+    if (cost > game->matrix_ap) {
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "%s needs %d AP to load; only %d remains.",
+            program->name, cost, game->matrix_ap);
+        return GAME_EVENT_CONFIRM;
+    }
+    operator->active_program_mask |= bit;
+    game->matrix_ap -= cost;
+    matrix_change_trace(game, cost * 4);
+    (void)snprintf(
+        game->message, sizeof game->message,
+        "%s hot-loads %s for %d AP // memory %d/%d.",
+        game_crew_name(game->matrix_operator), program->name, cost,
+        game_program_memory_used(operator), deck->memory);
+    if (game->mode == GAME_MODE_MATRIX && game->matrix_ap <= 0)
+        matrix_turn(game);
+    return GAME_EVENT_TRACE;
+}
+
+static bool matrix_program_succeeds(game_state *game,
+                                    const chum_derived_stats *derived,
+                                    const chum_cyberdeck *deck,
+                                    const chum_program_record *program)
+{
+    int score = derived->matrix_score + deck->processing +
+        program->rating +
+        member_cyberware(&game->crew[game->matrix_operator]);
+    int resistance = game->matrix_tier * 3 +
+        (int)game->matrix_alert_posture * 2 +
+        (game->matrix_ice_hp > 0 ? 3 : 0);
+    int roll = (int)(next_random(game) % UINT32_C(8));
+    return score + roll >= resistance;
+}
+
+static game_event matrix_complete_objective(game_state *game)
+{
+    int recovered_mission = game->mission_id;
+    const chum_mission *mission =
+        game_content_mission(recovered_mission);
+    const chum_matrix_objective *objective =
+        game_content_matrix_objective(game->matrix_objective_id);
+    chum_contract_outcome outcome =
+        objective && objective->quiet ?
+        CHUM_OUTCOME_QUIET : CHUM_OUTCOME_LOUD;
+    bool traced = game->matrix_trace_stage == CHUM_TRACE_LOCKED;
+    game->matrix_progress = 2;
+    if (facility_active(game)) {
+        game->sensors_disabled = traced ? 0 : 1;
+        game->facility_door_open = 1;
+        game->reinforcement_timer = traced ? 1 : 0;
+        game->facility_awareness = traced ?
+            maximum_int(game->facility_awareness, 75) :
+            maximum_int(0, game->facility_awareness - 25);
+        if (!game->facility_objective_secured)
+            game->facility_route = CHUM_FACILITY_MATRIX_ASSISTED;
+    }
+    if (game->mission_id >= 0 && game->mission_phase >= 3) {
+        game->mission_phase = 4;
+        game->extraction_ready = 1;
+        game->mission_flags |= UINT32_C(1) <<
+            (unsigned int)(game->mission_id + 8);
+        game_contract_story_objective(
+            game, CHUM_OBJECTIVE_MATRIX, outcome);
+    }
+    if (game->generated_contract.state == CHUM_CONTRACT_ACTIVE &&
+        game->generated_contract.target_area == game->area_id &&
+        (game->generated_contract.objective_mask &
+         CHUM_OBJECTIVE_MATRIX) != 0u) {
+        (void)game_contract_record_objective(
+            game,
+            (CHUM_OBJECTIVE_ARRIVE | CHUM_OBJECTIVE_MATRIX) &
+                game->generated_contract.objective_mask,
+            outcome);
+        if (game->generated_contract.completed_mask ==
+            game->generated_contract.objective_mask)
+            (void)game_contract_resolve(
+                game, CHUM_CONTRACT_SUCCESS, outcome);
+    }
+    leave_matrix(
+        game, mission ? mission->matrix_success :
+        "Matrix objective secured. Physical extraction is now live.");
+    if (traced) matrix_apply_physical_trace(game, false);
+    (void)start_mission_cinematic(
+        game, recovered_mission, CHUM_STORY_TRIGGER_MATRIX);
+    return GAME_EVENT_MATRIX_SUCCESS;
+}
+
+game_event game_matrix_action(game_state *game, chum_program program_id)
+{
+    chum_derived_stats derived;
+    chum_crew_member *operator;
+    const chum_cyberdeck *deck;
+    const chum_program_record *program;
+    const chum_matrix_objective *objective;
+    char node;
+    uint32_t bit;
+    bool objective_ready;
+    bool objective_success = false;
+    bool file_ready = true;
+    int amount;
+    if (!game || game->mode != GAME_MODE_MATRIX || game->matrix_ap <= 0 ||
+        program_id < CHUM_PROGRAM_SPOOF ||
+        program_id > CHUM_PROGRAM_PURGE ||
+        game->matrix_operator < 0 ||
+        game->matrix_operator >= CHUM_CREW_COUNT)
+        return GAME_EVENT_NONE;
+    operator = &game->crew[game->matrix_operator];
+    deck = game_content_cyberdeck(operator->deck_id);
+    program = game_content_program((int)program_id);
+    bit = program_bit((int)program_id);
+    if (!deck || !program || !member_conscious(operator) ||
         !game_derive_stats(operator, &derived))
         return GAME_EVENT_NONE;
-    game->matrix_program = program;
-    node = game_content_matrix()->rows[game->matrix_y][game->matrix_x];
-    if (program == CHUM_PROGRAM_SPOOF) {
-        game->trace = minimum_int(100, game->trace + 8);
-        game->enemy_disabled_turns = 1;
-        if (node == 'O') {
-            int recovered_mission = game->mission_id;
-            const chum_mission *mission =
-                game_content_mission(recovered_mission);
-            game->matrix_progress = 2;
-            if (facility_active(game)) {
-                game->sensors_disabled = 1;
-                game->facility_door_open = 1;
-                game->reinforcement_timer = 0;
-                game->facility_awareness = maximum_int(
-                    0, game->facility_awareness - 25);
-                if (!game->facility_objective_secured)
-                    game->facility_route =
-                        CHUM_FACILITY_MATRIX_ASSISTED;
-            }
-            if (game->mission_id >= 0 && game->mission_phase >= 3) {
-                game->mission_phase = 4;
-                game->extraction_ready = 1;
-                game->mission_flags |= UINT32_C(1) <<
-                    (unsigned int)(game->mission_id + 8);
-                game_contract_story_objective(
-                    game, CHUM_OBJECTIVE_MATRIX,
-                    CHUM_OUTCOME_QUIET);
-            }
-            if (game->generated_contract.state == CHUM_CONTRACT_ACTIVE &&
-                game->generated_contract.target_area == game->area_id &&
-                (game->generated_contract.objective_mask &
-                 CHUM_OBJECTIVE_MATRIX) != 0u) {
-                (void)game_contract_record_objective(
-                    game,
-                    (CHUM_OBJECTIVE_ARRIVE | CHUM_OBJECTIVE_MATRIX) &
-                        game->generated_contract.objective_mask,
-                    CHUM_OUTCOME_QUIET);
-                if (game->generated_contract.completed_mask ==
-                    game->generated_contract.objective_mask)
-                    (void)game_contract_resolve(
-                        game, CHUM_CONTRACT_SUCCESS,
-                        CHUM_OUTCOME_QUIET);
-            }
-            leave_matrix(game, mission ? mission->matrix_success :
-                         "Objective spoofed. Physical extraction is now live.");
-            (void)start_mission_cinematic(
-                game, recovered_mission, CHUM_STORY_TRIGGER_MATRIX);
-            return GAME_EVENT_MATRIX_SUCCESS;
-        }
-        set_message(game, "Spoof suppresses one hostile phase but raises trace.");
-    } else if (program == CHUM_PROGRAM_SLEAZE) {
-        int reduction = 8 + derived.matrix_score;
-        game->trace = maximum_int(0, game->trace - reduction);
-        (void)snprintf(game->message, sizeof game->message,
-                       "Sleaze scrubs %d percent trace from the route.",
-                       reduction);
-    } else {
-        game->trace = minimum_int(100, game->trace + 12);
-        game->matrix_ice_hp -=
-            8 + derived.matrix_score + member_cyberware(operator);
-        if (game->matrix_ice_hp < 0) game->matrix_ice_hp = 0;
-        set_message(game, game->matrix_ice_hp == 0 ?
-                    "Spike crashes the ICE process." :
-                    "Spike damages ICE but broadcasts Cipher's signature.");
+    game->matrix_program = program_id;
+    if ((operator->active_program_mask & bit) == 0u) {
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "%s is stored, not active; load it before execution.",
+            program->name);
+        return GAME_EVENT_CONFIRM;
     }
+    if (operator->program_cooldown[(int)program_id] > 0) {
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "%s refreshes in %d turn%s.",
+            program->name, operator->program_cooldown[(int)program_id],
+            operator->program_cooldown[(int)program_id] == 1 ? "" : "s");
+        return GAME_EVENT_CONFIRM;
+    }
+    node = game_matrix_node(game, game->matrix_x, game->matrix_y);
+    objective = game_content_matrix_objective(game->matrix_objective_id);
+    objective_ready = node == 'O' && objective &&
+        objective->required_effect == program->effect;
+    if (objective_ready)
+        objective_success =
+            matrix_program_succeeds(game, &derived, deck, program);
+    if (program->effect == CHUM_EFFECT_SPOOF) {
+        game->enemy_disabled_turns = 1;
+        matrix_change_trace(game, 6);
+        if (node == 'C') {
+            game->facility_door_open = 1;
+            set_message(game, "Spoof opens the linked physical access controls.");
+        } else {
+            set_message(game, "Spoof suppresses a linked hostile phase.");
+        }
+    } else if (program->effect == CHUM_EFFECT_SLEAZE) {
+        amount = 6 + derived.matrix_score / 2 +
+            deck->processing + program->rating;
+        matrix_change_trace(game, -amount);
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "Sleaze scrubs %d trace from the route.", amount);
+    } else if (program->effect == CHUM_EFFECT_SPIKE ||
+               program->effect == CHUM_EFFECT_SHRED) {
+        amount = deck->attack + program->rating +
+            derived.matrix_score / 2 + member_cyberware(operator);
+        if (program->effect == CHUM_EFFECT_SHRED &&
+            game->matrix_ice_id >= 0 &&
+            game_content_matrix_ice(game->matrix_ice_id)->blocking)
+            amount += program->rating;
+        game->matrix_ice_hp = maximum_int(
+            0, game->matrix_ice_hp - amount);
+        matrix_change_trace(
+            game, program->effect == CHUM_EFFECT_SPIKE ? 10 : 7);
+        if (game->matrix_ice_hp == 0) game->matrix_blocked = 0;
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "%s deals %d integrity // ICE %d.",
+            program->name, amount, game->matrix_ice_hp);
+    } else if (program->effect == CHUM_EFFECT_AEGIS) {
+        game->matrix_shield = minimum_int(
+            game->matrix_persona_max,
+            game->matrix_shield + program->rating + deck->processing);
+        set_message(game, "Aegis raises a persona damage buffer.");
+    } else if (program->effect == CHUM_EFFECT_MIRROR) {
+        game->matrix_shield = minimum_int(
+            game->matrix_persona_max,
+            game->matrix_shield + program->rating);
+        matrix_change_trace(game, -program->rating);
+        set_message(game, "Mirror bends hostile feedback into trace noise.");
+    } else if (program->effect == CHUM_EFFECT_HUSH) {
+        matrix_change_trace(
+            game, -(program->rating + deck->processing));
+        set_message(game, "Hush masks acquisition and lowers trace pressure.");
+    } else if (program->effect == CHUM_EFFECT_PROBE) {
+        int dx;
+        int dy;
+        for (dy = -1; dy <= 1; ++dy)
+            for (dx = -1; dx <= 1; ++dx)
+                matrix_mark_node(
+                    game, game->matrix_x + dx, game->matrix_y + dy);
+        set_message(game, "Probe reveals adjacent roles and countermeasures.");
+    } else if (program->effect == CHUM_EFFECT_ATLAS) {
+        int x;
+        int y;
+        for (y = 0; y < CHUM_MATRIX_ROWS; ++y)
+            for (x = 0; x < CHUM_MATRIX_COLUMNS; ++x)
+                matrix_mark_node(game, x, y);
+        if (node == 'G') {
+            game->matrix_mapped_high |= CHUM_MATRIX_CORE_ACCESS;
+            set_message(
+                game,
+                "Atlas indexes the core and opens architecture shortcuts.");
+        } else {
+            set_message(game, "Atlas maps the full system topology.");
+        }
+    } else if (program->effect == CHUM_EFFECT_SIPHON) {
+        if (objective_ready && objective_success && objective->file_id >= 0) {
+            uint32_t file_bit = matrix_file_bit(objective->file_id);
+            game_event acquired = game_matrix_file_acquire(
+                game, game->matrix_operator, objective->file_id);
+            file_ready = acquired == GAME_EVENT_REWARD ||
+                (file_bit != 0u &&
+                 (operator->matrix_file_mask & file_bit) != 0u);
+        } else if (node == 'D') {
+            int file_id = 6 +
+                (int)(game->matrix_system_seed % UINT32_C(2));
+            (void)game_matrix_file_acquire(
+                game, game->matrix_operator, file_id);
+        } else {
+            set_message(game, "Siphon finds no mission-bound transfer here.");
+        }
+    } else if (program->effect == CHUM_EFFECT_FORGE) {
+        if (node == 'U') {
+            game->matrix_alert_posture = (chum_alert_level)maximum_int(
+                (int)CHUM_ALERT_UNAWARE,
+                (int)game->matrix_alert_posture - 1);
+            matrix_change_trace(game, -6);
+            set_message(
+                game,
+                "Forge signs a trusted I/O route and lowers system posture.");
+        } else {
+            matrix_change_trace(game, 4);
+            set_message(
+                game, "Forge prepares a signed upload or data alteration.");
+        }
+    } else {
+        game->matrix_ice_hp = 0;
+        game->matrix_blocked = 0;
+        game->sensors_disabled = 1;
+        game->reinforcement_timer = 0;
+        matrix_change_trace(game, 8);
+        set_message(game, "Purge disables Matrix and physical security hooks.");
+    }
+    if (node == 'O' && objective && !objective_ready) {
+        const chum_program_record *required =
+            game_content_program((int)objective->required_effect);
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "%s does not satisfy %s; run %s.",
+            program->name, objective->name,
+            required ? required->name : "the required program");
+    } else if (objective_ready && !objective_success) {
+        matrix_change_trace(game, 8 + game->matrix_tier);
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "%s resists %s; trace escalates.",
+            objective->name, program->name);
+    }
+    operator->program_cooldown[(int)program_id] =
+        program->refresh_cost;
     game->matrix_ap--;
-    if (game->matrix_ap <= 0 || game->trace >= 100) matrix_turn(game);
-    return program == CHUM_PROGRAM_SLEAZE ? GAME_EVENT_MATRIX : GAME_EVENT_TRACE;
+    if (objective_ready && objective_success && file_ready)
+        return matrix_complete_objective(game);
+    if (game->mode == GAME_MODE_MATRIX &&
+        (game->matrix_ap <= 0 || game->trace >= 100))
+        matrix_turn(game);
+    return program->role == CHUM_PROGRAM_ATTACK ||
+           program->role == CHUM_PROGRAM_UTILITY ?
+           GAME_EVENT_TRACE : GAME_EVENT_MATRIX;
 }
 
 static game_event escape_encounter(game_state *game)
@@ -5519,8 +6428,7 @@ game_event game_back(game_state *game)
         return GAME_EVENT_CONFIRM;
     }
     if (game->mode == GAME_MODE_MATRIX) {
-        leave_matrix(game, "Cipher jacks out before the objective is secured.");
-        return GAME_EVENT_CONFIRM;
+        return game_matrix_disconnect(game, false);
     }
     if (game->mode == GAME_MODE_ENCOUNTER) {
         if (game->standard_aim_actor >= 0) {
@@ -5578,10 +6486,21 @@ void game_autopilot(game_state *game)
         return;
     }
     if (game->mode == GAME_MODE_MATRIX) {
-        if (game->matrix_x < CHUM_MATRIX_COLUMNS - 1)
-            (void)game_move(game, 1, 0);
-        else
-            (void)game_matrix_action(game, CHUM_PROGRAM_SPOOF);
+        const chum_matrix_objective *objective =
+            game_content_matrix_objective(game->matrix_objective_id);
+        chum_program required = objective ?
+            (chum_program)objective->required_effect : CHUM_PROGRAM_SPOOF;
+        chum_crew_member *operator =
+            &game->crew[game->matrix_operator];
+        uint32_t required_bit = program_bit((int)required);
+        if (game_matrix_node(game, game->matrix_x, game->matrix_y) == 'O') {
+            if ((operator->active_program_mask & required_bit) != 0u)
+                (void)game_matrix_action(game, required);
+            else
+                (void)game_matrix_load_program(game, required);
+        } else {
+            (void)route_matrix_objective(game);
+        }
         return;
     }
     if (game->mode == GAME_MODE_ENCOUNTER) {
@@ -5682,6 +6601,10 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
         (UINT32_C(1) << CHUM_EQUIPMENT_COUNT) - UINT32_C(1);
     uint32_t valid_spell_mask =
         (UINT32_C(1) << CHUM_SPELL_COUNT) - UINT32_C(1);
+    uint32_t valid_program_mask =
+        (UINT32_C(1) << CHUM_PROGRAM_COUNT) - UINT32_C(1);
+    uint32_t valid_matrix_file_mask =
+        (UINT32_C(1) << CHUM_MATRIX_FILE_COUNT) - UINT32_C(1);
     uint32_t valid_cyberware_mask = 0u;
     uint32_t valid_contact_mask =
         (UINT32_C(1) << CHUM_CONTACT_COUNT) - UINT32_C(1);
@@ -5749,6 +6672,8 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
         const chum_equipment *weapon = game_content_equipment(member->weapon_id);
         const chum_equipment *armor = game_content_equipment(member->armor_id);
         const chum_equipment *cyber = game_content_equipment(member->cyberware_id);
+        const chum_cyberdeck *deck =
+            game_content_cyberdeck(member->deck_id);
         chum_derived_stats derived;
         int record;
         if (member->max_hp < 1 || member->hp < 0 || member->hp > member->max_hp)
@@ -5763,7 +6688,8 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
                  member->advancement < 0 ||
                  member->advancement > CHUM_ADVANCEMENT_MAX ||
                  member->deck_condition < 0 ||
-                 member->deck_condition > 100)
+                 !deck ||
+                 member->deck_condition > deck->max_condition)
             message = "crew advancement is invalid";
         else if (!game_validate_build(member, NULL, 0u) ||
                  !game_derive_stats(member, &derived) ||
@@ -5825,6 +6751,14 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
                   (member->sustained_spell >= 0 ||
                    member->magic_barrier > 0)))
             message = "crew spell loadout or sustained effect is invalid";
+        else if ((member->program_library_mask & ~valid_program_mask) != 0u ||
+                 (member->active_program_mask &
+                  ~member->program_library_mask) != 0u ||
+                 member->active_program_mask == 0u ||
+                 (member->matrix_file_mask & ~valid_matrix_file_mask) != 0u ||
+                 game_program_memory_used(member) > deck->memory ||
+                 game_matrix_storage_used(member) > deck->storage)
+            message = "crew deck memory, library, or storage is invalid";
         else if (member->availability < 0 || member->availability > 100 ||
                  member->fee < 0 || member->fee > 9999 ||
                  member->recovery_runs < 0 || member->recovery_runs > 99 ||
@@ -5844,6 +6778,16 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
         else if (member->battle_x < 0 || member->battle_x >= CHUM_BATTLE_COLUMNS ||
                  member->battle_y < 0 || member->battle_y >= CHUM_BATTLE_ROWS)
             message = "crew battle position is invalid";
+        for (record = 0;
+             !message && record < CHUM_PROGRAM_COUNT; ++record) {
+            const chum_program_record *program =
+                game_content_program(record);
+            if (member->program_cooldown[record] < 0 ||
+                member->program_cooldown[record] > 99 ||
+                ((member->program_library_mask & program_bit(record)) != 0u &&
+                 (!program || program->minimum_tier > deck->tier)))
+                message = "crew program compatibility or cooldown is invalid";
+        }
         for (record = 0; !message && record < CHUM_ITEM_COUNT; ++record)
             if (member->inventory[record] < 0 ||
                 member->inventory[record] > 99)
@@ -5911,13 +6855,19 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
          game->service_cursor < 0 ||
          game->service_cursor >= CHUM_SERVICE_COUNT ||
          game->service_option < 0 ||
-         game->service_option >= CHUM_EQUIPMENT_COUNT ||
+         game->service_option >=
+            (game->service_cursor == CHUM_SERVICE_PROGRAM_LOADOUT ?
+             CHUM_PROGRAM_COUNT : CHUM_EQUIPMENT_COUNT) ||
          game->vendor_id < -1 || game->vendor_id >= CHUM_VENDOR_COUNT))
         message = "economy menu state is invalid";
     if (!message && game->mode == GAME_MODE_SERVICES &&
         game->service_cursor == CHUM_SERVICE_SPELL_TRAINING &&
         game->service_option >= CHUM_SPELL_COUNT)
         message = "spell-training selection is invalid";
+    if (!message && game->mode == GAME_MODE_SERVICES &&
+        game->service_cursor == CHUM_SERVICE_PROGRAM_LOADOUT &&
+        game->service_option >= CHUM_PROGRAM_COUNT)
+        message = "program-loadout selection is invalid";
     if (!message &&
         ((game->mode == GAME_MODE_VENDOR) != (game->vendor_id >= 0)))
         message = "vendor mode is inconsistent";
@@ -6160,11 +7110,46 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
                      game->matrix_y >= CHUM_MATRIX_ROWS ||
                      game->matrix_ice_hp < 0 || game->matrix_progress < 0 ||
                      game->matrix_progress > 2 || game->matrix_ap < 0 ||
-                     game->matrix_ap > CHUM_MATRIX_MAX_AP ||
+                     game->matrix_ap > CHUM_MATRIX_MAX_AP + 1 ||
                      game->matrix_program < CHUM_PROGRAM_SPOOF ||
-                     game->matrix_program > CHUM_PROGRAM_SPIKE ||
+                     game->matrix_program > CHUM_PROGRAM_PURGE ||
+                     game->matrix_ice_id < -1 ||
+                     game->matrix_ice_id >= CHUM_MATRIX_ICE_COUNT ||
+                     (game->matrix_ice_hp > 0 &&
+                      game->matrix_ice_id < 0) ||
+                     game->matrix_blocked < 0 ||
+                     game->matrix_blocked > 1 ||
+                     game->matrix_system_id < 0 ||
+                     game->matrix_system_id >= CHUM_MATRIX_SYSTEM_COUNT ||
+                     game->matrix_objective_id < 0 ||
+                     game->matrix_objective_id >=
+                        CHUM_MATRIX_OBJECTIVE_COUNT ||
+                     game->matrix_procedural < 0 ||
+                     game->matrix_procedural > 1 ||
+                     game->matrix_owner < 0 ||
+                     game->matrix_owner >= CHUM_FACTION_COUNT ||
+                     game->matrix_tier < 0 || game->matrix_tier > 4 ||
+                     game->matrix_alert_posture < CHUM_ALERT_UNAWARE ||
+                     game->matrix_alert_posture > CHUM_ALERT_LOCKDOWN ||
+                     game->matrix_persona < 0 ||
+                     game->matrix_persona > game->matrix_persona_max ||
+                     game->matrix_persona_max < 0 ||
+                     game->matrix_persona_max > 200 ||
+                     game->matrix_shield < 0 ||
+                     game->matrix_shield > game->matrix_persona_max ||
+                     game->matrix_trace_stage < CHUM_TRACE_CLEAR ||
+                     game->matrix_trace_stage > CHUM_TRACE_RESOLVED ||
+                     game->matrix_trace_consequence < 0 ||
+                     game->matrix_trace_consequence > 1 ||
+                     (game->matrix_mapped_high &
+                      ~UINT32_C(0x80000007)) != 0u ||
                      (game->mode == GAME_MODE_MATRIX &&
-                      !matrix_open(game->matrix_x, game->matrix_y))))
+                      (game->matrix_tier < 1 ||
+                       game->matrix_system_seed == 0u ||
+                       game->matrix_persona_max < 1 ||
+                       game->matrix_persona < 1)) ||
+                     (game->mode == GAME_MODE_MATRIX &&
+                      !matrix_open(game, game->matrix_x, game->matrix_y))))
         message = "matrix state is invalid";
     if (message && error && error_size)
         (void)snprintf(error, error_size, "%s", message);
@@ -6450,8 +7435,35 @@ size_t game_save_encode(const game_state *game,
         write_int(payload, &offset, member->sustained_spell);
         write_int(payload, &offset, member->magic_barrier);
     }
+    for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+        const chum_crew_member *member = &game->crew[index];
+        int program_id;
+        write_int(payload, &offset, member->deck_id);
+        write_u32(payload, &offset, member->program_library_mask);
+        write_u32(payload, &offset, member->active_program_mask);
+        write_u32(payload, &offset, member->matrix_file_mask);
+        for (program_id = 0; program_id < CHUM_PROGRAM_COUNT; ++program_id)
+            write_int(payload, &offset,
+                      member->program_cooldown[program_id]);
+    }
+    WRITE_STATE_INT(matrix_persona);
+    WRITE_STATE_INT(matrix_persona_max);
+    WRITE_STATE_INT(matrix_shield);
+    WRITE_STATE_INT(matrix_ice_id);
+    WRITE_STATE_INT(matrix_blocked);
+    WRITE_STATE_INT(matrix_system_id);
+    WRITE_STATE_INT(matrix_objective_id);
+    WRITE_STATE_INT(matrix_procedural);
+    WRITE_STATE_INT(matrix_owner);
+    WRITE_STATE_INT(matrix_tier);
+    write_int(payload, &offset, (int)game->matrix_alert_posture);
+    write_u32(payload, &offset, game->matrix_system_seed);
+    write_u32(payload, &offset, game->matrix_mapped_low);
+    write_u32(payload, &offset, game->matrix_mapped_high);
+    write_int(payload, &offset, (int)game->matrix_trace_stage);
+    WRITE_STATE_INT(matrix_trace_consequence);
 #undef WRITE_STATE_INT
-    return offset == GAME_V10_STATE_BYTES ? GAME_SAVE_BYTES : 0u;
+    return offset == GAME_V11_STATE_BYTES ? GAME_SAVE_BYTES : 0u;
 }
 
 static bool decode_legacy(game_state *game, const uint8_t *payload,
@@ -6486,6 +7498,7 @@ static bool decode_legacy(game_state *game, const uint8_t *payload,
     normalize_migrated_contracts(&restored);
     normalize_migrated_infiltration(&restored);
     normalize_migrated_specials(&restored);
+    normalize_migrated_matrix(&restored);
     if (!game_validate(&restored, NULL, 0u)) return false;
     *game = restored;
     return true;
@@ -6562,6 +7575,7 @@ static bool decode_v2(game_state *game, const uint8_t *payload,
     normalize_migrated_contracts(&restored);
     normalize_migrated_infiltration(&restored);
     normalize_migrated_specials(&restored);
+    normalize_migrated_matrix(&restored);
     set_message(&restored, "Version-2 crew save migrated with loadouts and campaign state.");
     if (!game_validate(&restored, NULL, 0u)) return false;
     *game = restored;
@@ -6744,6 +7758,93 @@ static void normalize_migrated_specials(game_state *game)
     }
 }
 
+static void normalize_migrated_matrix(game_state *game)
+{
+    int index;
+    if (!game) return;
+    for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+        chum_crew_member *member = &game->crew[index];
+        const chum_cyberdeck *deck;
+        member->deck_id =
+            member->skills[CHUM_SKILL_MATRIX] >= 7 ? 2 :
+            (member->skills[CHUM_SKILL_MATRIX] >= 5 ? 1 : 0);
+        if (member->deck_id == 2)
+            member->active_program_mask =
+                program_bit(CHUM_PROGRAM_SPOOF) |
+                program_bit(CHUM_PROGRAM_SLEAZE) |
+                program_bit(CHUM_PROGRAM_SPIKE) |
+                program_bit(CHUM_PROGRAM_AEGIS) |
+                program_bit(CHUM_PROGRAM_PROBE);
+        else if (member->deck_id == 1)
+            member->active_program_mask =
+                program_bit(CHUM_PROGRAM_SPOOF) |
+                program_bit(CHUM_PROGRAM_SLEAZE) |
+                program_bit(CHUM_PROGRAM_AEGIS) |
+                program_bit(CHUM_PROGRAM_PROBE);
+        else
+            member->active_program_mask =
+                program_bit(CHUM_PROGRAM_SPOOF) |
+                program_bit(CHUM_PROGRAM_AEGIS) |
+                program_bit(CHUM_PROGRAM_PROBE);
+        member->program_library_mask = member->active_program_mask;
+        if (member->deck_id == 2)
+            member->program_library_mask =
+                (UINT32_C(1) << CHUM_PROGRAM_COUNT) - UINT32_C(1);
+        else if (member->deck_id == 1)
+            member->program_library_mask |=
+                program_bit(CHUM_PROGRAM_SIPHON);
+        member->matrix_file_mask = 0u;
+        (void)memset(member->program_cooldown, 0,
+                     sizeof member->program_cooldown);
+        deck = game_content_cyberdeck(member->deck_id);
+        if (deck)
+            member->deck_condition =
+                clamp_int(member->deck_condition, 0, deck->max_condition);
+    }
+    game->matrix_ice_id = game->matrix_ice_hp > 0 ? CHUM_ICE_ATTACK : -1;
+    game->matrix_blocked = 0;
+    game->matrix_system_id = 0;
+    game->matrix_objective_id = 0;
+    game->matrix_procedural = 0;
+    game->matrix_owner = 0;
+    game->matrix_tier = 0;
+    game->matrix_alert_posture = CHUM_ALERT_UNAWARE;
+    game->matrix_system_seed = 0u;
+    game->matrix_mapped_low = 0u;
+    game->matrix_mapped_high = 0u;
+    game->matrix_persona = 0;
+    game->matrix_persona_max = 0;
+    game->matrix_shield = 0;
+    game->matrix_trace_consequence = 0;
+    matrix_update_trace_stage(game);
+    if (game->mode == GAME_MODE_MATRIX) {
+        const chum_mission *mission =
+            game_content_mission(game->mission_id);
+        const chum_matrix_system *system;
+        const chum_cyberdeck *deck;
+        if (game->matrix_operator < 0 ||
+            game->matrix_operator >= CHUM_CREW_COUNT)
+            return;
+        deck = game_content_cyberdeck(
+            game->crew[game->matrix_operator].deck_id);
+        if (!deck) return;
+        game->matrix_system_id = mission ? mission->matrix_system_id : 0;
+        system = game_content_matrix_system(game->matrix_system_id);
+        if (!system) system = game_content_matrix_system(0);
+        game->matrix_owner = system->owner_faction_id;
+        game->matrix_tier = system->tier;
+        game->matrix_objective_id = system->objective_id;
+        game->matrix_alert_posture = system->alert_posture;
+        game->matrix_system_seed =
+            UINT32_C(0x4d415452) ^
+            (uint32_t)(game->matrix_system_id + 1);
+        game->matrix_persona_max =
+            40 + deck->processing * 8 + deck->upgrade_slots * 4;
+        game->matrix_persona = game->matrix_persona_max;
+        matrix_mark_node(game, game->matrix_x, game->matrix_y);
+    }
+}
+
 static bool decode_production(game_state *game, const uint8_t *payload,
                               size_t payload_size, uint32_t version,
                               bool has_cinematics,
@@ -6752,7 +7853,8 @@ static bool decode_production(game_state *game, const uint8_t *payload,
                               bool has_economy_state,
                               bool has_contract_state,
                               bool has_infiltration_state,
-                              bool has_special_state)
+                              bool has_special_state,
+                              bool has_matrix_state)
 {
     game_state restored;
     size_t wire_size =
@@ -7056,6 +8158,53 @@ static bool decode_production(game_state *game, const uint8_t *payload,
     } else {
         normalize_migrated_specials(&restored);
     }
+    if (has_matrix_state) {
+        for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+            chum_crew_member *member = &restored.crew[index];
+            int program_id;
+            if (!read_int(payload, payload_size, &offset,
+                          &member->deck_id) ||
+                !read_u32(payload, payload_size, &offset,
+                          &member->program_library_mask) ||
+                !read_u32(payload, payload_size, &offset,
+                          &member->active_program_mask) ||
+                !read_u32(payload, payload_size, &offset,
+                          &member->matrix_file_mask))
+                return false;
+            for (program_id = 0;
+                 program_id < CHUM_PROGRAM_COUNT; ++program_id)
+                if (!read_int(
+                        payload, payload_size, &offset,
+                        &member->program_cooldown[program_id]))
+                    return false;
+        }
+        if (!READ_STATE_INT(matrix_persona) ||
+            !READ_STATE_INT(matrix_persona_max) ||
+            !READ_STATE_INT(matrix_shield) ||
+            !READ_STATE_INT(matrix_ice_id) ||
+            !READ_STATE_INT(matrix_blocked) ||
+            !READ_STATE_INT(matrix_system_id) ||
+            !READ_STATE_INT(matrix_objective_id) ||
+            !READ_STATE_INT(matrix_procedural) ||
+            !READ_STATE_INT(matrix_owner) ||
+            !READ_STATE_INT(matrix_tier) ||
+            !read_int(payload, payload_size, &offset, &mode))
+            return false;
+        restored.matrix_alert_posture = (chum_alert_level)mode;
+        if (!read_u32(payload, payload_size, &offset,
+                      &restored.matrix_system_seed) ||
+            !read_u32(payload, payload_size, &offset,
+                      &restored.matrix_mapped_low) ||
+            !read_u32(payload, payload_size, &offset,
+                      &restored.matrix_mapped_high) ||
+            !read_int(payload, payload_size, &offset, &mode) ||
+            !READ_STATE_INT(matrix_trace_consequence))
+            return false;
+        restored.matrix_trace_stage = (chum_matrix_trace_stage)mode;
+        if (offset != GAME_V11_STATE_BYTES) return false;
+    } else {
+        normalize_migrated_matrix(&restored);
+    }
 #undef READ_STATE_INT
     while (offset < wire_size) {
         if (!read_u32(payload, payload_size, &offset, &unused) || unused != 0u)
@@ -7064,8 +8213,10 @@ static bool decode_production(game_state *game, const uint8_t *payload,
     restored.quit = false;
     set_message(
         &restored,
-        has_special_state ?
-        "Version-10 cyberware, spells, and special routes restored." :
+        has_matrix_state ?
+        "Version-11 decks, programs, files, and Matrix state restored." :
+        (has_special_state ?
+        "Version-10 save migrated with prepared Matrix loadouts." :
         (has_infiltration_state ?
         "Version-9 infiltration, morale, alarms, and escape restored." :
         (has_contract_state ?
@@ -7078,7 +8229,7 @@ static bool decode_production(game_state *game, const uint8_t *payload,
         "Version-5 campaign migrated with deterministic runner builds." :
         (has_cinematics ?
          "Version-4 campaign migrated with story transitions enabled." :
-         "Version-3 campaign migrated with an empty cinematic journal.")))))));
+         "Version-3 campaign migrated with an empty cinematic journal."))))))));
     if (!game_validate(&restored, NULL, 0u)) return false;
     *game = restored;
     return true;
@@ -7089,16 +8240,16 @@ static bool decode_v3(game_state *game, const uint8_t *payload,
 {
     return decode_production(
         game, payload, payload_size, GAME_V3_VERSION,
-        false, false, false, false, false, false, false);
+        false, false, false, false, false, false, false, false);
 }
 
 static bool decode_v4(game_state *game, const uint8_t *payload,
                       size_t payload_size)
 {
     int index;
-    if (!decode_production(
+        if (!decode_production(
             game, payload, payload_size, GAME_V4_VERSION,
-            true, false, false, false, false, false, false))
+            true, false, false, false, false, false, false, false))
         return false;
     if (game->mode == GAME_MODE_WORLD) {
         for (index = 0; index < CHUM_INTERLUDE_COUNT; ++index) {
@@ -7128,7 +8279,7 @@ static bool decode_v5(game_state *game, const uint8_t *payload,
 {
     return decode_production(
         game, payload, payload_size, GAME_V5_VERSION,
-        true, true, false, false, false, false, false);
+        true, true, false, false, false, false, false, false);
 }
 
 static bool decode_v6(game_state *game, const uint8_t *payload,
@@ -7136,7 +8287,7 @@ static bool decode_v6(game_state *game, const uint8_t *payload,
 {
     return decode_production(
         game, payload, payload_size, GAME_V6_VERSION,
-        true, true, true, false, false, false, false);
+        true, true, true, false, false, false, false, false);
 }
 
 static bool decode_v7(game_state *game, const uint8_t *payload,
@@ -7144,7 +8295,7 @@ static bool decode_v7(game_state *game, const uint8_t *payload,
 {
     return decode_production(
         game, payload, payload_size, GAME_V7_VERSION,
-        true, true, true, true, false, false, false);
+        true, true, true, true, false, false, false, false);
 }
 
 static bool decode_v8(game_state *game, const uint8_t *payload,
@@ -7152,7 +8303,7 @@ static bool decode_v8(game_state *game, const uint8_t *payload,
 {
     return decode_production(
         game, payload, payload_size, GAME_V8_VERSION,
-        true, true, true, true, true, false, false);
+        true, true, true, true, true, false, false, false);
 }
 
 static bool decode_v9(game_state *game, const uint8_t *payload,
@@ -7160,15 +8311,23 @@ static bool decode_v9(game_state *game, const uint8_t *payload,
 {
     return decode_production(
         game, payload, payload_size, GAME_V9_VERSION,
-        true, true, true, true, true, true, false);
+        true, true, true, true, true, true, false, false);
 }
 
 static bool decode_v10(game_state *game, const uint8_t *payload,
                        size_t payload_size)
 {
     return decode_production(
+        game, payload, payload_size, GAME_V10_VERSION,
+        true, true, true, true, true, true, true, false);
+}
+
+static bool decode_v11(game_state *game, const uint8_t *payload,
+                       size_t payload_size)
+{
+    return decode_production(
         game, payload, payload_size, GAME_SAVE_VERSION,
-        true, true, true, true, true, true, true);
+        true, true, true, true, true, true, true, true);
 }
 
 typedef struct save_decode_context {
@@ -7253,6 +8412,13 @@ static bool migrate_v10(kilixstate_reader *reader, void *context)
         decode_v10(decode->game, decode->payload, decode->payload_size));
 }
 
+static bool migrate_v11(kilixstate_reader *reader, void *context)
+{
+    save_decode_context *decode = context;
+    return finish_migration(reader,
+        decode_v11(decode->game, decode->payload, decode->payload_size));
+}
+
 bool game_save_decode(game_state *game, const uint8_t *payload,
                       size_t payload_size)
 {
@@ -7266,7 +8432,8 @@ bool game_save_decode(game_state *game, const uint8_t *payload,
         {GAME_V7_VERSION, GAME_V7_BYTES - 4u, false, migrate_v7},
         {GAME_V8_VERSION, GAME_V8_BYTES - 4u, false, migrate_v8},
         {GAME_V9_VERSION, GAME_V9_BYTES - 4u, false, migrate_v9},
-        {GAME_SAVE_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v10}
+        {GAME_V10_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v10},
+        {GAME_SAVE_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v11}
     };
     save_decode_context context = {game, payload, payload_size};
     if (!game || !payload || payload_size < 8u) return false;
@@ -7333,6 +8500,7 @@ bool game_genre_selftest(char *error, size_t error_size)
     game_state game;
     game_state restored;
     uint8_t payload[GAME_SAVE_BYTES];
+    uint8_t v10[GAME_SAVE_BYTES];
     uint8_t v6[GAME_V6_BYTES];
     uint8_t v5[GAME_V5_BYTES];
     uint8_t v4[GAME_V5_BYTES];
@@ -7455,6 +8623,9 @@ bool game_genre_selftest(char *error, size_t error_size)
         return fail_test(error, error_size,
                          "active Matrix specialist was not selected");
     }
+    game.matrix_ice_id = CHUM_ICE_BLACK;
+    game.matrix_ice_hp =
+        game_content_matrix_ice(CHUM_ICE_BLACK)->integrity;
     matrix_turn(&game);
     if (game.crew[0].stun <= 0 || game.crew[0].hp != old_x)
         return fail_test(error, error_size,
@@ -7737,11 +8908,7 @@ bool game_genre_selftest(char *error, size_t error_size)
     (void)game_contract_begin_story(&game, game.mission_id);
     if (game_enter_matrix(&game) != GAME_EVENT_MATRIX)
         return fail_test(error, error_size, "matrix entry failed");
-    while (game.mode == GAME_MODE_MATRIX && game.matrix_x < 6)
-        (void)game_move(&game, 1, 0);
-    if (game.mode != GAME_MODE_MATRIX ||
-        game_matrix_action(&game, CHUM_PROGRAM_SPOOF) !=
-            GAME_EVENT_MATRIX_SUCCESS ||
+    if (!complete_matrix_objective_script(&game) ||
         game.mission_phase != 4 || !game.extraction_ready)
         return fail_test(error, error_size, "matrix objective failed");
 
@@ -7754,8 +8921,20 @@ bool game_genre_selftest(char *error, size_t error_size)
         restored.inventory[0] != game.inventory[0] ||
         restored.stash_ammo[2] != 17 ||
         restored.crew[1].ammo[1] != 19 ||
-        restored.crew[1].deck_condition != 77)
-        return fail_test(error, error_size, "v10 save round-trip failed");
+        restored.crew[1].deck_condition != 77 ||
+        restored.crew[1].deck_id != game.crew[1].deck_id ||
+        restored.crew[1].program_library_mask !=
+            game.crew[1].program_library_mask ||
+        restored.matrix_system_id != game.matrix_system_id)
+        return fail_test(error, error_size, "v11 save round-trip failed");
+    (void)memcpy(v10, payload, sizeof v10);
+    put_u32(v10 + 4u, GAME_V10_VERSION);
+    (void)memset(v10 + GAME_V10_STATE_BYTES, 0,
+                 GAME_SAVE_BYTES - GAME_V10_STATE_BYTES);
+    if (!game_save_decode(&restored, v10, sizeof v10) ||
+        restored.crew[CHUM_ROLE_DECKER].deck_id != 2 ||
+        restored.crew[CHUM_ROLE_DECKER].active_program_mask == 0u)
+        return fail_test(error, error_size, "v10 migration failed");
     (void)memcpy(v6, payload, sizeof v6);
     put_u32(v6 + 4u, GAME_V6_VERSION);
     (void)memset(v6 + GAME_V6_STATE_BYTES, 0,
@@ -7764,7 +8943,8 @@ bool game_genre_selftest(char *error, size_t error_size)
         restored.mission_phase != game.mission_phase ||
         restored.stash_ammo[0] != game_content_ammo(0)->bundle ||
         restored.crew[0].weapon_ammo[restored.crew[0].weapon_id] <= 0 ||
-        restored.crew[0].deck_condition != 100)
+        restored.crew[0].deck_condition !=
+            game_content_cyberdeck(0)->max_condition)
         return fail_test(error, error_size, "v6 migration failed");
     (void)memcpy(v5, payload, sizeof v5);
     put_u32(v5 + 4u, GAME_V5_VERSION);
@@ -8108,7 +9288,8 @@ bool game_economy_selftest(char *error, size_t error_size,
     if (game_service_purchase(
             &game, CHUM_SERVICE_DECK_REPAIR, 1) != GAME_EVENT_REWARD ||
         game.credits != credits_before - 25 ||
-        game.crew[1].deck_condition != 100)
+        game.crew[1].deck_condition !=
+            game_content_cyberdeck(game.crew[1].deck_id)->max_condition)
         return fail_test(error, error_size,
                          "deck repair service failed");
     if (game_service_purchase(
@@ -8479,11 +9660,29 @@ static bool route_matrix_objective(game_state *game)
         int index;
 
         if (game->mode != GAME_MODE_MATRIX) return false;
-        if (game_content_matrix()->rows[game->matrix_y][game->matrix_x] == 'O')
+        if (game_matrix_node(
+                game, game->matrix_x, game->matrix_y) == 'O')
             return true;
-        if (game->trace >= 65) {
-            (void)game_matrix_action(game, CHUM_PROGRAM_SLEAZE);
+        if (game->matrix_blocked && game->matrix_ice_hp > 0) {
+            const chum_crew_member *operator =
+                &game->crew[game->matrix_operator];
+            if ((operator->active_program_mask &
+                 program_bit(CHUM_PROGRAM_SPIKE)) != 0u &&
+                operator->program_cooldown[CHUM_PROGRAM_SPIKE] == 0)
+                (void)game_matrix_action(game, CHUM_PROGRAM_SPIKE);
+            else
+                matrix_turn(game);
             continue;
+        }
+        if (game->trace >= 65) {
+            const chum_crew_member *operator =
+                &game->crew[game->matrix_operator];
+            if ((operator->active_program_mask &
+                 program_bit(CHUM_PROGRAM_SLEAZE)) != 0u &&
+                operator->program_cooldown[CHUM_PROGRAM_SLEAZE] == 0) {
+                (void)game_matrix_action(game, CHUM_PROGRAM_SLEAZE);
+                continue;
+            }
         }
         queue_x[tail] = game->matrix_x;
         queue_y[tail] = game->matrix_y;
@@ -8495,7 +9694,7 @@ static bool route_matrix_objective(game_state *game)
             int x = queue_x[head];
             int y = queue_y[head];
             head++;
-            if (game_content_matrix()->rows[y][x] == 'O') {
+            if (game_matrix_node(game, x, y) == 'O') {
                 goal_x = x;
                 goal_y = y;
                 break;
@@ -8505,7 +9704,8 @@ static bool route_matrix_objective(game_state *game)
                 int next_y = y + directions[index][1];
                 if (next_x < 0 || next_x >= CHUM_MATRIX_COLUMNS ||
                     next_y < 0 || next_y >= CHUM_MATRIX_ROWS ||
-                    visited[next_y][next_x] || !matrix_open(next_x, next_y))
+                    visited[next_y][next_x] ||
+                    !matrix_open(game, next_x, next_y))
                     continue;
                 visited[next_y][next_x] = true;
                 previous_x[next_y][next_x] = x;
@@ -8525,6 +9725,83 @@ static bool route_matrix_objective(game_state *game)
         }
         (void)game_move(game, goal_x - game->matrix_x,
                         goal_y - game->matrix_y);
+    }
+    return false;
+}
+
+static bool complete_matrix_objective_script(game_state *game)
+{
+    static const chum_program support[] = {
+        CHUM_PROGRAM_SPIKE, CHUM_PROGRAM_SLEAZE,
+        CHUM_PROGRAM_AEGIS, CHUM_PROGRAM_PROBE
+    };
+    const chum_matrix_objective *objective;
+    chum_crew_member *operator;
+    const chum_cyberdeck *deck;
+    chum_program required;
+    uint32_t active;
+    int memory;
+    int index;
+    int guard;
+    if (!game || game->mode != GAME_MODE_MATRIX ||
+        game->matrix_operator < 0 ||
+        game->matrix_operator >= CHUM_CREW_COUNT)
+        return false;
+    objective = game_content_matrix_objective(game->matrix_objective_id);
+    operator = &game->crew[game->matrix_operator];
+    deck = game_content_cyberdeck(operator->deck_id);
+    if (!objective || !deck) return false;
+    required = (chum_program)objective->required_effect;
+    if ((operator->program_library_mask & program_bit((int)required)) == 0u)
+        return false;
+
+    active = program_bit((int)required);
+    memory = game_content_program((int)required)->size;
+    for (index = 0;
+         index < (int)(sizeof support / sizeof support[0]); ++index) {
+        const chum_program_record *program =
+            game_content_program((int)support[index]);
+        uint32_t bit = program_bit((int)support[index]);
+        if ((operator->program_library_mask & bit) == 0u ||
+            (active & bit) != 0u || !program ||
+            program->minimum_tier > deck->tier ||
+            memory + program->size > deck->memory)
+            continue;
+        active |= bit;
+        memory += program->size;
+    }
+    operator->active_program_mask = active;
+    (void)memset(operator->program_cooldown, 0,
+                 sizeof operator->program_cooldown);
+    game->matrix_program = required;
+    if (!route_matrix_objective(game)) return false;
+
+    for (guard = 0; guard < 40 && game->mode == GAME_MODE_MATRIX; ++guard) {
+        if (game->matrix_ice_hp > 0) {
+            if ((active & program_bit(CHUM_PROGRAM_SPIKE)) != 0u &&
+                operator->program_cooldown[CHUM_PROGRAM_SPIKE] == 0 &&
+                game->matrix_ap > 0)
+                (void)game_matrix_action(game, CHUM_PROGRAM_SPIKE);
+            else
+                matrix_turn(game);
+            continue;
+        }
+        if (game->trace >= 65 &&
+            (active & program_bit(CHUM_PROGRAM_SLEAZE)) != 0u &&
+            operator->program_cooldown[CHUM_PROGRAM_SLEAZE] == 0 &&
+            game->matrix_ap > 0) {
+            if (game_matrix_action(game, CHUM_PROGRAM_SLEAZE) ==
+                GAME_EVENT_MATRIX_SUCCESS)
+                return true;
+            continue;
+        }
+        if (operator->program_cooldown[(int)required] > 0 ||
+            game->matrix_ap <= 0) {
+            matrix_turn(game);
+            continue;
+        }
+        if (game_matrix_action(game, required) == GAME_EVENT_MATRIX_SUCCESS)
+            return true;
     }
     return false;
 }
@@ -8584,9 +9861,7 @@ bool game_contract_world_selftest(char *error, size_t error_size)
         if ((contract.objective_mask & CHUM_OBJECTIVE_MATRIX) != 0u) {
             if (!route_world_to(&game, 'T') ||
                 game_enter_matrix(&game) != GAME_EVENT_MATRIX ||
-                !route_matrix_objective(&game) ||
-                game_matrix_action(&game, CHUM_PROGRAM_SPOOF) !=
-                    GAME_EVENT_MATRIX_SUCCESS)
+                !complete_matrix_objective_script(&game))
                 return fail_contract_world_test(
                     error, error_size, expected_family, "matrix", &game);
         } else {
@@ -8672,13 +9947,14 @@ static bool setup_infiltration_fixture(
     return place_world_adjacent_to(game, 'J', move_x, move_y);
 }
 
-static bool find_matrix_objective(int *objective_x, int *objective_y)
+static bool find_matrix_objective(const game_state *game,
+                                  int *objective_x, int *objective_y)
 {
     int x;
     int y;
     for (y = 0; y < CHUM_MATRIX_ROWS; ++y)
         for (x = 0; x < CHUM_MATRIX_COLUMNS; ++x)
-            if (game_content_matrix()->rows[y][x] == 'O') {
+            if (game_matrix_node(game, x, y) == 'O') {
                 if (objective_x) *objective_x = x;
                 if (objective_y) *objective_y = y;
                 return true;
@@ -8738,12 +10014,11 @@ bool game_infiltration_selftest(char *error, size_t error_size)
     if (!setup_infiltration_fixture(&game, &move_x, &move_y) ||
         !find_world_tile(&game, 'T', &game.player_x, &game.player_y) ||
         game_enter_matrix(&game) != GAME_EVENT_MATRIX ||
-        !find_matrix_objective(&objective_x, &objective_y))
+        !find_matrix_objective(&game, &objective_x, &objective_y))
         return fail_test(error, error_size, "matrix-assisted fixture failed");
     game.matrix_x = objective_x;
     game.matrix_y = objective_y;
-    if (game_matrix_action(&game, CHUM_PROGRAM_SPOOF) !=
-            GAME_EVENT_MATRIX_SUCCESS ||
+    if (!complete_matrix_objective_script(&game) ||
         game.mode != GAME_MODE_WORLD || !game.sensors_disabled ||
         !game.facility_door_open ||
         !place_world_adjacent_to(&game, 'J', &move_x, &move_y) ||
@@ -8752,7 +10027,7 @@ bool game_infiltration_selftest(char *error, size_t error_size)
         !game.facility_objective_secured)
         return fail_test(
             error, error_size,
-            "Matrix Spoof did not create a physical facility route");
+            "Matrix objective did not create a physical facility route");
 
     if (!setup_infiltration_fixture(&game, &move_x, &move_y) ||
         game_move(&game, move_x, move_y) != GAME_EVENT_ENCOUNTER ||
@@ -9316,6 +10591,547 @@ bool game_special_selftest(char *error, size_t error_size)
     return true;
 }
 
+static bool matrix_test_enter(game_state *game)
+{
+    if (!game) return false;
+    game_init(game);
+    game->area_id = 1;
+    game->player_x = 14;
+    game->player_y = 7;
+    game->map_mask |= UINT32_C(1) << 1;
+    return game_enter_matrix(game) == GAME_EVENT_MATRIX;
+}
+
+static bool matrix_find_node(const game_state *game, char wanted,
+                             int *found_x, int *found_y)
+{
+    int x;
+    int y;
+    if (!game) return false;
+    for (y = 0; y < CHUM_MATRIX_ROWS; ++y)
+        for (x = 0; x < CHUM_MATRIX_COLUMNS; ++x)
+            if (game_matrix_node(game, x, y) == wanted) {
+                if (found_x) *found_x = x;
+                if (found_y) *found_y = y;
+                return true;
+            }
+    return false;
+}
+
+static bool matrix_rows_reachable(
+    const chum_matrix_generated_map *generated, char wanted)
+{
+    static const int directions[4][2] = {
+        {1, 0}, {-1, 0}, {0, 1}, {0, -1}
+    };
+    bool visited[CHUM_MATRIX_ROWS][CHUM_MATRIX_COLUMNS] = {{false}};
+    int queue_x[CHUM_MATRIX_ROWS * CHUM_MATRIX_COLUMNS];
+    int queue_y[CHUM_MATRIX_ROWS * CHUM_MATRIX_COLUMNS];
+    int head = 0;
+    int tail = 0;
+    int direction;
+    int start_x = -1;
+    int start_y = -1;
+    int x;
+    int y;
+    if (!generated) return false;
+    for (y = 0; y < CHUM_MATRIX_ROWS; ++y)
+        for (x = 0; x < CHUM_MATRIX_COLUMNS; ++x)
+            if (generated->rows[y][x] == 'S') {
+                start_x = x;
+                start_y = y;
+            }
+    if (start_x < 0) return false;
+    queue_x[tail] = start_x;
+    queue_y[tail++] = start_y;
+    visited[start_y][start_x] = true;
+    while (head < tail) {
+        x = queue_x[head];
+        y = queue_y[head++];
+        if (generated->rows[y][x] == wanted) return true;
+        for (direction = 0; direction < 4; ++direction) {
+            int next_x = x + directions[direction][0];
+            int next_y = y + directions[direction][1];
+            if (next_x < 0 || next_x >= CHUM_MATRIX_COLUMNS ||
+                next_y < 0 || next_y >= CHUM_MATRIX_ROWS ||
+                visited[next_y][next_x] ||
+                generated->rows[next_y][next_x] == '#')
+                continue;
+            visited[next_y][next_x] = true;
+            queue_x[tail] = next_x;
+            queue_y[tail++] = next_y;
+        }
+    }
+    return false;
+}
+
+bool game_matrix_selftest(char *error, size_t error_size)
+{
+    static const uint32_t role_bits[] = {
+        UINT32_C(1) << CHUM_PROGRAM_ATTACK,
+        UINT32_C(1) << CHUM_PROGRAM_DEFENSE,
+        UINT32_C(1) << CHUM_PROGRAM_MASKING,
+        UINT32_C(1) << CHUM_PROGRAM_SENSING,
+        UINT32_C(1) << CHUM_PROGRAM_UTILITY
+    };
+    game_state game;
+    game_state restored;
+    uint8_t first[GAME_SAVE_BYTES];
+    uint8_t second[GAME_SAVE_BYTES];
+    uint32_t roles = 0u;
+    int index;
+    int x;
+    int y;
+
+    for (index = 0; index < CHUM_CYBERDECK_COUNT; ++index) {
+        const chum_cyberdeck *deck = game_content_cyberdeck(index);
+        if (!deck || deck->tier != index + 1 ||
+            (index > 0 &&
+             (deck->processing <=
+                  game_content_cyberdeck(index - 1)->processing ||
+              deck->attack <= game_content_cyberdeck(index - 1)->attack ||
+              deck->memory <= game_content_cyberdeck(index - 1)->memory ||
+              deck->storage <= game_content_cyberdeck(index - 1)->storage ||
+              deck->load_speed <=
+                  game_content_cyberdeck(index - 1)->load_speed ||
+              deck->max_condition <=
+                  game_content_cyberdeck(index - 1)->max_condition ||
+              deck->upgrade_slots <=
+                  game_content_cyberdeck(index - 1)->upgrade_slots)))
+            return fail_test(
+                error, error_size,
+                "cyberdecks do not create distinct workload advantages");
+    }
+    for (index = 0; index < CHUM_PROGRAM_COUNT; ++index) {
+        const chum_program_record *program = game_content_program(index);
+        if (!program || (int)program->effect != index ||
+            program->size < 1 || program->rating < 1 ||
+            program->load_cost < 1 || program->refresh_cost < 0 ||
+            program->minimum_tier < 1 ||
+            program->minimum_tier > CHUM_CYBERDECK_COUNT)
+            return fail_test(
+                error, error_size,
+                "program records are incomplete or unstable");
+        roles |= UINT32_C(1) << (unsigned int)program->role;
+    }
+    for (index = 0;
+         index < (int)(sizeof role_bits / sizeof role_bits[0]); ++index)
+        if ((roles & role_bits[index]) == 0u)
+            return fail_test(
+                error, error_size,
+                "program catalog does not cover all five roles");
+    {
+        uint32_t quiet =
+            program_bit(CHUM_PROGRAM_SPOOF) |
+            program_bit(CHUM_PROGRAM_SLEAZE) |
+            program_bit(CHUM_PROGRAM_AEGIS) |
+            program_bit(CHUM_PROGRAM_PROBE);
+        uint32_t breach =
+            program_bit(CHUM_PROGRAM_SPIKE) |
+            program_bit(CHUM_PROGRAM_SHRED) |
+            program_bit(CHUM_PROGRAM_MIRROR) |
+            program_bit(CHUM_PROGRAM_HUSH);
+        game_init(&game);
+        game.crew[CHUM_ROLE_DECKER].active_program_mask = quiet;
+        if (game_program_memory_used(&game.crew[CHUM_ROLE_DECKER]) >
+                game_content_cyberdeck(2)->memory)
+            return fail_test(error, error_size,
+                             "quiet Matrix preparation exceeds memory");
+        game.crew[CHUM_ROLE_DECKER].active_program_mask = breach;
+        if (game_program_memory_used(&game.crew[CHUM_ROLE_DECKER]) >
+                game_content_cyberdeck(2)->memory || quiet == breach)
+            return fail_test(error, error_size,
+                             "breach Matrix preparation is not viable");
+    }
+
+    if (!matrix_test_enter(&game))
+        return fail_test(error, error_size, "mid-run load fixture failed");
+    {
+        chum_crew_member *operator = &game.crew[game.matrix_operator];
+        int before_ap = game.matrix_ap;
+        int before_trace = game.trace;
+        if ((operator->active_program_mask &
+             program_bit(CHUM_PROGRAM_SIPHON)) != 0u ||
+            game_matrix_load_program(&game, CHUM_PROGRAM_SIPHON) !=
+                GAME_EVENT_TRACE ||
+            (operator->active_program_mask &
+             program_bit(CHUM_PROGRAM_SIPHON)) == 0u ||
+            game.matrix_ap >= before_ap || game.trace <= before_trace)
+            return fail_test(
+                error, error_size,
+                "mid-run program load did not cost AP and trace");
+    }
+
+    for (index = 0; index < CHUM_MATRIX_SYSTEM_COUNT; ++index) {
+        const chum_matrix_system *system =
+            game_content_matrix_system(index);
+        uint32_t nodes = 0u;
+        if (!system) return fail_test(
+            error, error_size, "authored Matrix system is missing");
+        for (y = 0; y < CHUM_MATRIX_ROWS; ++y)
+            for (x = 0; x < CHUM_MATRIX_COLUMNS; ++x) {
+                const char *labels = "SCDGXUEOI";
+                const char *match =
+                    strchr(labels, system->map.rows[y][x]);
+                if (match)
+                    nodes |= UINT32_C(1) <<
+                        (unsigned int)(match - labels);
+            }
+        if ((nodes & UINT32_C(0xff)) != UINT32_C(0xff) ||
+            system->objective_id < 0 ||
+            system->objective_id >= CHUM_MATRIX_OBJECTIVE_COUNT)
+            return fail_test(
+                error, error_size,
+                "authored Matrix topology omits a functional role");
+    }
+
+    for (index = 0; index < CHUM_MATRIX_OBJECTIVE_COUNT * 2; ++index) {
+        const int objective_id = index % CHUM_MATRIX_OBJECTIVE_COUNT;
+        const bool procedural = index >= CHUM_MATRIX_OBJECTIVE_COUNT;
+        const chum_matrix_objective *objective =
+            game_content_matrix_objective(objective_id);
+        chum_crew_member *operator;
+        chum_program required;
+        if (!matrix_test_enter(&game) || !objective)
+            return fail_test(
+                error, error_size, "Matrix objective fixture failed");
+        game.matrix_procedural = procedural ? 1 : 0;
+        game.matrix_system_id = objective_id;
+        game.matrix_owner = objective_id % CHUM_FACTION_COUNT;
+        game.matrix_tier = 1;
+        game.matrix_alert_posture = CHUM_ALERT_UNAWARE;
+        game.matrix_system_seed = (uint32_t)objective_id + UINT32_C(1);
+        game.matrix_objective_id = objective_id;
+        game.matrix_ice_hp = 0;
+        game.matrix_ice_id = -1;
+        game.matrix_blocked = 0;
+        game.trace = 0;
+        game.matrix_trace_stage = CHUM_TRACE_CLEAR;
+        game.matrix_trace_consequence = 0;
+        if (!matrix_find_node(&game, 'O', &game.matrix_x, &game.matrix_y))
+            return fail_test(
+                error, error_size,
+                "Matrix objective is unreachable in test topology");
+        operator = &game.crew[game.matrix_operator];
+        required = (chum_program)objective->required_effect;
+        operator->active_program_mask = program_bit((int)required);
+        operator->program_cooldown[(int)required] = 0;
+        game.matrix_program = required;
+        if (game_matrix_action(&game, required) !=
+                GAME_EVENT_MATRIX_SUCCESS)
+            return fail_test(
+                error, error_size,
+                procedural ?
+                "generated Matrix objective did not use common evaluator" :
+                "authored Matrix objective did not use common evaluator");
+    }
+
+    game_init(&game);
+    {
+        int credits = game.credits;
+        chum_crew_member *small = &game.crew[0];
+        uint32_t mission_bit = matrix_file_bit(0);
+        if (game_matrix_file_acquire(
+                &game, CHUM_ROLE_DECKER, 6) != GAME_EVENT_REWARD ||
+            game_matrix_file_transfer(
+                &game, CHUM_ROLE_DECKER, 0, 6) != GAME_EVENT_CONFIRM ||
+            game_matrix_file_sell(&game, 0, 6) != GAME_EVENT_REWARD ||
+            game.credits <= credits ||
+            game_matrix_file_acquire(&game, 0, 0) != GAME_EVENT_REWARD ||
+            game_matrix_file_delete(&game, 0, 0) != GAME_EVENT_CONFIRM ||
+            (small->matrix_file_mask & mission_bit) == 0u ||
+            game_matrix_file_sell(&game, 0, 0) != GAME_EVENT_CONFIRM ||
+            (small->matrix_file_mask & mission_bit) == 0u ||
+            game_matrix_file_acquire(&game, 0, 7) != GAME_EVENT_REWARD ||
+            game_matrix_file_acquire(&game, 0, 6) != GAME_EVENT_REWARD ||
+            game_matrix_storage_used(small) !=
+                game_content_cyberdeck(small->deck_id)->storage ||
+            game_matrix_file_acquire(&game, 0, 1) != GAME_EVENT_CONFIRM ||
+            (small->matrix_file_mask & matrix_file_bit(1)) != 0u ||
+            game_matrix_file_delete(&game, 0, 7) != GAME_EVENT_CONFIRM ||
+            (small->matrix_file_mask & matrix_file_bit(7)) != 0u)
+            return fail_test(
+                error, error_size,
+                "Matrix file storage, trade, loss, or mission lock failed");
+    }
+
+    for (index = 0; index < CHUM_MATRIX_ICE_COUNT; ++index) {
+        const chum_matrix_ice *ice = game_content_matrix_ice(index);
+        int persona;
+        int condition;
+        int stun;
+        int trace;
+        if (!matrix_test_enter(&game) || !ice)
+            return fail_test(error, error_size, "ICE fixture failed");
+        game.matrix_ice_id = index;
+        game.matrix_ice_hp = ice->integrity;
+        game.matrix_blocked = 0;
+        persona = game.matrix_persona;
+        condition = game.crew[game.matrix_operator].deck_condition;
+        stun = game.crew[game.matrix_operator].stun;
+        trace = game.trace;
+        matrix_turn(&game);
+        if ((ice->family == CHUM_ICE_PROBE && game.trace <= trace) ||
+            (ice->family == CHUM_ICE_BLOCKER && !game.matrix_blocked) ||
+            (ice->family == CHUM_ICE_ATTACK &&
+             game.matrix_persona >= persona) ||
+            (ice->family == CHUM_ICE_SUPPRESSOR &&
+             game.crew[game.matrix_operator].
+                program_cooldown[(int)game.matrix_program] < 2) ||
+            (ice->family == CHUM_ICE_BLACK &&
+             (game.crew[game.matrix_operator].deck_condition >= condition ||
+              game.crew[game.matrix_operator].stun <= stun ||
+              game.matrix_persona >= persona)))
+            return fail_test(
+                error, error_size,
+                "an ICE family did not expose its distinct behavior");
+    }
+
+    if (!matrix_test_enter(&game))
+        return fail_test(error, error_size, "functional-node fixture failed");
+    if (!matrix_find_node(&game, 'C', &game.matrix_x, &game.matrix_y))
+        return fail_test(error, error_size, "control node missing");
+    game.crew[game.matrix_operator].active_program_mask =
+        program_bit(CHUM_PROGRAM_SPOOF);
+    if (game_matrix_action(&game, CHUM_PROGRAM_SPOOF) == GAME_EVENT_NONE ||
+        !game.facility_door_open)
+        return fail_test(error, error_size, "control node did not open access");
+    game.matrix_ap = 3;
+    game.crew[game.matrix_operator].
+        program_cooldown[CHUM_PROGRAM_SIPHON] = 0;
+    game.crew[game.matrix_operator].active_program_mask =
+        program_bit(CHUM_PROGRAM_SIPHON);
+    if (!matrix_find_node(&game, 'D', &game.matrix_x, &game.matrix_y) ||
+        game_matrix_action(&game, CHUM_PROGRAM_SIPHON) == GAME_EVENT_NONE ||
+        game.crew[game.matrix_operator].matrix_file_mask == 0u)
+        return fail_test(error, error_size, "data node did not yield a file");
+    game.matrix_ap = 3;
+    game.crew[game.matrix_operator].
+        program_cooldown[CHUM_PROGRAM_ATLAS] = 0;
+    game.crew[game.matrix_operator].active_program_mask =
+        program_bit(CHUM_PROGRAM_ATLAS);
+    if (!matrix_find_node(&game, 'G', &game.matrix_x, &game.matrix_y) ||
+        game_matrix_action(&game, CHUM_PROGRAM_ATLAS) == GAME_EVENT_NONE ||
+        (game.matrix_mapped_high & CHUM_MATRIX_CORE_ACCESS) == 0u ||
+        game_matrix_node(&game, 1, 1) == '#')
+        return fail_test(
+            error, error_size,
+            "core access did not reveal topology and open shortcuts");
+    game.matrix_ap = 3;
+    game.matrix_alert_posture = CHUM_ALERT_LOCKDOWN;
+    game.crew[game.matrix_operator].
+        program_cooldown[CHUM_PROGRAM_FORGE] = 0;
+    game.crew[game.matrix_operator].active_program_mask =
+        program_bit(CHUM_PROGRAM_FORGE);
+    if (!matrix_find_node(&game, 'U', &game.matrix_x, &game.matrix_y) ||
+        game_matrix_action(&game, CHUM_PROGRAM_FORGE) == GAME_EVENT_NONE ||
+        game.matrix_alert_posture != CHUM_ALERT_ALARMED)
+        return fail_test(
+            error, error_size, "I/O node did not lower alert posture");
+
+    {
+        int move_x;
+        int move_y;
+        int ice_x;
+        int ice_y;
+        int security_x;
+        int security_y;
+        if (!setup_infiltration_fixture(&game, &move_x, &move_y) ||
+            !find_world_tile(&game, 'T', &game.player_x, &game.player_y) ||
+            game_enter_matrix(&game) != GAME_EVENT_MATRIX ||
+            !matrix_find_node(&game, 'I', &ice_x, &ice_y) ||
+            !matrix_find_node(&game, 'X', &security_x, &security_y))
+            return fail_test(
+                error, error_size, "two-way Matrix fixture failed");
+        game.sensors_disabled = 1;
+        if (game_matrix_node(&game, ice_x, ice_y) != '.') return fail_test(
+            error, error_size,
+            "physical sensor shutdown did not alter Matrix topology");
+        game.sensors_disabled = 0;
+        game.facility_door_open = 1;
+        if (game_matrix_node(&game, security_x, security_y) != 'C')
+            return fail_test(
+                error, error_size,
+                "physical access control did not alter Matrix topology");
+        game.facility_door_open = 0;
+        game.matrix_x = security_x;
+        game.matrix_y = security_y;
+        game.crew[game.matrix_operator].active_program_mask =
+            program_bit(CHUM_PROGRAM_PURGE);
+        game.crew[game.matrix_operator].
+            program_cooldown[CHUM_PROGRAM_PURGE] = 0;
+        if (game_matrix_action(&game, CHUM_PROGRAM_PURGE) ==
+                GAME_EVENT_NONE ||
+            !game.sensors_disabled)
+            return fail_test(
+                error, error_size,
+                "Matrix security action did not alter the physical facility");
+    }
+
+    if (!matrix_test_enter(&game))
+        return fail_test(error, error_size, "damage-routing fixture failed");
+    {
+        int condition = game.crew[game.matrix_operator].deck_condition;
+        int stun = game.crew[game.matrix_operator].stun;
+        int persona = game.matrix_persona;
+        game.matrix_ice_id = CHUM_ICE_BLACK;
+        game.matrix_ice_hp =
+            game_content_matrix_ice(CHUM_ICE_BLACK)->integrity;
+        matrix_turn(&game);
+        if (game.crew[game.matrix_operator].deck_condition >= condition ||
+            game.crew[game.matrix_operator].stun <= stun ||
+            game.matrix_persona >= persona)
+            return fail_test(
+                error, error_size,
+                "persona, deck, and Stun damage were not distinct");
+    }
+    game_init(&game);
+    game.crew[CHUM_ROLE_DECKER].deck_condition -= 12;
+    {
+        int credits = game.credits;
+        const chum_cyberdeck *deck = game_content_cyberdeck(
+            game.crew[CHUM_ROLE_DECKER].deck_id);
+        if (game_open_services(&game) == GAME_EVENT_NONE ||
+            game_service_purchase(
+                &game, CHUM_SERVICE_DECK_REPAIR,
+                CHUM_ROLE_DECKER) != GAME_EVENT_REWARD ||
+            game.crew[CHUM_ROLE_DECKER].deck_condition !=
+                deck->max_condition ||
+            game.credits >= credits)
+            return fail_test(
+                error, error_size,
+                "deck damage did not retain a distinct paid repair path");
+    }
+
+    {
+        int move_x;
+        int move_y;
+        if (!setup_infiltration_fixture(&game, &move_x, &move_y) ||
+            !find_world_tile(&game, 'T', &game.player_x, &game.player_y) ||
+            game_enter_matrix(&game) != GAME_EVENT_MATRIX)
+            return fail_test(error, error_size, "clean trace fixture failed");
+        game.trace = 20;
+        game.matrix_trace_stage = CHUM_TRACE_ACQUIRING;
+        if (game_matrix_disconnect(&game, false) != GAME_EVENT_MATRIX ||
+            game.facility_alert != CHUM_ALERT_UNAWARE)
+            return fail_test(
+                error, error_size,
+                "voluntary disconnect did not cancel acquisition");
+
+        if (!setup_infiltration_fixture(&game, &move_x, &move_y) ||
+            !find_world_tile(&game, 'T', &game.player_x, &game.player_y) ||
+            game_enter_matrix(&game) != GAME_EVENT_MATRIX)
+            return fail_test(error, error_size, "locked trace fixture failed");
+        game.trace = 80;
+        game.matrix_trace_stage = CHUM_TRACE_LOCKED;
+        game.matrix_trace_consequence = 1;
+        if (game_matrix_disconnect(&game, false) != GAME_EVENT_TRACE ||
+            game.facility_alert < CHUM_ALERT_ALARMED)
+            return fail_test(
+                error, error_size,
+                "locked trace did not survive voluntary disconnect");
+
+        if (!setup_infiltration_fixture(&game, &move_x, &move_y) ||
+            !find_world_tile(&game, 'T', &game.player_x, &game.player_y) ||
+            game_enter_matrix(&game) != GAME_EVENT_MATRIX ||
+            !matrix_find_node(
+                &game, 'O', &game.matrix_x, &game.matrix_y))
+            return fail_test(
+                error, error_size, "traced success fixture failed");
+        game.trace = 80;
+        game.matrix_trace_stage = CHUM_TRACE_LOCKED;
+        game.matrix_trace_consequence = 1;
+        {
+            const chum_matrix_objective *objective =
+                game_content_matrix_objective(game.matrix_objective_id);
+            chum_program required =
+                (chum_program)objective->required_effect;
+            game.crew[game.matrix_operator].active_program_mask =
+                program_bit((int)required);
+            game.crew[game.matrix_operator].
+                program_cooldown[(int)required] = 0;
+            if (game_matrix_action(&game, required) !=
+                    GAME_EVENT_MATRIX_SUCCESS ||
+                game.facility_alert < CHUM_ALERT_ALARMED)
+                return fail_test(
+                    error, error_size,
+                    "traced success did not apply source consequences");
+        }
+
+        if (!setup_infiltration_fixture(&game, &move_x, &move_y) ||
+            !find_world_tile(&game, 'T', &game.player_x, &game.player_y) ||
+            game_enter_matrix(&game) != GAME_EVENT_MATRIX)
+            return fail_test(error, error_size, "forced trace fixture failed");
+        game.trace = 99;
+        if (game_matrix_action(&game, CHUM_PROGRAM_SPIKE) ==
+                GAME_EVENT_NONE ||
+            game.mode != GAME_MODE_ENCOUNTER ||
+            game.facility_alert != CHUM_ALERT_LOCKDOWN)
+            return fail_test(
+                error, error_size,
+                "forced dump did not resolve into physical security");
+    }
+
+    for (index = 1; index <= 10000; ++index) {
+        chum_matrix_generated_map generated;
+        int owner = index % CHUM_FACTION_COUNT;
+        int tier = 1 + index % 4;
+        chum_matrix_objective_kind objective =
+            (chum_matrix_objective_kind)(
+                index % CHUM_MATRIX_OBJECTIVE_COUNT);
+        chum_alert_level alert =
+            (chum_alert_level)(index % 4);
+        int role_count[256] = {0};
+        if (!game_matrix_generate(
+                owner, tier, objective, alert, (uint32_t)index,
+                &generated))
+            return fail_test(
+                error, error_size,
+                "procedural Matrix generator rejected a legal seed");
+        for (y = 0; y < CHUM_MATRIX_ROWS; ++y)
+            for (x = 0; x < CHUM_MATRIX_COLUMNS; ++x)
+                role_count[(unsigned char)generated.rows[y][x]]++;
+        if (role_count['S'] != 1 || role_count['O'] != 1 ||
+            role_count['E'] != 1 || role_count['C'] != 1 ||
+            role_count['D'] != 1 || role_count['G'] != 1 ||
+            role_count['X'] != 1 || role_count['U'] != 1 ||
+            role_count['I'] != generated.ice_count ||
+            !matrix_rows_reachable(&generated, 'O') ||
+            !matrix_rows_reachable(&generated, 'E') ||
+            generated.difficulty < 13 || generated.difficulty > 70)
+            return fail_test(
+                error, error_size,
+                "procedural Matrix topology or difficulty is invalid");
+    }
+
+    if (!matrix_test_enter(&game) ||
+        game_matrix_load_program(&game, CHUM_PROGRAM_SIPHON) ==
+            GAME_EVENT_NONE ||
+        game_matrix_file_acquire(
+            &game, game.matrix_operator, 6) != GAME_EVENT_REWARD)
+        return fail_test(error, error_size, "v11 Matrix save fixture failed");
+    game.matrix_mapped_high |= CHUM_MATRIX_CORE_ACCESS;
+    game.crew[game.matrix_operator].
+        program_cooldown[CHUM_PROGRAM_SPOOF] = 2;
+    if (!game_validate(&game, error, error_size) ||
+        game_save_encode(&game, first) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, first, sizeof first) ||
+        restored.matrix_system_seed != game.matrix_system_seed ||
+        restored.matrix_mapped_high != game.matrix_mapped_high ||
+        restored.crew[game.matrix_operator].matrix_file_mask !=
+            game.crew[game.matrix_operator].matrix_file_mask ||
+        restored.crew[game.matrix_operator].
+            program_cooldown[CHUM_PROGRAM_SPOOF] != 2 ||
+        game_save_encode(&restored, second) != GAME_SAVE_BYTES ||
+        memcmp(first, second, sizeof first) != 0)
+        return fail_test(
+            error, error_size,
+            "v11 Matrix state did not round-trip canonically");
+
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
 static bool resolve_campaign_story(game_state *game, int expected_cinematic)
 {
     if (!game ||
@@ -9425,10 +11241,7 @@ static bool run_campaign_script(game_state *game)
             if (!route_world_to(game, 'T') ||
                 game_enter_matrix(game) != GAME_EVENT_MATRIX)
                 return false;
-            if (!route_matrix_objective(game) ||
-                game->mode != GAME_MODE_MATRIX ||
-                game_matrix_action(game, CHUM_PROGRAM_SPOOF) !=
-                    GAME_EVENT_MATRIX_SUCCESS)
+            if (!complete_matrix_objective_script(game))
                 return false;
             if (mission->cinematic_trigger == CHUM_STORY_TRIGGER_MATRIX &&
                 !resolve_campaign_story(game, mission->cinematic_id))

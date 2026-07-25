@@ -689,6 +689,10 @@ static int terminal_section_count(const game_state *game)
         return terminal_known_count(game->map_mask, CHUM_AREA_COUNT);
     case CHUM_TERMINAL_KEY_ITEMS:
         return terminal_known_count(game->key_item_mask, CHUM_KEY_ITEM_COUNT);
+    case CHUM_TERMINAL_FILES:
+        return terminal_known_count(
+            game->crew[game->active_crew].matrix_file_mask,
+            CHUM_MATRIX_FILE_COUNT);
     case CHUM_TERMINAL_SECTION_COUNT:
         break;
     }
@@ -702,7 +706,7 @@ game_event game_open_terminal(game_state *game)
     game->terminal_section = CHUM_TERMINAL_ACTIVE;
     game->terminal_cursor = 0;
     contract_message(
-        game, "Pocket terminal open: work, deadlines, leads, maps, and key items.");
+        game, "Pocket terminal open: work, leads, maps, key items, and deck files.");
     return GAME_EVENT_CONFIRM;
 }
 
@@ -734,6 +738,28 @@ game_event game_terminal_action(game_state *game)
     chum_contract *contract;
     if (!game || game->mode != GAME_MODE_TERMINAL)
         return GAME_EVENT_NONE;
+    if (game->terminal_section == CHUM_TERMINAL_FILES) {
+        const chum_crew_member *member =
+            &game->crew[game->active_crew];
+        int file_id;
+        int ordinal = 0;
+        for (file_id = 0; file_id < CHUM_MATRIX_FILE_COUNT; ++file_id) {
+            const chum_matrix_file *file;
+            if ((member->matrix_file_mask &
+                 (UINT32_C(1) << (unsigned int)file_id)) == 0u)
+                continue;
+            if (ordinal++ != game->terminal_cursor) continue;
+            file = game_content_matrix_file(file_id);
+            (void)snprintf(
+                game->message, sizeof game->message,
+                "%s // size %d // value %d // %s.",
+                file->name, file->size, file->value,
+                file->mission_bound ? "MISSION LOCK" : "TRANSFERABLE");
+            return GAME_EVENT_CONFIRM;
+        }
+        contract_message(game, "No deck file is selected.");
+        return GAME_EVENT_CONFIRM;
+    }
     if (game->terminal_section != CHUM_TERMINAL_ACTIVE) {
         contract_message(game,
                          "Terminal record inspected; directional input changes entries.");

@@ -20,6 +20,12 @@ EXPECTED_GROUPS = (
     "ammunition",
     "equipment",
     "spells",
+    "cyberdecks",
+    "programs",
+    "matrix_files",
+    "matrix_ice",
+    "matrix_objectives",
+    "matrix_systems",
     "vendors",
     "starter_archetypes",
     "enemies",
@@ -31,7 +37,7 @@ EXPECTED_GROUPS = (
     "cinematics",
 )
 EXPECTED_POLICY_FINGERPRINT = (
-    "ae0b424408c851768fcc4f4932c2c02a17ef12de7431c2b576190297ec2e9416"
+    "6faccedcfb74a578c704fb5b38b6827bd637b5b711c2488279885ec3bfff2842"
 )
 CONTENT_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 

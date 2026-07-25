@@ -39,7 +39,8 @@ objective possession remain coherent when play changes modes or the run is
 saved.
 
 `content/campaign.json` is the only authoritative source for maps, collision
-tiles, battlefields, the matrix graph, contracts, seven run families, five
+tiles, battlefields, Matrix systems, cyberdecks, programs, ICE, files and
+objectives, contracts, seven run families, five
 factions, twelve contacts, clues, key items, conversations, items, ammunition,
 equipment, five vendor catalogs, three starter archetypes, enemy archetypes,
 six spell roles, cyberware capacity and effects, matrix-success text, and
@@ -47,7 +48,8 @@ mission-to-cinematic trigger policy. The strict
 game-local compiler validates IDs, dimensions, tile alphabets, references,
 prices, vendor policy, reputation thresholds, objective signatures, contact
 coverage, ranges, cyberware metadata, spell targeting and sustaining, runtime
-spawn cells, campaign routes, cinematic policy, and matrix reachability before generating
+spawn cells, campaign routes, cinematic policy, program compatibility, and
+Matrix topology before generating
 `build/content_generated.h`. Generated output is never checked in.
 
 `kilix-content` remains the separate immutable application catalog and
@@ -113,8 +115,12 @@ does not own game data or runtime logic.
   telemetry, and Ember Seer's channel ignores armor while adding Stun drain.
   Cipher's Ghost Hack and Patch's Drone Swarm retain their team roles.
 - Matrix runs use a spatial node graph, AP, ICE integrity, persistent trace,
-  Spoof, Sleaze, and Spike. Securing a network objective changes the physical
-  mission state and unlocks extraction.
+  three cyberdeck tiers, bounded active memory, persistent storage, deck and
+  persona condition, and twelve data-defined programs across attack, defense,
+  masking, sensing, and utility roles. Five ICE families, eight objective
+  families, functional control/data/core/security/I/O nodes, and authored or
+  generated systems feed the same evaluator. Physical security changes Matrix
+  topology, while network actions change sensors, doors, alerts, and extraction.
 - Medpatches, frag charges, AP ammunition, and Edge stims are persistent
   consumables. Weapon, armor, and cyberware previews show price, ownership,
   fit, power, range, accuracy, magazine size, and noise before purchase or
@@ -141,12 +147,15 @@ Inventory, supplier, and service screens use A/D to change runner or owner,
 W/S to select a row, and `X` to change inventory section. In inventory, `T`
 moves one unit, `R` moves an authored ammunition bundle, `G` drops, and Enter
 uses or equips. In a supplier catalog, Enter or `B` buys and `Z` sells.
-In services, `X`/`Z` changes the selected clinic augmentation or training
-spell; Enter installs/removes or learns/prepares it.
+In services, `X`/`Z` changes the selected clinic augmentation, training spell,
+or program; Enter installs/removes, learns/prepares, or licenses and toggles a
+program in the active deck loadout.
 In the pocket terminal, A/D changes among work, completed jobs, deadlines,
-clues, contacts, maps, and key items; W/S selects a record and Enter advances
-an offer or settles an outcome. `H` makes a hard bid while an offer is being
-negotiated, and `T` or Escape closes the terminal.
+clues, contacts, maps, key items, and deck files; W/S selects a record and
+Enter advances an offer, settles an outcome, or inspects a file. In the Files
+category, `T` transfers to the next runner, `G` deletes transferable data, and
+`Z` sells it. `H` makes a hard bid while an offer is being negotiated, and
+`T` or Escape closes the terminal outside the Files category.
 
 On a fresh save, left/right selects a starter archetype and Enter advances the
 stat explanations. The common drill accepts `1` for Combat, `2` for Matrix,
@@ -169,8 +178,10 @@ hostile, `E` interacts with a nearby terminal or objective, and `P` cycles the
 active runner's hold/follow/aggressive posture. `C` cycles learned spells,
 `L` casts the prepared spell for two AP, and `U` releases a sustained spell.
 `M` opens a combat-linked
-matrix run. In the matrix, use WASD/arrows to route,
-`1` for Spoof, `2` for Sleaze, and `3` for Spike. Escape backs out of dialogue
+Matrix run. In the Matrix, use WASD/arrows to route, Q/E to select a licensed
+program, Enter to run it, and `L` to hot-load a stored program at its displayed
+AP and trace cost. `1` runs Spoof, `2` Sleaze, and `3` Spike as shortcuts.
+Escape backs out of dialogue
 or matrix mode and withdraws from combat with the current objective and alarm
 state. F5 saves, F9 loads, and Q quits.
 
@@ -192,7 +203,7 @@ make test
 ./chumrunner
 ```
 
-Version-10 saves are fixed-width, validated 4096-byte payloads and preserve
+Version-11 saves are fixed-width, validated 4096-byte payloads and preserve
 runner builds, physical/Stun condition, advancement, personal ownership,
 recovery state, onboarding and character-sheet state, the selected Matrix
 operator, active cinematic and interlude progress, seen scenes, journal
@@ -203,12 +214,15 @@ maps, key items, faction and contact reputation, active contract lifecycle,
 settlement history, facility awareness and alarm state, noise, stealth,
 sensors, clearance, doors, objectives, route outcome, reinforcements, pursuit,
 enemy morale and surrender, captured hostiles, and companion postures. The
-save also includes installed and historically integrated cyberware, known and
-prepared spells, a sustained spell, magical barriers, and the active clinic or
-training choice. The loader explicitly migrates the prior 2048-byte versions
+save also includes cyberdeck identity, active and licensed programs, refresh
+timers, stored Matrix files, persona and shield condition, authored/generated
+system parameters, mapped topology, trace stage and source consequences,
+installed and historically integrated cyberware, known and prepared spells, a
+sustained spell, magical barriers, and the active clinic or training choice.
+The loader explicitly migrates version 10's 4096-byte payload and the prior 2048-byte versions
 8 and 9, 1024-byte version 7, 768-byte version 6, 512-byte versions 3 through
 5, 160-byte version 2, and 40-byte version 1 through the shared bounded
-migration dispatcher; direct golden fixtures cover all nine prior versions.
+migration dispatcher; direct golden fixtures cover all ten prior versions.
 
 `make test` runs genre contracts, enforced deterministic simulation and
 world/dialogue/matrix/tactical/crew-recoil/hostile-attack/Brine Ward/Sump
@@ -229,6 +243,10 @@ The special-capability replay installs, rejects, removes, and reloads
 cyberware; exercises all six spell roles plus resistance, drain,
 unconsciousness, recovery, and sustaining; and proves combat, technical,
 social, and magical builds can complete one shared facility.
+The Matrix replay compares all three decks, runs twelve programs and five ICE
+families, completes all eight authored and generated objective families,
+checks file and trace lifecycles plus two-way facility links, routes every
+damage channel, round-trips v11 state, and validates 10,000 generated systems.
 `make release-gate` adds all shared-library suites, strict Clang warnings,
 ASan/UBSan, sound-provider auditing, a clean rebuild, and a deterministic
 self-contained archive in `dist/` with its SHA-256 file.
@@ -240,11 +258,12 @@ prints a PASS/FAIL/evidence line for every requirement.
 `make profile-complete` is the final completion gate; it deliberately remains
 red while any required item is partial or missing.
 
-`packaging/compatibility-policy.json` freezes 112 ordered campaign, cinematic,
+`packaging/compatibility-policy.json` freezes 156 ordered campaign, cinematic,
 archetype, ammunition, vendor, faction, contact, clue, run-family, and key-item
-IDs, including spells and cyberware, and save versions 1-10,
+IDs, including spells, cyberware, decks, programs, files, ICE, objectives, and
+systems, and save versions 1-11,
 including their wire sizes, production-state boundaries, migration readers,
-and nine prior-version
+and ten prior-version
 golden fixtures.
 `make compatibility` rejects accidental ID renames/removals, payload drift,
 missing migration dispatch, and missing or malformed fixtures. Intentional

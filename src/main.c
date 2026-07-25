@@ -15,6 +15,24 @@ static bool event_letter(const kittykb_event *event, char lower)
            kittykb_event_matches_key(event, (uint32_t)(unsigned char)upper);
 }
 
+static int selected_terminal_file(const game_state *game)
+{
+    const chum_crew_member *member;
+    int file_id;
+    int ordinal = 0;
+    if (!game || game->terminal_section != CHUM_TERMINAL_FILES ||
+        game->active_crew < 0 || game->active_crew >= CHUM_CREW_COUNT)
+        return -1;
+    member = &game->crew[game->active_crew];
+    for (file_id = 0; file_id < CHUM_MATRIX_FILE_COUNT; ++file_id) {
+        if ((member->matrix_file_mask &
+             (UINT32_C(1) << (unsigned int)file_id)) == 0u)
+            continue;
+        if (ordinal++ == game->terminal_cursor) return file_id;
+    }
+    return -1;
+}
+
 static void play_event(game_audio *audio, game_event event)
 {
     if (event == GAME_EVENT_CONFIRM)
@@ -161,7 +179,7 @@ static int infiltration_test(void)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS infiltration routes=5 origins=4 enemy-turns=1000 save=v10\n");
+        "PASS infiltration routes=5 origins=4 enemy-turns=1000 save=v11\n");
     return EXIT_SUCCESS;
 }
 
@@ -173,7 +191,20 @@ static int special_test(void)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS special cyber-capacity=6 spell-roles=6 shared-routes=4 save=v10\n");
+        "PASS special cyber-capacity=6 spell-roles=6 shared-routes=4 save=v11\n");
+    return EXIT_SUCCESS;
+}
+
+static int matrix_test(void)
+{
+    char error[160];
+    if (!game_matrix_selftest(error, sizeof error)) {
+        (void)fprintf(stderr, "FAIL matrix: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS matrix decks=3 programs=12 roles=5 ice=5 objectives=8 "
+        "generated=10000 save=v11\n");
     return EXIT_SUCCESS;
 }
 
@@ -316,8 +347,8 @@ static int render_test(const char *path)
         return EXIT_FAILURE;
     }
     game.economy_owner = 1;
-    game.service_cursor = CHUM_SERVICE_CYBERWARE_INSTALL;
-    game.service_option = 5;
+    game.service_cursor = CHUM_SERVICE_PROGRAM_LOADOUT;
+    game.service_option = CHUM_PROGRAM_PURGE;
     if (!game_render(&renderer, &game)) {
         ki_td_soft_renderer_destroy(&renderer);
         return EXIT_FAILURE;
@@ -330,12 +361,14 @@ static int render_test(const char *path)
     }
 
     game_init(&game);
-    if (game_open_terminal(&game) == GAME_EVENT_NONE ||
-        !game_contract_generate(&game, UINT32_C(7))) {
+    if (game_matrix_file_acquire(&game, game.active_crew, 6) ==
+            GAME_EVENT_NONE ||
+        game_open_terminal(&game) == GAME_EVENT_NONE) {
         ki_td_soft_renderer_destroy(&renderer);
         return EXIT_FAILURE;
     }
-    game.terminal_cursor = 1;
+    game.terminal_section = CHUM_TERMINAL_FILES;
+    game.terminal_cursor = 0;
     if (!game_render(&renderer, &game)) {
         ki_td_soft_renderer_destroy(&renderer);
         return EXIT_FAILURE;
@@ -811,7 +844,7 @@ static int fixture_test(const char *directory)
     static const char *const names[] = {
         "save-v1.hex", "save-v2.hex", "save-v3.hex", "save-v4.hex",
         "save-v5.hex", "save-v6.hex", "save-v7.hex", "save-v8.hex",
-        "save-v9.hex"
+        "save-v9.hex", "save-v10.hex"
     };
     uint8_t bytes[GAME_SAVE_BYTES];
     char path[512];
@@ -877,13 +910,17 @@ static int fixture_test(const char *directory)
                              game.reputation != 4 ||
                              game.facility_area != -1 ||
                              game.facility_route != CHUM_FACILITY_NONE ||
-                             game.crew_posture[0] != CHUM_POSTURE_HOLD))) {
+                             game.crew_posture[0] != CHUM_POSTURE_HOLD)) ||
+            (index == 9u && (size != GAME_SAVE_BYTES ||
+                             game.crew[CHUM_ROLE_DECKER].deck_id != 2 ||
+                             game.crew[CHUM_ROLE_DECKER].
+                                active_program_mask == 0u))) {
             (void)fprintf(stderr, "FAIL fixture values: %s\n", path);
             return EXIT_FAILURE;
         }
     }
     (void)printf(
-        "PASS fixtures game=%s versions=1,2,3,4,5,6,7,8,9 migrate-to=10\n",
+        "PASS fixtures game=%s versions=1,2,3,4,5,6,7,8,9,10 migrate-to=11\n",
                  GAME_PROFILE.id);
     return EXIT_SUCCESS;
 }
@@ -1240,6 +1277,20 @@ static void handle_key(const kittykb_event *event, game_state *game,
                  game->generated_contract.state ==
                      CHUM_CONTRACT_NEGOTIATION)
             result = game_contract_negotiate(game, true);
+        else if (!repeat && event_letter(event, 't') &&
+                 game->terminal_section == CHUM_TERMINAL_FILES) {
+            int file_id = selected_terminal_file(game);
+            result = game_matrix_file_transfer(
+                game, game->active_crew,
+                (game->active_crew + 1) % CHUM_CREW_COUNT, file_id);
+        } else if (!repeat && event_letter(event, 'g') &&
+                   game->terminal_section == CHUM_TERMINAL_FILES)
+            result = game_matrix_file_delete(
+                game, game->active_crew, selected_terminal_file(game));
+        else if (!repeat && event_letter(event, 'z') &&
+                 game->terminal_section == CHUM_TERMINAL_FILES)
+            result = game_matrix_file_sell(
+                game, game->active_crew, selected_terminal_file(game));
         else if (!repeat && (event->key == KITTYKB_KEY_ENTER ||
                              kittykb_event_matches_key(event, ' ')))
             result = game_terminal_action(game);
@@ -1283,6 +1334,15 @@ static void handle_key(const kittykb_event *event, game_state *game,
     else if (!repeat && game->mode == GAME_MODE_MATRIX &&
              kittykb_event_matches_key(event, '3'))
         result = game_matrix_action(game, CHUM_PROGRAM_SPIKE);
+    else if (!repeat && game->mode == GAME_MODE_MATRIX &&
+             event_letter(event, 'q'))
+        result = game_matrix_program_select(game, -1);
+    else if (!repeat && game->mode == GAME_MODE_MATRIX &&
+             event_letter(event, 'e'))
+        result = game_matrix_program_select(game, 1);
+    else if (!repeat && game->mode == GAME_MODE_MATRIX &&
+             event_letter(event, 'l'))
+        result = game_matrix_load_program(game, game->matrix_program);
     else if (!repeat && kittykb_event_matches_key(event, '1'))
         result = game_tactical_action(game, CHUM_ACTION_AIM);
     else if (!repeat && kittykb_event_matches_key(event, '2'))
@@ -1498,7 +1558,7 @@ static void usage(const char *program)
         "usage: %s [--selftest | --render-test FILE | "
         "--cinematic-test FILE | --save-test DIR | --campaign-test | "
         "--economy-test | --contract-test | --infiltration-test | "
-        "--special-test | "
+        "--special-test | --matrix-test | "
         "--fixture-test DIR | --fixture-export FILE | "
         "--audio-test | --version]\n",
         program);
@@ -1519,6 +1579,8 @@ int main(int argc, char **argv)
         return infiltration_test();
     if (argc == 2 && strcmp(argv[1], "--special-test") == 0)
         return special_test();
+    if (argc == 2 && strcmp(argv[1], "--matrix-test") == 0)
+        return matrix_test();
     if (argc == 3 && strcmp(argv[1], "--render-test") == 0)
         return render_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--cinematic-test") == 0)
@@ -1532,7 +1594,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.11.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.12.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

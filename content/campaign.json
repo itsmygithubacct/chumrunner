@@ -440,6 +440,7 @@
       "family": "acquisition-run",
       "employer_contact": "mara-velle-contact",
       "faction": "free-runners",
+      "matrix_system": "ledger-vault",
       "risk": 3,
       "deadline_hours": 24
     },
@@ -457,6 +458,7 @@
       "family": "matrix-run",
       "employer_contact": "uncle-static-contact",
       "faction": "signal-union",
+      "matrix_system": "transit-registry",
       "risk": 2,
       "deadline_hours": 20
     },
@@ -474,6 +476,7 @@
       "family": "extraction-run",
       "employer_contact": "doctor-pale-contact",
       "faction": "tide-assembly",
+      "matrix_system": "watcher-grid",
       "risk": 3,
       "deadline_hours": 22
     },
@@ -491,6 +494,7 @@
       "family": "courier-run",
       "employer_contact": "nix-bell-contact",
       "faction": "signal-union",
+      "matrix_system": "relay-switchyard",
       "risk": 4,
       "deadline_hours": 18
     },
@@ -508,6 +512,7 @@
       "family": "bodyguard-run",
       "employer_contact": "edda-moss-contact",
       "faction": "sump-compact",
+      "matrix_system": "witness-cartograph",
       "risk": 4,
       "deadline_hours": 16
     },
@@ -525,6 +530,7 @@
       "family": "bounty-run",
       "employer_contact": "morrow-finch-contact",
       "faction": "free-runners",
+      "matrix_system": "black-escrow",
       "risk": 5,
       "deadline_hours": 14
     }
@@ -724,6 +730,62 @@
     {"id": "hushwalk", "name": "HUSHWALK", "role": "concealment", "potency": 6, "drain": 3, "range": 0, "sustained": true, "price": 75},
     {"id": "latchwind", "name": "LATCHWIND", "role": "manipulation", "potency": 7, "drain": 4, "range": 4, "sustained": false, "price": 85}
   ],
+  "cyberdecks": [
+    {"id": "minnow-four", "name": "MINNOW FOUR", "tier": 1, "processing": 3, "attack": 2, "memory": 5, "storage": 6, "load_speed": 1, "max_condition": 80, "upgrade_slots": 1, "price": 90},
+    {"id": "glass-eel", "name": "GLASS EEL", "tier": 2, "processing": 5, "attack": 4, "memory": 8, "storage": 10, "load_speed": 2, "max_condition": 100, "upgrade_slots": 2, "price": 180},
+    {"id": "black-orca", "name": "BLACK ORCA", "tier": 3, "processing": 7, "attack": 7, "memory": 12, "storage": 16, "load_speed": 3, "max_condition": 120, "upgrade_slots": 3, "price": 320}
+  ],
+  "programs": [
+    {"id": "spoof", "name": "SPOOF", "role": "utility", "effect": "spoof", "rating": 3, "size": 2, "load_cost": 2, "refresh_cost": 1, "minimum_tier": 1, "price": 30},
+    {"id": "sleaze", "name": "SLEAZE", "role": "masking", "effect": "sleaze", "rating": 4, "size": 2, "load_cost": 2, "refresh_cost": 1, "minimum_tier": 1, "price": 35},
+    {"id": "spike", "name": "SPIKE", "role": "attack", "effect": "spike", "rating": 4, "size": 3, "load_cost": 3, "refresh_cost": 1, "minimum_tier": 1, "price": 45},
+    {"id": "shred", "name": "SHRED", "role": "attack", "effect": "shred", "rating": 6, "size": 3, "load_cost": 4, "refresh_cost": 2, "minimum_tier": 2, "price": 70},
+    {"id": "aegis", "name": "AEGIS", "role": "defense", "effect": "aegis", "rating": 4, "size": 2, "load_cost": 2, "refresh_cost": 2, "minimum_tier": 1, "price": 40},
+    {"id": "mirror", "name": "MIRROR", "role": "defense", "effect": "mirror", "rating": 6, "size": 3, "load_cost": 4, "refresh_cost": 2, "minimum_tier": 2, "price": 75},
+    {"id": "hush", "name": "HUSH", "role": "masking", "effect": "hush", "rating": 6, "size": 2, "load_cost": 3, "refresh_cost": 2, "minimum_tier": 2, "price": 65},
+    {"id": "probe", "name": "PROBE", "role": "sensing", "effect": "probe", "rating": 3, "size": 1, "load_cost": 1, "refresh_cost": 1, "minimum_tier": 1, "price": 25},
+    {"id": "atlas", "name": "ATLAS", "role": "sensing", "effect": "atlas", "rating": 6, "size": 2, "load_cost": 3, "refresh_cost": 2, "minimum_tier": 2, "price": 60},
+    {"id": "siphon", "name": "SIPHON", "role": "utility", "effect": "siphon", "rating": 5, "size": 2, "load_cost": 3, "refresh_cost": 1, "minimum_tier": 2, "price": 55},
+    {"id": "forge", "name": "FORGE", "role": "utility", "effect": "forge", "rating": 6, "size": 3, "load_cost": 4, "refresh_cost": 2, "minimum_tier": 2, "price": 80},
+    {"id": "purge", "name": "PURGE", "role": "utility", "effect": "purge", "rating": 8, "size": 4, "load_cost": 5, "refresh_cost": 3, "minimum_tier": 3, "price": 110}
+  ],
+  "matrix_files": [
+    {"id": "payroll-shard", "name": "PAYROLL SHARD", "size": 3, "value": 90, "mission_bound": true},
+    {"id": "passenger-index", "name": "PASSENGER INDEX", "size": 2, "value": 70, "mission_bound": true},
+    {"id": "patient-ghost", "name": "PATIENT GHOST", "size": 2, "value": 80, "mission_bound": true},
+    {"id": "relay-spool", "name": "RELAY SPOOL", "size": 3, "value": 95, "mission_bound": true},
+    {"id": "vote-witness", "name": "VOTE WITNESS", "size": 2, "value": 85, "mission_bound": true},
+    {"id": "escrow-trace", "name": "ESCROW TRACE", "size": 4, "value": 120, "mission_bound": true},
+    {"id": "weather-cache", "name": "WEATHER CACHE", "size": 1, "value": 18, "mission_bound": false},
+    {"id": "route-scrap", "name": "ROUTE SCRAP", "size": 2, "value": 28, "mission_bound": false}
+  ],
+  "matrix_ice": [
+    {"id": "watcher-pulse", "name": "WATCHER PULSE", "family": "probe", "integrity": 12, "trace": 8, "deck_damage": 0, "stun_damage": 0, "persona_damage": 3, "blocking": false},
+    {"id": "gate-blocker", "name": "GATE BLOCKER", "family": "blocker", "integrity": 20, "trace": 4, "deck_damage": 0, "stun_damage": 0, "persona_damage": 2, "blocking": true},
+    {"id": "razor-ice", "name": "RAZOR ICE", "family": "attack", "integrity": 18, "trace": 5, "deck_damage": 0, "stun_damage": 0, "persona_damage": 10, "blocking": false},
+    {"id": "mute-knot", "name": "MUTE KNOT", "family": "suppressor", "integrity": 16, "trace": 6, "deck_damage": 1, "stun_damage": 0, "persona_damage": 4, "blocking": false},
+    {"id": "black-tide", "name": "BLACK TIDE", "family": "black", "integrity": 28, "trace": 12, "deck_damage": 8, "stun_damage": 4, "persona_damage": 12, "blocking": true}
+  ],
+  "matrix_objectives": [
+    {"id": "retrieve-data", "name": "RETRIEVE DATA", "kind": "retrieve", "required_effect": "siphon", "file": "payroll-shard", "quiet": true},
+    {"id": "upload-data", "name": "UPLOAD DATA", "kind": "upload", "required_effect": "forge", "file": null, "quiet": true},
+    {"id": "alter-data", "name": "ALTER DATA", "kind": "alter", "required_effect": "forge", "file": null, "quiet": true},
+    {"id": "unlock-device", "name": "UNLOCK DEVICE", "kind": "unlock", "required_effect": "spoof", "file": null, "quiet": true},
+    {"id": "operate-device", "name": "OPERATE DEVICE", "kind": "operate", "required_effect": "spoof", "file": null, "quiet": false},
+    {"id": "disable-security", "name": "DISABLE SECURITY", "kind": "disable", "required_effect": "purge", "file": null, "quiet": true},
+    {"id": "map-system", "name": "MAP SYSTEM", "kind": "map", "required_effect": "atlas", "file": null, "quiet": true},
+    {"id": "evade-security", "name": "EVADE SECURITY", "kind": "evade", "required_effect": "sleaze", "file": null, "quiet": true}
+  ],
+  "matrix_systems": [
+    {"id": "ledger-vault", "name": "LEDGER VAULT", "owner": "kestrel-combine", "tier": 3, "objective": "retrieve-data", "alert": "suspicious", "rows": ["S.CD..E", ".#I#.#.", "G..U..O", ".#.#I#.", "X..D..."]},
+    {"id": "uplink-choir", "name": "UPLINK CHOIR", "owner": "signal-union", "tier": 2, "objective": "upload-data", "alert": "unaware", "rows": ["S.DC..E", "..#I#..", "G.#U#.O", "..#I#..", "X..D..."]},
+    {"id": "transit-registry", "name": "TRANSIT REGISTRY", "owner": "kestrel-combine", "tier": 2, "objective": "alter-data", "alert": "suspicious", "rows": ["S.C...E", ".#I.D#.", "G..U..O", ".#D.I#.", "X......"]},
+    {"id": "gatehouse-control", "name": "GATEHOUSE CONTROL", "owner": "kestrel-combine", "tier": 3, "objective": "unlock-device", "alert": "alarmed", "rows": ["S..D..E", ".I#.#I.", "G.CU..O", ".#I#.#.", "X..D..."]},
+    {"id": "relay-switchyard", "name": "RELAY SWITCHYARD", "owner": "signal-union", "tier": 2, "objective": "operate-device", "alert": "unaware", "rows": ["S.CD..E", "...#I..", "G.#U#.O", "..I#...", "X..D..."]},
+    {"id": "watcher-grid", "name": "WATCHER GRID", "owner": "tide-assembly", "tier": 3, "objective": "disable-security", "alert": "alarmed", "rows": ["S.DC..E", ".#I#I#.", "G..U..O", ".I#.#I.", "X..D..."]},
+    {"id": "witness-cartograph", "name": "WITNESS CARTOGRAPH", "owner": "sump-compact", "tier": 2, "objective": "map-system", "alert": "suspicious", "rows": ["S..C.DE", ".I#.#..", "G..U..O", "..#I#..", "X..D..."]},
+    {"id": "black-escrow", "name": "BLACK ESCROW", "owner": "free-runners", "tier": 4, "objective": "evade-security", "alert": "lockdown", "rows": ["S.CD..E", ".I#I#I.", "G..U..O", ".I#I#I.", "X..D..."]}
+  ],
   "ammunition": [
     {"id": "heavy-pistol-rounds", "name": "HEAVY PISTOL ROUNDS", "price": 12, "bundle": 10},
     {"id": "needle-caseless", "name": "NEEDLE CASELESS", "price": 10, "bundle": 12},
@@ -838,10 +900,10 @@
     ["..#..c....", ".c#.....c.", "..#.......", ".c....c...", "...###....", ".c......c.", ".....c...."]
   ],
   "matrix": [
-    ".......",
-    ".##.##.",
-    "S..I..O",
-    ".##.##.",
-    "......."
+    "S.CD..E",
+    ".#I#.#.",
+    "G..U..O",
+    ".#.#I#.",
+    "X..D..."
   ]
 }

@@ -1016,37 +1016,98 @@ static void draw_matrix(ki_td_soft_renderer *renderer,
                         const game_state *game)
 {
     sr_canvas *canvas = ki_td_soft_canvas(renderer);
-    char label[96];
+    const chum_crew_member *operator =
+        &game->crew[game->matrix_operator];
+    const chum_cyberdeck *deck =
+        game_content_cyberdeck(operator->deck_id);
+    const chum_program_record *program =
+        game_content_program((int)game->matrix_program);
+    const chum_matrix_objective *objective =
+        game_content_matrix_objective(game->matrix_objective_id);
+    const chum_matrix_system *system =
+        game_content_matrix_system(game->matrix_system_id);
+    const chum_matrix_ice *ice = game->matrix_ice_hp > 0 ?
+        game_content_matrix_ice(game->matrix_ice_id) : NULL;
+    char label[176];
     int x;
     int y;
-    ki_td_soft_fill_rect(renderer, world_view, 26.0f, 36.0f,
-                         268.0f, 126.0f, UINT32_C(0x071b28), 0.58f);
+    ki_td_soft_fill_rect(renderer, world_view, 26.0f, 24.0f,
+                         268.0f, 116.0f, UINT32_C(0x071b28), 0.58f);
+    (void)snprintf(
+        label, sizeof label, "%s // %s // TIER %d %s",
+        game->matrix_procedural ? "GENERATED SYSTEM" :
+        (system ? system->name : "AUTHORED SYSTEM"),
+        game_content_faction(game->matrix_owner)->name,
+        game->matrix_tier, game_alert_name(game->matrix_alert_posture));
+    text_at(canvas, ui_view, 30.0f, 28.0f, label,
+            GAME_PROFILE.accent, 1);
     for (y = 0; y < CHUM_MATRIX_ROWS; ++y) {
         for (x = 0; x < CHUM_MATRIX_COLUMNS; ++x) {
-            char node = game_content_matrix()->rows[y][x];
-            uint32_t color = node == '#' ? GAME_PROFILE.wall :
-                             (node == 'O' ? GAME_PROFILE.accent :
-                              (node == 'I' ? GAME_PROFILE.enemy :
-                               GAME_PROFILE.ground));
+            char node = game_matrix_node(game, x, y);
+            bool mapped = game_matrix_node_mapped(game, x, y) ||
+                (x == game->matrix_x && y == game->matrix_y);
+            uint32_t color = !mapped ? GAME_PROFILE.background :
+                (node == '#' ? GAME_PROFILE.wall :
+                 (node == 'O' ? GAME_PROFILE.accent :
+                  (node == 'I' || node == 'X' ? GAME_PROFILE.enemy :
+                   (node == 'E' ? GAME_PROFILE.player :
+                    (node == 'G' ? GAME_PROFILE.hazard :
+                     GAME_PROFILE.ground)))));
+            char node_label[2] = {mapped && node != '#' ? node : '?', '\0'};
             float px = 45.0f + (float)x * 32.0f;
-            float py = 48.0f + (float)y * 19.0f;
+            float py = 42.0f + (float)y * 18.0f;
             ki_td_soft_fill_rect(renderer, world_view, px, py,
                                  27.0f, 14.0f, color, 0.78f);
-            if (node != '#')
-                ki_td_soft_fill_circle(renderer, world_view,
-                                       px + 13.0f, py + 7.0f, 2.0f,
-                                       GAME_PROFILE.background, 1.0f);
+            if (mapped && node != '#')
+                text_at(canvas, ui_view, px + 10.0f, py + 3.0f,
+                        node_label, GAME_PROFILE.text, 1);
+            else if (!mapped)
+                text_at(canvas, ui_view, px + 10.0f, py + 3.0f,
+                        node_label, GAME_PROFILE.wall, 1);
         }
     }
     ki_td_soft_fill_circle(renderer, world_view,
                            45.0f + (float)game->matrix_x * 32.0f + 13.0f,
-                           48.0f + (float)game->matrix_y * 19.0f + 7.0f,
+                           42.0f + (float)game->matrix_y * 18.0f + 7.0f,
                            5.0f, GAME_PROFILE.player, 1.0f);
-    (void)snprintf(label, sizeof label,
-                   "MATRIX AP %d/3  ICE %d  TRACE %d%%  OBJECTIVE %d/2",
-                   game->matrix_ap, game->matrix_ice_hp, game->trace,
-                   game->matrix_progress);
-    text_at(canvas, ui_view, 42.0f, 146.0f, label, GAME_PROFILE.accent, 1);
+    (void)snprintf(
+        label, sizeof label,
+        "AP %d/%d  PERSONA %d/%d+%d  DECK %d/%d  TRACE %s %d%%",
+        game->matrix_ap, deck && deck->processing >= 7 ? 4 : 3,
+        game->matrix_persona, game->matrix_persona_max,
+        game->matrix_shield, operator->deck_condition,
+        deck ? deck->max_condition : 0,
+        game_matrix_trace_stage_name(game->matrix_trace_stage), game->trace);
+    text_at(canvas, ui_view, 30.0f, 130.0f, label,
+            GAME_PROFILE.accent, 1);
+    (void)snprintf(
+        label, sizeof label,
+        "%s %s R%d // %s // MEM %d/%d LOAD %d AP REFRESH %d",
+        program ? program->name : "NO PROGRAM",
+        program ? game_program_role_name(program->role) : "?",
+        program ? program->rating : 0,
+        program &&
+        (operator->active_program_mask &
+         (UINT32_C(1) << (unsigned int)game->matrix_program)) != 0u ?
+        "ACTIVE" : "STORED",
+        game_program_memory_used(operator), deck ? deck->memory : 0,
+        program && deck ?
+        (program->load_cost - deck->load_speed > 1 ?
+         program->load_cost - deck->load_speed : 1) : 0,
+        program ?
+        operator->program_cooldown[(int)game->matrix_program] : 0);
+    text_at(canvas, ui_view, 30.0f, 142.0f, label,
+            GAME_PROFILE.player, 1);
+    (void)snprintf(
+        label, sizeof label,
+        "OBJECTIVE %s // RUN %s // ICE %s %d // STORAGE %d/%d",
+        objective ? game_matrix_objective_name(objective->kind) : "?",
+        objective ?
+        game_content_program((int)objective->required_effect)->name : "?",
+        ice ? ice->name : "CLEAR", game->matrix_ice_hp,
+        game_matrix_storage_used(operator), deck ? deck->storage : 0);
+    text_at(canvas, ui_view, 30.0f, 154.0f, label,
+            GAME_PROFILE.text, 1);
 }
 
 static void draw_dialogue(ki_td_soft_renderer *renderer,
@@ -1781,10 +1842,11 @@ static void draw_services(ki_td_soft_renderer *renderer,
     static const char *const names[CHUM_SERVICE_COUNT] = {
         "STASH PREPARATION", "BUNK REST", "TRAUMA CLINIC",
         "DECK BENCH", "OUTBOUND FERRY", "INBOUND TRAM",
-        "RUNNER CONTRACT", "CYBERWARE CLINIC", "SPELL TRAINING"
+        "RUNNER CONTRACT", "CYBERWARE CLINIC", "SPELL TRAINING",
+        "PROGRAM LOADOUT"
     };
     static const int prices[CHUM_SERVICE_COUNT] =
-        {0, 20, 45, 25, 12, 8, -1, 20, -1};
+        {0, 20, 45, 25, 12, 8, -1, 20, -1, -1};
     kilix_ui_style style =
         game_ui_style(GAME_PROFILE.panel, GAME_PROFILE.accent);
     sr_canvas *canvas = ki_td_soft_canvas(renderer);
@@ -1830,6 +1892,14 @@ static void draw_services(ki_td_soft_renderer *renderer,
                  (UINT32_C(1) <<
                   (unsigned int)game->service_option)) == 0u ?
                 spell->price : 0;
+        } else if (index == CHUM_SERVICE_PROGRAM_LOADOUT) {
+            const chum_program_record *program =
+                game_content_program(game->service_option);
+            price = program &&
+                (member->program_library_mask &
+                 (UINT32_C(1) <<
+                  (unsigned int)game->service_option)) == 0u ?
+                program->price : 0;
         }
         (void)snprintf(line, sizeof line, "%c %-24s %s%s%d",
                        selected ? '>' : ' ', names[index],
@@ -1837,7 +1907,7 @@ static void draw_services(ki_td_soft_renderer *renderer,
                        index != CHUM_SERVICE_TRANSIT_FORWARD &&
                        index != CHUM_SERVICE_TRANSIT_BACK ? "LOCK " : "",
                        price > 0 ? "C " : "", price > 0 ? price : 0);
-        text_at(canvas, view, 18.0f, 61.0f + (float)index * 13.0f,
+        text_at(canvas, view, 18.0f, 61.0f + (float)index * 12.0f,
                 line, selected ? GAME_PROFILE.accent : GAME_PROFILE.text, 1);
     }
     if (game->service_cursor == CHUM_SERVICE_CYBERWARE_INSTALL) {
@@ -1874,12 +1944,34 @@ static void draw_services(ki_td_soft_renderer *renderer,
             known ? "KNOWN/PREPARE" : "TRAIN");
         text_at(canvas, view, 18.0f, 184.0f, line,
                 GAME_PROFILE.player, 1);
+    } else if (game->service_cursor == CHUM_SERVICE_PROGRAM_LOADOUT) {
+        const chum_program_record *program =
+            game_content_program(game->service_option);
+        const chum_cyberdeck *deck =
+            game_content_cyberdeck(member->deck_id);
+        uint32_t bit =
+            UINT32_C(1) << (unsigned int)game->service_option;
+        bool licensed = (member->program_library_mask & bit) != 0u;
+        (void)snprintf(
+            line, sizeof line,
+            "%s %s R%d S%d // %s // MEM %d/%d // %s C%d",
+            program ? program->name : "NO PROGRAM",
+            program ? game_program_role_name(program->role) : "?",
+            program ? program->rating : 0, program ? program->size : 0,
+            program && deck && program->minimum_tier <= deck->tier ?
+            "COMPATIBLE" : "TIER LOCK",
+            game_program_memory_used(member), deck ? deck->memory : 0,
+            (member->active_program_mask & bit) != 0u ? "UNLOAD" :
+            (licensed ? "LOAD" : "LICENSE"),
+            program && !licensed ? program->price : 0);
+        text_at(canvas, view, 18.0f, 184.0f, line,
+                GAME_PROFILE.player, 1);
     }
     text_at(canvas, view, 18.0f, 201.0f,
             "A/D RUNNER W/S SERVICE X/Z OPTION ENTER CONFIRM",
             GAME_PROFILE.text, 1);
     text_at(canvas, view, 18.0f, 215.0f,
-            "P/ESC CLOSE // INSTALLATION AND TRAINING COSTS ARE FINAL.",
+            "P/ESC CLOSE // PREPARED LOADOUTS PERSIST INTO MATRIX RUNS.",
             GAME_PROFILE.wall, 1);
 }
 
@@ -1888,7 +1980,8 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
                           const game_state *game)
 {
     static const char *const section_names[CHUM_TERMINAL_SECTION_COUNT] = {
-        "WORK", "DONE", "DUE", "CLUES", "CONTACTS", "MAPS", "KEY ITEMS"
+        "WORK", "DONE", "DUE", "CLUES", "CONTACTS", "MAPS", "KEY ITEMS",
+        "FILES"
     };
     kilix_ui_style style =
         game_ui_style(GAME_PROFILE.panel, GAME_PROFILE.accent);
@@ -2104,7 +2197,7 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
                     "ENTRY %d,%d // ROUTE INDEXED AND SAVE-PERSISTENT",
                     area->entry_x, area->entry_y);
         }
-    } else {
+    } else if (game->terminal_section == CHUM_TERMINAL_KEY_ITEMS) {
         int count = 0;
         for (index = 0; index < CHUM_KEY_ITEM_COUNT; ++index) {
             const chum_key_item *key_item;
@@ -2123,14 +2216,45 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
                 (void)snprintf(
                     detail, sizeof detail, "%.70s", key_item->summary);
         }
+    } else {
+        const chum_crew_member *member =
+            &game->crew[game->active_crew];
+        const chum_cyberdeck *deck =
+            game_content_cyberdeck(member->deck_id);
+        int count = 0;
+        for (index = 0; index < CHUM_MATRIX_FILE_COUNT; ++index) {
+            const chum_matrix_file *file;
+            bool selected;
+            if ((member->matrix_file_mask &
+                 (UINT32_C(1) << (unsigned int)index)) == 0u)
+                continue;
+            file = game_content_matrix_file(index);
+            selected = count++ == game->terminal_cursor;
+            (void)snprintf(
+                line, sizeof line, "%c %-20s S%d %s",
+                selected ? '>' : ' ', file->name, file->size,
+                file->mission_bound ? "MISSION" : "TRADE");
+            text_at(canvas, view, 18.0f, 66.0f + (float)row++ * 14.0f,
+                    line, selected ? GAME_PROFILE.accent :
+                                     GAME_PROFILE.text, 1);
+            if (selected)
+                (void)snprintf(
+                    detail, sizeof detail,
+                    "VALUE C%d // STORAGE %d/%d // T TRANSFER G DELETE Z SELL",
+                    file->value, game_matrix_storage_used(member),
+                    deck ? deck->storage : 0);
+        }
     }
     text_at(canvas, view, 18.0f, 174.0f, detail,
             GAME_PROFILE.player, 1);
     (void)snprintf(line, sizeof line, "%.70s", game->message);
     text_at(canvas, view, 18.0f, 190.0f, line, GAME_PROFILE.wall, 1);
-    text_at(canvas, view, 18.0f, 205.0f,
-            "A/D CATEGORY W/S RECORD ENTER ACT H HARD BID",
-            GAME_PROFILE.text, 1);
+    text_at(
+        canvas, view, 18.0f, 205.0f,
+        game->terminal_section == CHUM_TERMINAL_FILES ?
+        "A/D CATEGORY W/S FILE ENTER INSPECT T MOVE G DELETE Z SELL" :
+        "A/D CATEGORY W/S RECORD ENTER ACT H HARD BID",
+        GAME_PROFILE.text, 1);
     text_at(canvas, view, 18.0f, 219.0f,
             "T/ESC CLOSE // > MARKS SELECTION // ALL STATUS HAS TEXT",
             GAME_PROFILE.wall, 1);
@@ -2271,7 +2395,7 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
             GAME_PROFILE.text, 1);
     else if (game->mode == GAME_MODE_MATRIX)
         text_at(canvas, &ui_view, 22.0f, 212.0f,
-                "WASD ROUTE 1 SPOOF 2 SLEAZE 3 SPIKE ESC JACK OUT",
+                "WASD ROUTE Q/E SELECT ENTER RUN L LOAD 1/2/3 QUICK ESC JACK OUT",
                 GAME_PROFILE.text, 1);
     else
         text_at(canvas, &ui_view, 22.0f, 212.0f,

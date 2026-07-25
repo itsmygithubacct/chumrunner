@@ -109,6 +109,38 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign["spells"][3]["sustained"] = "yes"
         self.rejected(campaign, "sustained must be a boolean")
 
+    def test_rejects_missing_cyberdeck_tier(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["cyberdecks"][2]["tier"] = 2
+        self.rejected(campaign, "cyberdecks must cover tiers one through three")
+
+    def test_rejects_missing_program_role(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        for program in campaign["programs"]:
+            if program["role"] == "attack":
+                program["role"] = "utility"
+        self.rejected(
+            campaign,
+            "programs must cover attack, defense, masking, sensing, and utility",
+        )
+
+    def test_rejects_duplicate_ice_family(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["matrix_ice"][4]["family"] = "attack"
+        self.rejected(campaign, "matrix ICE must cover five behavior families")
+
+    def test_rejects_unknown_matrix_objective_effect(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["matrix_objectives"][0]["required_effect"] = "missing-effect"
+        self.rejected(campaign, "matrix objective 0 required_effect is invalid")
+
+    def test_rejects_matrix_system_without_core(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["matrix_systems"][0]["rows"] = [
+            row.replace("G", ".") for row in campaign["matrix_systems"][0]["rows"]
+        ]
+        self.rejected(campaign, "matrix system 0 requires a G node")
+
     def test_rejects_invalid_ammunition_bundle(self) -> None:
         campaign = copy.deepcopy(self.campaign)
         campaign["ammunition"][1]["bundle"] = 0
@@ -175,9 +207,9 @@ class CampaignCompilerTests(unittest.TestCase):
 
     def test_rejects_unreachable_matrix_objective(self) -> None:
         campaign = copy.deepcopy(self.campaign)
-        campaign["matrix"][1] = ".##.###"
-        campaign["matrix"][2] = "S..I.#O"
-        campaign["matrix"][3] = ".##.###"
+        campaign["matrix"][1] = ".#I#.##"
+        campaign["matrix"][2] = "G..U.#O"
+        campaign["matrix"][3] = ".#.#I##"
         self.rejected(campaign, "matrix objective is unreachable")
 
     def test_rejects_blocked_runtime_spawn(self) -> None:

@@ -19,7 +19,7 @@ MATRIX_W = 7
 MATRIX_H = 5
 WORLD_TILES = set("#.P~NcJTDE<>")
 BATTLE_TILES = set(".#cdhot")
-MATRIX_TILES = set(".#SIO")
+MATRIX_TILES = set(".#SIOCDGXUE")
 CONTENT_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 CREW_SPAWNS = ((1, 1), (1, 3), (1, 5))
 ENEMY_SPAWNS = ((8, 1), (8, 5), (6, 3))
@@ -96,6 +96,12 @@ def validate(root: object) -> dict[str, object]:
     items = require_list(root, "items", 4)
     equipment = require_list(root, "equipment", 12)
     spells = require_list(root, "spells", 6)
+    cyberdecks = require_list(root, "cyberdecks", 3)
+    programs = require_list(root, "programs", 12)
+    matrix_files = require_list(root, "matrix_files", 8)
+    matrix_ice = require_list(root, "matrix_ice", 5)
+    matrix_objectives = require_list(root, "matrix_objectives", 8)
+    matrix_systems = require_list(root, "matrix_systems", 8)
     ammunition = require_list(root, "ammunition", 3)
     vendors = require_list(root, "vendors", 5)
     factions = require_list(root, "factions", 5)
@@ -109,9 +115,10 @@ def validate(root: object) -> dict[str, object]:
     ids: set[str] = set()
     for group_name in (
             "areas", "missions", "dialogues", "interludes", "items",
-            "equipment", "spells", "ammunition", "vendors", "starter_archetypes",
-            "enemies", "factions", "contacts", "clues", "run_families",
-            "key_items"):
+            "equipment", "spells", "cyberdecks", "programs", "matrix_files",
+            "matrix_ice", "matrix_objectives", "matrix_systems",
+            "ammunition", "vendors", "starter_archetypes", "enemies",
+            "factions", "contacts", "clues", "run_families", "key_items"):
         for record in require_list(root, group_name):
             if not isinstance(record, dict):
                 fail(f"{group_name} entries must be objects")
@@ -133,6 +140,10 @@ def validate(root: object) -> dict[str, object]:
     contact_index = {
         contact["id"]: index
         for index, contact in enumerate(contacts)
+    }
+    matrix_system_index = {
+        system["id"]: index
+        for index, system in enumerate(matrix_systems)
     }
     objective_names = {
         "arrive", "combat", "matrix", "package", "protect", "extract"
@@ -286,6 +297,8 @@ def validate(root: object) -> dict[str, object]:
             fail(f"mission {index} employer_contact is unknown")
         if mission.get("faction") not in faction_index:
             fail(f"mission {index} faction is unknown")
+        if mission.get("matrix_system") not in matrix_system_index:
+            fail(f"mission {index} matrix_system is unknown")
         employer = contacts[contact_index[mission["employer_contact"]]]
         if mission["family"] not in employer["run_families"]:
             fail(f"mission {index} employer cannot source its run family")
@@ -464,6 +477,189 @@ def validate(root: object) -> dict[str, object]:
         check_integer(spell.get("price"), f"spell {index} price", 1, 999)
     if spell_roles != valid_spell_roles:
         fail("spells must cover all six functional roles")
+    deck_tiers: set[int] = set()
+    maximum_memory = 0
+    for index, deck in enumerate(cyberdecks):
+        if not isinstance(deck, dict):
+            fail(f"cyberdeck {index} must be an object")
+        check_text(deck.get("name"), f"cyberdeck {index} name", 32)
+        tier = check_integer(deck.get("tier"), f"cyberdeck {index} tier", 1, 3)
+        deck_tiers.add(tier)
+        check_integer(
+            deck.get("processing"), f"cyberdeck {index} processing", 1, 12)
+        check_integer(deck.get("attack"), f"cyberdeck {index} attack", 1, 12)
+        memory = check_integer(
+            deck.get("memory"), f"cyberdeck {index} memory", 4, 24)
+        maximum_memory = max(maximum_memory, memory)
+        check_integer(
+            deck.get("storage"), f"cyberdeck {index} storage", 4, 32)
+        check_integer(
+            deck.get("load_speed"), f"cyberdeck {index} load_speed", 1, 6)
+        check_integer(
+            deck.get("max_condition"),
+            f"cyberdeck {index} max_condition",
+            50,
+            150,
+        )
+        check_integer(
+            deck.get("upgrade_slots"),
+            f"cyberdeck {index} upgrade_slots",
+            1,
+            6,
+        )
+        check_integer(deck.get("price"), f"cyberdeck {index} price", 1, 9999)
+    if deck_tiers != {1, 2, 3}:
+        fail("cyberdecks must cover tiers one through three")
+    valid_program_roles = {
+        "attack", "defense", "masking", "sensing", "utility"
+    }
+    expected_program_effects = (
+        "spoof", "sleaze", "spike", "shred", "aegis", "mirror",
+        "hush", "probe", "atlas", "siphon", "forge", "purge",
+    )
+    program_roles: set[str] = set()
+    for index, program in enumerate(programs):
+        if not isinstance(program, dict):
+            fail(f"program {index} must be an object")
+        if program.get("effect") != expected_program_effects[index]:
+            fail(
+                "program effects must preserve the stable runtime order "
+                "spoof through purge"
+            )
+        if program.get("role") not in valid_program_roles:
+            fail(f"program {index} role is invalid")
+        program_roles.add(program["role"])
+        check_text(program.get("name"), f"program {index} name", 24)
+        check_integer(program.get("rating"), f"program {index} rating", 1, 12)
+        check_integer(program.get("size"), f"program {index} size", 1, 6)
+        check_integer(
+            program.get("load_cost"), f"program {index} load_cost", 1, 8)
+        check_integer(
+            program.get("refresh_cost"),
+            f"program {index} refresh_cost",
+            1,
+            5,
+        )
+        check_integer(
+            program.get("minimum_tier"),
+            f"program {index} minimum_tier",
+            1,
+            3,
+        )
+        check_integer(program.get("price"), f"program {index} price", 1, 999)
+        if program["size"] > maximum_memory:
+            fail(f"program {index} cannot fit any cyberdeck")
+    if program_roles != valid_program_roles:
+        fail("programs must cover attack, defense, masking, sensing, and utility")
+    matrix_file_index = {
+        record["id"]: index
+        for index, record in enumerate(matrix_files)
+    }
+    for index, record in enumerate(matrix_files):
+        if not isinstance(record, dict):
+            fail(f"matrix file {index} must be an object")
+        check_text(record.get("name"), f"matrix file {index} name", 32)
+        check_integer(record.get("size"), f"matrix file {index} size", 1, 8)
+        check_integer(record.get("value"), f"matrix file {index} value", 0, 999)
+        if type(record.get("mission_bound")) is not bool:
+            fail(f"matrix file {index} mission_bound must be a boolean")
+    valid_ice_families = {
+        "probe", "blocker", "attack", "suppressor", "black"
+    }
+    ice_families: set[str] = set()
+    for index, record in enumerate(matrix_ice):
+        if (not isinstance(record, dict) or
+                record.get("family") not in valid_ice_families):
+            fail(f"matrix ICE {index} family is invalid")
+        ice_families.add(record["family"])
+        check_text(record.get("name"), f"matrix ICE {index} name", 32)
+        check_integer(
+            record.get("integrity"), f"matrix ICE {index} integrity", 1, 99)
+        check_integer(record.get("trace"), f"matrix ICE {index} trace", 0, 30)
+        check_integer(
+            record.get("deck_damage"),
+            f"matrix ICE {index} deck_damage",
+            0,
+            30,
+        )
+        check_integer(
+            record.get("stun_damage"),
+            f"matrix ICE {index} stun_damage",
+            0,
+            20,
+        )
+        check_integer(
+            record.get("persona_damage"),
+            f"matrix ICE {index} persona_damage",
+            0,
+            30,
+        )
+        if type(record.get("blocking")) is not bool:
+            fail(f"matrix ICE {index} blocking must be a boolean")
+    if ice_families != valid_ice_families:
+        fail("matrix ICE must cover five behavior families")
+    valid_objective_kinds = {
+        "retrieve", "upload", "alter", "unlock", "operate", "disable",
+        "map", "evade",
+    }
+    matrix_objective_index = {
+        record["id"]: index
+        for index, record in enumerate(matrix_objectives)
+    }
+    objective_kinds: set[str] = set()
+    for index, record in enumerate(matrix_objectives):
+        if (not isinstance(record, dict) or
+                record.get("kind") not in valid_objective_kinds):
+            fail(f"matrix objective {index} kind is invalid")
+        objective_kinds.add(record["kind"])
+        check_text(record.get("name"), f"matrix objective {index} name", 32)
+        if record.get("required_effect") not in expected_program_effects:
+            fail(f"matrix objective {index} required_effect is invalid")
+        linked_file = record.get("file")
+        if linked_file is not None and linked_file not in matrix_file_index:
+            fail(f"matrix objective {index} file is unknown")
+        if (record["kind"] == "retrieve") != (linked_file is not None):
+            fail("only retrieve objectives require a linked matrix file")
+        if type(record.get("quiet")) is not bool:
+            fail(f"matrix objective {index} quiet must be a boolean")
+    if objective_kinds != valid_objective_kinds:
+        fail("matrix objectives must cover all eight common evaluator kinds")
+    valid_alerts = {"unaware", "suspicious", "alarmed", "lockdown"}
+    for index, system in enumerate(matrix_systems):
+        if not isinstance(system, dict):
+            fail(f"matrix system {index} must be an object")
+        check_text(system.get("name"), f"matrix system {index} name", 32)
+        if system.get("owner") not in faction_index:
+            fail(f"matrix system {index} owner is unknown")
+        check_integer(system.get("tier"), f"matrix system {index} tier", 1, 4)
+        if system.get("objective") not in matrix_objective_index:
+            fail(f"matrix system {index} objective is unknown")
+        if system.get("alert") not in valid_alerts:
+            fail(f"matrix system {index} alert is invalid")
+        rows = check_rows(
+            system.get("rows"), MATRIX_H, MATRIX_W, MATRIX_TILES,
+            f"matrix system {index}",
+        )
+        for role in "SCDGXUEO":
+            if not positions(rows, role):
+                fail(f"matrix system {index} requires a {role} node")
+        if (len(positions(rows, "S")) != 1 or
+                len(positions(rows, "O")) != 1 or
+                len(positions(rows, "E")) != 1):
+            fail(
+                f"matrix system {index} requires one start, objective, and exit"
+            )
+        if not positions(rows, "I"):
+            fail(f"matrix system {index} requires at least one ICE node")
+        start = next(iter(positions(rows, "S")))
+        accessible = reachable(rows, start, doors_open=True)
+        if (not positions(rows, "O").intersection(accessible) or
+                not positions(rows, "E").intersection(accessible)):
+            fail(f"matrix system {index} objective or exit is unreachable")
+    if {
+            system["objective"] for system in matrix_systems
+    } != set(matrix_objective_index):
+        fail("matrix systems must cover every objective family")
     equipment_by_id = {
         item["id"]: (index, item["slot"])
         for index, item in enumerate(equipment)
@@ -579,6 +775,9 @@ def validate(root: object) -> dict[str, object]:
     matrix = check_rows(root.get("matrix"), MATRIX_H, MATRIX_W, MATRIX_TILES, "matrix")
     if sum(row.count("S") for row in matrix) != 1 or sum(row.count("O") for row in matrix) != 1:
         fail("matrix requires exactly one start and one objective")
+    for role in "CDGXUE":
+        if not positions(matrix, role):
+            fail(f"matrix requires a {role} functional node")
     matrix_start = next(iter(positions(matrix, "S")))
     if not positions(matrix, "O").intersection(
             reachable(matrix, matrix_start, doors_open=True)):
@@ -613,6 +812,10 @@ def emit(root: dict[str, object]) -> str:
     contact_index = {
         contact["id"]: index
         for index, contact in enumerate(root["contacts"])
+    }
+    matrix_system_index = {
+        system["id"]: index
+        for index, system in enumerate(root["matrix_systems"])
     }
     lines.append(
         "static const chum_faction "
@@ -711,7 +914,9 @@ def emit(root: dict[str, object]) -> str:
             f"{trigger_ids[mission['cinematic_trigger']]}, "
             f"{requires_supportive}, {family_index[mission['family']]}, "
             f"{contact_index[mission['employer_contact']]}, "
-            f"{faction_index[mission['faction']]}, {mission['risk']}, "
+            f"{faction_index[mission['faction']]}, "
+            f"{matrix_system_index[mission['matrix_system']]}, "
+            f"{mission['risk']}, "
             f"{mission['deadline_hours']}}},"
         )
     lines.extend(["};", ""])
@@ -799,6 +1004,139 @@ def emit(root: dict[str, object]) -> str:
             f"{spell_role_ids[spell['role']]}, {spell['potency']}, "
             f"{spell['drain']}, {spell['range']}, {sustained}, "
             f"{spell['price']}}},"
+        )
+    lines.extend(["};", ""])
+    lines.append(
+        "static const chum_cyberdeck "
+        "CHUM_GENERATED_CYBERDECKS[CHUM_CYBERDECK_COUNT] = {"
+    )
+    for deck in root["cyberdecks"]:
+        lines.append(
+            f"    {{{c_string(deck['id'])}, {c_string(deck['name'])}, "
+            f"{deck['tier']}, {deck['processing']}, {deck['attack']}, "
+            f"{deck['memory']}, {deck['storage']}, {deck['load_speed']}, "
+            f"{deck['max_condition']}, {deck['upgrade_slots']}, "
+            f"{deck['price']}}},"
+        )
+    lines.extend(["};", ""])
+    program_role_ids = {
+        "attack": "CHUM_PROGRAM_ATTACK",
+        "defense": "CHUM_PROGRAM_DEFENSE",
+        "masking": "CHUM_PROGRAM_MASKING",
+        "sensing": "CHUM_PROGRAM_SENSING",
+        "utility": "CHUM_PROGRAM_UTILITY",
+    }
+    program_effect_ids = {
+        "spoof": "CHUM_EFFECT_SPOOF",
+        "sleaze": "CHUM_EFFECT_SLEAZE",
+        "spike": "CHUM_EFFECT_SPIKE",
+        "shred": "CHUM_EFFECT_SHRED",
+        "aegis": "CHUM_EFFECT_AEGIS",
+        "mirror": "CHUM_EFFECT_MIRROR",
+        "hush": "CHUM_EFFECT_HUSH",
+        "probe": "CHUM_EFFECT_PROBE",
+        "atlas": "CHUM_EFFECT_ATLAS",
+        "siphon": "CHUM_EFFECT_SIPHON",
+        "forge": "CHUM_EFFECT_FORGE",
+        "purge": "CHUM_EFFECT_PURGE",
+    }
+    lines.append(
+        "static const chum_program_record "
+        "CHUM_GENERATED_PROGRAMS[CHUM_PROGRAM_COUNT] = {"
+    )
+    for program in root["programs"]:
+        lines.append(
+            f"    {{{c_string(program['id'])}, "
+            f"{c_string(program['name'])}, "
+            f"{program_role_ids[program['role']]}, "
+            f"{program_effect_ids[program['effect']]}, "
+            f"{program['rating']}, {program['size']}, "
+            f"{program['load_cost']}, {program['refresh_cost']}, "
+            f"{program['minimum_tier']}, {program['price']}}},"
+        )
+    lines.extend(["};", ""])
+    matrix_file_index = {
+        record["id"]: index
+        for index, record in enumerate(root["matrix_files"])
+    }
+    lines.append(
+        "static const chum_matrix_file "
+        "CHUM_GENERATED_MATRIX_FILES[CHUM_MATRIX_FILE_COUNT] = {"
+    )
+    for record in root["matrix_files"]:
+        lines.append(
+            f"    {{{c_string(record['id'])}, {c_string(record['name'])}, "
+            f"{record['size']}, {record['value']}, "
+            f"{str(record['mission_bound']).lower()}}},"
+        )
+    lines.extend(["};", ""])
+    ice_family_ids = {
+        "probe": "CHUM_ICE_PROBE",
+        "blocker": "CHUM_ICE_BLOCKER",
+        "attack": "CHUM_ICE_ATTACK",
+        "suppressor": "CHUM_ICE_SUPPRESSOR",
+        "black": "CHUM_ICE_BLACK",
+    }
+    lines.append(
+        "static const chum_matrix_ice "
+        "CHUM_GENERATED_MATRIX_ICE[CHUM_MATRIX_ICE_COUNT] = {"
+    )
+    for record in root["matrix_ice"]:
+        lines.append(
+            f"    {{{c_string(record['id'])}, {c_string(record['name'])}, "
+            f"{ice_family_ids[record['family']]}, {record['integrity']}, "
+            f"{record['trace']}, {record['deck_damage']}, "
+            f"{record['stun_damage']}, {record['persona_damage']}, "
+            f"{str(record['blocking']).lower()}}},"
+        )
+    lines.extend(["};", ""])
+    objective_kind_ids = {
+        "retrieve": "CHUM_MATRIX_RETRIEVE",
+        "upload": "CHUM_MATRIX_UPLOAD",
+        "alter": "CHUM_MATRIX_ALTER",
+        "unlock": "CHUM_MATRIX_UNLOCK",
+        "operate": "CHUM_MATRIX_OPERATE",
+        "disable": "CHUM_MATRIX_DISABLE",
+        "map": "CHUM_MATRIX_MAP",
+        "evade": "CHUM_MATRIX_EVADE",
+    }
+    matrix_objective_index = {
+        record["id"]: index
+        for index, record in enumerate(root["matrix_objectives"])
+    }
+    lines.append(
+        "static const chum_matrix_objective "
+        "CHUM_GENERATED_MATRIX_OBJECTIVES[CHUM_MATRIX_OBJECTIVE_COUNT] = {"
+    )
+    for record in root["matrix_objectives"]:
+        linked_file = (
+            matrix_file_index[record["file"]]
+            if record["file"] is not None else -1
+        )
+        lines.append(
+            f"    {{{c_string(record['id'])}, {c_string(record['name'])}, "
+            f"{objective_kind_ids[record['kind']]}, "
+            f"{program_effect_ids[record['required_effect']]}, "
+            f"{linked_file}, {str(record['quiet']).lower()}}},"
+        )
+    lines.extend(["};", ""])
+    alert_ids = {
+        "unaware": "CHUM_ALERT_UNAWARE",
+        "suspicious": "CHUM_ALERT_SUSPICIOUS",
+        "alarmed": "CHUM_ALERT_ALARMED",
+        "lockdown": "CHUM_ALERT_LOCKDOWN",
+    }
+    lines.append(
+        "static const chum_matrix_system "
+        "CHUM_GENERATED_MATRIX_SYSTEMS[CHUM_MATRIX_SYSTEM_COUNT] = {"
+    )
+    for system in root["matrix_systems"]:
+        rows = ", ".join(c_string(row) for row in system["rows"])
+        lines.append(
+            f"    {{{c_string(system['id'])}, {c_string(system['name'])}, "
+            f"{faction_index[system['owner']]}, {system['tier']}, "
+            f"{matrix_objective_index[system['objective']]}, "
+            f"{alert_ids[system['alert']]}, {{{{{rows}}}}}}},"
         )
     lines.extend(["};", ""])
     equipment_index = {
