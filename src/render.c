@@ -1921,7 +1921,8 @@ static void draw_services(ki_td_soft_renderer *renderer,
         "PROGRAM LOADOUT"
     };
     static const int prices[CHUM_SERVICE_COUNT] =
-        {0, 20, 45, 25, 12, 8, -1, 20, -1, -1};
+        {0, CHUM_RECOVERY_REST_COST, CHUM_RECOVERY_CLINIC_COST,
+         25, 12, 8, -1, 20, -1, -1};
     kilix_ui_style style =
         game_ui_style(GAME_PROFILE.panel, GAME_PROFILE.accent);
     sr_canvas *canvas = ki_td_soft_canvas(renderer);

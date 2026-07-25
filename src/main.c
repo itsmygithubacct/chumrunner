@@ -226,6 +226,28 @@ static int combat_choice_test(void)
     return EXIT_SUCCESS;
 }
 
+static int recovery_economy_test(void)
+{
+    char error[160];
+    chum_recovery_economy_report report = {0};
+    if (!game_recovery_economy_selftest(
+            error, sizeof error, &report)) {
+        (void)fprintf(
+            stderr, "FAIL recovery economy: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS recovery-economy healing=%d stabilization=%d wounds=%d "
+        "resource-costs=%d profiles=%d cycles=%d zero-credit=%d "
+        "costed=%d static-armor=%d roundtrips=%d\n",
+        report.healing_routes, report.stabilization_paths,
+        report.persistent_wound_checks, report.resource_cost_checks,
+        report.soak_profiles, report.soak_cycles,
+        report.zero_credit_recoveries, report.costed_recoveries,
+        report.static_armor_checks, report.roundtrips);
+    return EXIT_SUCCESS;
+}
+
 static int special_test(void)
 {
     char error[160];
@@ -2445,7 +2467,8 @@ static void usage(const char *program)
         "usage: %s [--selftest | --render-test FILE | "
         "--cinematic-test FILE | --save-test DIR | --campaign-test | "
         "--economy-test | --contract-test | --infiltration-test | "
-        "--combat-choice-test | --special-test | --matrix-test | "
+        "--combat-choice-test | --recovery-economy-test | "
+        "--special-test | --matrix-test | "
         "--dialogue-test | "
         "--store-availability-test | "
         "--save-boundary-test | --failure-test | --archetype-route-test | "
@@ -2476,6 +2499,8 @@ int main(int argc, char **argv)
         return infiltration_test();
     if (argc == 2 && strcmp(argv[1], "--combat-choice-test") == 0)
         return combat_choice_test();
+    if (argc == 2 && strcmp(argv[1], "--recovery-economy-test") == 0)
+        return recovery_economy_test();
     if (argc == 2 && strcmp(argv[1], "--special-test") == 0)
         return special_test();
     if (argc == 2 && strcmp(argv[1], "--matrix-test") == 0)
@@ -2521,7 +2546,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.33.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.34.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

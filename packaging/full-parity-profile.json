@@ -37,7 +37,7 @@
     {"id": "CR-COMBAT-007", "priority": "P1", "status": "DONE", "evidence": ["content/campaign.json", "src/game.h", "src/game.c", "src/render.c", "Makefile"]},
     {"id": "CR-COMBAT-008", "priority": "P1", "status": "DONE", "evidence": ["src/game.h", "src/game.c", "src/contracts.c", "src/render.c", "Makefile"]},
     {"id": "CR-COMBAT-009", "priority": "P1", "status": "DONE", "evidence": ["src/game.h", "src/game.c", "src/contracts.c", "src/render.c", "Makefile"]},
-    {"id": "CR-COMBAT-010", "priority": "P1", "status": "PARTIAL", "evidence": ["src/game.c", "src/render.c"]},
+    {"id": "CR-COMBAT-010", "priority": "P1", "status": "DONE", "evidence": ["content/campaign.json", "src/game.h", "src/game.c", "src/contracts.c", "src/main.c", "src/render.c", "packaging/recovery-economy-policy.json", "packaging/failure-recovery-matrix.json", "tools/check_recovery_economy_policy.py", "tests/test_recovery_economy_policy.py", "Makefile"]},
     {"id": "CR-SPECIAL-001", "priority": "P0", "status": "DONE", "evidence": ["content/campaign.json", "src/game.c", "src/render.c"]},
     {"id": "CR-SPECIAL-002", "priority": "P0", "status": "DONE", "evidence": ["src/game.h", "src/game.c"]},
     {"id": "CR-SPECIAL-003", "priority": "P0", "status": "DONE", "evidence": ["content/campaign.json", "src/game.c", "src/render.c"]},

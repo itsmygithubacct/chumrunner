@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-COMBAT-010",
+  "constants": {
+    "rest_credits": 20,
+    "rest_hours": 8,
+    "clinic_credits": 45,
+    "crew_wipe_hours": 12
+  },
+  "healing_routes": [
+    {
+      "id": "medpatch",
+      "scope": "single-runner",
+      "effect": "physical-condition",
+      "resource": "owned-consumable",
+      "cost": 1,
+      "power": 30,
+      "price": 18
+    },
+    {
+      "id": "stitch-light",
+      "scope": "caster",
+      "effect": "physical-condition",
+      "resource": "stun-drain",
+      "minimum_cost": 1,
+      "training_price": 80
+    },
+    {
+      "id": "safehouse-rest",
+      "scope": "active-roster",
+      "effect": "partial-condition-and-recovery-step",
+      "resource": "credits-and-time",
+      "credits": 20,
+      "hours": 8
+    },
+    {
+      "id": "trauma-clinic",
+      "scope": "single-runner",
+      "effect": "full-condition-and-recovery",
+      "resource": "credits",
+      "credits": 45
+    }
+  ],
+  "stabilization_paths": [
+    {
+      "id": "encounter-victory",
+      "trigger": "downed-runner-after-victory",
+      "result": "recovering",
+      "physical_condition": "one-quarter-maximum-minimum-one",
+      "stun": "below-maximum",
+      "recovery_runs": 1
+    },
+    {
+      "id": "total-crew-loss",
+      "trigger": "no-conscious-runner",
+      "result": "safehouse-active-wounded",
+      "physical_condition": "one-half-maximum-minimum-one",
+      "stun": "one-half-maximum",
+      "credits": 0,
+      "hours": 12,
+      "reputation": "minus-one-if-positive"
+    }
+  ],
+  "persistent_wounds": {
+    "fields": [
+      "hp",
+      "stun",
+      "runner_state",
+      "recovery_runs"
+    ],
+    "save_version": 12,
+    "roundtrips": 1,
+    "clearing_routes": [
+      "safehouse-rest",
+      "trauma-clinic"
+    ]
+  },
+  "armor_model": {
+    "degradation": "not-used",
+    "behavior": "static-mitigation",
+    "mutation_checks": 1
+  },
+  "soak": {
+    "profiles": [
+      {
+        "id": "zero-credit-resume",
+        "starting_credits": 0,
+        "followup": "playable-work"
+      },
+      {
+        "id": "exact-rest-budget",
+        "starting_credits": 20,
+        "followup": "safehouse-rest"
+      },
+      {
+        "id": "exact-clinic-budget",
+        "starting_credits": 45,
+        "followup": "trauma-clinic"
+      }
+    ],
+    "cycles_per_profile": 256,
+    "total_cycles": 768,
+    "zero_credit_recoveries": 256,
+    "costed_recoveries": 768
+  },
+  "acceptance": {
+    "healing_routes": 4,
+    "stabilization_paths": 2,
+    "persistent_wound_checks": 4,
+    "resource_cost_checks": 4,
+    "soak_profiles": 3,
+    "soak_cycles": 768,
+    "zero_credit_recoveries": 256,
+    "costed_recoveries": 768,
+    "static_armor_checks": 1,
+    "roundtrips": 1
+  },
+  "native_test": {
+    "function": "game_recovery_economy_selftest",
+    "command": "--recovery-economy-test",
+    "make_target": "test-recovery-economy",
+    "healing_routes": 4,
+    "stabilization_paths": 2,
+    "persistent_wound_checks": 4,
+    "resource_cost_checks": 4,
+    "soak_profiles": 3,
+    "soak_cycles": 768,
+    "zero_credit_recoveries": 256,
+    "costed_recoveries": 768,
+    "static_armor_checks": 1,
+    "roundtrips": 1
+  }
+}

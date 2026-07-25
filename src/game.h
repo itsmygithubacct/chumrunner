@@ -383,6 +383,13 @@ typedef enum chum_service {
     CHUM_SERVICE_COUNT = 10
 } chum_service;
 
+enum {
+    CHUM_RECOVERY_REST_COST = 20,
+    CHUM_RECOVERY_REST_HOURS = 8,
+    CHUM_RECOVERY_CLINIC_COST = 45,
+    CHUM_RECOVERY_WIPE_HOURS = 12
+};
+
 typedef enum chum_contact_kind {
     CHUM_CONTACT_BROKER = 0,
     CHUM_CONTACT_EMPLOYER = 1,
@@ -1061,6 +1068,19 @@ typedef struct chum_combat_choice_report {
     int ordinary_armor_checks;
 } chum_combat_choice_report;
 
+typedef struct chum_recovery_economy_report {
+    int healing_routes;
+    int stabilization_paths;
+    int persistent_wound_checks;
+    int resource_cost_checks;
+    int soak_profiles;
+    int soak_cycles;
+    int zero_credit_recoveries;
+    int costed_recoveries;
+    int static_armor_checks;
+    int roundtrips;
+} chum_recovery_economy_report;
+
 typedef struct game_profile {
     const char *id;
     const char *title;
@@ -1490,6 +1510,9 @@ bool game_runner_loadout_selftest(
 bool game_combat_choice_selftest(
     char *error, size_t error_size,
     chum_combat_choice_report *report);
+bool game_recovery_economy_selftest(
+    char *error, size_t error_size,
+    chum_recovery_economy_report *report);
 bool game_contract_selftest(char *error, size_t error_size,
                             chum_contract_report *report);
 bool game_contract_world_selftest(char *error, size_t error_size);

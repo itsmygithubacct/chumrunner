@@ -1854,7 +1854,10 @@ static void restore_crew_after_failure(game_state *game)
     if (game->generated_contract.state == CHUM_CONTRACT_ACTIVE)
         (void)game_contract_resolve(
             game, CHUM_CONTRACT_FAILURE, CHUM_OUTCOME_LOUD);
-    set_message(game, "The crew wakes at the safehouse. The failed run persists.");
+    game_advance_campaign_time(game, CHUM_RECOVERY_WIPE_HOURS);
+    set_message(
+        game,
+        "The crew wakes wounded after 12 recovery hours. The failed run persists.");
 }
 
 static void finish_encounter(game_state *game)
@@ -4347,7 +4350,7 @@ static game_event move_tactical(game_state *game, int dx, int dy)
 
 static game_event rest_at_safehouse(game_state *game)
 {
-    const int cost = 20;
+    const int cost = CHUM_RECOVERY_REST_COST;
     int index;
     bool needs_recovery = false;
     if (!game ||
@@ -4372,7 +4375,7 @@ static game_event rest_at_safehouse(game_state *game)
         return GAME_EVENT_CONFIRM;
     }
     game->credits -= cost;
-    game_advance_campaign_time(game, 8);
+    game_advance_campaign_time(game, CHUM_RECOVERY_REST_HOURS);
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
         chum_crew_member *member = &game->crew[index];
         if (!member_on_active_roster(member)) continue;
@@ -4430,7 +4433,7 @@ static int conscious_runner_count(const game_state *game)
 static game_event clinic_service(game_state *game, int owner)
 {
     chum_crew_member *member;
-    const int cost = 45;
+    const int cost = CHUM_RECOVERY_CLINIC_COST;
     if (owner < 0 || owner >= CHUM_CREW_COUNT) return GAME_EVENT_NONE;
     member = &game->crew[owner];
     if (member->runner_state == CHUM_RUNNER_AVAILABLE) {
@@ -12574,6 +12577,281 @@ bool game_combat_choice_selftest(
     return true;
 }
 
+bool game_recovery_economy_selftest(
+    char *error, size_t error_size,
+    chum_recovery_economy_report *report)
+{
+    enum {
+        RECOVERY_SOAK_PROFILES = 3,
+        RECOVERY_SOAK_CYCLES_PER_PROFILE = 256
+    };
+    chum_recovery_economy_report result = {0};
+    game_state game;
+    game_state restored;
+    const chum_item *medpatch = game_content_item(0);
+    const chum_spell *healing_spell = game_content_spell(2);
+    uint8_t first[GAME_SAVE_BYTES];
+    uint8_t second[GAME_SAVE_BYTES];
+    int profile;
+    int cycle;
+    int index;
+    int hp_before;
+    int stun_before;
+    int credits_before;
+    int hour_before;
+    int armor_before;
+    int armor_id_before;
+    uint32_t owned_armor_before;
+
+    if (!medpatch || strcmp(medpatch->id, "medpatch") != 0 ||
+        medpatch->power != 30 || medpatch->price != 18 ||
+        !healing_spell ||
+        strcmp(healing_spell->id, "stitch-light") != 0 ||
+        healing_spell->role != CHUM_SPELL_HEALING ||
+        healing_spell->drain <= 0 || healing_spell->price != 80)
+        return fail_test(
+            error, error_size,
+            "recovery fixture content differs from its priced healing routes");
+
+    game_init(&game);
+    game.crew[0].hp =
+        maximum_int(1, game.crew[0].max_hp - medpatch->power - 5);
+    game.crew[0].inventory[0] = 1;
+    hp_before = game.crew[0].hp;
+    if (game_inventory_use(&game, 0, 0) != GAME_EVENT_REWARD ||
+        game.crew[0].inventory[0] != 0 ||
+        game.crew[0].hp !=
+            minimum_int(game.crew[0].max_hp, hp_before + medpatch->power))
+        return fail_test(
+            error, error_size,
+            "finite medpatch healing did not consume its owned item");
+    result.healing_routes++;
+    result.resource_cost_checks++;
+
+    game_init(&game);
+    if (!apply_starter_archetype(
+            &game, CHUM_ARCHETYPE_EMBER_SEER))
+        return fail_test(
+            error, error_size,
+            "healing spell recovery fixture did not load");
+    game.crew[0].known_spell_mask |= spell_bit(2);
+    game.crew[0].active_spell = 2;
+    if (game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size,
+            "healing spell recovery fixture did not enter combat");
+    game.active_crew = 0;
+    game.crew[0].hp =
+        maximum_int(1, game.crew[0].max_hp - healing_spell->potency);
+    hp_before = game.crew[0].hp;
+    stun_before = game.crew[0].stun;
+    if (game_spell_cast(&game, 0) != GAME_EVENT_HIT ||
+        game.crew[0].hp <= hp_before ||
+        game.crew[0].stun <= stun_before)
+        return fail_test(
+            error, error_size,
+            "healing spell did not exchange Stun drain for physical recovery");
+    result.healing_routes++;
+    result.resource_cost_checks++;
+
+    game_init(&game);
+    game.credits = CHUM_RECOVERY_REST_COST;
+    game.crew[0].hp = 1;
+    hp_before = game.crew[0].hp;
+    hour_before = game.campaign_hour;
+    if (game_open_services(&game) == GAME_EVENT_NONE ||
+        game_service_purchase(
+            &game, CHUM_SERVICE_REST, 0) == GAME_EVENT_NONE ||
+        game.credits != 0 ||
+        game.campaign_hour !=
+            hour_before + CHUM_RECOVERY_REST_HOURS ||
+        game.crew[0].hp <= hp_before)
+        return fail_test(
+            error, error_size,
+            "safehouse rest did not charge credits and campaign time");
+    result.healing_routes++;
+    result.resource_cost_checks++;
+
+    game_init(&game);
+    game.credits = CHUM_RECOVERY_CLINIC_COST;
+    game.crew[1].hp = 1;
+    game.crew[1].stun = maximum_int(0, game.crew[1].max_stun - 1);
+    if (game_open_services(&game) == GAME_EVENT_NONE ||
+        game_service_purchase(
+            &game, CHUM_SERVICE_CLINIC, 1) != GAME_EVENT_REWARD ||
+        game.credits != 0 ||
+        game.crew[1].hp != game.crew[1].max_hp ||
+        game.crew[1].stun != 0 ||
+        game.crew[1].runner_state != CHUM_RUNNER_ACTIVE)
+        return fail_test(
+            error, error_size,
+            "trauma clinic did not charge for full single-runner recovery");
+    result.healing_routes++;
+    result.resource_cost_checks++;
+
+    game_init(&game);
+    if (game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size,
+            "victory stabilization fixture did not enter combat");
+    game.crew[1].hp = 0;
+    game.crew[1].stun = game.crew[1].max_stun;
+    game.crew[1].runner_state = CHUM_RUNNER_INCAPACITATED;
+    game.crew[1].recovery_runs = 0;
+    game.enemy_count = 0;
+    finish_encounter(&game);
+    if (game.crew[1].runner_state != CHUM_RUNNER_RECOVERING ||
+        game.crew[1].hp != maximum_int(1, game.crew[1].max_hp / 4) ||
+        game.crew[1].stun !=
+            minimum_int(
+                game.crew[1].max_stun - 1,
+                game.crew[1].max_stun / 2) ||
+        game.crew[1].recovery_runs != 1)
+        return fail_test(
+            error, error_size,
+            "encounter victory did not stabilize a persistent wound");
+    result.stabilization_paths++;
+    result.persistent_wound_checks += 4;
+    if (game_save_encode(&game, first) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, first, sizeof first) ||
+        restored.crew[1].runner_state != CHUM_RUNNER_RECOVERING ||
+        restored.crew[1].hp != game.crew[1].hp ||
+        restored.crew[1].stun != game.crew[1].stun ||
+        restored.crew[1].recovery_runs != 1 ||
+        game_save_encode(&restored, second) != GAME_SAVE_BYTES ||
+        memcmp(first, second, sizeof first) != 0)
+        return fail_test(
+            error, error_size,
+            "persistent recovery wound did not round-trip canonically");
+    result.roundtrips++;
+
+    game_init(&game);
+    game.credits = 0;
+    game.reputation = 0;
+    for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+        game.crew[index].hp = 0;
+        game.crew[index].stun = game.crew[index].max_stun;
+        game.crew[index].runner_state = CHUM_RUNNER_INCAPACITATED;
+        game.crew[index].recovery_runs = 0;
+    }
+    hour_before = game.campaign_hour;
+    restore_crew_after_failure(&game);
+    if (!crew_alive(&game) || game.credits != 0 ||
+        game.campaign_hour !=
+            hour_before + CHUM_RECOVERY_WIPE_HOURS)
+        return fail_test(
+            error, error_size,
+            "zero-credit crew loss did not reach its time-costed recovery");
+    for (index = 0; index < CHUM_CREW_COUNT; ++index)
+        if (game.crew[index].runner_state != CHUM_RUNNER_ACTIVE ||
+            game.crew[index].hp !=
+                maximum_int(1, game.crew[index].max_hp / 2) ||
+            game.crew[index].stun != game.crew[index].max_stun / 2)
+            return fail_test(
+                error, error_size,
+                "crew-loss recovery erased or failed to stabilize its wound");
+    result.stabilization_paths++;
+
+    game_init(&game);
+    if (game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size,
+            "static armor fixture did not enter combat");
+    armor_before = member_armor(&game.crew[0]);
+    armor_id_before = game.crew[0].armor_id;
+    owned_armor_before = game.crew[0].owned_equipment_mask;
+    hp_before = game.crew[0].hp;
+    damage_crew(&game, 0, 0, armor_before + 5);
+    if (game.crew[0].hp >= hp_before ||
+        member_armor(&game.crew[0]) != armor_before ||
+        game.crew[0].armor_id != armor_id_before ||
+        game.crew[0].owned_equipment_mask != owned_armor_before)
+        return fail_test(
+            error, error_size,
+            "static armor mitigation unexpectedly degraded after damage");
+    result.static_armor_checks++;
+
+    result.soak_profiles = RECOVERY_SOAK_PROFILES;
+    for (profile = 0; profile < RECOVERY_SOAK_PROFILES; ++profile) {
+        for (cycle = 0;
+             cycle < RECOVERY_SOAK_CYCLES_PER_PROFILE; ++cycle) {
+            game_init(&game);
+            game.credits =
+                profile == 0 ? 0 :
+                (profile == 1 ?
+                 CHUM_RECOVERY_REST_COST :
+                 CHUM_RECOVERY_CLINIC_COST);
+            game.reputation = 0;
+            for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+                game.crew[index].hp = 0;
+                game.crew[index].stun = game.crew[index].max_stun;
+                game.crew[index].runner_state =
+                    CHUM_RUNNER_INCAPACITATED;
+                game.crew[index].recovery_runs = 0;
+            }
+            credits_before = game.credits;
+            hour_before = game.campaign_hour;
+            restore_crew_after_failure(&game);
+            if (!crew_alive(&game) ||
+                game.credits != credits_before ||
+                game.campaign_hour !=
+                    hour_before + CHUM_RECOVERY_WIPE_HOURS)
+                return fail_test(
+                    error, error_size,
+                    "recovery soak found free healing or a crew-loss soft lock");
+            result.soak_cycles++;
+            result.costed_recoveries++;
+            if (profile == 0) {
+                if (game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER)
+                    return fail_test(
+                        error, error_size,
+                        "zero-credit recovery could not resume playable work");
+                result.zero_credit_recoveries++;
+            } else if (game_open_services(&game) == GAME_EVENT_NONE) {
+                return fail_test(
+                    error, error_size,
+                    "post-loss paid recovery services were unreachable");
+            } else if (profile == 1) {
+                if (game_service_purchase(
+                        &game, CHUM_SERVICE_REST, 0) ==
+                        GAME_EVENT_NONE ||
+                    game.credits != 0 ||
+                    game.campaign_hour !=
+                        hour_before + CHUM_RECOVERY_WIPE_HOURS +
+                        CHUM_RECOVERY_REST_HOURS)
+                    return fail_test(
+                        error, error_size,
+                        "rest-profile recovery soak escaped its costs");
+            } else if (game_service_purchase(
+                           &game, CHUM_SERVICE_CLINIC, 0) !=
+                           GAME_EVENT_REWARD ||
+                       game.credits != 0 ||
+                       game.crew[0].hp != game.crew[0].max_hp) {
+                return fail_test(
+                    error, error_size,
+                    "clinic-profile recovery soak escaped its costs");
+            }
+        }
+    }
+
+    if (result.healing_routes != 4 ||
+        result.stabilization_paths != 2 ||
+        result.persistent_wound_checks != 4 ||
+        result.resource_cost_checks != 4 ||
+        result.soak_profiles != 3 ||
+        result.soak_cycles != 768 ||
+        result.zero_credit_recoveries != 256 ||
+        result.costed_recoveries != 768 ||
+        result.static_armor_checks != 1 ||
+        result.roundtrips != 1)
+        return fail_test(
+            error, error_size,
+            "recovery-economy acceptance coverage is incomplete");
+    if (report) *report = result;
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
 bool game_special_selftest(char *error, size_t error_size)
 {
     game_state game;
@@ -14120,7 +14398,7 @@ bool game_failure_selftest(char *error, size_t error_size,
         enemy_turn(&game);
         if (!failure_at_safehouse(&game) ||
             game.credits != credits ||
-            game.campaign_hour != hour ||
+            game.campaign_hour != hour + CHUM_RECOVERY_WIPE_HOURS ||
             game.reputation != reputation - 1)
             return fail_failure_test(
                 error, error_size, case_id,
@@ -14156,7 +14434,7 @@ bool game_failure_selftest(char *error, size_t error_size,
             game.facility_alert != CHUM_ALERT_LOCKDOWN ||
             game.mission_phase != 1 ||
             game.credits != credits ||
-            game.campaign_hour != hour ||
+            game.campaign_hour != hour + CHUM_RECOVERY_WIPE_HOURS ||
             game.reputation != 4)
             return fail_failure_test(
                 error, error_size, case_id,
@@ -14196,7 +14474,7 @@ bool game_failure_selftest(char *error, size_t error_size,
         if (game_spell_cast(&game, 0) != GAME_EVENT_ATTACK ||
             !failure_at_safehouse(&game) ||
             game.credits != credits ||
-            game.campaign_hour != hour ||
+            game.campaign_hour != hour + CHUM_RECOVERY_WIPE_HOURS ||
             game.reputation != 4)
             return fail_failure_test(
                 error, error_size, case_id,
@@ -14235,7 +14513,7 @@ bool game_failure_selftest(char *error, size_t error_size,
                 GAME_EVENT_ATTACK ||
             !failure_at_safehouse(&game) ||
             game.credits != credits ||
-            game.campaign_hour != hour ||
+            game.campaign_hour != hour + CHUM_RECOVERY_WIPE_HOURS ||
             game.reputation != 4)
             return fail_failure_test(
                 error, error_size, case_id,
@@ -14269,7 +14547,8 @@ bool game_failure_selftest(char *error, size_t error_size,
             !failure_at_safehouse(&game) ||
             game.facility_route != CHUM_FACILITY_FAILED ||
             game.credits != credits ||
-            game.campaign_hour != hour + 1 ||
+            game.campaign_hour !=
+                hour + 1 + CHUM_RECOVERY_WIPE_HOURS ||
             game.reputation != 4)
             return fail_failure_test(
                 error, error_size, case_id,
@@ -14314,7 +14593,7 @@ bool game_failure_selftest(char *error, size_t error_size,
             game.crew[CHUM_ROLE_DECKER].deck_condition !=
                 deck_condition - deck_cost ||
             game.credits != credits ||
-            game.campaign_hour != hour ||
+            game.campaign_hour != hour + CHUM_RECOVERY_WIPE_HOURS ||
             game.reputation != 4)
             return fail_failure_test(
                 error, error_size, case_id,

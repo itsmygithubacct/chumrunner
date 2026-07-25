@@ -59,7 +59,7 @@ EXPECTED_CASES = (
         "terminal_state": "safehouse-active",
         "expected_costs": {
             "credits": 0,
-            "campaign_hours": 0,
+            "campaign_hours": 12,
             "reputation": -1,
             "loyalty": 0,
             "deck_condition": 0,
@@ -72,7 +72,7 @@ EXPECTED_CASES = (
         "terminal_state": "safehouse-active",
         "expected_costs": {
             "credits": 0,
-            "campaign_hours": 0,
+            "campaign_hours": 12,
             "reputation": -1,
             "loyalty": 0,
             "deck_condition": 0,
@@ -85,7 +85,7 @@ EXPECTED_CASES = (
         "terminal_state": "safehouse-active",
         "expected_costs": {
             "credits": 0,
-            "campaign_hours": 0,
+            "campaign_hours": 12,
             "reputation": -1,
             "loyalty": 0,
             "deck_condition": 0,
@@ -98,7 +98,7 @@ EXPECTED_CASES = (
         "terminal_state": "safehouse-active",
         "expected_costs": {
             "credits": 0,
-            "campaign_hours": 0,
+            "campaign_hours": 12,
             "reputation": -1,
             "loyalty": 0,
             "deck_condition": 0,
@@ -111,7 +111,7 @@ EXPECTED_CASES = (
         "terminal_state": "safehouse-active",
         "expected_costs": {
             "credits": 0,
-            "campaign_hours": 1,
+            "campaign_hours": 13,
             "reputation": -1,
             "loyalty": 0,
             "deck_condition": 0,
@@ -124,7 +124,7 @@ EXPECTED_CASES = (
         "terminal_state": "safehouse-active",
         "expected_costs": {
             "credits": 0,
-            "campaign_hours": 0,
+            "campaign_hours": 12,
             "reputation": -1,
             "loyalty": 0,
             "deck_condition": "-max(4, matrix_tier * 2)",
@@ -337,6 +337,7 @@ def validate(
         "game->mode = GAME_MODE_WORLD",
         "game->facility_route = CHUM_FACILITY_FAILED",
         "game->reputation--",
+        "game_advance_campaign_time(game, CHUM_RECOVERY_WIPE_HOURS)",
     ):
         if token not in recovery:
             fail(f"safehouse recovery operation is missing: {token}")

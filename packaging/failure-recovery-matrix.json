@@ -10,7 +10,7 @@
       "terminal_state": "safehouse-active",
       "expected_costs": {
         "credits": 0,
-        "campaign_hours": 0,
+        "campaign_hours": 12,
         "reputation": -1,
         "loyalty": 0,
         "deck_condition": 0
@@ -23,7 +23,7 @@
       "terminal_state": "safehouse-active",
       "expected_costs": {
         "credits": 0,
-        "campaign_hours": 0,
+        "campaign_hours": 12,
         "reputation": -1,
         "loyalty": 0,
         "deck_condition": 0
@@ -36,7 +36,7 @@
       "terminal_state": "safehouse-active",
       "expected_costs": {
         "credits": 0,
-        "campaign_hours": 0,
+        "campaign_hours": 12,
         "reputation": -1,
         "loyalty": 0,
         "deck_condition": 0
@@ -49,7 +49,7 @@
       "terminal_state": "safehouse-active",
       "expected_costs": {
         "credits": 0,
-        "campaign_hours": 0,
+        "campaign_hours": 12,
         "reputation": -1,
         "loyalty": 0,
         "deck_condition": 0
@@ -62,7 +62,7 @@
       "terminal_state": "safehouse-active",
       "expected_costs": {
         "credits": 0,
-        "campaign_hours": 1,
+        "campaign_hours": 13,
         "reputation": -1,
         "loyalty": 0,
         "deck_condition": 0
@@ -75,7 +75,7 @@
       "terminal_state": "safehouse-active",
       "expected_costs": {
         "credits": 0,
-        "campaign_hours": 0,
+        "campaign_hours": 12,
         "reputation": -1,
         "loyalty": 0,
         "deck_condition": "-max(4, matrix_tier * 2)"

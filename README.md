@@ -141,10 +141,10 @@ does not own game data or runtime logic.
   recovery lead. New-game onboarding can instead enable permanent roster loss:
   a downed companion becomes LOST and their inventory is inaccessible, while
   Rook always remains capturable and recoverable so the campaign has a defined
-  continuation. A crew wipe still returns deployed runners to the safehouse
-  with the failed route recorded. Enemy damage, battlefield hazards, spell
-  drain, channeling, facility magic, and Matrix dumpshock all share that
-  total-loss recovery boundary.
+  continuation. A crew wipe still returns deployed runners wounded to the
+  safehouse after 12 recovery hours, with the failed route recorded. Enemy
+  damage, battlefield hazards, spell drain, channeling, facility magic, and
+  Matrix dumpshock all share that time-costed total-loss recovery boundary.
 - Every runner has a bounded personal inventory, equipped loadout, compatible
   reserve ammunition, and persistent magazines. The Null Market safehouse
   keeps a separate 96-slot group stash; items, ammunition splits or full
@@ -408,6 +408,15 @@ action points, blast exposure, or the capture objective.
 `make combat-choice-policy` checks the runtime comparison contract.
 `make test-combat-choices` executes all twelve winner-to-alternative
 comparisons plus safe and unsafe blast placements.
+
+`packaging/recovery-economy-policy.json` locks finite medpatches, a
+Stun-draining healing spell, 20-credit/eight-hour group rest, 45-credit
+single-runner clinic care, victory stabilization, and persistent v12 wounds.
+Equipped armor is static rather than degradable; condition, consumables,
+credits, and campaign time carry the recovery cost. A 768-cycle soak proves
+that every crew wipe spends twelve hours while 256 zero-credit cases still
+resume playable work. `make recovery-economy-policy` checks the contract;
+`make test-recovery-economy` executes the native route and soak replay.
 
 `packaging/world-topology-policy.json` locks the append-only eight-district
 prefix, three interior node classes, all 20 bidirectional links, four gate

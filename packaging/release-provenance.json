@@ -212,6 +212,7 @@
     "packaging/roster-consequence-policy.json",
     "packaging/runner-loadout-policy.json",
     "packaging/combat-choice-policy.json",
+    "packaging/recovery-economy-policy.json",
     "assets/audio/source-provenance.json",
     "assets/graphics/manifest.json",
     "assets/graphics/cinematics/index.json"
