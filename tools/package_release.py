@@ -19,6 +19,7 @@ STATIC_FILES = (
     "packaging/kilix-content.json",
     "packaging/full-parity-profile.json",
     "packaging/compatibility-policy.json",
+    "packaging/release-provenance.json",
     "assets/audio/source-provenance.json",
     "assets/audio/core/noir/manifest.json",
     "assets/graphics/README.md",

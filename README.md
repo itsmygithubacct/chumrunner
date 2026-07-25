@@ -295,6 +295,9 @@ callbacks across v11 migration and a v12 round trip.
 `make release-gate` adds all shared-library suites, strict Clang warnings,
 ASan/UBSan, sound-provider auditing, a clean rebuild, and a deterministic
 self-contained archive in `dist/` with its SHA-256 file.
+`make provenance` validates the complete runtime license inventory, asset
+source assertions, public-document hygiene, and denied binary inputs by name,
+signature, and hash. The same policy audits every finished release archive.
 
 `packaging/full-parity-profile.json` is the machine-readable status ledger for
 all 73 required P0/P1 requirements. `make profile` validates its locked ID and

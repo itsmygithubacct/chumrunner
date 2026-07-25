@@ -1,0 +1,211 @@
+{
+  "schema_version": 1,
+  "scan_roots": [
+    ".github",
+    ".gitignore",
+    ".gitmodules",
+    "LICENSE",
+    "Makefile",
+    "README.md",
+    "assets",
+    "content",
+    "docs",
+    "packaging",
+    "src",
+    "tests",
+    "tools"
+  ],
+  "forbidden": {
+    "extensions": [
+      ".32x",
+      ".7z",
+      ".bin",
+      ".chd",
+      ".gb",
+      ".gba",
+      ".gbc",
+      ".gen",
+      ".img",
+      ".iso",
+      ".nes",
+      ".rar",
+      ".rom",
+      ".sfc",
+      ".smc",
+      ".zip"
+    ],
+    "filename_fragments": [
+      "cartridge-dump",
+      "cartridge_dump",
+      "memory-dump",
+      "memory_dump",
+      "rom-dump",
+      "rom_dump"
+    ],
+    "documentation_extensions": [".md", ".rst", ".txt"],
+    "documentation_phrases": [
+      "decompil",
+      "disassembl",
+      "extracted proprietary",
+      "reference rom",
+      "reverse engineering",
+      "reverse-engineering",
+      "rom dump"
+    ],
+    "sha256": [],
+    "signatures": [
+      {
+        "label": "iNES cartridge image",
+        "offset": 0,
+        "hex": "4e45531a"
+      },
+      {
+        "label": "Sega cartridge image",
+        "offset": 256,
+        "hex": "53454741"
+      }
+    ]
+  },
+  "licenses": [
+    {
+      "id": "chumrunner",
+      "spdx": "MIT",
+      "source_path": "LICENSE",
+      "archive_path": "LICENSE",
+      "marker": "MIT License"
+    },
+    {
+      "id": "kilix-game-kit",
+      "spdx": "MIT",
+      "source_path": "third_party/kilix-game-kit/LICENSE",
+      "archive_path": "licenses/kilix-game-kit.txt",
+      "marker": "MIT License"
+    },
+    {
+      "id": "kilix-top-down-engine",
+      "spdx": "MIT",
+      "source_path": "third_party/kilix-top-down-engine/LICENSE",
+      "archive_path": "licenses/kilix-top-down-engine.txt",
+      "marker": "MIT License"
+    },
+    {
+      "id": "kilix-world",
+      "spdx": "MIT",
+      "source_path": "third_party/kilix-world/LICENSE",
+      "archive_path": "licenses/kilix-world.txt",
+      "marker": "MIT License"
+    },
+    {
+      "id": "kilix-assets",
+      "spdx": "MIT",
+      "source_path": "third_party/kilix-assets/LICENSE",
+      "archive_path": "licenses/kilix-assets.txt",
+      "marker": "MIT License"
+    },
+    {
+      "id": "kilix-ui",
+      "spdx": "MIT",
+      "source_path": "third_party/kilix-ui/LICENSE",
+      "archive_path": "licenses/kilix-ui.txt",
+      "marker": "MIT License"
+    },
+    {
+      "id": "kilix-story",
+      "spdx": "MIT",
+      "source_path": "third_party/kilix-story/LICENSE",
+      "archive_path": "licenses/kilix-story.txt",
+      "marker": "MIT License"
+    },
+    {
+      "id": "kilix-state",
+      "spdx": "MIT",
+      "source_path": "third_party/kilix-game-kit/third_party/kilix-state/LICENSE",
+      "archive_path": "licenses/kilix-state.txt",
+      "marker": "MIT License"
+    },
+    {
+      "id": "pcm-mixer",
+      "spdx": "MIT",
+      "source_path": "third_party/kilix-game-kit/third_party/pcm-mixer/LICENSE",
+      "archive_path": "licenses/pcm-mixer.txt",
+      "marker": "MIT License"
+    },
+    {
+      "id": "soft-raster",
+      "spdx": "MIT",
+      "source_path": "third_party/kilix-game-kit/third_party/soft-raster/LICENSE",
+      "archive_path": "licenses/soft-raster.txt",
+      "marker": "MIT License"
+    },
+    {
+      "id": "kitty-terminal-session",
+      "spdx": "MIT",
+      "source_path": "third_party/kilix-game-kit/third_party/kitty-terminal-session/LICENSE",
+      "archive_path": "licenses/kitty-terminal-session.txt",
+      "marker": "MIT License"
+    },
+    {
+      "id": "kitty-framebuffer",
+      "spdx": "MIT",
+      "source_path": "third_party/kilix-game-kit/third_party/kitty-terminal-session/third_party/kitty-framebuffer/LICENSE",
+      "archive_path": "licenses/kitty-framebuffer.txt",
+      "marker": "MIT License"
+    },
+    {
+      "id": "kitty-input",
+      "spdx": "MIT",
+      "source_path": "third_party/kilix-game-kit/third_party/kitty-terminal-session/third_party/kitty-input/LICENSE",
+      "archive_path": "licenses/kitty-input.txt",
+      "marker": "MIT License"
+    },
+    {
+      "id": "kitty-keyboard",
+      "spdx": "MIT",
+      "source_path": "third_party/kilix-game-kit/third_party/kitty-terminal-session/third_party/kitty-input/third_party/kitty_keyboard/LICENSE",
+      "archive_path": "licenses/kitty-keyboard.txt",
+      "marker": "MIT License"
+    }
+  ],
+  "provenance_records": [
+    {
+      "path": "assets/audio/source-provenance.json",
+      "assertions": [
+        {"path": ["schema_version"], "equals": 1},
+        {
+          "path": ["source_audio_policy"],
+          "equals": "CC0 1.0 or public domain only"
+        },
+        {"path": ["collections"], "minimum_length": 1}
+      ]
+    },
+    {
+      "path": "assets/graphics/manifest.json",
+      "assertions": [
+        {"path": ["schema_version"], "equals": 1},
+        {"path": ["provenance", "clean_room"], "equals": true},
+        {
+          "path": [
+            "provenance",
+            "copyrighted_game_assets_used_as_references"
+          ],
+          "equals": false
+        },
+        {"path": ["atlases"], "minimum_length": 7}
+      ]
+    },
+    {
+      "path": "assets/graphics/cinematics/index.json",
+      "assertions": [
+        {"path": ["schema_version"], "equals": 1},
+        {"path": ["scenes"], "minimum_length": 18}
+      ]
+    }
+  ],
+  "required_archive_paths": [
+    "README.md",
+    "packaging/release-provenance.json",
+    "assets/audio/source-provenance.json",
+    "assets/graphics/manifest.json",
+    "assets/graphics/cinematics/index.json"
+  ]
+}

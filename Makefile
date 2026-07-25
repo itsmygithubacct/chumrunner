@@ -55,6 +55,8 @@ PARITY_PROFILE := packaging/full-parity-profile.json
 PARITY_CHECKER := tools/check_parity_profile.py
 COMPATIBILITY_POLICY := packaging/compatibility-policy.json
 COMPATIBILITY_CHECKER := tools/check_compatibility_policy.py
+PROVENANCE_POLICY := packaging/release-provenance.json
+PROVENANCE_CHECKER := tools/check_release_provenance.py
 
 AUDIO_PROVIDER := cyberpunk
 AUDIO_STYLE_FLAG := --style
@@ -94,7 +96,7 @@ build:
 	mkdir -p $@
 
 test: $(BIN) test-headless test-campaign test-economy test-contracts test-infiltration test-special test-matrix test-dialogue test-fixtures test-content test-audio \
-	test-graphics test-link
+	test-graphics test-provenance test-link
 
 test-headless: $(BIN) | build
 	./$(BIN) --selftest
@@ -146,6 +148,9 @@ test-graphics:
 	PYTHONPATH="$(KILIX_GAME_TOOLS_PYTHONPATH)" $(PYTHON) \
 		-m kilix_game_tools validate-graphics $(GRAPHICS_MANIFEST)
 
+test-provenance:
+	$(PYTHON) $(PROVENANCE_CHECKER) $(PROVENANCE_POLICY) --source-root .
+
 test-link: $(BIN)
 	NM=$(NM) tools/verify_shared_link.sh ./$(BIN)
 
@@ -168,6 +173,8 @@ profile-complete:
 
 compatibility:
 	$(PYTHON) $(COMPATIBILITY_CHECKER) $(COMPATIBILITY_POLICY)
+
+provenance: test-provenance
 
 audio:
 	test -d "$(SOUND_GENERATOR_DIR)/python_sound_generator"
@@ -211,13 +218,15 @@ release-gate:
 	$(MAKE) dist
 
 DIST_DIR := dist
-DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.18.0.tar.gz
+DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.19.0.tar.gz
 
 dist: $(BIN) test-package
 
-test-package: $(BIN) test-graphics
+test-package: $(BIN) test-graphics test-provenance
 	$(PYTHON) tools/package_release.py --binary ./$(BIN) \
 		--output $(DIST_ARCHIVE) --source-root .
+	$(PYTHON) $(PROVENANCE_CHECKER) $(PROVENANCE_POLICY) --source-root . \
+		--archive $(DIST_ARCHIVE)
 
 clean:
 	$(RM) -r build $(BIN) $(DIST_DIR)
@@ -225,4 +234,5 @@ clean:
 
 .PHONY: all test test-headless test-campaign test-economy test-contracts test-infiltration test-special test-matrix test-dialogue test-fixtures test-content \
 	test-audio test-graphics test-link audio audio-check test-shared test-clang sanitize \
-	authoring-gate profile profile-complete compatibility release-gate dist test-package clean
+	test-provenance authoring-gate profile profile-complete compatibility \
+	provenance release-gate dist test-package clean
