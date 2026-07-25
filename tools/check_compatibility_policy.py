@@ -22,10 +22,15 @@ EXPECTED_GROUPS = (
     "vendors",
     "starter_archetypes",
     "enemies",
+    "factions",
+    "contacts",
+    "clues",
+    "run_families",
+    "key_items",
     "cinematics",
 )
 EXPECTED_POLICY_FINGERPRINT = (
-    "4267b4d7863583f3668c635b2097eb1a0aa2cc4c7417f82bd67f24e991bca35c"
+    "85e0e2dec7ca96593e9efb419129ff6ccc04568904670e57459f4882e9a9ddff"
 )
 CONTENT_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 

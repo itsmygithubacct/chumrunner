@@ -116,6 +116,315 @@
       ]
     }
   ],
+  "factions": [
+    {
+      "id": "tide-assembly",
+      "name": "TIDE ASSEMBLY",
+      "base_pay": 55,
+      "hostile_below": -4,
+      "allied_at": 5
+    },
+    {
+      "id": "kestrel-combine",
+      "name": "KESTREL COMBINE",
+      "base_pay": 80,
+      "hostile_below": -2,
+      "allied_at": 6
+    },
+    {
+      "id": "signal-union",
+      "name": "SIGNAL UNION",
+      "base_pay": 65,
+      "hostile_below": -5,
+      "allied_at": 4
+    },
+    {
+      "id": "sump-compact",
+      "name": "SUMP COMPACT",
+      "base_pay": 50,
+      "hostile_below": -4,
+      "allied_at": 4
+    },
+    {
+      "id": "free-runners",
+      "name": "FREE RUNNERS",
+      "base_pay": 60,
+      "hostile_below": -6,
+      "allied_at": 3
+    }
+  ],
+  "contacts": [
+    {
+      "id": "mara-velle-contact",
+      "name": "MARA VELLE",
+      "kind": "broker",
+      "faction": "free-runners",
+      "area": 0,
+      "minimum_reputation": -10,
+      "run_families": ["bodyguard-run", "bounty-run", "courier-run", "enforcement-run", "matrix-run", "acquisition-run", "extraction-run"]
+    },
+    {
+      "id": "uncle-static-contact",
+      "name": "UNCLE STATIC",
+      "kind": "broker",
+      "faction": "signal-union",
+      "area": 1,
+      "minimum_reputation": -4,
+      "run_families": ["courier-run", "matrix-run", "acquisition-run"]
+    },
+    {
+      "id": "doctor-pale-contact",
+      "name": "DOCTOR PALE",
+      "kind": "service",
+      "faction": "tide-assembly",
+      "area": 2,
+      "minimum_reputation": -6,
+      "run_families": ["bodyguard-run", "extraction-run"]
+    },
+    {
+      "id": "nix-bell-contact",
+      "name": "NIX BELL",
+      "kind": "employer",
+      "faction": "signal-union",
+      "area": 3,
+      "minimum_reputation": -3,
+      "run_families": ["courier-run", "enforcement-run"]
+    },
+    {
+      "id": "edda-moss-contact",
+      "name": "EDDA MOSS",
+      "kind": "employer",
+      "faction": "sump-compact",
+      "area": 4,
+      "minimum_reputation": -3,
+      "run_families": ["bodyguard-run", "extraction-run"]
+    },
+    {
+      "id": "morrow-finch-contact",
+      "name": "MORROW FINCH",
+      "kind": "employer",
+      "faction": "free-runners",
+      "area": 5,
+      "minimum_reputation": -2,
+      "run_families": ["bounty-run", "enforcement-run", "acquisition-run"]
+    },
+    {
+      "id": "razor-sato",
+      "name": "RAZOR SATO",
+      "kind": "service",
+      "faction": "tide-assembly",
+      "area": 1,
+      "minimum_reputation": -5,
+      "run_families": []
+    },
+    {
+      "id": "operator-nine",
+      "name": "OPERATOR NINE",
+      "kind": "service",
+      "faction": "signal-union",
+      "area": 2,
+      "minimum_reputation": -5,
+      "run_families": ["matrix-run"]
+    },
+    {
+      "id": "rook-runner",
+      "name": "ROOK",
+      "kind": "runner",
+      "faction": "free-runners",
+      "area": 0,
+      "minimum_reputation": -6,
+      "run_families": []
+    },
+    {
+      "id": "cipher-runner",
+      "name": "CIPHER",
+      "kind": "runner",
+      "faction": "signal-union",
+      "area": 0,
+      "minimum_reputation": -4,
+      "run_families": []
+    },
+    {
+      "id": "patch-runner",
+      "name": "PATCH",
+      "kind": "runner",
+      "faction": "tide-assembly",
+      "area": 0,
+      "minimum_reputation": -4,
+      "run_families": []
+    },
+    {
+      "id": "whisper-ledger",
+      "name": "WHISPER LEDGER",
+      "kind": "lead",
+      "faction": "free-runners",
+      "area": 5,
+      "minimum_reputation": -8,
+      "run_families": ["bounty-run", "acquisition-run"]
+    }
+  ],
+  "clues": [
+    {
+      "id": "payroll-ghost",
+      "title": "PAYROLL GHOST",
+      "summary": "Mara's erased payment route points through Azure Transit into Kestrel Lab.",
+      "contact": "uncle-static-contact",
+      "unlock_area": 2
+    },
+    {
+      "id": "passenger-zero",
+      "title": "PASSENGER ZERO",
+      "summary": "Static's missing passenger record names a clinic source inside Kestrel Lab.",
+      "contact": "doctor-pale-contact",
+      "unlock_area": 2
+    },
+    {
+      "id": "relay-debt",
+      "title": "RELAY DEBT",
+      "summary": "Doctor Pale's witness marks Nix Bell's flooded relay as the next live handoff.",
+      "contact": "nix-bell-contact",
+      "unlock_area": 3
+    },
+    {
+      "id": "borrowed-panic",
+      "title": "BORROWED PANIC",
+      "summary": "Nix traces a manufactured emergency through Edda Moss and the Sump vote.",
+      "contact": "edda-moss-contact",
+      "unlock_area": 4
+    },
+    {
+      "id": "escrow-teeth",
+      "title": "ESCROW TEETH",
+      "summary": "Edda's vote ledger exposes Finch's contract escrow in the Cinder Steps.",
+      "contact": "morrow-finch-contact",
+      "unlock_area": 5
+    },
+    {
+      "id": "last-good-order",
+      "title": "LAST GOOD ORDER",
+      "summary": "Finch's archive leaves a live lead in the Whisper Ledger.",
+      "contact": "whisper-ledger",
+      "unlock_area": 5
+    },
+    {
+      "id": "razor-credit",
+      "title": "RAZOR CREDIT",
+      "summary": "A supplier token opens Razor Sato's protected counter.",
+      "contact": "razor-sato",
+      "unlock_area": 1
+    },
+    {
+      "id": "operator-handshake",
+      "title": "OPERATOR HANDSHAKE",
+      "summary": "A rotating handshake identifies Operator Nine as a Matrix-work source.",
+      "contact": "operator-nine",
+      "unlock_area": 2
+    }
+  ],
+  "run_families": [
+    {
+      "id": "bodyguard-run",
+      "name": "BODYGUARD",
+      "objective": "Hold a principal through contact and extract them alive.",
+      "base_reward": 72,
+      "base_risk": 2,
+      "objectives": ["arrive", "combat", "protect", "extract"],
+      "quiet_outcome": true,
+      "alternate_outcome": true
+    },
+    {
+      "id": "bounty-run",
+      "name": "BOUNTY",
+      "objective": "Locate and neutralize a named hostile.",
+      "base_reward": 78,
+      "base_risk": 3,
+      "objectives": ["arrive", "combat"],
+      "quiet_outcome": false,
+      "alternate_outcome": true
+    },
+    {
+      "id": "courier-run",
+      "name": "COURIER",
+      "objective": "Secure a package and deliver it before the handoff closes.",
+      "base_reward": 58,
+      "base_risk": 1,
+      "objectives": ["arrive", "package", "extract"],
+      "quiet_outcome": true,
+      "alternate_outcome": true
+    },
+    {
+      "id": "enforcement-run",
+      "name": "ENFORCEMENT",
+      "objective": "Apply pressure and leave verifiable proof for the employer.",
+      "base_reward": 70,
+      "base_risk": 3,
+      "objectives": ["arrive", "combat", "package"],
+      "quiet_outcome": false,
+      "alternate_outcome": true
+    },
+    {
+      "id": "matrix-run",
+      "name": "MATRIX",
+      "objective": "Reach a live terminal and complete the assigned intrusion.",
+      "base_reward": 82,
+      "base_risk": 3,
+      "objectives": ["arrive", "matrix"],
+      "quiet_outcome": true,
+      "alternate_outcome": false
+    },
+    {
+      "id": "acquisition-run",
+      "name": "ACQUISITION",
+      "objective": "Recover a protected asset and carry it to extraction.",
+      "base_reward": 76,
+      "base_risk": 2,
+      "objectives": ["arrive", "package", "extract"],
+      "quiet_outcome": true,
+      "alternate_outcome": true
+    },
+    {
+      "id": "extraction-run",
+      "name": "EXTRACTION",
+      "objective": "Reach a principal, keep them safe, and clear the district.",
+      "base_reward": 88,
+      "base_risk": 4,
+      "objectives": ["arrive", "package", "protect", "extract"],
+      "quiet_outcome": true,
+      "alternate_outcome": true
+    }
+  ],
+  "key_items": [
+    {
+      "id": "ledger-shard",
+      "name": "LEDGER SHARD",
+      "summary": "A signed fragment of Kestrel's erased payroll."
+    },
+    {
+      "id": "carriage-tag",
+      "name": "CARRIAGE TAG",
+      "summary": "A covert transit tag with its passenger index removed."
+    },
+    {
+      "id": "witness-token",
+      "name": "WITNESS TOKEN",
+      "summary": "Doctor Pale's one-use clinic extraction credential."
+    },
+    {
+      "id": "message-spool",
+      "name": "MESSAGE SPOOL",
+      "summary": "Relay Six's recovered emergency testimony."
+    },
+    {
+      "id": "vote-ledger",
+      "name": "VOTE LEDGER",
+      "summary": "Evidence linking the Sump panic to a paid agitator."
+    },
+    {
+      "id": "escrow-provenance",
+      "name": "ESCROW PROVENANCE",
+      "summary": "Finch's signed record of the contracts he sold."
+    }
+  ],
   "missions": [
     {
       "id": "glass-ledger",
@@ -127,7 +436,12 @@
       "reward": 140,
       "cinematic_id": 1,
       "cinematic_trigger": "completion",
-      "cinematic_requires_supportive": false
+      "cinematic_requires_supportive": false,
+      "family": "acquisition-run",
+      "employer_contact": "mara-velle-contact",
+      "faction": "free-runners",
+      "risk": 3,
+      "deadline_hours": 24
     },
     {
       "id": "ghost-carriage",
@@ -139,7 +453,12 @@
       "reward": 110,
       "cinematic_id": 2,
       "cinematic_trigger": "completion",
-      "cinematic_requires_supportive": false
+      "cinematic_requires_supportive": false,
+      "family": "matrix-run",
+      "employer_contact": "uncle-static-contact",
+      "faction": "signal-union",
+      "risk": 2,
+      "deadline_hours": 20
     },
     {
       "id": "mercy-protocol",
@@ -151,7 +470,12 @@
       "reward": 175,
       "cinematic_id": 3,
       "cinematic_trigger": "completion",
-      "cinematic_requires_supportive": false
+      "cinematic_requires_supportive": false,
+      "family": "extraction-run",
+      "employer_contact": "doctor-pale-contact",
+      "faction": "tide-assembly",
+      "risk": 3,
+      "deadline_hours": 22
     },
     {
       "id": "dead-letters-live-wires",
@@ -163,7 +487,12 @@
       "reward": 190,
       "cinematic_id": 4,
       "cinematic_trigger": "matrix",
-      "cinematic_requires_supportive": false
+      "cinematic_requires_supportive": false,
+      "family": "courier-run",
+      "employer_contact": "nix-bell-contact",
+      "faction": "signal-union",
+      "risk": 4,
+      "deadline_hours": 18
     },
     {
       "id": "sump-votes-at-midnight",
@@ -175,7 +504,12 @@
       "reward": 210,
       "cinematic_id": 5,
       "cinematic_trigger": "encounter",
-      "cinematic_requires_supportive": true
+      "cinematic_requires_supportive": true,
+      "family": "bodyguard-run",
+      "employer_contact": "edda-moss-contact",
+      "faction": "sump-compact",
+      "risk": 4,
+      "deadline_hours": 16
     },
     {
       "id": "knife-with-a-receipt",
@@ -187,7 +521,12 @@
       "reward": 240,
       "cinematic_id": 6,
       "cinematic_trigger": "matrix",
-      "cinematic_requires_supportive": false
+      "cinematic_requires_supportive": false,
+      "family": "bounty-run",
+      "employer_contact": "morrow-finch-contact",
+      "faction": "free-runners",
+      "risk": 5,
+      "deadline_hours": 14
     }
   ],
   "dialogues": [

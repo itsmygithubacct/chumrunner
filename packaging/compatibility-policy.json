@@ -72,6 +72,54 @@
       "kestrel-guard",
       "ice-hound"
     ],
+    "factions": [
+      "tide-assembly",
+      "kestrel-combine",
+      "signal-union",
+      "sump-compact",
+      "free-runners"
+    ],
+    "contacts": [
+      "mara-velle-contact",
+      "uncle-static-contact",
+      "doctor-pale-contact",
+      "nix-bell-contact",
+      "edda-moss-contact",
+      "morrow-finch-contact",
+      "razor-sato",
+      "operator-nine",
+      "rook-runner",
+      "cipher-runner",
+      "patch-runner",
+      "whisper-ledger"
+    ],
+    "clues": [
+      "payroll-ghost",
+      "passenger-zero",
+      "relay-debt",
+      "borrowed-panic",
+      "escrow-teeth",
+      "last-good-order",
+      "razor-credit",
+      "operator-handshake"
+    ],
+    "run_families": [
+      "bodyguard-run",
+      "bounty-run",
+      "courier-run",
+      "enforcement-run",
+      "matrix-run",
+      "acquisition-run",
+      "extraction-run"
+    ],
+    "key_items": [
+      "ledger-shard",
+      "carriage-tag",
+      "witness-token",
+      "message-spool",
+      "vote-ledger",
+      "escrow-provenance"
+    ],
     "cinematics": [
       "the-missed-call",
       "glass-ledger",
@@ -91,10 +139,10 @@
     ]
   },
   "save_policy": {
-    "current_version": 7,
-    "payload_bytes": 1024,
-    "supported_versions": [1, 2, 3, 4, 5, 6, 7],
-    "fixture_versions": [1, 2, 3, 4, 5, 6],
+    "current_version": 8,
+    "payload_bytes": 2048,
+    "supported_versions": [1, 2, 3, 4, 5, 6, 7, 8],
+    "fixture_versions": [1, 2, 3, 4, 5, 6, 7],
     "wire_bytes": {
       "1": 40,
       "2": 160,
@@ -102,14 +150,16 @@
       "4": 512,
       "5": 512,
       "6": 768,
-      "7": 1024
+      "7": 1024,
+      "8": 2048
     },
     "state_bytes": {
       "3": 436,
       "4": 464,
       "5": 480,
       "6": 748,
-      "7": 1012
+      "7": 1012,
+      "8": 1912
     },
     "rules": [
       "Never reinterpret bytes within a released version.",

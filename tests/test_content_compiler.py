@@ -148,6 +148,73 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign["interludes"][0]["pages"][0]["lines"][0] = "x" * 49
         self.rejected(campaign, "must be 1-48 printable ASCII")
 
+    def test_rejects_invalid_faction_reputation_threshold(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["factions"][0]["hostile_below"] = 0
+        self.rejected(
+            campaign, "faction 0 hostile_below must be an integer from -10 to -1"
+        )
+
+    def test_rejects_invalid_run_family_objectives(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["run_families"][0]["objectives"].remove("arrive")
+        self.rejected(campaign, "run family 0 objectives are invalid")
+
+    def test_rejects_unknown_contact_faction(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["contacts"][0]["faction"] = "missing-faction"
+        self.rejected(campaign, "contact 0 faction is unknown")
+
+    def test_rejects_incomplete_run_family_contact_coverage(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        for contact in campaign["contacts"]:
+            if "matrix-run" in contact["run_families"]:
+                contact["run_families"].remove("matrix-run")
+        self.rejected(campaign, "contacts do not source every run family")
+
+    def test_rejects_unknown_clue_contact(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["clues"][0]["contact"] = "missing-contact"
+        self.rejected(campaign, "clue 0 contact is unknown")
+
+    def test_rejects_unknown_mission_run_family(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["missions"][0]["family"] = "missing-family"
+        self.rejected(campaign, "mission 0 family is unknown")
+
+    def test_rejects_invalid_mission_deadline(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["missions"][0]["deadline_hours"] = 0
+        self.rejected(
+            campaign, "mission 0 deadline_hours must be an integer from 1 to 96"
+        )
+
+    def test_emits_all_seven_contract_family_records(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            generated = Path(directory) / "content.h"
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(COMPILER),
+                    str(SOURCE),
+                    str(generated),
+                ],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            output = generated.read_text(encoding="utf-8")
+        self.assertIn("CHUM_GENERATED_RUN_FAMILIES", output)
+        for objective in (
+            "CHUM_OBJECTIVE_COMBAT",
+            "CHUM_OBJECTIVE_MATRIX",
+            "CHUM_OBJECTIVE_PACKAGE",
+            "CHUM_OBJECTIVE_PROTECT",
+            "CHUM_OBJECTIVE_EXTRACT",
+        ):
+            self.assertIn(objective, output)
+
 
 if __name__ == "__main__":
     unittest.main()

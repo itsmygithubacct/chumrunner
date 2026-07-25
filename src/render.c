@@ -1757,6 +1757,259 @@ static void draw_services(ki_td_soft_renderer *renderer,
             GAME_PROFILE.wall, 1);
 }
 
+static void draw_terminal(ki_td_soft_renderer *renderer,
+                          const ki_td_view *view,
+                          const game_state *game)
+{
+    static const char *const section_names[CHUM_TERMINAL_SECTION_COUNT] = {
+        "WORK", "DONE", "DUE", "CLUES", "CONTACTS", "MAPS", "KEY ITEMS"
+    };
+    kilix_ui_style style =
+        game_ui_style(GAME_PROFILE.panel, GAME_PROFILE.accent);
+    sr_canvas *canvas = ki_td_soft_canvas(renderer);
+    char line[176];
+    char detail[176] = "NO INDEXED RECORDS IN THIS CATEGORY.";
+    int index;
+    int row = 0;
+    kilix_ui_draw_panel(renderer, view, (ki_td_rect){8, 7, 304, 226},
+                        &style, NULL);
+    (void)snprintf(line, sizeof line,
+                   "POCKET TERMINAL // HOUR %d // GLOBAL REP %d",
+                   game->campaign_hour, game->reputation);
+    text_at(canvas, view, 18.0f, 16.0f, line, GAME_PROFILE.accent, 2);
+    line[0] = '\0';
+    for (index = 0; index < (int)CHUM_TERMINAL_SECTION_COUNT; ++index) {
+        char label[24];
+        size_t used = strlen(line);
+        (void)snprintf(
+            label, sizeof label, "%s%s%s",
+            used ? " " : "",
+            game->terminal_section == (chum_terminal_section)index ? ">" : "",
+            section_names[index]);
+        if (used + strlen(label) + 1u < sizeof line)
+            (void)strcat(line, label);
+    }
+    text_at(canvas, view, 18.0f, 44.0f, line, GAME_PROFILE.player, 1);
+    if (game->terminal_section == CHUM_TERMINAL_ACTIVE) {
+        const chum_contract *contracts[2] = {
+            &game->story_contract, &game->generated_contract
+        };
+        const char *sources[2] = {"STORY", "REPEAT"};
+        for (index = 0; index < 2; ++index) {
+            const chum_contract *contract = contracts[index];
+            const chum_run_family *family =
+                game_content_run_family((int)contract->family);
+            bool selected = index == game->terminal_cursor;
+            (void)snprintf(
+                line, sizeof line, "%c %-6s %-12s %-11s C%03d",
+                selected ? '>' : ' ', sources[index],
+                contract->state == CHUM_CONTRACT_EMPTY ?
+                "--" : (family ? family->name : "UNKNOWN"),
+                game_contract_state_name(contract->state),
+                contract->offered_reward);
+            text_at(canvas, view, 18.0f, 66.0f + (float)row++ * 16.0f,
+                    line, selected ? GAME_PROFILE.accent :
+                                     GAME_PROFILE.text, 1);
+            if (selected) {
+                if (contract->state == CHUM_CONTRACT_EMPTY)
+                    (void)snprintf(
+                        detail, sizeof detail,
+                        "%s",
+                        index == 1 ?
+                        "ENTER REQUESTS A SEEDED OFFER FROM A KNOWN CONTACT." :
+                        "NO AUTHORED STORY CONTRACT IS ACTIVE.");
+                else if (contract->state == CHUM_CONTRACT_SETTLED)
+                    (void)snprintf(
+                        detail, sizeof detail,
+                        "SETTLED // ENTER REQUESTS THE NEXT SEEDED OFFER.");
+                else
+                    (void)snprintf(
+                        detail, sizeof detail,
+                        "TARGET %s // RISK %d // DUE %d // %02x/%02x",
+                        game_content_area(contract->target_area) ?
+                        game_content_area(contract->target_area)->name : "--",
+                        contract->risk, contract->deadline,
+                        (unsigned int)contract->completed_mask,
+                        (unsigned int)contract->objective_mask);
+            }
+        }
+    } else if (game->terminal_section == CHUM_TERMINAL_COMPLETED) {
+        for (index = 0; index < game->contract_history_count; ++index) {
+            const chum_contract *contract =
+                &game->contract_history[
+                    game->contract_history_count - 1 - index];
+            const chum_run_family *family =
+                game_content_run_family((int)contract->family);
+            bool selected = index == game->terminal_cursor;
+            (void)snprintf(
+                line, sizeof line, "%c %-12s %-10s C%03d",
+                selected ? '>' : ' ', family ? family->name : "UNKNOWN",
+                game_contract_outcome_name(contract->outcome),
+                contract->settled_reward);
+            text_at(canvas, view, 18.0f, 66.0f + (float)row++ * 14.0f,
+                    line, selected ? GAME_PROFILE.accent :
+                                     GAME_PROFILE.text, 1);
+            if (selected)
+                (void)snprintf(
+                    detail, sizeof detail,
+                    "SETTLEMENT %s // EMPLOYER %s // CODE %d",
+                    game_contract_state_name(
+                        (chum_contract_state)contract->settlement_code),
+                    game_content_contact(contract->employer_contact_id)->name,
+                    contract->settlement_code);
+        }
+    } else if (game->terminal_section == CHUM_TERMINAL_DEADLINES) {
+        const chum_contract *contracts[2] = {
+            &game->story_contract, &game->generated_contract
+        };
+        int ordinal = 0;
+        for (index = 0; index < 2; ++index) {
+            const chum_contract *contract = contracts[index];
+            const chum_run_family *family;
+            bool relevant =
+                contract->state == CHUM_CONTRACT_ACTIVE ||
+                (index == 1 &&
+                 contract->state == CHUM_CONTRACT_ACCEPTED);
+            bool selected;
+            if (!relevant) continue;
+            family = game_content_run_family((int)contract->family);
+            selected = ordinal == game->terminal_cursor;
+            (void)snprintf(
+                line, sizeof line, "%c %-12s DUE %04d  %d HOURS",
+                selected ? '>' : ' ', family ? family->name : "UNKNOWN",
+                contract->deadline,
+                contract->deadline - game->campaign_hour);
+            text_at(canvas, view, 18.0f, 66.0f + (float)row++ * 16.0f,
+                    line, selected ? GAME_PROFILE.accent :
+                                     GAME_PROFILE.text, 1);
+            if (selected)
+                (void)snprintf(
+                    detail, sizeof detail,
+                    "TARGET %s // RISK %d // STATE %s",
+                    game_content_area(contract->target_area)->name,
+                    contract->risk, game_contract_state_name(contract->state));
+            ordinal++;
+        }
+    } else if (game->terminal_section == CHUM_TERMINAL_CLUES) {
+        int count = 0;
+        for (index = 0; index < CHUM_CLUE_COUNT; ++index) {
+            const chum_clue *clue;
+            bool selected;
+            if ((game->clue_mask &
+                 (UINT32_C(1) << (unsigned int)index)) == 0u)
+                continue;
+            clue = game_content_clue(index);
+            selected = count++ == game->terminal_cursor;
+            (void)snprintf(line, sizeof line, "%c %s",
+                           selected ? '>' : ' ', clue->title);
+            text_at(canvas, view, 18.0f, 66.0f + (float)row++ * 14.0f,
+                    line, selected ? GAME_PROFILE.accent :
+                                     GAME_PROFILE.text, 1);
+            if (selected)
+                (void)snprintf(detail, sizeof detail, "%.70s", clue->summary);
+        }
+    } else if (game->terminal_section == CHUM_TERMINAL_CONTACTS) {
+        int count = 0;
+        int known = 0;
+        int first;
+        for (index = 0; index < CHUM_CONTACT_COUNT; ++index)
+            if ((game->contact_mask &
+                 (UINT32_C(1) << (unsigned int)index)) != 0u)
+                known++;
+        first = game->terminal_cursor > 3 ?
+                game->terminal_cursor - 3 : 0;
+        if (first + 8 > known) first = known > 8 ? known - 8 : 0;
+        for (index = 0; index < CHUM_CONTACT_COUNT; ++index) {
+            const chum_contact *contact;
+            const chum_faction *faction;
+            bool selected;
+            int ordinal;
+            if ((game->contact_mask &
+                 (UINT32_C(1) << (unsigned int)index)) == 0u)
+                continue;
+            contact = game_content_contact(index);
+            faction = game_content_faction(contact->faction_id);
+            ordinal = count++;
+            selected = ordinal == game->terminal_cursor;
+            if (ordinal < first || ordinal >= first + 8) {
+                if (selected)
+                    (void)snprintf(
+                        detail, sizeof detail, "%s // FACTION REP %+d // %s",
+                        faction->name,
+                        game->faction_reputation[contact->faction_id],
+                        game_contact_available(game, index) ?
+                        "AVAILABLE" : "UNWILLING");
+                continue;
+            }
+            (void)snprintf(
+                line, sizeof line, "%c %-18s %-8s R%+d",
+                selected ? '>' : ' ', contact->name,
+                game_contact_kind_name(contact->kind),
+                game->contact_reputation[index]);
+            text_at(canvas, view, 18.0f, 66.0f + (float)row++ * 12.0f,
+                    line, selected ? GAME_PROFILE.accent :
+                                     GAME_PROFILE.text, 1);
+            if (selected)
+                (void)snprintf(
+                    detail, sizeof detail, "%s // FACTION REP %+d // %s",
+                    faction->name,
+                    game->faction_reputation[contact->faction_id],
+                    game_contact_available(game, index) ?
+                    "AVAILABLE" : "UNWILLING");
+        }
+    } else if (game->terminal_section == CHUM_TERMINAL_MAPS) {
+        int count = 0;
+        for (index = 0; index < CHUM_AREA_COUNT; ++index) {
+            const chum_area *area;
+            bool selected;
+            if ((game->map_mask &
+                 (UINT32_C(1) << (unsigned int)index)) == 0u)
+                continue;
+            area = game_content_area(index);
+            selected = count++ == game->terminal_cursor;
+            (void)snprintf(line, sizeof line, "%c %02d // %s",
+                           selected ? '>' : ' ', index, area->name);
+            text_at(canvas, view, 18.0f, 66.0f + (float)row++ * 15.0f,
+                    line, selected ? GAME_PROFILE.accent :
+                                     GAME_PROFILE.text, 1);
+            if (selected)
+                (void)snprintf(
+                    detail, sizeof detail,
+                    "ENTRY %d,%d // ROUTE INDEXED AND SAVE-PERSISTENT",
+                    area->entry_x, area->entry_y);
+        }
+    } else {
+        int count = 0;
+        for (index = 0; index < CHUM_KEY_ITEM_COUNT; ++index) {
+            const chum_key_item *key_item;
+            bool selected;
+            if ((game->key_item_mask &
+                 (UINT32_C(1) << (unsigned int)index)) == 0u)
+                continue;
+            key_item = game_content_key_item(index);
+            selected = count++ == game->terminal_cursor;
+            (void)snprintf(line, sizeof line, "%c %s",
+                           selected ? '>' : ' ', key_item->name);
+            text_at(canvas, view, 18.0f, 66.0f + (float)row++ * 15.0f,
+                    line, selected ? GAME_PROFILE.accent :
+                                     GAME_PROFILE.text, 1);
+            if (selected)
+                (void)snprintf(
+                    detail, sizeof detail, "%.70s", key_item->summary);
+        }
+    }
+    text_at(canvas, view, 18.0f, 174.0f, detail,
+            GAME_PROFILE.player, 1);
+    (void)snprintf(line, sizeof line, "%.70s", game->message);
+    text_at(canvas, view, 18.0f, 190.0f, line, GAME_PROFILE.wall, 1);
+    text_at(canvas, view, 18.0f, 205.0f,
+            "A/D CATEGORY W/S RECORD ENTER ACT H HARD BID",
+            GAME_PROFILE.text, 1);
+    text_at(canvas, view, 18.0f, 219.0f,
+            "T/ESC CLOSE // > MARKS SELECTION // ALL STATUS HAS TEXT",
+            GAME_PROFILE.wall, 1);
+}
+
 bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
 {
     ki_td_fit_spec spec;
@@ -1801,6 +2054,10 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
     }
     if (game->mode == GAME_MODE_SERVICES) {
         draw_services(renderer, &ui_view, game);
+        return ki_td_soft_pack_rgba(renderer) != NULL;
+    }
+    if (game->mode == GAME_MODE_TERMINAL) {
+        draw_terminal(renderer, &ui_view, game);
         return ki_td_soft_pack_rgba(renderer) != NULL;
     }
     if (game->mode == GAME_MODE_CINEMATIC) {
@@ -1877,7 +2134,7 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
             GAME_PROFILE.player, 1);
     if (game->mode == GAME_MODE_WORLD)
         text_at(canvas, &ui_view, 22.0f, 212.0f,
-                "WASD MOVE ENTER USE I PACK V SHOP P SERVICES K SHEET F5/F9",
+                "WASD MOVE ENTER USE T TERM I PACK V SHOP P SERVICE K SHEET",
                 GAME_PROFILE.text, 1);
     else if (game->mode == GAME_MODE_ENCOUNTER)
         text_at(

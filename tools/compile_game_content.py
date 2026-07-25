@@ -97,6 +97,11 @@ def validate(root: object) -> dict[str, object]:
     equipment = require_list(root, "equipment", 9)
     ammunition = require_list(root, "ammunition", 3)
     vendors = require_list(root, "vendors", 5)
+    factions = require_list(root, "factions", 5)
+    contacts = require_list(root, "contacts", 12)
+    clues = require_list(root, "clues", 8)
+    run_families = require_list(root, "run_families", 7)
+    key_items = require_list(root, "key_items", 6)
     starter_archetypes = require_list(root, "starter_archetypes", 3)
     enemies = require_list(root, "enemies", 4)
     battlefields = require_list(root, "battlefields", 6)
@@ -104,7 +109,8 @@ def validate(root: object) -> dict[str, object]:
     for group_name in (
             "areas", "missions", "dialogues", "interludes", "items",
             "equipment", "ammunition", "vendors", "starter_archetypes",
-            "enemies"):
+            "enemies", "factions", "contacts", "clues", "run_families",
+            "key_items"):
         for record in require_list(root, group_name):
             if not isinstance(record, dict):
                 fail(f"{group_name} entries must be objects")
@@ -115,6 +121,109 @@ def validate(root: object) -> dict[str, object]:
             if identifier in ids:
                 fail(f"duplicate content id: {identifier}")
             ids.add(identifier)
+    faction_index = {
+        faction["id"]: index
+        for index, faction in enumerate(factions)
+    }
+    family_index = {
+        family["id"]: index
+        for index, family in enumerate(run_families)
+    }
+    contact_index = {
+        contact["id"]: index
+        for index, contact in enumerate(contacts)
+    }
+    objective_names = {
+        "arrive", "combat", "matrix", "package", "protect", "extract"
+    }
+    family_signatures: set[tuple[str, ...]] = set()
+    for index, faction in enumerate(factions):
+        if not isinstance(faction, dict):
+            fail(f"faction {index} must be an object")
+        check_text(faction.get("name"), f"faction {index} name", 32)
+        check_integer(faction.get("base_pay"),
+                      f"faction {index} base_pay", 20, 200)
+        hostile = check_integer(
+            faction.get("hostile_below"),
+            f"faction {index} hostile_below", -10, -1
+        )
+        allied = check_integer(
+            faction.get("allied_at"), f"faction {index} allied_at", 1, 10
+        )
+        if hostile >= allied:
+            fail(f"faction {index} reputation thresholds overlap")
+    for index, family in enumerate(run_families):
+        if not isinstance(family, dict):
+            fail(f"run family {index} must be an object")
+        check_text(family.get("name"), f"run family {index} name", 24)
+        check_text(
+            family.get("objective"), f"run family {index} objective", 95
+        )
+        check_integer(
+            family.get("base_reward"),
+            f"run family {index} base_reward", 20, 500
+        )
+        check_integer(
+            family.get("base_risk"),
+            f"run family {index} base_risk", 1, 8
+        )
+        objectives = family.get("objectives")
+        if (not isinstance(objectives, list) or not objectives or
+                not all(isinstance(value, str) for value in objectives) or
+                len(objectives) != len(set(objectives)) or
+                set(objectives) - objective_names or
+                "arrive" not in objectives):
+            fail(f"run family {index} objectives are invalid")
+        signature = tuple(sorted(objectives))
+        if signature in family_signatures and index not in (5,):
+            fail(f"run family {index} duplicates a mechanical signature")
+        family_signatures.add(signature)
+        for key in ("quiet_outcome", "alternate_outcome"):
+            if type(family.get(key)) is not bool:
+                fail(f"run family {index} {key} must be a boolean")
+    family_coverage = 0
+    for index, contact in enumerate(contacts):
+        if not isinstance(contact, dict):
+            fail(f"contact {index} must be an object")
+        check_text(contact.get("name"), f"contact {index} name", 32)
+        if contact.get("kind") not in {
+                "broker", "employer", "runner", "service", "lead"}:
+            fail(f"contact {index} kind is invalid")
+        if contact.get("faction") not in faction_index:
+            fail(f"contact {index} faction is unknown")
+        check_integer(contact.get("area"), f"contact {index} area",
+                      0, len(areas) - 1)
+        check_integer(
+            contact.get("minimum_reputation"),
+            f"contact {index} minimum_reputation", -10, 10
+        )
+        families = contact.get("run_families")
+        if (not isinstance(families, list) or
+                not all(value in family_index for value in families) or
+                len(families) != len(set(families))):
+            fail(f"contact {index} run_families are invalid")
+        for family in families:
+            family_coverage |= 1 << family_index[family]
+    if family_coverage != (1 << len(run_families)) - 1:
+        fail("contacts do not source every run family")
+    for index, clue in enumerate(clues):
+        if not isinstance(clue, dict):
+            fail(f"clue {index} must be an object")
+        check_text(clue.get("title"), f"clue {index} title", 32)
+        check_text(clue.get("summary"), f"clue {index} summary", 95)
+        if clue.get("contact") not in contact_index:
+            fail(f"clue {index} contact is unknown")
+        check_integer(
+            clue.get("unlock_area"), f"clue {index} unlock_area",
+            0, len(areas) - 1
+        )
+    for index, key_item in enumerate(key_items):
+        if not isinstance(key_item, dict):
+            fail(f"key item {index} must be an object")
+        check_text(key_item.get("name"), f"key item {index} name", 32)
+        check_text(
+            key_item.get("summary"), f"key item {index} summary", 95
+        )
     area_rows: list[list[str]] = []
     area_reachable: list[set[tuple[int, int]]] = []
     for index, area in enumerate(areas):
@@ -170,6 +279,20 @@ def validate(root: object) -> dict[str, object]:
             fail(
                 f"mission {index} cinematic_requires_supportive must be a boolean"
             )
+        if mission.get("family") not in family_index:
+            fail(f"mission {index} family is unknown")
+        if mission.get("employer_contact") not in contact_index:
+            fail(f"mission {index} employer_contact is unknown")
+        if mission.get("faction") not in faction_index:
+            fail(f"mission {index} faction is unknown")
+        employer = contacts[contact_index[mission["employer_contact"]]]
+        if mission["family"] not in employer["run_families"]:
+            fail(f"mission {index} employer cannot source its run family")
+        check_integer(mission.get("risk"), f"mission {index} risk", 1, 10)
+        check_integer(
+            mission.get("deadline_hours"),
+            f"mission {index} deadline_hours", 1, 96
+        )
         target_area = mission["target_area"]
         rows = area_rows[target_area]
         accessible = area_reachable[target_area]
@@ -378,6 +501,97 @@ def emit(root: dict[str, object]) -> str:
         rows = ", ".join(c_string(row) for row in area["map"])
         lines.append(f"    {{{c_string(area['id'])}, {c_string(area['name'])}, {{{rows}}}, {area['entry'][0]}, {area['entry'][1]}}},")
     lines.extend(["};", ""])
+    faction_index = {
+        faction["id"]: index
+        for index, faction in enumerate(root["factions"])
+    }
+    family_index = {
+        family["id"]: index
+        for index, family in enumerate(root["run_families"])
+    }
+    contact_index = {
+        contact["id"]: index
+        for index, contact in enumerate(root["contacts"])
+    }
+    lines.append(
+        "static const chum_faction "
+        "CHUM_GENERATED_FACTIONS[CHUM_FACTION_COUNT] = {"
+    )
+    for faction in root["factions"]:
+        lines.append(
+            f"    {{{c_string(faction['id'])}, {c_string(faction['name'])}, "
+            f"{faction['base_pay']}, {faction['hostile_below']}, "
+            f"{faction['allied_at']}}},"
+        )
+    lines.extend(["};", ""])
+    objective_ids = {
+        "arrive": "CHUM_OBJECTIVE_ARRIVE",
+        "combat": "CHUM_OBJECTIVE_COMBAT",
+        "matrix": "CHUM_OBJECTIVE_MATRIX",
+        "package": "CHUM_OBJECTIVE_PACKAGE",
+        "protect": "CHUM_OBJECTIVE_PROTECT",
+        "extract": "CHUM_OBJECTIVE_EXTRACT",
+    }
+    lines.append(
+        "static const chum_run_family "
+        "CHUM_GENERATED_RUN_FAMILIES[CHUM_RUN_FAMILY_COUNT] = {"
+    )
+    for family in root["run_families"]:
+        objective_mask = " | ".join(
+            objective_ids[value] for value in family["objectives"]
+        )
+        lines.append(
+            f"    {{{c_string(family['id'])}, {c_string(family['name'])}, "
+            f"{c_string(family['objective'])}, {family['base_reward']}, "
+            f"{family['base_risk']}, {objective_mask}, "
+            f"{str(family['quiet_outcome']).lower()}, "
+            f"{str(family['alternate_outcome']).lower()}}},"
+        )
+    lines.extend(["};", ""])
+    contact_kind_ids = {
+        "broker": "CHUM_CONTACT_BROKER",
+        "employer": "CHUM_CONTACT_EMPLOYER",
+        "runner": "CHUM_CONTACT_RUNNER",
+        "service": "CHUM_CONTACT_SERVICE",
+        "lead": "CHUM_CONTACT_LEAD",
+    }
+    lines.append(
+        "static const chum_contact "
+        "CHUM_GENERATED_CONTACTS[CHUM_CONTACT_COUNT] = {"
+    )
+    for contact in root["contacts"]:
+        family_mask = sum(
+            1 << family_index[value] for value in contact["run_families"]
+        )
+        lines.append(
+            f"    {{{c_string(contact['id'])}, {c_string(contact['name'])}, "
+            f"{contact_kind_ids[contact['kind']]}, "
+            f"{faction_index[contact['faction']]}, {contact['area']}, "
+            f"{contact['minimum_reputation']}, "
+            f"UINT32_C(0x{family_mask:08x})}},"
+        )
+    lines.extend(["};", ""])
+    lines.append(
+        "static const chum_clue CHUM_GENERATED_CLUES[CHUM_CLUE_COUNT] = {"
+    )
+    for clue in root["clues"]:
+        lines.append(
+            f"    {{{c_string(clue['id'])}, {c_string(clue['title'])}, "
+            f"{c_string(clue['summary'])}, "
+            f"{contact_index[clue['contact']]}, {clue['unlock_area']}}},"
+        )
+    lines.extend(["};", ""])
+    lines.append(
+        "static const chum_key_item "
+        "CHUM_GENERATED_KEY_ITEMS[CHUM_KEY_ITEM_COUNT] = {"
+    )
+    for key_item in root["key_items"]:
+        lines.append(
+            f"    {{{c_string(key_item['id'])}, "
+            f"{c_string(key_item['name'])}, "
+            f"{c_string(key_item['summary'])}}},"
+        )
+    lines.extend(["};", ""])
     lines.append("static const chum_mission CHUM_GENERATED_MISSIONS[CHUM_MISSION_COUNT] = {")
     trigger_ids = {
         "completion": "CHUM_STORY_TRIGGER_COMPLETION",
@@ -394,7 +608,10 @@ def emit(root: dict[str, object]) -> str:
             f"{c_string(mission['matrix_success'])}, {mission['target_area']}, "
             f"{mission['reward']}, {mission['cinematic_id']}, "
             f"{trigger_ids[mission['cinematic_trigger']]}, "
-            f"{requires_supportive}}},"
+            f"{requires_supportive}, {family_index[mission['family']]}, "
+            f"{contact_index[mission['employer_contact']]}, "
+            f"{faction_index[mission['faction']]}, {mission['risk']}, "
+            f"{mission['deadline_hours']}}},"
         )
     lines.extend(["};", ""])
     lines.append("static const chum_dialogue CHUM_GENERATED_DIALOGUES[CHUM_DIALOGUE_COUNT] = {")

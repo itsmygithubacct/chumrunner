@@ -22,13 +22,22 @@ Supportive choices build crew loyalty; pragmatic choices pay immediately and
 alter contract payouts. Failure and withdrawal also leave campaign flags
 instead of silently resetting the run.
 
+Known brokers also source deterministic bodyguard, bounty, courier,
+enforcement, Matrix, acquisition, and extraction work. Every offer has a
+negotiation state, indexed employer and opposition, risk-priced reward,
+deadline, physical or network objectives, alternate settlement consequences,
+and an explicit recovery route after failure or expiry. Authored and repeatable
+work use the same objective and settlement records.
+
 `content/campaign.json` is the only authoritative source for maps, collision
-tiles, battlefields, the matrix graph, contracts, conversations, items,
-ammunition, equipment, five vendor catalogs, three starter archetypes, enemy
-archetypes, matrix-success text, and mission-to-cinematic trigger policy. The
-strict game-local compiler validates IDs, dimensions, tile alphabets,
-references, prices, vendor policy, ranges, runtime spawn cells, campaign
-routes, cinematic policy, and matrix reachability before generating
+tiles, battlefields, the matrix graph, contracts, seven run families, five
+factions, twelve contacts, clues, key items, conversations, items, ammunition,
+equipment, five vendor catalogs, three starter archetypes, enemy archetypes,
+matrix-success text, and mission-to-cinematic trigger policy. The strict
+game-local compiler validates IDs, dimensions, tile alphabets, references,
+prices, vendor policy, reputation thresholds, objective signatures, contact
+coverage, ranges, runtime spawn cells, campaign routes, cinematic policy, and
+matrix reachability before generating
 `build/content_generated.h`. Generated output is never checked in.
 
 `kilix-content` remains the separate immutable application catalog and
@@ -86,9 +95,10 @@ does not own game data or runtime logic.
 ## Controls
 
 In the world, use WASD or arrows to move, Enter/Space to talk or use a nearby
-terminal, `I` for carried inventory or the safehouse stash, `V` beside a
-contact for its supplier catalog, `P` for safehouse services or a district
-entry transit kiosk, `M` to jack in, and `B` to begin an optional encounter.
+terminal, `T` for the pocket terminal, `I` for carried inventory or the
+safehouse stash, `V` beside a contact for its supplier catalog, `P` for
+safehouse services or a district entry transit kiosk, `M` to jack in, and `B`
+to begin an optional encounter.
 `Z`/`X` cycle the active operative's owned weapon/armor; cyberware changes
 require the clinic. `K` opens the character sheet and
 also makes the viewed conscious runner the active field leader; use A/D to
@@ -100,6 +110,10 @@ Inventory, supplier, and service screens use A/D to change runner or owner,
 W/S to select a row, and `X` to change inventory section. In inventory, `T`
 moves one unit, `R` moves an authored ammunition bundle, `G` drops, and Enter
 uses or equips. In a supplier catalog, Enter or `B` buys and `Z` sells.
+In the pocket terminal, A/D changes among work, completed jobs, deadlines,
+clues, contacts, maps, and key items; W/S selects a record and Enter advances
+an offer or settles an outcome. `H` makes a hard bid while an offer is being
+negotiated, and `T` or Escape closes the terminal.
 
 On a fresh save, left/right selects a starter archetype and Enter advances the
 stat explanations. The common drill accepts `1` for Combat, `2` for Matrix,
@@ -139,17 +153,19 @@ make test
 ./chumrunner
 ```
 
-Version-7 saves are fixed-width, validated 1024-byte payloads and preserve
+Version-8 saves are fixed-width, validated 2048-byte payloads and preserve
 runner builds, physical/Stun condition, advancement, personal ownership,
 recovery state, onboarding and character-sheet state, the selected Matrix
 operator, active cinematic and interlude progress, seen scenes, journal
 selection, reduced-motion preference, an active tactical shot preview,
 personal consumables and ammunition, loaded magazines, group-stash contents,
-deck condition, and economy-menu state. The loader explicitly migrates the
-prior 768-byte version-6 format, 512-byte version-5 through version-3 formats,
-160-byte version-2 crew format, and 40-byte version-1 prototype through the
-shared bounded migration dispatcher; direct golden fixtures cover all six
-prior versions.
+deck condition, economy-menu state, campaign time, learned contacts, clues,
+maps, key items, faction and contact reputation, active contract lifecycle,
+and settlement history. The loader explicitly migrates the prior 1024-byte
+version-7 and 768-byte version-6 formats, 512-byte version-5 through version-3
+formats, 160-byte version-2 crew format, and 40-byte version-1 prototype
+through the shared bounded migration dispatcher; direct golden fixtures cover
+all seven prior versions.
 
 `make test` runs genre contracts, enforced deterministic simulation and
 world/dialogue/matrix/tactical/crew-recoil/hostile-attack/Brine Ward/Sump
@@ -159,7 +175,10 @@ six-contract/50,000-tick campaign test, migration fixtures, generated-content
 freshness, deterministic cinematic and journal captures, cinematic
 trigger/replay/fallback coverage, catalog/audio validation, crash-safe
 save/load, shared-link audits, and 6,144 seeded economy campaigns covering
-bounded shortfalls and anti-profit store behavior.
+bounded shortfalls and anti-profit store behavior. Contract tests validate
+10,000 generated offers and then play all seven families end to end through
+world travel, encounters or Matrix routing, extraction, and terminal
+settlement.
 `make release-gate` adds all shared-library suites, strict Clang warnings,
 ASan/UBSan, sound-provider auditing, a clean rebuild, and a deterministic
 self-contained archive in `dist/` with its SHA-256 file.
@@ -171,10 +190,11 @@ prints a PASS/FAIL/evidence line for every requirement.
 `make profile-complete` is the final completion gate; it deliberately remains
 red while any required item is partial or missing.
 
-`packaging/compatibility-policy.json` freezes 63 ordered
-campaign/cinematic/archetype/ammunition/vendor IDs and save versions 1-7,
+`packaging/compatibility-policy.json` freezes 101 ordered campaign, cinematic,
+archetype, ammunition, vendor, faction, contact, clue, run-family, and key-item
+IDs and save versions 1-8,
 including their wire sizes, production-state boundaries, migration readers,
-and six prior-version
+and seven prior-version
 golden fixtures.
 `make compatibility` rejects accidental ID renames/removals, payload drift,
 missing migration dispatch, and missing or malformed fixtures. Intentional

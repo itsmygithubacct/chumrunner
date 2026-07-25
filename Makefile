@@ -41,7 +41,8 @@ SANITIZE_CFLAGS := -O1 -g -std=c11 -Wall -Wextra -Wpedantic \
 	-fsanitize=address,undefined -fno-omit-frame-pointer
 
 BIN := chumrunner
-SRC := src/main.c src/game.c src/render.c src/audio.c src/profile.c src/content.c
+SRC := src/main.c src/game.c src/contracts.c src/render.c src/audio.c \
+	src/profile.c src/content.c
 OBJ := $(patsubst src/%.c,build/%.o,$(SRC))
 
 CONTENT_SOURCE := content/campaign.json
@@ -92,7 +93,7 @@ $(CINEMATIC_GENERATED): $(CINEMATIC_SOURCE) $(CINEMATIC_COMPILER) | build
 build:
 	mkdir -p $@
 
-test: $(BIN) test-headless test-campaign test-economy test-fixtures test-content test-audio \
+test: $(BIN) test-headless test-campaign test-economy test-contracts test-fixtures test-content test-audio \
 	test-graphics test-link
 
 test-headless: $(BIN) | build
@@ -108,6 +109,9 @@ test-campaign: $(BIN)
 
 test-economy: $(BIN)
 	./$(BIN) --economy-test
+
+test-contracts: $(BIN)
+	./$(BIN) --contract-test
 
 test-fixtures: $(BIN)
 	./$(BIN) --fixture-test tests/fixtures
@@ -195,7 +199,7 @@ release-gate:
 	$(MAKE) dist
 
 DIST_DIR := dist
-DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.8.0.tar.gz
+DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.9.0.tar.gz
 
 dist: $(BIN) test-package
 
@@ -207,6 +211,6 @@ clean:
 	$(RM) -r build $(BIN) $(DIST_DIR)
 
 
-.PHONY: all test test-headless test-campaign test-economy test-fixtures test-content \
+.PHONY: all test test-headless test-campaign test-economy test-contracts test-fixtures test-content \
 	test-audio test-graphics test-link audio audio-check test-shared test-clang sanitize \
 	authoring-gate profile profile-complete compatibility release-gate dist test-package clean

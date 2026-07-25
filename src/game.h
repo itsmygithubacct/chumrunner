@@ -15,7 +15,7 @@
 #define GAME_LOGICAL_HEIGHT 240
 #define GAME_WORLD_COLUMNS 20
 #define GAME_WORLD_ROWS 12
-#define GAME_SAVE_BYTES 1024u
+#define GAME_SAVE_BYTES 2048u
 #define GAME_AUDIO_CUE_COUNT 10u
 
 #define CHUM_CREW_COUNT 3
@@ -30,6 +30,12 @@
 #define CHUM_EQUIPMENT_COUNT 9
 #define CHUM_AMMO_COUNT 3
 #define CHUM_VENDOR_COUNT 5
+#define CHUM_FACTION_COUNT 5
+#define CHUM_CONTACT_COUNT 12
+#define CHUM_CLUE_COUNT 8
+#define CHUM_RUN_FAMILY_COUNT 7
+#define CHUM_KEY_ITEM_COUNT 6
+#define CHUM_CONTRACT_HISTORY_COUNT 8
 #define CHUM_PERSONAL_CAPACITY 12
 #define CHUM_STASH_CAPACITY 96
 #define CHUM_ENEMY_ARCHETYPE_COUNT 4
@@ -45,18 +51,19 @@
 #define CHUM_CINEMATIC_CAPTION_LINES 2
 
 /* Updated only after deterministic release-gate output is reviewed. */
-#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x25f7ba32)
+#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0xdff92403)
 #define GAME_EXPECTED_ECONOMY_CRC UINT32_C(0x03127cf0)
+#define GAME_EXPECTED_CONTRACT_CRC UINT32_C(0xd9663aab)
 #define GAME_EXPECTED_RENDER_CRC UINT32_C(0xc2a8cd58)
 #define GAME_EXPECTED_RECOIL_RENDER_CRC UINT32_C(0x8dc9e65b)
 #define GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC UINT32_C(0xde8a9d52)
-#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x3078524d)
-#define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0xaa53edb0)
+#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0xefe7b8ea)
+#define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0x564b40b8)
 #define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0xe44b2da7)
 #define GAME_EXPECTED_MATRIX_RENDER_CRC UINT32_C(0x3fbaaf07)
-#define GAME_EXPECTED_BRINE_RENDER_CRC UINT32_C(0x68b1d30c)
-#define GAME_EXPECTED_SUMP_RENDER_CRC UINT32_C(0x1124a159)
-#define GAME_EXPECTED_CINDER_RENDER_CRC UINT32_C(0x4231cc0b)
+#define GAME_EXPECTED_BRINE_RENDER_CRC UINT32_C(0x94a97e04)
+#define GAME_EXPECTED_SUMP_RENDER_CRC UINT32_C(0xed3c0c51)
+#define GAME_EXPECTED_CINDER_RENDER_CRC UINT32_C(0xbe296103)
 #define GAME_EXPECTED_INTERLUDE_RENDER_CRC UINT32_C(0xaa6cc460)
 #define GAME_EXPECTED_ACT2_INTERLUDE_RENDER_CRC UINT32_C(0x1bcb55d0)
 #define GAME_EXPECTED_NEW_GAME_RENDER_CRC UINT32_C(0xc8054857)
@@ -65,6 +72,7 @@
 #define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0xb22379ec)
 #define GAME_EXPECTED_VENDOR_RENDER_CRC UINT32_C(0x3ac29b3d)
 #define GAME_EXPECTED_SERVICES_RENDER_CRC UINT32_C(0xd226678a)
+#define GAME_EXPECTED_TERMINAL_RENDER_CRC UINT32_C(0x99e83057)
 #define GAME_EXPECTED_CINEMATIC_FIRST_CRC UINT32_C(0x4396dc4d)
 #define GAME_EXPECTED_CINEMATIC_FINAL_CRC UINT32_C(0x7078d9a6)
 #define GAME_EXPECTED_CINEMATIC_REDUCED_CRC UINT32_C(0x5969d086)
@@ -83,7 +91,8 @@ typedef enum game_mode {
     GAME_MODE_CHARACTER = 8,
     GAME_MODE_INVENTORY = 9,
     GAME_MODE_VENDOR = 10,
-    GAME_MODE_SERVICES = 11
+    GAME_MODE_SERVICES = 11,
+    GAME_MODE_TERMINAL = 12
 } game_mode;
 
 typedef enum game_player_facing {
@@ -227,6 +236,69 @@ typedef enum chum_service {
     CHUM_SERVICE_COUNT = 8
 } chum_service;
 
+typedef enum chum_contact_kind {
+    CHUM_CONTACT_BROKER = 0,
+    CHUM_CONTACT_EMPLOYER = 1,
+    CHUM_CONTACT_RUNNER = 2,
+    CHUM_CONTACT_SERVICE = 3,
+    CHUM_CONTACT_LEAD = 4
+} chum_contact_kind;
+
+typedef enum chum_run_family_id {
+    CHUM_RUN_BODYGUARD = 0,
+    CHUM_RUN_BOUNTY = 1,
+    CHUM_RUN_COURIER = 2,
+    CHUM_RUN_ENFORCEMENT = 3,
+    CHUM_RUN_MATRIX = 4,
+    CHUM_RUN_ACQUISITION = 5,
+    CHUM_RUN_EXTRACTION = 6
+} chum_run_family_id;
+
+typedef enum chum_contract_source {
+    CHUM_CONTRACT_STORY = 0,
+    CHUM_CONTRACT_GENERATED = 1
+} chum_contract_source;
+
+typedef enum chum_contract_state {
+    CHUM_CONTRACT_EMPTY = 0,
+    CHUM_CONTRACT_NEGOTIATION = 1,
+    CHUM_CONTRACT_ACCEPTED = 2,
+    CHUM_CONTRACT_ACTIVE = 3,
+    CHUM_CONTRACT_SUCCESS = 4,
+    CHUM_CONTRACT_PARTIAL = 5,
+    CHUM_CONTRACT_FAILURE = 6,
+    CHUM_CONTRACT_EXPIRED = 7,
+    CHUM_CONTRACT_SETTLED = 8
+} chum_contract_state;
+
+typedef enum chum_contract_outcome {
+    CHUM_OUTCOME_NONE = 0,
+    CHUM_OUTCOME_QUIET = 1,
+    CHUM_OUTCOME_LOUD = 2,
+    CHUM_OUTCOME_COLLATERAL = 3,
+    CHUM_OUTCOME_ALTERNATE = 4
+} chum_contract_outcome;
+
+typedef enum chum_contract_objective {
+    CHUM_OBJECTIVE_ARRIVE = 1 << 0,
+    CHUM_OBJECTIVE_COMBAT = 1 << 1,
+    CHUM_OBJECTIVE_MATRIX = 1 << 2,
+    CHUM_OBJECTIVE_PACKAGE = 1 << 3,
+    CHUM_OBJECTIVE_PROTECT = 1 << 4,
+    CHUM_OBJECTIVE_EXTRACT = 1 << 5
+} chum_contract_objective;
+
+typedef enum chum_terminal_section {
+    CHUM_TERMINAL_ACTIVE = 0,
+    CHUM_TERMINAL_COMPLETED = 1,
+    CHUM_TERMINAL_DEADLINES = 2,
+    CHUM_TERMINAL_CLUES = 3,
+    CHUM_TERMINAL_CONTACTS = 4,
+    CHUM_TERMINAL_MAPS = 5,
+    CHUM_TERMINAL_KEY_ITEMS = 6,
+    CHUM_TERMINAL_SECTION_COUNT = 7
+} chum_terminal_section;
+
 typedef enum chum_enemy_ai {
     CHUM_AI_ASSAULT = 0,
     CHUM_AI_RANGED = 1,
@@ -267,6 +339,11 @@ typedef struct chum_mission {
     int cinematic_id;
     chum_story_trigger cinematic_trigger;
     bool cinematic_requires_supportive;
+    chum_run_family_id family;
+    int employer_contact_id;
+    int faction_id;
+    int risk;
+    int deadline_hours;
 } chum_mission;
 
 typedef struct chum_dialogue {
@@ -318,6 +395,49 @@ typedef struct chum_vendor {
     uint32_t ammo_mask;
     uint32_t equipment_mask;
 } chum_vendor;
+
+typedef struct chum_faction {
+    const char *id;
+    const char *name;
+    int base_pay;
+    int hostile_below;
+    int allied_at;
+} chum_faction;
+
+typedef struct chum_contact {
+    const char *id;
+    const char *name;
+    chum_contact_kind kind;
+    int faction_id;
+    int area_id;
+    int minimum_reputation;
+    uint32_t family_mask;
+} chum_contact;
+
+typedef struct chum_clue {
+    const char *id;
+    const char *title;
+    const char *summary;
+    int contact_id;
+    int unlock_area;
+} chum_clue;
+
+typedef struct chum_run_family {
+    const char *id;
+    const char *name;
+    const char *objective;
+    int base_reward;
+    int base_risk;
+    uint32_t objective_mask;
+    bool quiet_outcome;
+    bool alternate_outcome;
+} chum_run_family;
+
+typedef struct chum_key_item {
+    const char *id;
+    const char *name;
+    const char *summary;
+} chum_key_item;
 
 typedef struct chum_enemy_archetype {
     const char *id;
@@ -416,6 +536,38 @@ typedef struct chum_economy_report {
     int lowest_credits;
     int highest_credits;
 } chum_economy_report;
+
+typedef struct chum_contract {
+    uint32_t uid;
+    uint32_t seed;
+    chum_contract_source source;
+    chum_contract_state state;
+    chum_run_family_id family;
+    int employer_contact_id;
+    int target_contact_id;
+    int employer_faction_id;
+    int opposition_faction_id;
+    int target_area;
+    int opposition;
+    int risk;
+    int deadline;
+    int base_reward;
+    int offered_reward;
+    int settled_reward;
+    uint32_t objective_mask;
+    uint32_t completed_mask;
+    chum_contract_outcome outcome;
+    int settlement_code;
+} chum_contract;
+
+typedef struct chum_contract_report {
+    uint32_t hash;
+    int generated;
+    int playable_families;
+    int transitions;
+    int lowest_reward;
+    int highest_reward;
+} chum_contract_report;
 
 typedef struct game_profile {
     const char *id;
@@ -561,6 +713,19 @@ typedef struct game_state {
     int economy_cursor;
     int vendor_id;
     int service_cursor;
+    int campaign_hour;
+    uint32_t clue_mask;
+    uint32_t map_mask;
+    uint32_t key_item_mask;
+    int faction_reputation[CHUM_FACTION_COUNT];
+    int contact_reputation[CHUM_CONTACT_COUNT];
+    chum_contract story_contract;
+    chum_contract generated_contract;
+    chum_contract contract_history[CHUM_CONTRACT_HISTORY_COUNT];
+    int contract_history_count;
+    uint32_t contract_serial;
+    chum_terminal_section terminal_section;
+    int terminal_cursor;
 
     bool quit;
     char message[96];
@@ -579,6 +744,11 @@ const chum_item *game_content_item(int index);
 const chum_equipment *game_content_equipment(int index);
 const chum_ammo *game_content_ammo(int index);
 const chum_vendor *game_content_vendor(int index);
+const chum_faction *game_content_faction(int index);
+const chum_contact *game_content_contact(int index);
+const chum_clue *game_content_clue(int index);
+const chum_run_family *game_content_run_family(int index);
+const chum_key_item *game_content_key_item(int index);
 const chum_enemy_archetype *game_content_enemy(int index);
 const chum_battlefield *game_content_battlefield(int index);
 const chum_matrix_map *game_content_matrix(void);
@@ -595,6 +765,9 @@ const char *game_status_name(chum_status status);
 const char *game_attribute_name(chum_attribute attribute);
 const char *game_skill_name(chum_skill skill);
 const char *game_runner_state_name(chum_runner_state state);
+const char *game_contact_kind_name(chum_contact_kind kind);
+const char *game_contract_state_name(chum_contract_state state);
+const char *game_contract_outcome_name(chum_contract_outcome outcome);
 
 void game_init(game_state *game);
 void game_begin_new_game(game_state *game);
@@ -639,6 +812,9 @@ int game_inventory_load(const game_state *game, int owner);
 game_event game_open_inventory(game_state *game);
 game_event game_open_vendor(game_state *game);
 game_event game_open_services(game_state *game);
+game_event game_open_terminal(game_state *game);
+game_event game_terminal_move(game_state *game, int dx, int dy);
+game_event game_terminal_action(game_state *game);
 game_event game_economy_move(game_state *game, int dx, int dy);
 game_event game_economy_toggle_section(game_state *game);
 game_event game_inventory_transfer(game_state *game, int from_owner,
@@ -659,6 +835,25 @@ game_event game_vendor_sell(game_state *game, int owner,
 game_event game_service_purchase(game_state *game, chum_service service,
                                  int owner);
 game_event game_reload(game_state *game, int crew_index);
+bool game_contact_available(const game_state *game, int contact_id);
+bool game_faction_hostile(const game_state *game, int faction_id);
+bool game_contract_valid(const chum_contract *contract);
+bool game_contract_generate(game_state *game, uint32_t seed);
+bool game_contract_begin_story(game_state *game, int mission_id);
+void game_contract_story_objective(
+    game_state *game, uint32_t objective, chum_contract_outcome outcome);
+int game_contract_complete_story(
+    game_state *game, chum_contract_outcome outcome);
+game_event game_contract_negotiate(game_state *game, bool press_for_more);
+game_event game_contract_accept(game_state *game);
+game_event game_contract_activate(game_state *game);
+game_event game_contract_record_objective(
+    game_state *game, uint32_t objective, chum_contract_outcome outcome);
+game_event game_contract_resolve(
+    game_state *game, chum_contract_state resolution,
+    chum_contract_outcome outcome);
+game_event game_contract_settle(game_state *game);
+void game_advance_campaign_time(game_state *game, int hours);
 game_event game_cinematic_start(game_state *game, int cinematic_id);
 game_event game_cinematic_advance(game_state *game);
 game_event game_cinematic_skip(game_state *game);
@@ -673,6 +868,9 @@ bool game_validate(const game_state *game, char *error, size_t error_size);
 bool game_genre_selftest(char *error, size_t error_size);
 bool game_economy_selftest(char *error, size_t error_size,
                            chum_economy_report *report);
+bool game_contract_selftest(char *error, size_t error_size,
+                            chum_contract_report *report);
+bool game_contract_world_selftest(char *error, size_t error_size);
 bool game_campaign_selftest(char *error, size_t error_size, uint32_t *hash);
 
 size_t game_save_encode(const game_state *game,

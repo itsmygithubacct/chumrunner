@@ -50,6 +50,36 @@ const chum_vendor *game_content_vendor(int index)
            &CHUM_GENERATED_VENDORS[index] : NULL;
 }
 
+const chum_faction *game_content_faction(int index)
+{
+    return index >= 0 && index < CHUM_FACTION_COUNT ?
+           &CHUM_GENERATED_FACTIONS[index] : NULL;
+}
+
+const chum_contact *game_content_contact(int index)
+{
+    return index >= 0 && index < CHUM_CONTACT_COUNT ?
+           &CHUM_GENERATED_CONTACTS[index] : NULL;
+}
+
+const chum_clue *game_content_clue(int index)
+{
+    return index >= 0 && index < CHUM_CLUE_COUNT ?
+           &CHUM_GENERATED_CLUES[index] : NULL;
+}
+
+const chum_run_family *game_content_run_family(int index)
+{
+    return index >= 0 && index < CHUM_RUN_FAMILY_COUNT ?
+           &CHUM_GENERATED_RUN_FAMILIES[index] : NULL;
+}
+
+const chum_key_item *game_content_key_item(int index)
+{
+    return index >= 0 && index < CHUM_KEY_ITEM_COUNT ?
+           &CHUM_GENERATED_KEY_ITEMS[index] : NULL;
+}
+
 const chum_enemy_archetype *game_content_enemy(int index)
 {
     return index >= 0 && index < CHUM_ENEMY_ARCHETYPE_COUNT ?
@@ -110,6 +140,11 @@ bool game_content_validate(char *error, size_t error_size)
         ARRAY_COUNT(CHUM_GENERATED_EQUIPMENT) != CHUM_EQUIPMENT_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_AMMO) != CHUM_AMMO_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_VENDORS) != CHUM_VENDOR_COUNT ||
+        ARRAY_COUNT(CHUM_GENERATED_FACTIONS) != CHUM_FACTION_COUNT ||
+        ARRAY_COUNT(CHUM_GENERATED_CONTACTS) != CHUM_CONTACT_COUNT ||
+        ARRAY_COUNT(CHUM_GENERATED_CLUES) != CHUM_CLUE_COUNT ||
+        ARRAY_COUNT(CHUM_GENERATED_RUN_FAMILIES) != CHUM_RUN_FAMILY_COUNT ||
+        ARRAY_COUNT(CHUM_GENERATED_KEY_ITEMS) != CHUM_KEY_ITEM_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_STARTER_ARCHETYPES) !=
             CHUM_STARTER_ARCHETYPE_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_ENEMIES) != CHUM_ENEMY_ARCHETYPE_COUNT ||
@@ -179,6 +214,60 @@ bool game_content_validate(char *error, size_t error_size)
             return content_fail(error, error_size,
                                 "compiled vendor metadata invalid");
     }
+    for (index = 0; index < CHUM_FACTION_COUNT; ++index) {
+        const chum_faction *faction = game_content_faction(index);
+        if (!faction || !faction->id || !faction->name ||
+            faction->base_pay < 20 || faction->base_pay > 200 ||
+            faction->hostile_below < -10 || faction->hostile_below > -1 ||
+            faction->allied_at < 1 || faction->allied_at > 10 ||
+            faction->hostile_below >= faction->allied_at)
+            return content_fail(error, error_size,
+                                "compiled faction metadata invalid");
+    }
+    for (index = 0; index < CHUM_RUN_FAMILY_COUNT; ++index) {
+        const chum_run_family *family = game_content_run_family(index);
+        uint32_t valid_objectives =
+            CHUM_OBJECTIVE_ARRIVE | CHUM_OBJECTIVE_COMBAT |
+            CHUM_OBJECTIVE_MATRIX | CHUM_OBJECTIVE_PACKAGE |
+            CHUM_OBJECTIVE_PROTECT | CHUM_OBJECTIVE_EXTRACT;
+        if (!family || !family->id || !family->name || !family->objective ||
+            family->base_reward < 20 || family->base_reward > 500 ||
+            family->base_risk < 1 || family->base_risk > 8 ||
+            (family->objective_mask & CHUM_OBJECTIVE_ARRIVE) == 0u ||
+            (family->objective_mask & ~valid_objectives) != 0u)
+            return content_fail(error, error_size,
+                                "compiled run-family metadata invalid");
+    }
+    for (index = 0; index < CHUM_CONTACT_COUNT; ++index) {
+        const chum_contact *contact = game_content_contact(index);
+        uint32_t valid_families =
+            (UINT32_C(1) << CHUM_RUN_FAMILY_COUNT) - UINT32_C(1);
+        if (!contact || !contact->id || !contact->name ||
+            contact->kind < CHUM_CONTACT_BROKER ||
+            contact->kind > CHUM_CONTACT_LEAD ||
+            !game_content_faction(contact->faction_id) ||
+            !game_content_area(contact->area_id) ||
+            contact->minimum_reputation < -10 ||
+            contact->minimum_reputation > 10 ||
+            (contact->family_mask & ~valid_families) != 0u)
+            return content_fail(error, error_size,
+                                "compiled contact metadata invalid");
+    }
+    for (index = 0; index < CHUM_CLUE_COUNT; ++index) {
+        const chum_clue *clue = game_content_clue(index);
+        if (!clue || !clue->id || !clue->title || !clue->summary ||
+            !game_content_contact(clue->contact_id) ||
+            !game_content_area(clue->unlock_area))
+            return content_fail(error, error_size,
+                                "compiled clue metadata invalid");
+    }
+    for (index = 0; index < CHUM_KEY_ITEM_COUNT; ++index) {
+        const chum_key_item *key_item = game_content_key_item(index);
+        if (!key_item || !key_item->id || !key_item->name ||
+            !key_item->summary)
+            return content_fail(error, error_size,
+                                "compiled key-item metadata invalid");
+    }
     for (index = 0; index < CHUM_STARTER_ARCHETYPE_COUNT; ++index) {
         const chum_starter_archetype *archetype =
             game_content_starter_archetype(index);
@@ -242,7 +331,12 @@ bool game_content_validate(char *error, size_t error_size)
             mission->reward < 1 ||
             !game_content_cinematic(mission->cinematic_id) ||
             mission->cinematic_trigger < CHUM_STORY_TRIGGER_COMPLETION ||
-            mission->cinematic_trigger > CHUM_STORY_TRIGGER_MATRIX)
+            mission->cinematic_trigger > CHUM_STORY_TRIGGER_MATRIX ||
+            !game_content_run_family((int)mission->family) ||
+            !game_content_contact(mission->employer_contact_id) ||
+            !game_content_faction(mission->faction_id) ||
+            mission->risk < 1 || mission->risk > 10 ||
+            mission->deadline_hours < 1 || mission->deadline_hours > 96)
             return content_fail(error, error_size,
                                 "compiled mission metadata invalid");
     }

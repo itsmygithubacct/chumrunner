@@ -5,18 +5,21 @@
 #include <string.h>
 
 #define GAME_SAVE_MAGIC UINT32_C(0x4d554843)
-#define GAME_SAVE_VERSION UINT32_C(7)
+#define GAME_SAVE_VERSION UINT32_C(8)
+#define GAME_V7_VERSION UINT32_C(7)
 #define GAME_V6_VERSION UINT32_C(6)
 #define GAME_V5_VERSION UINT32_C(5)
 #define GAME_V4_VERSION UINT32_C(4)
 #define GAME_V3_VERSION UINT32_C(3)
 #define GAME_V5_BYTES 512u
 #define GAME_V6_BYTES 768u
+#define GAME_V7_BYTES 1024u
 #define GAME_V3_STATE_BYTES 436u
 #define GAME_V4_STATE_BYTES 464u
 #define GAME_V5_STATE_BYTES 480u
 #define GAME_V6_STATE_BYTES 748u
 #define GAME_V7_STATE_BYTES 1012u
+#define GAME_V8_STATE_BYTES 1912u
 #define GAME_V2_BYTES 160u
 #define GAME_V2_VERSION UINT32_C(2)
 #define GAME_LEGACY_MAGIC UINT32_C(0x3147524b)
@@ -37,6 +40,7 @@ static int vendor_price(const game_state *game, const chum_vendor *vendor,
                         int owner, int base, bool selling);
 static void normalize_migrated_member(chum_crew_member *member);
 static void normalize_migrated_economy(game_state *game);
+static void normalize_migrated_contracts(game_state *game);
 static game_event rest_at_safehouse(game_state *game);
 static game_event start_mission_cinematic(
     game_state *game, int mission_id, chum_story_trigger trigger);
@@ -685,7 +689,8 @@ static bool vendor_policy_accessible(const game_state *game,
         vendor->policy == CHUM_VENDOR_WEAPONS)
         return true;
     if (vendor->policy == CHUM_VENDOR_RESTRICTED)
-        return game->reputation >= 4 && game->contact_mask != 0u;
+        return game->reputation >= 4 &&
+               game_contact_available(game, 4);
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
         chum_derived_stats derived;
         if (!member_conscious(&game->crew[index]) ||
@@ -1021,6 +1026,9 @@ static void restore_crew_after_failure(game_state *game)
     if (game->mission_phase == 2) game->mission_phase = 1;
     game->mission_flags |= UINT32_C(1) << 30;
     if (game->reputation > 0) game->reputation--;
+    if (game->generated_contract.state == CHUM_CONTRACT_ACTIVE)
+        (void)game_contract_resolve(
+            game, CHUM_CONTRACT_FAILURE, CHUM_OUTCOME_LOUD);
     set_message(game, "The crew wakes at the safehouse. The failed run persists.");
 }
 
@@ -1028,6 +1036,7 @@ static void finish_encounter(game_state *game)
 {
     int index;
     int reward = 20 + game->reputation * 2;
+    game_advance_campaign_time(game, 1);
     game->mode = GAME_MODE_WORLD;
     game->credits += reward;
     game->action_points = CHUM_MAX_ACTION_POINTS;
@@ -1040,8 +1049,12 @@ static void finish_encounter(game_state *game)
             (game->mission_stage + game->area_id) % CHUM_ITEM_COUNT]++;
     if (game->mission_id >= 0 &&
         game->area_id == game_content_mission(game->mission_id)->target_area &&
-        game->mission_phase == 2)
+        game->mission_phase == 2) {
         game->mission_phase = 3;
+        game_contract_story_objective(
+            game, CHUM_OBJECTIVE_ARRIVE | CHUM_OBJECTIVE_COMBAT,
+            CHUM_OUTCOME_LOUD);
+    }
     if (game->trace > 8) game->trace -= 8;
     else game->trace = 0;
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
@@ -1076,6 +1089,23 @@ static void finish_encounter(game_state *game)
         }
         member->status = CHUM_STATUS_CLEAR;
         member->overwatch = 0;
+    }
+    if (game->generated_contract.state == CHUM_CONTRACT_ACTIVE &&
+        game->generated_contract.target_area == game->area_id &&
+        (game->generated_contract.objective_mask &
+         CHUM_OBJECTIVE_COMBAT) != 0u) {
+        uint32_t objectives =
+            CHUM_OBJECTIVE_ARRIVE | CHUM_OBJECTIVE_COMBAT;
+        if ((game->generated_contract.objective_mask &
+             CHUM_OBJECTIVE_PROTECT) != 0u)
+            objectives |= CHUM_OBJECTIVE_PROTECT;
+        (void)game_contract_record_objective(
+            game, objectives & game->generated_contract.objective_mask,
+            CHUM_OUTCOME_LOUD);
+        if (game->generated_contract.completed_mask ==
+            game->generated_contract.objective_mask)
+            (void)game_contract_resolve(
+                game, CHUM_CONTRACT_SUCCESS, CHUM_OUTCOME_LOUD);
     }
     game->enemy_count = 0;
     (void)snprintf(game->message, sizeof game->message,
@@ -1688,6 +1718,13 @@ void game_init(game_state *game)
     game->economy_owner = 0;
     game->economy_section = CHUM_INVENTORY_ITEMS;
     game->vendor_id = -1;
+    game->contact_mask =
+        (UINT32_C(1) << 0) |
+        (UINT32_C(1) << 8) |
+        (UINT32_C(1) << 9) |
+        (UINT32_C(1) << 10);
+    game->map_mask = UINT32_C(1);
+    game->terminal_section = CHUM_TERMINAL_ACTIVE;
     (void)apply_starter_archetype(game, CHUM_ARCHETYPE_IRON_JACKAL);
     initialize_support_crew(game);
     game->inventory[0] = 1;
@@ -2178,13 +2215,21 @@ game_event game_begin_encounter(game_state *game)
     };
     int index;
     int preferred;
+    int contract_pressure = 0;
     if (!game || game->mode != GAME_MODE_WORLD || !crew_alive(game))
         return GAME_EVENT_NONE;
     game->mode = GAME_MODE_ENCOUNTER;
     clear_standard_attack(game);
     clear_enemy_attack(game);
-    game->enemy_count = minimum_int(CHUM_ENEMY_MAX,
-                                    2 + game->reputation / 4);
+    if (game->generated_contract.state == CHUM_CONTRACT_ACTIVE &&
+        game->generated_contract.target_area == game->area_id) {
+        if (game->generated_contract.risk >= 7) contract_pressure++;
+        if (game_faction_hostile(
+                game, game->generated_contract.opposition_faction_id))
+            contract_pressure++;
+    }
+    game->enemy_count = minimum_int(
+        CHUM_ENEMY_MAX, 2 + game->reputation / 4 + contract_pressure);
     for (index = 0; index < game->enemy_count; ++index) {
         int archetype_id = (game->area_id + game->mission_stage + index) %
                            CHUM_ENEMY_ARCHETYPE_COUNT;
@@ -2223,12 +2268,25 @@ static void complete_mission(game_state *game)
     int completed_mission = game->mission_id;
     int index;
     int reward;
+    chum_contract_outcome outcome;
     if (!mission || game->mission_phase < 4 || !game->extraction_ready) return;
     reward = mission->reward;
     if ((game->consequence_flags & (UINT32_C(1) << (unsigned int)game->mission_id)) != 0u)
         reward += 25;
-    game->credits += reward;
-    game->reputation += 2;
+    if (game->story_contract.state != CHUM_CONTRACT_ACTIVE)
+        (void)game_contract_begin_story(game, game->mission_id);
+    game->story_contract.offered_reward = reward;
+    outcome =
+        (game->consequence_flags &
+         (UINT32_C(1) << (unsigned int)game->mission_id)) != 0u ||
+        !game_content_run_family((int)mission->family)->quiet_outcome ?
+        CHUM_OUTCOME_LOUD : CHUM_OUTCOME_QUIET;
+    reward = game_contract_complete_story(game, outcome);
+    if (reward < 0) {
+        reward = mission->reward;
+        game->credits += reward;
+        game->reputation += 2;
+    }
     game->mission_flags |= UINT32_C(1) << (unsigned int)game->mission_id;
     game->mission_stage++;
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
@@ -2263,8 +2321,34 @@ static game_event transition_area(game_state *game, int direction)
         set_message(game, "The district perimeter is sealed tonight.");
         return GAME_EVENT_CONFIRM;
     }
+    if ((game->map_mask &
+         (UINT32_C(1) << (unsigned int)next_area)) == 0u) {
+        set_message(game,
+                    "That destination is not yet indexed in the pocket terminal.");
+        return GAME_EVENT_CONFIRM;
+    }
+    if (game->generated_contract.state == CHUM_CONTRACT_ACTIVE &&
+        game->generated_contract.target_area == game->area_id &&
+        (game->generated_contract.objective_mask &
+         CHUM_OBJECTIVE_EXTRACT) != 0u) {
+        const chum_run_family *family =
+            game_content_run_family(
+                (int)game->generated_contract.family);
+        chum_contract_outcome outcome =
+            game->generated_contract.outcome != CHUM_OUTCOME_NONE ?
+            game->generated_contract.outcome :
+            (family && family->quiet_outcome ?
+             CHUM_OUTCOME_QUIET : CHUM_OUTCOME_LOUD);
+        (void)game_contract_record_objective(
+            game, CHUM_OBJECTIVE_EXTRACT, outcome);
+        if (game->generated_contract.completed_mask ==
+            game->generated_contract.objective_mask)
+            (void)game_contract_resolve(
+                game, CHUM_CONTRACT_SUCCESS, outcome);
+    }
     if (game->extraction_ready) complete_mission(game);
     game->area_id = next_area;
+    game_advance_campaign_time(game, 1);
     destination = current_area(game);
     if (direction > 0) {
         game->player_x = destination->entry_x;
@@ -2341,6 +2425,8 @@ game_event game_move(game_state *game, int dx, int dy)
         game->mode == GAME_MODE_VENDOR ||
         game->mode == GAME_MODE_SERVICES)
         return game_economy_move(game, dx, dy);
+    if (game->mode == GAME_MODE_TERMINAL)
+        return game_terminal_move(game, dx, dy);
     if (game->mode == GAME_MODE_ENCOUNTER)
         return move_tactical(game, dx, dy);
     if (game->mode == GAME_MODE_MATRIX)
@@ -2371,6 +2457,26 @@ game_event game_move(game_state *game, int dx, int dy)
             complete_mission(game);
             return GAME_EVENT_REWARD;
         }
+        if (game->generated_contract.state == CHUM_CONTRACT_ACTIVE &&
+            game->generated_contract.target_area == game->area_id &&
+            (game->generated_contract.objective_mask &
+             CHUM_OBJECTIVE_EXTRACT) != 0u) {
+            const chum_run_family *family =
+                game_content_run_family(
+                    (int)game->generated_contract.family);
+            chum_contract_outcome outcome =
+                game->generated_contract.outcome != CHUM_OUTCOME_NONE ?
+                game->generated_contract.outcome :
+                (family && family->quiet_outcome ?
+                 CHUM_OUTCOME_QUIET : CHUM_OUTCOME_LOUD);
+            (void)game_contract_record_objective(
+                game, CHUM_OBJECTIVE_EXTRACT, outcome);
+            if (game->generated_contract.completed_mask ==
+                game->generated_contract.objective_mask)
+                return game_contract_resolve(
+                    game, CHUM_CONTRACT_SUCCESS, outcome);
+            return GAME_EVENT_CONFIRM;
+        }
         set_message(game, "Extraction is cold until the mission objective is secured.");
         return GAME_EVENT_CONFIRM;
     }
@@ -2378,7 +2484,44 @@ game_event game_move(game_state *game, int dx, int dy)
     if (tile == 'J' && mission && game->mission_phase == 1 &&
         mission->target_area == game->area_id) {
         game->mission_phase = 2;
+        game_contract_story_objective(
+            game, CHUM_OBJECTIVE_ARRIVE, CHUM_OUTCOME_NONE);
         return game_begin_encounter(game);
+    }
+    if (tile == 'J' &&
+        game->generated_contract.state == CHUM_CONTRACT_ACTIVE &&
+        game->generated_contract.target_area == game->area_id) {
+        uint32_t objectives = CHUM_OBJECTIVE_ARRIVE;
+        const chum_run_family *family =
+            game_content_run_family(
+                (int)game->generated_contract.family);
+        chum_contract_outcome outcome =
+            family && family->quiet_outcome ?
+            CHUM_OUTCOME_QUIET : CHUM_OUTCOME_LOUD;
+        if ((game->generated_contract.objective_mask &
+             CHUM_OBJECTIVE_PACKAGE) != 0u)
+            objectives |= CHUM_OBJECTIVE_PACKAGE;
+        if ((game->generated_contract.objective_mask &
+             CHUM_OBJECTIVE_PROTECT) != 0u &&
+            (game->generated_contract.objective_mask &
+             CHUM_OBJECTIVE_COMBAT) == 0u)
+            objectives |= CHUM_OBJECTIVE_PROTECT;
+        (void)game_contract_record_objective(
+            game, objectives & game->generated_contract.objective_mask,
+            outcome);
+        if ((game->generated_contract.objective_mask &
+             CHUM_OBJECTIVE_COMBAT) != 0u)
+            return game_begin_encounter(game);
+        if (game->generated_contract.completed_mask ==
+            game->generated_contract.objective_mask)
+            return game_contract_resolve(
+                game, CHUM_CONTRACT_SUCCESS, outcome);
+        set_message(
+            game, (game->generated_contract.objective_mask &
+                   CHUM_OBJECTIVE_MATRIX) != 0u ?
+                  "Target found. Complete the marked Matrix objective." :
+                  "Asset secured. Reach a district exit before the deadline.");
+        return GAME_EVENT_CONFIRM;
     }
     if (tile == 'T')
         set_message(game, "A matrix jack is live. Press M to enter the network.");
@@ -2461,6 +2604,7 @@ static game_event rest_at_safehouse(game_state *game)
         return GAME_EVENT_CONFIRM;
     }
     game->credits -= cost;
+    game_advance_campaign_time(game, 8);
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
         chum_crew_member *member = &game->crew[index];
         if (member->runner_state == CHUM_RUNNER_AVAILABLE) continue;
@@ -2578,7 +2722,9 @@ static game_event transit_service(game_state *game, int direction)
         minimum_int(CHUM_AREA_COUNT - 1, game->mission_stage + 1);
     int cost = direction > 0 ? 12 : 8;
     if (destination_id < 0 || destination_id >= CHUM_AREA_COUNT ||
-        destination_id > maximum_unlocked) {
+        destination_id > maximum_unlocked ||
+        (game->map_mask &
+         (UINT32_C(1) << (unsigned int)destination_id)) == 0u) {
         set_message(game,
                     "Transit has no unlocked destination in that direction.");
         return GAME_EVENT_CONFIRM;
@@ -2589,12 +2735,32 @@ static game_event transit_service(game_state *game, int direction)
     }
     destination = game_content_area(destination_id);
     if (!destination) return GAME_EVENT_NONE;
+    if (game->generated_contract.state == CHUM_CONTRACT_ACTIVE &&
+        game->generated_contract.target_area == game->area_id &&
+        (game->generated_contract.objective_mask &
+         CHUM_OBJECTIVE_EXTRACT) != 0u) {
+        const chum_run_family *family =
+            game_content_run_family(
+                (int)game->generated_contract.family);
+        chum_contract_outcome outcome =
+            game->generated_contract.outcome != CHUM_OUTCOME_NONE ?
+            game->generated_contract.outcome :
+            (family && family->quiet_outcome ?
+             CHUM_OUTCOME_QUIET : CHUM_OUTCOME_LOUD);
+        (void)game_contract_record_objective(
+            game, CHUM_OBJECTIVE_EXTRACT, outcome);
+        if (game->generated_contract.completed_mask ==
+            game->generated_contract.objective_mask)
+            (void)game_contract_resolve(
+                game, CHUM_CONTRACT_SUCCESS, outcome);
+    }
     game->credits -= cost;
     game->area_id = destination_id;
     game->player_x = destination->entry_x;
     game->player_y = destination->entry_y;
     game->mode = GAME_MODE_WORLD;
     game->vendor_id = -1;
+    game_advance_campaign_time(game, 1);
     (void)snprintf(game->message, sizeof game->message,
                    "%s transit costs %d credits; return routes remain open.",
                    direction > 0 ? "Outbound" : "Inbound", cost);
@@ -2610,6 +2776,13 @@ static game_event runner_contract_service(game_state *game, int owner)
     }
     member = &game->crew[owner];
     if (member->runner_state == CHUM_RUNNER_AVAILABLE) {
+        if (!game_contact_available(game, 8 + owner)) {
+            (void)snprintf(
+                game->message, sizeof game->message,
+                "%s declines while their network reputation is hostile.",
+                game_crew_name(owner));
+            return GAME_EVENT_CONFIRM;
+        }
         if (game->credits < member->fee) {
             (void)snprintf(game->message, sizeof game->message,
                            "%s requires a %d-credit contract.",
@@ -2773,10 +2946,37 @@ game_event game_dialogue_choice(game_state *game, bool supportive)
     game->contact_mask = (uint32_t)(flags[0] >> 32);
     game->consequence_flags = (uint32_t)flags[1];
     member->loyalty = loyalty;
+    {
+        const chum_clue *clue = game_content_clue(game->dialogue_id);
+        const chum_contact *contact =
+            game_content_contact(game->dialogue_id);
+        int area;
+        game->contact_reputation[game->dialogue_id] =
+            minimum_int(
+                10, maximum_int(
+                    -10, game->contact_reputation[game->dialogue_id] +
+                    (supportive ? 1 : -1)));
+        if (contact)
+            game->faction_reputation[contact->faction_id] =
+                minimum_int(
+                    10, maximum_int(
+                        -10,
+                        game->faction_reputation[contact->faction_id] +
+                        (supportive ? 1 : -1)));
+        if (clue) {
+            game->clue_mask |= UINT32_C(1) <<
+                (unsigned int)game->dialogue_id;
+            game->contact_mask |= UINT32_C(1) <<
+                (unsigned int)clue->contact_id;
+            for (area = 0; area <= clue->unlock_area; ++area)
+                game->map_mask |= UINT32_C(1) << (unsigned int)area;
+        }
+    }
     if (grant_refusal_credit) game->credits += 20;
     if (game->mission_id < 0 && game->mission_stage < CHUM_MISSION_COUNT) {
         game->mission_id = game->mission_stage;
         game->mission_phase = 1;
+        (void)game_contract_begin_story(game, game->mission_id);
     }
     game->dialogue_id = -1;
     game->mode = GAME_MODE_WORLD;
@@ -2826,6 +3026,8 @@ game_event game_action(game_state *game)
         return game_service_purchase(
             game, (chum_service)game->service_cursor,
             game->economy_owner);
+    if (game->mode == GAME_MODE_TERMINAL)
+        return game_terminal_action(game);
     if (game->mode == GAME_MODE_CINEMATIC)
         return game_cinematic_advance(game);
     if (game->mode == GAME_MODE_JOURNAL)
@@ -3529,6 +3731,24 @@ game_event game_matrix_action(game_state *game, chum_program program)
                 game->extraction_ready = 1;
                 game->mission_flags |= UINT32_C(1) <<
                     (unsigned int)(game->mission_id + 8);
+                game_contract_story_objective(
+                    game, CHUM_OBJECTIVE_MATRIX,
+                    CHUM_OUTCOME_QUIET);
+            }
+            if (game->generated_contract.state == CHUM_CONTRACT_ACTIVE &&
+                game->generated_contract.target_area == game->area_id &&
+                (game->generated_contract.objective_mask &
+                 CHUM_OBJECTIVE_MATRIX) != 0u) {
+                (void)game_contract_record_objective(
+                    game,
+                    (CHUM_OBJECTIVE_ARRIVE | CHUM_OBJECTIVE_MATRIX) &
+                        game->generated_contract.objective_mask,
+                    CHUM_OUTCOME_QUIET);
+                if (game->generated_contract.completed_mask ==
+                    game->generated_contract.objective_mask)
+                    (void)game_contract_resolve(
+                        game, CHUM_CONTRACT_SUCCESS,
+                        CHUM_OUTCOME_QUIET);
             }
             leave_matrix(game, mission ? mission->matrix_success :
                          "Objective spoofed. Physical extraction is now live.");
@@ -3582,6 +3802,11 @@ game_event game_back(game_state *game)
         set_message(game, "Preparation screen closed; all changes persist.");
         return GAME_EVENT_CONFIRM;
     }
+    if (game->mode == GAME_MODE_TERMINAL) {
+        game->mode = GAME_MODE_WORLD;
+        set_message(game, "Pocket terminal closed; records remain current.");
+        return GAME_EVENT_CONFIRM;
+    }
     if (game->mode == GAME_MODE_CINEMATIC)
         return game_cinematic_skip(game);
     if (game->mode == GAME_MODE_INTERLUDE) {
@@ -3620,6 +3845,12 @@ game_event game_back(game_state *game)
         clear_enemy_attack(game);
         if (game->mission_phase == 2) game->mission_phase = 1;
         game->mission_flags |= UINT32_C(1) << 29;
+        if (game->generated_contract.state == CHUM_CONTRACT_ACTIVE)
+            (void)game_contract_resolve(
+                game,
+                game->generated_contract.completed_mask != 0u ?
+                CHUM_CONTRACT_PARTIAL : CHUM_CONTRACT_FAILURE,
+                CHUM_OUTCOME_LOUD);
         set_message(game, "The crew burns twelve credits escaping; the job remains open.");
         return GAME_EVENT_CONFIRM;
     }
@@ -3748,6 +3979,14 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
     bool living = false;
     uint32_t valid_equipment_mask =
         (UINT32_C(1) << CHUM_EQUIPMENT_COUNT) - UINT32_C(1);
+    uint32_t valid_contact_mask =
+        (UINT32_C(1) << CHUM_CONTACT_COUNT) - UINT32_C(1);
+    uint32_t valid_clue_mask =
+        (UINT32_C(1) << CHUM_CLUE_COUNT) - UINT32_C(1);
+    uint32_t valid_map_mask =
+        (UINT32_C(1) << CHUM_AREA_COUNT) - UINT32_C(1);
+    uint32_t valid_key_item_mask =
+        (UINT32_C(1) << CHUM_KEY_ITEM_COUNT) - UINT32_C(1);
     valid_cinematic_mask =
         cinematic_count >= 32 ? UINT32_MAX :
         (UINT32_C(1) << (unsigned int)cinematic_count) - UINT32_C(1);
@@ -3757,6 +3996,16 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
     if (!message && (game->area_id < 0 || game->area_id >= CHUM_AREA_COUNT ||
                      !tile_walkable(game, game->player_x, game->player_y)))
         message = "world position or area is invalid";
+    if (!message &&
+        ((game->contact_mask & ~valid_contact_mask) != 0u ||
+         (game->clue_mask & ~valid_clue_mask) != 0u ||
+         (game->map_mask & ~valid_map_mask) != 0u ||
+         (game->key_item_mask & ~valid_key_item_mask) != 0u ||
+         (game->contact_mask & UINT32_C(1)) == 0u ||
+         (game->map_mask & UINT32_C(1)) == 0u ||
+         (game->map_mask &
+          (UINT32_C(1) << (unsigned int)game->area_id)) == 0u))
+        message = "terminal knowledge masks are invalid";
     if (!message && (game->credits < 0 || game->reputation < 0 ||
                      game->mission_stage < 0 ||
                      game->mission_stage > CHUM_MISSION_COUNT))
@@ -3875,7 +4124,7 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
     }
     if (!message && !living) message = "the entire crew is down";
     if (!message && (game->mode < GAME_MODE_WORLD ||
-                     game->mode > GAME_MODE_SERVICES))
+                     game->mode > GAME_MODE_TERMINAL))
         message = "game mode is invalid";
     if (!message &&
         (game->starter_archetype < 0 ||
@@ -3925,6 +4174,37 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
          (game->mode == GAME_MODE_INVENTORY &&
           game->economy_owner < 0 && !safehouse_access(game))))
         message = "safehouse economy access is invalid";
+    if (!message &&
+        (game->campaign_hour < 0 || game->campaign_hour > 999999 ||
+         game->contract_history_count < 0 ||
+         game->contract_history_count > CHUM_CONTRACT_HISTORY_COUNT ||
+         game->terminal_section < CHUM_TERMINAL_ACTIVE ||
+         game->terminal_section >= CHUM_TERMINAL_SECTION_COUNT ||
+         game->terminal_cursor < 0 ||
+         game->terminal_cursor > CHUM_CONTACT_COUNT ||
+         !game_contract_valid(&game->story_contract) ||
+         !game_contract_valid(&game->generated_contract)))
+        message = "contract or terminal state is invalid";
+    for (index = 0; !message && index < CHUM_FACTION_COUNT; ++index)
+        if (game->faction_reputation[index] < -10 ||
+            game->faction_reputation[index] > 10)
+            message = "faction reputation is invalid";
+    for (index = 0; !message && index < CHUM_CONTACT_COUNT; ++index)
+        if (game->contact_reputation[index] < -10 ||
+            game->contact_reputation[index] > 10)
+            message = "contact reputation is invalid";
+    for (index = 0;
+         !message && index < CHUM_CONTRACT_HISTORY_COUNT; ++index) {
+        if (index < game->contract_history_count) {
+            if (!game_contract_valid(&game->contract_history[index]) ||
+                game->contract_history[index].state !=
+                    CHUM_CONTRACT_SETTLED)
+                message = "contract history is invalid";
+        } else if (game->contract_history[index].state !=
+                   CHUM_CONTRACT_EMPTY) {
+            message = "unused contract history is not empty";
+        }
+    }
     if (!message &&
         (game->player_facing < GAME_PLAYER_DOWN ||
          game->player_facing > GAME_PLAYER_UP ||
@@ -4130,6 +4410,68 @@ static bool read_u32(const uint8_t *payload, size_t size,
     return true;
 }
 
+static void write_contract(uint8_t *payload, size_t *offset,
+                           const chum_contract *contract)
+{
+    write_u32(payload, offset, contract->uid);
+    write_u32(payload, offset, contract->seed);
+    write_int(payload, offset, (int)contract->source);
+    write_int(payload, offset, (int)contract->state);
+    write_int(payload, offset, (int)contract->family);
+    write_int(payload, offset, contract->employer_contact_id);
+    write_int(payload, offset, contract->target_contact_id);
+    write_int(payload, offset, contract->employer_faction_id);
+    write_int(payload, offset, contract->opposition_faction_id);
+    write_int(payload, offset, contract->target_area);
+    write_int(payload, offset, contract->opposition);
+    write_int(payload, offset, contract->risk);
+    write_int(payload, offset, contract->deadline);
+    write_int(payload, offset, contract->base_reward);
+    write_int(payload, offset, contract->offered_reward);
+    write_int(payload, offset, contract->settled_reward);
+    write_u32(payload, offset, contract->objective_mask);
+    write_u32(payload, offset, contract->completed_mask);
+    write_int(payload, offset, (int)contract->outcome);
+    write_int(payload, offset, contract->settlement_code);
+}
+
+static bool read_contract(const uint8_t *payload, size_t size,
+                          size_t *offset, chum_contract *contract)
+{
+    int source;
+    int state;
+    int family;
+    int outcome;
+    if (!contract) return false;
+    return read_u32(payload, size, offset, &contract->uid) &&
+           read_u32(payload, size, offset, &contract->seed) &&
+           read_int(payload, size, offset, &source) &&
+           read_int(payload, size, offset, &state) &&
+           read_int(payload, size, offset, &family) &&
+           read_int(payload, size, offset,
+                    &contract->employer_contact_id) &&
+           read_int(payload, size, offset, &contract->target_contact_id) &&
+           read_int(payload, size, offset,
+                    &contract->employer_faction_id) &&
+           read_int(payload, size, offset,
+                    &contract->opposition_faction_id) &&
+           read_int(payload, size, offset, &contract->target_area) &&
+           read_int(payload, size, offset, &contract->opposition) &&
+           read_int(payload, size, offset, &contract->risk) &&
+           read_int(payload, size, offset, &contract->deadline) &&
+           read_int(payload, size, offset, &contract->base_reward) &&
+           read_int(payload, size, offset, &contract->offered_reward) &&
+           read_int(payload, size, offset, &contract->settled_reward) &&
+           read_u32(payload, size, offset, &contract->objective_mask) &&
+           read_u32(payload, size, offset, &contract->completed_mask) &&
+           read_int(payload, size, offset, &outcome) &&
+           read_int(payload, size, offset, &contract->settlement_code) &&
+           ((contract->source = (chum_contract_source)source),
+            (contract->state = (chum_contract_state)state),
+            (contract->family = (chum_run_family_id)family),
+            (contract->outcome = (chum_contract_outcome)outcome), true);
+}
+
 size_t game_save_encode(const game_state *game,
                         uint8_t payload[GAME_SAVE_BYTES])
 {
@@ -4250,8 +4592,24 @@ size_t game_save_encode(const game_state *game,
         write_int(payload, &offset, game->enemies[index].magazine);
         write_int(payload, &offset, game->enemies[index].reserve_ammo);
     }
+    WRITE_STATE_INT(campaign_hour);
+    write_u32(payload, &offset, game->clue_mask);
+    write_u32(payload, &offset, game->map_mask);
+    write_u32(payload, &offset, game->key_item_mask);
+    for (index = 0; index < CHUM_FACTION_COUNT; ++index)
+        write_int(payload, &offset, game->faction_reputation[index]);
+    for (index = 0; index < CHUM_CONTACT_COUNT; ++index)
+        write_int(payload, &offset, game->contact_reputation[index]);
+    write_contract(payload, &offset, &game->story_contract);
+    write_contract(payload, &offset, &game->generated_contract);
+    for (index = 0; index < CHUM_CONTRACT_HISTORY_COUNT; ++index)
+        write_contract(payload, &offset, &game->contract_history[index]);
+    WRITE_STATE_INT(contract_history_count);
+    write_u32(payload, &offset, game->contract_serial);
+    write_int(payload, &offset, (int)game->terminal_section);
+    WRITE_STATE_INT(terminal_cursor);
 #undef WRITE_STATE_INT
-    return offset == GAME_V7_STATE_BYTES ? GAME_SAVE_BYTES : 0u;
+    return offset == GAME_V8_STATE_BYTES ? GAME_SAVE_BYTES : 0u;
 }
 
 static bool decode_legacy(game_state *game, const uint8_t *payload,
@@ -4283,6 +4641,7 @@ static bool decode_legacy(game_state *game, const uint8_t *payload,
     restored.rng = get_u32(payload + 36u);
     set_message(&restored, "Version-1 save migrated to the production campaign.");
     normalize_migrated_economy(&restored);
+    normalize_migrated_contracts(&restored);
     if (!game_validate(&restored, NULL, 0u)) return false;
     *game = restored;
     return true;
@@ -4355,6 +4714,7 @@ static bool decode_v2(game_state *game, const uint8_t *payload,
     for (index = 0; index < CHUM_CREW_COUNT; ++index)
         normalize_migrated_member(&restored.crew[index]);
     normalize_migrated_economy(&restored);
+    normalize_migrated_contracts(&restored);
     set_message(&restored, "Version-2 crew save migrated with loadouts and campaign state.");
     if (!game_validate(&restored, NULL, 0u)) return false;
     *game = restored;
@@ -4417,17 +4777,75 @@ static void normalize_migrated_economy(game_state *game)
     }
 }
 
+static void normalize_migrated_contracts(game_state *game)
+{
+    int index;
+    if (!game) return;
+    game->contact_mask |=
+        (UINT32_C(1) << 0) |
+        (UINT32_C(1) << 8) |
+        (UINT32_C(1) << 9) |
+        (UINT32_C(1) << 10);
+    game->map_mask |= UINT32_C(1);
+    for (index = 0; index <= game->area_id; ++index)
+        game->map_mask |= UINT32_C(1) << (unsigned int)index;
+    game->campaign_hour = game->mission_stage * 4;
+    game->terminal_section = CHUM_TERMINAL_ACTIVE;
+    game->terminal_cursor = 0;
+    for (index = 0; index < CHUM_DIALOGUE_COUNT; ++index) {
+        const chum_clue *clue = game_content_clue(index);
+        int area;
+        if ((game->dialogue_flags &
+             (UINT32_C(1) << (unsigned int)index)) == 0u || !clue)
+            continue;
+        game->clue_mask |= UINT32_C(1) << (unsigned int)index;
+        game->contact_mask |=
+            UINT32_C(1) << (unsigned int)clue->contact_id;
+        game->contact_reputation[index] =
+            (game->consequence_flags &
+             (UINT32_C(1) << (unsigned int)index)) != 0u ? -1 : 1;
+        for (area = 0; area <= clue->unlock_area; ++area)
+            game->map_mask |= UINT32_C(1) << (unsigned int)area;
+    }
+    for (index = 0; index < CHUM_MISSION_COUNT; ++index) {
+        const chum_mission *mission = game_content_mission(index);
+        if ((game->mission_flags &
+             (UINT32_C(1) << (unsigned int)index)) == 0u || !mission)
+            continue;
+        game->key_item_mask |= UINT32_C(1) << (unsigned int)index;
+        game->faction_reputation[mission->faction_id] =
+            minimum_int(
+                10, game->faction_reputation[mission->faction_id] + 2);
+    }
+    if (game->mission_id >= 0 &&
+        game->mission_id < CHUM_MISSION_COUNT &&
+        game_contract_begin_story(game, game->mission_id)) {
+        uint32_t completed = 0u;
+        if (game->mission_phase >= 2) completed |= CHUM_OBJECTIVE_ARRIVE;
+        if (game->mission_phase >= 3)
+            completed |= CHUM_OBJECTIVE_COMBAT |
+                         CHUM_OBJECTIVE_PACKAGE |
+                         CHUM_OBJECTIVE_PROTECT;
+        if (game->mission_phase >= 4)
+            completed |= CHUM_OBJECTIVE_MATRIX;
+        game->story_contract.completed_mask =
+            completed & game->story_contract.objective_mask;
+    }
+}
+
 static bool decode_production(game_state *game, const uint8_t *payload,
                               size_t payload_size, uint32_t version,
                               bool has_cinematics,
                               bool has_interlude_state,
                               bool has_character_state,
-                              bool has_economy_state)
+                              bool has_economy_state,
+                              bool has_contract_state)
 {
     game_state restored;
     size_t wire_size =
-        has_economy_state ? GAME_SAVE_BYTES :
-        (has_character_state ? GAME_V6_BYTES : GAME_V5_BYTES);
+        has_contract_state ? GAME_SAVE_BYTES :
+        (has_economy_state ? GAME_V7_BYTES :
+         (has_character_state ? GAME_V6_BYTES : GAME_V5_BYTES));
     size_t offset = 8u;
     int mode;
     int index;
@@ -4617,6 +5035,43 @@ static bool decode_production(game_state *game, const uint8_t *payload,
     } else {
         normalize_migrated_economy(&restored);
     }
+    if (has_contract_state) {
+        if (!READ_STATE_INT(campaign_hour) ||
+            !read_u32(payload, payload_size, &offset,
+                      &restored.clue_mask) ||
+            !read_u32(payload, payload_size, &offset,
+                      &restored.map_mask) ||
+            !read_u32(payload, payload_size, &offset,
+                      &restored.key_item_mask))
+            return false;
+        for (index = 0; index < CHUM_FACTION_COUNT; ++index)
+            if (!read_int(payload, payload_size, &offset,
+                          &restored.faction_reputation[index]))
+                return false;
+        for (index = 0; index < CHUM_CONTACT_COUNT; ++index)
+            if (!read_int(payload, payload_size, &offset,
+                          &restored.contact_reputation[index]))
+                return false;
+        if (!read_contract(payload, payload_size, &offset,
+                           &restored.story_contract) ||
+            !read_contract(payload, payload_size, &offset,
+                           &restored.generated_contract))
+            return false;
+        for (index = 0; index < CHUM_CONTRACT_HISTORY_COUNT; ++index)
+            if (!read_contract(payload, payload_size, &offset,
+                               &restored.contract_history[index]))
+                return false;
+        if (!READ_STATE_INT(contract_history_count) ||
+            !read_u32(payload, payload_size, &offset,
+                      &restored.contract_serial) ||
+            !read_int(payload, payload_size, &offset, &mode) ||
+            !READ_STATE_INT(terminal_cursor))
+            return false;
+        restored.terminal_section = (chum_terminal_section)mode;
+        if (offset != GAME_V8_STATE_BYTES) return false;
+    } else {
+        normalize_migrated_contracts(&restored);
+    }
 #undef READ_STATE_INT
     while (offset < wire_size) {
         if (!read_u32(payload, payload_size, &offset, &unused) || unused != 0u)
@@ -4625,15 +5080,17 @@ static bool decode_production(game_state *game, const uint8_t *payload,
     restored.quit = false;
     set_message(
         &restored,
-        has_economy_state ?
-        "Version-7 inventory, ammunition, services, and campaign restored." :
+        has_contract_state ?
+        "Version-8 contacts, contracts, reputation, and deadlines restored." :
+        (has_economy_state ?
+        "Version-7 inventory, ammunition, services, and campaign migrated." :
         (has_character_state ?
         "Version-6 campaign migrated with prepared magazines and stash." :
         (has_interlude_state ?
         "Version-5 campaign migrated with deterministic runner builds." :
         (has_cinematics ?
          "Version-4 campaign migrated with story transitions enabled." :
-         "Version-3 campaign migrated with an empty cinematic journal."))));
+         "Version-3 campaign migrated with an empty cinematic journal.")))));
     if (!game_validate(&restored, NULL, 0u)) return false;
     *game = restored;
     return true;
@@ -4644,7 +5101,7 @@ static bool decode_v3(game_state *game, const uint8_t *payload,
 {
     return decode_production(
         game, payload, payload_size, GAME_V3_VERSION,
-        false, false, false, false);
+        false, false, false, false, false);
 }
 
 static bool decode_v4(game_state *game, const uint8_t *payload,
@@ -4653,7 +5110,7 @@ static bool decode_v4(game_state *game, const uint8_t *payload,
     int index;
     if (!decode_production(
             game, payload, payload_size, GAME_V4_VERSION,
-            true, false, false, false))
+            true, false, false, false, false))
         return false;
     if (game->mode == GAME_MODE_WORLD) {
         for (index = 0; index < CHUM_INTERLUDE_COUNT; ++index) {
@@ -4683,7 +5140,7 @@ static bool decode_v5(game_state *game, const uint8_t *payload,
 {
     return decode_production(
         game, payload, payload_size, GAME_V5_VERSION,
-        true, true, false, false);
+        true, true, false, false, false);
 }
 
 static bool decode_v6(game_state *game, const uint8_t *payload,
@@ -4691,15 +5148,23 @@ static bool decode_v6(game_state *game, const uint8_t *payload,
 {
     return decode_production(
         game, payload, payload_size, GAME_V6_VERSION,
-        true, true, true, false);
+        true, true, true, false, false);
 }
 
 static bool decode_v7(game_state *game, const uint8_t *payload,
                       size_t payload_size)
 {
     return decode_production(
+        game, payload, payload_size, GAME_V7_VERSION,
+        true, true, true, true, false);
+}
+
+static bool decode_v8(game_state *game, const uint8_t *payload,
+                      size_t payload_size)
+{
+    return decode_production(
         game, payload, payload_size, GAME_SAVE_VERSION,
-        true, true, true, true);
+        true, true, true, true, true);
 }
 
 typedef struct save_decode_context {
@@ -4763,6 +5228,13 @@ static bool migrate_v7(kilixstate_reader *reader, void *context)
         decode_v7(decode->game, decode->payload, decode->payload_size));
 }
 
+static bool migrate_v8(kilixstate_reader *reader, void *context)
+{
+    save_decode_context *decode = context;
+    return finish_migration(reader,
+        decode_v8(decode->game, decode->payload, decode->payload_size));
+}
+
 bool game_save_decode(game_state *game, const uint8_t *payload,
                       size_t payload_size)
 {
@@ -4773,7 +5245,8 @@ bool game_save_decode(game_state *game, const uint8_t *payload,
         {GAME_V4_VERSION, GAME_V5_BYTES - 4u, false, migrate_v4},
         {GAME_V5_VERSION, GAME_V5_BYTES - 4u, false, migrate_v5},
         {GAME_V6_VERSION, GAME_V6_BYTES - 4u, false, migrate_v6},
-        {GAME_SAVE_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v7}
+        {GAME_V7_VERSION, GAME_V7_BYTES - 4u, false, migrate_v7},
+        {GAME_SAVE_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v8}
     };
     save_decode_context context = {game, payload, payload_size};
     if (!game || !payload || payload_size < 8u) return false;
@@ -4840,6 +5313,7 @@ bool game_genre_selftest(char *error, size_t error_size)
     game_state game;
     game_state restored;
     uint8_t payload[GAME_SAVE_BYTES];
+    uint8_t v7[GAME_V7_BYTES];
     uint8_t v6[GAME_V6_BYTES];
     uint8_t v5[GAME_V5_BYTES];
     uint8_t v4[GAME_V5_BYTES];
@@ -5065,8 +5539,21 @@ bool game_genre_selftest(char *error, size_t error_size)
     loyalty = game.crew[CHUM_ROLE_DECKER].loyalty;
     if (game_dialogue_choice(&game, true) == GAME_EVENT_NONE ||
         game.mission_id != 0 || game.mission_phase != 1 ||
-        game.crew[CHUM_ROLE_DECKER].loyalty <= loyalty)
+        game.crew[CHUM_ROLE_DECKER].loyalty <= loyalty ||
+        (game.clue_mask & UINT32_C(1)) == 0u ||
+        (game.contact_mask & (UINT32_C(1) << 1)) == 0u ||
+        (game.map_mask & (UINT32_C(1) << 2)) == 0u ||
+        game.story_contract.state != CHUM_CONTRACT_ACTIVE)
         return fail_test(error, error_size, "loyalty/mission choice failed");
+    if (game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, payload, sizeof payload) ||
+        (restored.clue_mask & UINT32_C(1)) == 0u ||
+        (restored.contact_mask & (UINT32_C(1) << 1)) == 0u ||
+        (restored.map_mask & (UINT32_C(1) << 2)) == 0u ||
+        !game_contact_available(&restored, 1))
+        return fail_test(
+            error, error_size,
+            "dialogue contact, destination, or run source did not persist");
     if (game_equip(&game, 0, CHUM_SLOT_WEAPON, 2))
         return fail_test(error, error_size,
                          "runner equipped gear owned by another member");
@@ -5222,7 +5709,9 @@ bool game_genre_selftest(char *error, size_t error_size)
 
     game_init(&game);
     game.area_id = 1; game.player_x = 14; game.player_y = 7;
+    game.map_mask |= UINT32_C(1) << 1;
     game.mission_id = 1; game.mission_phase = 3;
+    (void)game_contract_begin_story(&game, game.mission_id);
     if (game_enter_matrix(&game) != GAME_EVENT_MATRIX)
         return fail_test(error, error_size, "matrix entry failed");
     while (game.mode == GAME_MODE_MATRIX && game.matrix_x < 6)
@@ -5243,7 +5732,16 @@ bool game_genre_selftest(char *error, size_t error_size)
         restored.stash_ammo[2] != 17 ||
         restored.crew[1].ammo[1] != 19 ||
         restored.crew[1].deck_condition != 77)
-        return fail_test(error, error_size, "v7 save round-trip failed");
+        return fail_test(error, error_size, "v8 save round-trip failed");
+    (void)memcpy(v7, payload, sizeof v7);
+    put_u32(v7 + 4u, GAME_V7_VERSION);
+    (void)memset(v7 + GAME_V7_STATE_BYTES, 0,
+                 GAME_V7_BYTES - GAME_V7_STATE_BYTES);
+    if (!game_save_decode(&restored, v7, sizeof v7) ||
+        restored.mission_phase != game.mission_phase ||
+        restored.story_contract.state != CHUM_CONTRACT_ACTIVE ||
+        (restored.map_mask & (UINT32_C(1) << 1)) == 0u)
+        return fail_test(error, error_size, "v7 migration failed");
     (void)memcpy(v6, payload, sizeof v6);
     put_u32(v6 + 4u, GAME_V6_VERSION);
     (void)memset(v6 + GAME_V6_STATE_BYTES, 0,
@@ -5332,6 +5830,8 @@ bool game_genre_selftest(char *error, size_t error_size)
     game.mission_id = 4;
     game.mission_phase = 4;
     game.extraction_ready = 1;
+    game.map_mask =
+        (UINT32_C(1) << CHUM_AREA_COUNT) - UINT32_C(1);
     game.consequence_flags = UINT32_C(1) << 4;
     complete_mission(&game);
     if (game.mission_stage != 5 ||
@@ -5525,7 +6025,7 @@ bool game_economy_selftest(char *error, size_t error_size,
                              "magical vendor test build failed");
         if (vendor->policy == CHUM_VENDOR_RESTRICTED) {
             game.reputation = 4;
-            game.contact_mask = UINT32_C(1);
+            game.contact_mask |= UINT32_C(1) << 4;
         }
         if (!economy_place_at_contact(&game, vendor->area_id) ||
             game_open_vendor(&game) == GAME_EVENT_NONE ||
@@ -5619,6 +6119,7 @@ bool game_economy_selftest(char *error, size_t error_size,
         game.credits != credits_before - 20)
         return fail_test(error, error_size,
                          "cyberware installation service failed");
+    game.map_mask |= UINT32_C(1) << 1;
     credits_before = game.credits;
     if (game_service_purchase(
             &game, CHUM_SERVICE_TRANSIT_FORWARD, 0) !=
@@ -5890,7 +6391,8 @@ static bool route_world_to(game_state *game, char wanted)
             world_tile(game, game->player_x, game->player_y) == wanted)
             return true;
         if (game->mode == GAME_MODE_ENCOUNTER && wanted == 'J' &&
-            game->mission_phase == 2 &&
+            (game->mission_phase == 2 ||
+             game->generated_contract.state == CHUM_CONTRACT_ACTIVE) &&
             world_tile(game, game->player_x, game->player_y) == 'J')
             return true;
         if (game->area_id != previous_area)
@@ -5979,6 +6481,101 @@ static bool route_matrix_objective(game_state *game)
                         goal_y - game->matrix_y);
     }
     return false;
+}
+
+static bool fail_contract_world_test(char *error, size_t error_size,
+                                     int family, const char *step,
+                                     const game_state *game)
+{
+    if (error && error_size)
+        (void)snprintf(
+            error, error_size,
+            "world contract family=%d failed at %s "
+            "(mode=%d area=%d state=%d objectives=%02x/%02x): %.40s",
+            family, step, game ? (int)game->mode : -1,
+            game ? game->area_id : -1,
+            game ? (int)game->generated_contract.state : -1,
+            game ? (unsigned int)game->generated_contract.completed_mask : 0u,
+            game ? (unsigned int)game->generated_contract.objective_mask : 0u,
+            game ? game->message : "missing game");
+    return false;
+}
+
+bool game_contract_world_selftest(char *error, size_t error_size)
+{
+    int expected_family;
+    for (expected_family = 0;
+         expected_family < CHUM_RUN_FAMILY_COUNT; ++expected_family) {
+        game_state game;
+        chum_contract contract;
+        int target_area;
+        int adjacent_area;
+        int crew;
+        game_init(&game);
+        game.contact_mask =
+            (UINT32_C(1) << CHUM_CONTACT_COUNT) - UINT32_C(1);
+        game.map_mask =
+            (UINT32_C(1) << CHUM_AREA_COUNT) - UINT32_C(1);
+        for (crew = 0; crew < CHUM_CREW_COUNT; ++crew) {
+            game.crew[crew].hp = game.crew[crew].max_hp;
+            game.crew[crew].stun = 0;
+        }
+        if (!game_contract_generate(
+                &game, (uint32_t)(CHUM_RUN_FAMILY_COUNT + expected_family)) ||
+            (int)game.generated_contract.family != expected_family)
+            return fail_contract_world_test(
+                error, error_size, expected_family, "generation", &game);
+        if (game_contract_negotiate(&game, false) == GAME_EVENT_NONE ||
+            game_contract_accept(&game) == GAME_EVENT_NONE ||
+            game_contract_activate(&game) == GAME_EVENT_NONE)
+            return fail_contract_world_test(
+                error, error_size, expected_family, "activation", &game);
+        contract = game.generated_contract;
+        target_area = contract.target_area;
+        if (!travel_to_area(&game, target_area))
+            return fail_contract_world_test(
+                error, error_size, expected_family, "travel", &game);
+        if ((contract.objective_mask & CHUM_OBJECTIVE_MATRIX) != 0u) {
+            if (!route_world_to(&game, 'T') ||
+                game_enter_matrix(&game) != GAME_EVENT_MATRIX ||
+                !route_matrix_objective(&game) ||
+                game_matrix_action(&game, CHUM_PROGRAM_SPOOF) !=
+                    GAME_EVENT_MATRIX_SUCCESS)
+                return fail_contract_world_test(
+                    error, error_size, expected_family, "matrix", &game);
+        } else {
+            if (!route_world_to(&game, 'J'))
+                return fail_contract_world_test(
+                    error, error_size, expected_family, "objective", &game);
+            if (game.mode == GAME_MODE_ENCOUNTER &&
+                !resolve_scripted_encounter(&game))
+                return fail_contract_world_test(
+                    error, error_size, expected_family, "encounter", &game);
+        }
+        if ((contract.objective_mask & CHUM_OBJECTIVE_EXTRACT) != 0u) {
+            adjacent_area =
+                target_area + (target_area + 1 < CHUM_AREA_COUNT ? 1 : -1);
+            if (!travel_to_area(&game, adjacent_area))
+                return fail_contract_world_test(
+                    error, error_size, expected_family, "extraction", &game);
+        }
+        if (game.generated_contract.state != CHUM_CONTRACT_SUCCESS)
+            return fail_contract_world_test(
+                error, error_size, expected_family, "resolution", &game);
+        if (game_open_terminal(&game) == GAME_EVENT_NONE ||
+            game_terminal_move(&game, 0, 1) == GAME_EVENT_NONE ||
+            game_terminal_action(&game) == GAME_EVENT_NONE ||
+            game.generated_contract.state != CHUM_CONTRACT_SETTLED ||
+            game.contract_history_count != 1 ||
+            (int)game.contract_history[0].family != expected_family ||
+            game.contract_history[0].settled_reward <= 0)
+            return fail_contract_world_test(
+                error, error_size, expected_family, "terminal settlement",
+                &game);
+        if (!game_validate(&game, error, error_size)) return false;
+    }
+    if (error && error_size) error[0] = '\0';
+    return true;
 }
 
 static bool resolve_campaign_story(game_state *game, int expected_cinematic)
