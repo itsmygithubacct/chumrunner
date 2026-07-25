@@ -107,13 +107,40 @@ static bool contract_outcome_supported(const chum_contract *contract,
     return true;
 }
 
+uint32_t game_contract_optional_mask(const chum_contract *contract)
+{
+    const chum_run_family *family;
+    if (!contract || contract->source != CHUM_CONTRACT_GENERATED)
+        return 0u;
+    family = game_content_run_family((int)contract->family);
+    return family ? family->optional_objective_mask : 0u;
+}
+
+bool game_contract_required_complete(const chum_contract *contract)
+{
+    return contract && contract->objective_mask != 0u &&
+           (contract->completed_mask & contract->objective_mask) ==
+               contract->objective_mask;
+}
+
+bool game_contract_optional_complete(const chum_contract *contract)
+{
+    uint32_t optional = game_contract_optional_mask(contract);
+    return optional != 0u &&
+           (contract->completed_mask & optional) == optional;
+}
+
 static bool contract_record_objective(chum_contract *contract,
                                       uint32_t objective,
                                       chum_contract_outcome outcome)
 {
-    if (!contract || contract->state != CHUM_CONTRACT_ACTIVE ||
+    uint32_t allowed;
+    if (!contract) return false;
+    allowed = contract->objective_mask |
+              game_contract_optional_mask(contract);
+    if (contract->state != CHUM_CONTRACT_ACTIVE ||
         objective == 0u ||
-        (objective & ~contract->objective_mask) != 0u ||
+        (objective & ~allowed) != 0u ||
         !contract_outcome_supported(contract, outcome))
         return false;
     contract->completed_mask |= objective;
@@ -128,12 +155,17 @@ static bool contract_record_objective(chum_contract *contract,
 static bool contract_record_valid(const chum_contract *contract)
 {
     const chum_run_family *family;
+    uint32_t allowed;
     if (!contract || contract->state < CHUM_CONTRACT_EMPTY ||
         contract->state > CHUM_CONTRACT_SETTLED)
         return false;
     if (contract->state == CHUM_CONTRACT_EMPTY) return true;
     family = game_content_run_family((int)contract->family);
-    return contract->uid != 0u && contract->seed != 0u && family &&
+    allowed = contract->objective_mask |
+              game_contract_optional_mask(contract);
+    return contract->source >= CHUM_CONTRACT_STORY &&
+           contract->source <= CHUM_CONTRACT_GENERATED &&
+           contract->uid != 0u && contract->seed != 0u && family &&
            game_content_contact(contract->employer_contact_id) &&
            game_content_contact(contract->target_contact_id) &&
            game_content_faction(contract->employer_faction_id) &&
@@ -148,7 +180,7 @@ static bool contract_record_valid(const chum_contract *contract)
            contract->settled_reward >= 0 &&
            contract->settled_reward <= 9999 &&
            contract->objective_mask == family->objective_mask &&
-           (contract->completed_mask & ~contract->objective_mask) == 0u &&
+           (contract->completed_mask & ~allowed) == 0u &&
            contract_outcome_supported(contract, contract->outcome);
 }
 
@@ -332,6 +364,14 @@ static int settle_contract(game_state *game, chum_contract *contract)
             &game->faction_reputation[contract->opposition_faction_id];
         *opposition = contract_clamp(
             *opposition - 1, CHUM_REPUTATION_MIN, CHUM_REPUTATION_MAX);
+    }
+    if (resolution == CHUM_CONTRACT_SUCCESS &&
+        game_contract_optional_complete(contract)) {
+        reward += contract_maximum(
+            CHUM_OPTIONAL_OBJECTIVE_BONUS_MINIMUM,
+            contract->offered_reward /
+                CHUM_OPTIONAL_OBJECTIVE_BONUS_DIVISOR);
+        contact_delta++;
     }
     reward = contract_clamp(reward, 0, 9999);
     game->credits = contract_clamp(game->credits + reward, 0, INT_MAX);
@@ -647,10 +687,14 @@ game_event game_contract_record_objective(
     if (!game || !contract_record_objective(
             &game->generated_contract, objective, outcome))
         return GAME_EVENT_NONE;
-    if (game->generated_contract.completed_mask ==
-        game->generated_contract.objective_mask)
+    if (game_contract_required_complete(
+            &game->generated_contract))
         contract_message(
-            game, "All contract objectives complete; settle through the terminal.");
+            game,
+            game_contract_optional_complete(
+                &game->generated_contract) ?
+            "Required and optional objectives complete; settle through the terminal." :
+            "Required objectives complete; optional opportunity was skipped.");
     else
         contract_message(game, "Contract objective recorded.");
     return GAME_EVENT_CONFIRM;
@@ -669,10 +713,10 @@ game_event game_contract_resolve(game_state *game,
     if (!contract_outcome_supported(contract, outcome))
         return GAME_EVENT_NONE;
     if (resolution == CHUM_CONTRACT_SUCCESS &&
-        contract->completed_mask != contract->objective_mask)
+        !game_contract_required_complete(contract))
         return GAME_EVENT_NONE;
     if (resolution == CHUM_CONTRACT_PARTIAL &&
-        contract->completed_mask == 0u)
+        (contract->completed_mask & contract->objective_mask) == 0u)
         return GAME_EVENT_NONE;
     if (!contract_transition(contract, resolution))
         return GAME_EVENT_NONE;

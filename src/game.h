@@ -26,6 +26,7 @@
 #define CHUM_AREA_COUNT 11
 #define CHUM_AREA_LINK_COUNT 20
 #define CHUM_AREA_ACTION_COUNT 78
+#define CHUM_CONTRACT_OPPORTUNITY_COUNT 8
 #define CHUM_MISSION_COUNT 12
 #define CHUM_DIALOGUE_COUNT 12
 #define CHUM_DIALOGUE_CHOICE_MAX 4
@@ -445,7 +446,11 @@ enum {
     CHUM_RECOVERY_CLINIC_COST = 45,
     CHUM_RECOVERY_WIPE_HOURS = 12,
     CHUM_RUNNER_PAYROLL_DIVISOR = 10,
-    CHUM_RUNNER_PAYROLL_MINIMUM = 5
+    CHUM_RUNNER_PAYROLL_MINIMUM = 5,
+    CHUM_OPTIONAL_OBJECTIVE_BONUS_DIVISOR = 10,
+    CHUM_OPTIONAL_OBJECTIVE_BONUS_MINIMUM = 10,
+    CHUM_ALTERNATE_EXTRACTION_COST = 15,
+    CHUM_ALTERNATE_EXTRACTION_HOURS = 2
 };
 
 typedef enum chum_contact_kind {
@@ -497,7 +502,8 @@ typedef enum chum_contract_objective {
     CHUM_OBJECTIVE_MATRIX = 1 << 2,
     CHUM_OBJECTIVE_PACKAGE = 1 << 3,
     CHUM_OBJECTIVE_PROTECT = 1 << 4,
-    CHUM_OBJECTIVE_EXTRACT = 1 << 5
+    CHUM_OBJECTIVE_EXTRACT = 1 << 5,
+    CHUM_OBJECTIVE_OPPORTUNITY = 1 << 6
 } chum_contract_objective;
 
 typedef enum chum_terminal_section {
@@ -628,6 +634,7 @@ typedef struct chum_area_action {
     int range;
     int target_id;
     const char *message;
+    bool contract_opportunity;
 } chum_area_action;
 
 typedef struct chum_area {
@@ -843,9 +850,11 @@ typedef struct chum_run_family {
     const char *id;
     const char *name;
     const char *objective;
+    const char *optional_objective;
     int base_reward;
     int base_risk;
     uint32_t objective_mask;
+    uint32_t optional_objective_mask;
     bool quiet_outcome;
     bool alternate_outcome;
 } chum_run_family;
@@ -1101,6 +1110,17 @@ typedef struct chum_campaign_cadence_report {
     int transaction_rechecks;
     int canonical_roundtrips;
 } chum_campaign_cadence_report;
+
+typedef struct chum_run_resolution_report {
+    int optional_families;
+    int opportunity_hotspots;
+    int optional_objectives;
+    int extraction_routes;
+    int settlement_outcomes;
+    int distinct_records;
+    int atomic_rejections;
+    int canonical_roundtrips;
+} chum_run_resolution_report;
 
 typedef struct chum_save_boundary_report {
     int modes;
@@ -1619,6 +1639,9 @@ game_event game_reload(game_state *game, int crew_index);
 bool game_contact_available(const game_state *game, int contact_id);
 bool game_faction_hostile(const game_state *game, int faction_id);
 bool game_contract_valid(const chum_contract *contract);
+uint32_t game_contract_optional_mask(const chum_contract *contract);
+bool game_contract_required_complete(const chum_contract *contract);
+bool game_contract_optional_complete(const chum_contract *contract);
 bool game_contract_generate(game_state *game, uint32_t seed);
 bool game_contract_begin_story(game_state *game, int mission_id);
 void game_contract_story_objective(
@@ -1683,6 +1706,9 @@ bool game_campaign_route_selftest(
 bool game_campaign_cadence_selftest(
     char *error, size_t error_size,
     chum_campaign_cadence_report *report);
+bool game_run_resolution_selftest(
+    char *error, size_t error_size,
+    chum_run_resolution_report *report);
 bool game_infiltration_selftest(char *error, size_t error_size);
 bool game_special_selftest(char *error, size_t error_size);
 bool game_matrix_selftest(char *error, size_t error_size);

@@ -61,7 +61,11 @@ enforcement, Matrix, acquisition, and extraction work. Every offer has a
 negotiation state, indexed employer and opposition, risk-priced reward,
 deadline, physical or network objectives, alternate settlement consequences,
 and an explicit recovery route after failure or expiry. Authored and repeatable
-work use the same objective and settlement records.
+work use the same objective and settlement records. Every repeatable family
+also has a district opportunity that is optional for success, improves a
+successful settlement, and can unlock a paid safehouse handoff for eligible
+extraction work. Standard district-link, marked-exit, and transit routes remain
+available, and the completed-work view preserves the chosen outcome.
 
 Restricted facilities share one persistent security model across the world,
 dialogue, Matrix, and tactical layers. A crew can cross a checkpoint
@@ -87,7 +91,7 @@ spawn cells, campaign routes, cinematic policy, program compatibility, and
 Matrix topology before generating
 `build/content_generated.h`. Generated output is never checked in.
 `make content-schema` executes a locked negative corpus for all 34 campaign
-and cinematic record shapes and all 45 cross-reference families, including
+and cinematic record shapes and all 47 cross-reference families, including
 mission and interlude links to the independently authored cinematic index.
 
 `kilix-content` remains the separate immutable application catalog and
@@ -285,6 +289,15 @@ is unchanged. `./chumrunner --campaign-cadence-test` checks every boundary,
 supplier window, fare profile, atomic purchase rejection, and version-12 save
 round trip before graphics initialization. The exact behavior and acceptance
 contract are in `docs/campaign-cadence.md`.
+
+Generated work marks its optional opportunity with `?` and changes that marker
+to `R` after completion. Bodyguard, courier, acquisition, and extraction work
+can then use the marker for an alternate safehouse handoff once all other
+required objectives are complete. `./chumrunner --run-resolution-test` replays
+quiet, loud, collateral, and alternate settlements before graphics
+initialization. `make test-run-resolutions` also audits the contract in
+`packaging/run-resolution-policy.json`; player-facing route details are in
+`docs/run-resolutions.md`.
 
 Inventory, supplier, and service screens use A/D to change runner or owner,
 W/S to select a row, and `X` to change inventory section. In inventory, `T`

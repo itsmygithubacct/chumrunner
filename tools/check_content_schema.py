@@ -38,6 +38,12 @@ RELATION_CASES: tuple[RelationCase, ...] = (
         "contact 0 run_families are invalid",
     ),
     (
+        "run-family-optional-objective",
+        "campaign",
+        ((("run_families", 0, "optional_objectives"), ["extract"]),),
+        "run family 0 optional objectives are invalid",
+    ),
+    (
         "clue-contact",
         "campaign",
         ((("clues", 0, "contact"), "missing-contact"),),
@@ -114,6 +120,12 @@ RELATION_CASES: tuple[RelationCase, ...] = (
         "campaign",
         ((("areas", 0, "actions", 4, "target"), "kestrel-lab"),),
         "area 0 action 4 travel target has no matching link",
+    ),
+    (
+        "area-contract-opportunity",
+        "campaign",
+        ((("areas", 0, "actions", 0, "contract_opportunity"), "yes"),),
+        "contract_opportunity must be a boolean",
     ),
     (
         "dialogue-required-key-item",

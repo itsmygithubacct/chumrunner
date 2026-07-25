@@ -57,8 +57,9 @@ RECORD_SCHEMAS = {
     ),
     "run_families": (
         frozenset({
-            "id", "name", "objective", "base_reward", "base_risk",
-            "objectives", "quiet_outcome", "alternate_outcome",
+            "id", "name", "objective", "optional_objective",
+            "base_reward", "base_risk", "objectives",
+            "optional_objectives", "quiet_outcome", "alternate_outcome",
         }),
         frozenset(),
     ),
@@ -180,6 +181,7 @@ AREA_ACTION_FIELDS = frozenset({
     "id", "verb", "trigger", "effect", "at", "range", "target",
     "message",
 })
+AREA_ACTION_OPTIONAL_FIELDS = frozenset({"contract_opportunity"})
 DIALOGUE_CHOICE_REQUIRED_FIELDS = frozenset({
     "label", "result", "outcome", "starts_contract",
 })
@@ -369,6 +371,7 @@ def validate(root: object) -> dict[str, object]:
     objective_names = {
         "arrive", "combat", "matrix", "package", "protect", "extract"
     }
+    optional_objective_names = {"opportunity"}
     family_signatures: set[tuple[str, ...]] = set()
     for index, faction in enumerate(factions):
         if not isinstance(faction, dict):
@@ -392,6 +395,11 @@ def validate(root: object) -> dict[str, object]:
         check_text(
             family.get("objective"), f"run family {index} objective", 95
         )
+        check_text(
+            family.get("optional_objective"),
+            f"run family {index} optional_objective",
+            95,
+        )
         check_integer(
             family.get("base_reward"),
             f"run family {index} base_reward", 20, 500
@@ -411,6 +419,17 @@ def validate(root: object) -> dict[str, object]:
         if signature in family_signatures and index not in (5,):
             fail(f"run family {index} duplicates a mechanical signature")
         family_signatures.add(signature)
+        optional_objectives = family.get("optional_objectives")
+        if (not isinstance(optional_objectives, list) or
+                len(optional_objectives) != 1 or
+                not all(
+                    isinstance(value, str)
+                    for value in optional_objectives
+                ) or
+                len(optional_objectives) != len(set(optional_objectives)) or
+                set(optional_objectives) - optional_objective_names or
+                set(optional_objectives).intersection(objectives)):
+            fail(f"run family {index} optional objectives are invalid")
         for key in ("quiet_outcome", "alternate_outcome"):
             if type(family.get(key)) is not bool:
                 fail(f"run family {index} {key} must be a boolean")
@@ -610,11 +629,13 @@ def validate(root: object) -> dict[str, object]:
         action_positions: dict[str, set[tuple[int, int]]] = {
             effect: set() for effect in area_action_effects
         }
+        opportunity_actions = 0
         open_accessible = reachable(rows, (x, y), doors_open=True)
         for action_index, action in enumerate(actions):
             checked = check_object_fields(
                 action, f"area {index} action {action_index}",
                 AREA_ACTION_FIELDS,
+                AREA_ACTION_OPTIONAL_FIELDS,
             )
             identifier = checked.get("id")
             if (not isinstance(identifier, str) or
@@ -719,6 +740,22 @@ def validate(root: object) -> dict[str, object]:
                 f"area {index} action {action_index} message",
                 95,
             )
+            contract_opportunity = checked.get(
+                "contract_opportunity", False
+            )
+            if type(contract_opportunity) is not bool:
+                fail(
+                    f"area {index} action {action_index} "
+                    "contract_opportunity must be a boolean"
+                )
+            if contract_opportunity:
+                if (kind != "exterior" or verb != "inspect" or
+                        effect != "message" or trigger != "action"):
+                    fail(
+                        f"area {index} action {action_index} contract "
+                        "opportunity is incompatible"
+                    )
+                opportunity_actions += 1
             tile = rows[action_y][action_x]
             expected_tiles = {
                 "message": "c",
@@ -769,6 +806,9 @@ def validate(root: object) -> dict[str, object]:
             fail(f"area {index} portal tiles and travel actions differ")
         if len(action_positions["message"]) != 1:
             fail(f"area {index} must expose exactly one inspect action")
+        expected_opportunities = 1 if kind == "exterior" else 0
+        if opportunity_actions != expected_opportunities:
+            fail(f"area {index} contract opportunity coverage differs")
         expected_transit = 1 if kind == "exterior" and index != 0 else 0
         if len(action_positions["transit"]) != expected_transit:
             fail(f"area {index} transit action coverage differs")
@@ -1635,7 +1675,8 @@ def emit(root: dict[str, object]) -> str:
                 f"{area_action_effect_ids[action['effect']]}, "
                 f"{action['at'][0]}, {action['at'][1]}, "
                 f"{action['range']}, {target_id}, "
-                f"{c_string(action['message'])}"
+                f"{c_string(action['message'])}, "
+                f"{str(action.get('contract_opportunity', False)).lower()}"
                 "},"
             )
         lines.extend(["};", ""])
@@ -1713,6 +1754,7 @@ def emit(root: dict[str, object]) -> str:
         "package": "CHUM_OBJECTIVE_PACKAGE",
         "protect": "CHUM_OBJECTIVE_PROTECT",
         "extract": "CHUM_OBJECTIVE_EXTRACT",
+        "opportunity": "CHUM_OBJECTIVE_OPPORTUNITY",
     }
     lines.append(
         "static const chum_run_family "
@@ -1722,10 +1764,17 @@ def emit(root: dict[str, object]) -> str:
         objective_mask = " | ".join(
             objective_ids[value] for value in family["objectives"]
         )
+        optional_objective_mask = " | ".join(
+            objective_ids[value]
+            for value in family["optional_objectives"]
+        )
         lines.append(
             f"    {{{c_string(family['id'])}, {c_string(family['name'])}, "
-            f"{c_string(family['objective'])}, {family['base_reward']}, "
+            f"{c_string(family['objective'])}, "
+            f"{c_string(family['optional_objective'])}, "
+            f"{family['base_reward']}, "
             f"{family['base_risk']}, {objective_mask}, "
+            f"{optional_objective_mask}, "
             f"{str(family['quiet_outcome']).lower()}, "
             f"{str(family['alternate_outcome']).lower()}}},"
         )

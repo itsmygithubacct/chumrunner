@@ -210,8 +210,8 @@ class AccessibilityPolicyTests(unittest.TestCase):
 
     def test_rejects_marker_glyph_removal(self) -> None:
         changed = self.render_source.replace(
-            "char marker[2] = {tile, '\\0'}",
-            "char missing_marker[2] = {tile, '\\0'}",
+            "char marker[2] = {",
+            "char missing_marker[2] = {",
         )
         with self.assertRaisesRegex(
             ValueError, "accessible rendering evidence is missing"

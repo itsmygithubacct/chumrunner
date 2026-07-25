@@ -1992,8 +1992,8 @@ static void secure_facility_objective(
             game,
             objectives & game->generated_contract.objective_mask,
             outcome);
-        if (game->generated_contract.completed_mask ==
-            game->generated_contract.objective_mask)
+        if (game_contract_required_complete(
+                &game->generated_contract))
             (void)game_contract_resolve(
                 game, CHUM_CONTRACT_SUCCESS, outcome);
     }
@@ -2137,8 +2137,8 @@ static void finish_encounter(game_state *game)
         (void)game_contract_record_objective(
             game, objectives & game->generated_contract.objective_mask,
             CHUM_OUTCOME_LOUD);
-        if (game->generated_contract.completed_mask ==
-            game->generated_contract.objective_mask)
+        if (game_contract_required_complete(
+                &game->generated_contract))
             (void)game_contract_resolve(
                 game, CHUM_CONTRACT_SUCCESS, CHUM_OUTCOME_LOUD);
     }
@@ -4185,8 +4185,8 @@ static game_event transition_area_link(
              CHUM_OUTCOME_QUIET : CHUM_OUTCOME_LOUD);
         (void)game_contract_record_objective(
             game, CHUM_OBJECTIVE_EXTRACT, outcome);
-        if (game->generated_contract.completed_mask ==
-            game->generated_contract.objective_mask)
+        if (game_contract_required_complete(
+                &game->generated_contract))
             (void)game_contract_resolve(
                 game, CHUM_CONTRACT_SUCCESS, outcome);
     }
@@ -4238,6 +4238,100 @@ static game_event transition_area(game_state *game, int direction)
     return GAME_EVENT_CONFIRM;
 }
 
+static game_event area_contract_opportunity_action(
+    game_state *game, const chum_area_action *action)
+{
+    chum_contract *contract;
+    const chum_run_family *family;
+    const chum_area *safehouse;
+    uint32_t required_before_extraction;
+    if (!game || !action || !action->contract_opportunity)
+        return GAME_EVENT_NONE;
+    contract = &game->generated_contract;
+    family = game_content_run_family((int)contract->family);
+    if (game->story_contract.state == CHUM_CONTRACT_ACTIVE ||
+        contract->state != CHUM_CONTRACT_ACTIVE || !family ||
+        !game_in_district(game, contract->target_area) ||
+        (game_contract_optional_mask(contract) &
+         CHUM_OBJECTIVE_OPPORTUNITY) == 0u) {
+        set_message(game, action->message);
+        return GAME_EVENT_CONFIRM;
+    }
+    if (!game_contract_optional_complete(contract)) {
+        if (game_contract_record_objective(
+                game, CHUM_OBJECTIVE_OPPORTUNITY,
+                CHUM_OUTCOME_NONE) == GAME_EVENT_NONE)
+            return GAME_EVENT_NONE;
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "OPTIONAL: %.46s // bonus and route banked.",
+            family->optional_objective);
+        return GAME_EVENT_REWARD;
+    }
+    if ((contract->objective_mask & CHUM_OBJECTIVE_EXTRACT) == 0u ||
+        !family->alternate_outcome) {
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "Optional objective banked: %.58s",
+            family->optional_objective);
+        return GAME_EVENT_CONFIRM;
+    }
+    required_before_extraction =
+        contract->objective_mask & ~((uint32_t)CHUM_OBJECTIVE_EXTRACT);
+    if ((contract->completed_mask & required_before_extraction) !=
+        required_before_extraction) {
+        set_message(
+            game,
+            "Safehouse handoff is mapped; secure every required objective first.");
+        return GAME_EVENT_CONFIRM;
+    }
+    if (contract->outcome == CHUM_OUTCOME_COLLATERAL) {
+        set_message(
+            game,
+            "Collateral burned the safehouse handoff; use a standard extraction.");
+        return GAME_EVENT_CONFIRM;
+    }
+    if (game->credits < CHUM_ALTERNATE_EXTRACTION_COST) {
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "Safehouse handoff needs %d credits; contract state is unchanged.",
+            CHUM_ALTERNATE_EXTRACTION_COST);
+        return GAME_EVENT_CONFIRM;
+    }
+    safehouse = game_content_area(0);
+    if (!safehouse) return GAME_EVENT_NONE;
+    if (game_contract_record_objective(
+            game, CHUM_OBJECTIVE_EXTRACT,
+            CHUM_OUTCOME_ALTERNATE) == GAME_EVENT_NONE ||
+        !game_contract_required_complete(contract) ||
+        game_contract_resolve(
+            game, CHUM_CONTRACT_SUCCESS,
+            CHUM_OUTCOME_ALTERNATE) == GAME_EVENT_NONE)
+        return GAME_EVENT_NONE;
+    game->credits -= CHUM_ALTERNATE_EXTRACTION_COST;
+    game_advance_campaign_time(game, CHUM_ALTERNATE_EXTRACTION_HOURS);
+    game->area_id = 0;
+    game->map_mask |= UINT32_C(1);
+    game->player_x = safehouse->entry_x;
+    game->player_y = safehouse->entry_y;
+    game->mode = GAME_MODE_WORLD;
+    game->vendor_id = -1;
+    game->facility_area = -1;
+    game->facility_route = CHUM_FACILITY_NONE;
+    game->facility_objective_secured = 0;
+    game->stealth_mode = 0;
+    game->sensors_disabled = 0;
+    game->facility_clearance = 0;
+    game->facility_door_open = 0;
+    game->reinforcement_timer = 0;
+    (void)snprintf(
+        game->message, sizeof game->message,
+        "Safehouse handoff costs %d credits and %d hours; alternate settlement is ready.",
+        CHUM_ALTERNATE_EXTRACTION_COST,
+        CHUM_ALTERNATE_EXTRACTION_HOURS);
+    return GAME_EVENT_REWARD;
+}
+
 static game_event area_extraction_action(game_state *game)
 {
     if (!game) return GAME_EVENT_NONE;
@@ -4260,8 +4354,8 @@ static game_event area_extraction_action(game_state *game)
              CHUM_OUTCOME_QUIET : CHUM_OUTCOME_LOUD);
         (void)game_contract_record_objective(
             game, CHUM_OBJECTIVE_EXTRACT, outcome);
-        if (game->generated_contract.completed_mask ==
-            game->generated_contract.objective_mask)
+        if (game_contract_required_complete(
+                &game->generated_contract))
             return game_contract_resolve(
                 game, CHUM_CONTRACT_SUCCESS, outcome);
         return GAME_EVENT_CONFIRM;
@@ -4357,6 +4451,8 @@ static game_event execute_area_action(
         return GAME_EVENT_NONE;
     switch (action->effect) {
     case CHUM_AREA_EFFECT_MESSAGE:
+        if (action->contract_opportunity)
+            return area_contract_opportunity_action(game, action);
         set_message(game, action->message);
         return GAME_EVENT_CONFIRM;
     case CHUM_AREA_EFFECT_DIALOGUE:
@@ -4812,8 +4908,8 @@ static game_event transit_service(game_state *game, int direction)
              CHUM_OUTCOME_QUIET : CHUM_OUTCOME_LOUD);
         (void)game_contract_record_objective(
             game, CHUM_OBJECTIVE_EXTRACT, outcome);
-        if (game->generated_contract.completed_mask ==
-            game->generated_contract.objective_mask)
+        if (game_contract_required_complete(
+                &game->generated_contract))
             (void)game_contract_resolve(
                 game, CHUM_CONTRACT_SUCCESS, outcome);
     }
@@ -7161,8 +7257,8 @@ static game_event matrix_complete_objective(game_state *game)
             (CHUM_OBJECTIVE_ARRIVE | CHUM_OBJECTIVE_MATRIX) &
                 game->generated_contract.objective_mask,
             outcome);
-        if (game->generated_contract.completed_mask ==
-            game->generated_contract.objective_mask)
+        if (game_contract_required_complete(
+                &game->generated_contract))
             (void)game_contract_resolve(
                 game, CHUM_CONTRACT_SUCCESS, outcome);
     }
@@ -7466,12 +7562,13 @@ static game_event escape_encounter(game_state *game)
             (void)game_contract_record_objective(
                 game, CHUM_OBJECTIVE_EXTRACT, CHUM_OUTCOME_LOUD);
         if (game->generated_contract.state == CHUM_CONTRACT_ACTIVE &&
-            game->generated_contract.completed_mask ==
-                game->generated_contract.objective_mask)
+            game_contract_required_complete(
+                &game->generated_contract))
             (void)game_contract_resolve(
                 game, CHUM_CONTRACT_SUCCESS, CHUM_OUTCOME_LOUD);
         else if (game->generated_contract.state == CHUM_CONTRACT_ACTIVE &&
-                 game->generated_contract.completed_mask != 0u)
+                 (game->generated_contract.completed_mask &
+                  game->generated_contract.objective_mask) != 0u)
             (void)game_contract_resolve(
                 game, CHUM_CONTRACT_PARTIAL, CHUM_OUTCOME_LOUD);
         else if (game->generated_contract.state == CHUM_CONTRACT_ACTIVE)
@@ -18673,6 +18770,341 @@ bool game_campaign_route_selftest(
         return fail_test(
             error, error_size,
             "campaign route profiles produced indistinguishable saves");
+    if (report) *report = result;
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
+static bool prepare_run_resolution_fixture(game_state *game)
+{
+    uint32_t seed;
+    if (!game) return false;
+    for (seed = UINT32_C(7); seed < UINT32_C(4096);
+         seed += (uint32_t)CHUM_RUN_FAMILY_COUNT) {
+        int crew;
+        game_init(game);
+        game->contact_mask =
+            (UINT32_C(1) << CHUM_CONTACT_COUNT) - UINT32_C(1);
+        game->map_mask =
+            (UINT32_C(1) << CHUM_AREA_COUNT) - UINT32_C(1);
+        game->mission_stage = CHUM_MISSION_COUNT;
+        game->credits = 500;
+        for (crew = 0; crew < CHUM_CREW_COUNT; ++crew) {
+            game->crew[crew].hp = game->crew[crew].max_hp;
+            game->crew[crew].stun = 0;
+        }
+        if (!game_contract_generate(game, seed) ||
+            game->generated_contract.family != CHUM_RUN_BODYGUARD ||
+            game->generated_contract.target_area != 2)
+            continue;
+        if (game_contract_negotiate(game, false) == GAME_EVENT_NONE ||
+            game_contract_accept(game) == GAME_EVENT_NONE ||
+            game_contract_activate(game) == GAME_EVENT_NONE ||
+            !travel_to_area(game, game->generated_contract.target_area))
+            return false;
+        return game->mode == GAME_MODE_WORLD &&
+               game->area_id == game->generated_contract.target_area &&
+               game->generated_contract.state == CHUM_CONTRACT_ACTIVE;
+    }
+    return false;
+}
+
+static const chum_area_action *run_resolution_action(
+    const game_state *game, chum_area_action_effect effect,
+    bool opportunity)
+{
+    const chum_area *area = current_area(game);
+    size_t index;
+    if (!area) return NULL;
+    for (index = 0u; index < area->action_count; ++index) {
+        const chum_area_action *action = &area->actions[index];
+        if (action->effect == effect &&
+            action->contract_opportunity == opportunity)
+            return action;
+    }
+    return NULL;
+}
+
+static bool record_run_resolution_required(
+    game_state *game, chum_contract_outcome outcome)
+{
+    uint32_t objective;
+    if (!game ||
+        game->generated_contract.state != CHUM_CONTRACT_ACTIVE)
+        return false;
+    for (objective = (uint32_t)CHUM_OBJECTIVE_ARRIVE;
+         objective <= (uint32_t)CHUM_OBJECTIVE_PROTECT;
+         objective <<= 1u) {
+        if ((game->generated_contract.objective_mask & objective) == 0u)
+            continue;
+        if (game_contract_record_objective(
+                game, objective, outcome) == GAME_EVENT_NONE)
+            return false;
+    }
+    return !game_contract_required_complete(
+        &game->generated_contract);
+}
+
+static bool settle_run_resolution_variant(
+    game_state *game, chum_contract_outcome outcome)
+{
+    return game &&
+           game->generated_contract.state == CHUM_CONTRACT_SUCCESS &&
+           game->generated_contract.outcome == outcome &&
+           game_contract_settle(game) != GAME_EVENT_NONE &&
+           game->generated_contract.state == CHUM_CONTRACT_SETTLED &&
+           game->contract_history_count == 1 &&
+           game->contract_history[0].outcome == outcome &&
+           game->contract_history[0].settled_reward > 0;
+}
+
+static bool canonical_run_resolution_variant(
+    const game_state *game, char *error, size_t error_size)
+{
+    game_state restored;
+    uint8_t first[GAME_SAVE_BYTES];
+    uint8_t second[GAME_SAVE_BYTES];
+    if (!game ||
+        game_save_encode(game, first) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, first, sizeof first) ||
+        restored.contract_history_count != 1 ||
+        restored.contract_history[0].outcome !=
+            game->contract_history[0].outcome ||
+        restored.contract_history[0].completed_mask !=
+            game->contract_history[0].completed_mask ||
+        game_save_encode(&restored, second) != GAME_SAVE_BYTES ||
+        memcmp(first, second, sizeof first) != 0)
+        return fail_test(
+            error, error_size,
+            "run-resolution record did not round-trip canonically");
+    return true;
+}
+
+static bool run_resolution_rejection_unchanged(
+    const game_state *before, const game_state *after)
+{
+    return before && after &&
+           after->generated_contract.state ==
+               before->generated_contract.state &&
+           after->generated_contract.completed_mask ==
+               before->generated_contract.completed_mask &&
+           after->generated_contract.outcome ==
+               before->generated_contract.outcome &&
+           after->credits == before->credits &&
+           after->campaign_hour == before->campaign_hour &&
+           after->area_id == before->area_id;
+}
+
+bool game_run_resolution_selftest(
+    char *error, size_t error_size,
+    chum_run_resolution_report *report)
+{
+    static const chum_contract_outcome expected_outcomes[4] = {
+        CHUM_OUTCOME_QUIET,
+        CHUM_OUTCOME_LOUD,
+        CHUM_OUTCOME_COLLATERAL,
+        CHUM_OUTCOME_ALTERNATE
+    };
+    chum_run_resolution_report result = {0};
+    game_state base;
+    game_state variants[4];
+    const chum_area_action *action;
+    int family_id;
+    int area_id;
+    int index;
+
+    if (report) (void)memset(report, 0, sizeof *report);
+    for (family_id = 0;
+         family_id < CHUM_RUN_FAMILY_COUNT; ++family_id) {
+        const chum_run_family *family =
+            game_content_run_family(family_id);
+        if (!family || !family->optional_objective ||
+            family->optional_objective_mask !=
+                CHUM_OBJECTIVE_OPPORTUNITY)
+            return fail_test(
+                error, error_size,
+                "run family optional-objective metadata differs");
+        result.optional_families++;
+    }
+    for (area_id = 0; area_id < CHUM_AREA_COUNT; ++area_id) {
+        const chum_area *area = game_content_area(area_id);
+        size_t action_index;
+        if (!area) return false;
+        for (action_index = 0u;
+             action_index < area->action_count; ++action_index)
+            if (area->actions[action_index].contract_opportunity)
+                result.opportunity_hotspots++;
+    }
+    if (!prepare_run_resolution_fixture(&base))
+        return fail_test(
+            error, error_size,
+            "run-resolution fixture could not find a stable scenario");
+    for (index = 0; index < 4; ++index)
+        variants[index] = base;
+
+    if (!record_run_resolution_required(
+            &variants[0], CHUM_OUTCOME_QUIET) ||
+        !travel_to_area(&variants[0], 3) ||
+        !settle_run_resolution_variant(
+            &variants[0], CHUM_OUTCOME_QUIET))
+        return fail_test(
+            error, error_size,
+            "quiet district-link extraction did not settle");
+    result.extraction_routes++;
+    result.settlement_outcomes++;
+
+    if (!record_run_resolution_required(
+            &variants[1], CHUM_OUTCOME_LOUD) ||
+        !route_world_to(&variants[1], 'E') ||
+        !settle_run_resolution_variant(
+            &variants[1], CHUM_OUTCOME_LOUD))
+        return fail_test(
+            error, error_size,
+            "loud marked extraction did not settle");
+    result.extraction_routes++;
+    result.settlement_outcomes++;
+
+    if (!record_run_resolution_required(
+            &variants[2], CHUM_OUTCOME_COLLATERAL))
+        return fail_test(
+            error, error_size,
+            "collateral transit extraction setup failed");
+    action = run_resolution_action(
+        &variants[2], CHUM_AREA_EFFECT_TRANSIT, false);
+    if (!action) return false;
+    variants[2].player_x = action->x;
+    variants[2].player_y = action->y;
+    if (game_open_services(&variants[2]) == GAME_EVENT_NONE ||
+        game_service_purchase(
+            &variants[2], CHUM_SERVICE_TRANSIT_FORWARD, 0) !=
+            GAME_EVENT_REWARD ||
+        !settle_run_resolution_variant(
+            &variants[2], CHUM_OUTCOME_COLLATERAL))
+        return fail_test(
+            error, error_size,
+            "collateral paid-transit extraction did not settle");
+    result.extraction_routes++;
+    result.settlement_outcomes++;
+
+    action = run_resolution_action(
+        &variants[3], CHUM_AREA_EFFECT_MESSAGE, true);
+    if (!action) return false;
+    variants[3].player_x = action->x;
+    variants[3].player_y = action->y;
+    if (game_action(&variants[3]) != GAME_EVENT_REWARD ||
+        !game_contract_optional_complete(
+            &variants[3].generated_contract) ||
+        !record_run_resolution_required(
+            &variants[3], CHUM_OUTCOME_QUIET) ||
+        game_action(&variants[3]) != GAME_EVENT_REWARD ||
+        variants[3].area_id != 0 ||
+        !settle_run_resolution_variant(
+            &variants[3], CHUM_OUTCOME_ALTERNATE))
+        return fail_test(
+            error, error_size,
+            "optional safehouse extraction did not settle");
+    result.optional_objectives++;
+    result.extraction_routes++;
+    result.settlement_outcomes++;
+
+    for (index = 0; index < 4; ++index) {
+        int other;
+        const chum_contract *record = &variants[index].contract_history[0];
+        if (record->seed != base.generated_contract.seed ||
+            record->uid != base.generated_contract.uid ||
+            record->family != base.generated_contract.family ||
+            record->target_area != base.generated_contract.target_area ||
+            record->outcome != expected_outcomes[index] ||
+            !canonical_run_resolution_variant(
+                &variants[index], error, error_size))
+            return false;
+        for (other = 0; other < index; ++other) {
+            const chum_contract *prior =
+                &variants[other].contract_history[0];
+            if (prior->outcome == record->outcome ||
+                prior->settled_reward == record->settled_reward)
+                return fail_test(
+                    error, error_size,
+                    "run-resolution settlements are not distinct");
+        }
+        result.distinct_records++;
+        result.canonical_roundtrips++;
+    }
+
+    {
+        game_state rejected = base;
+        game_state before;
+        action = run_resolution_action(
+            &rejected, CHUM_AREA_EFFECT_MESSAGE, true);
+        if (!action) return false;
+        rejected.player_x = action->x;
+        rejected.player_y = action->y;
+        if (game_action(&rejected) != GAME_EVENT_REWARD)
+            return false;
+        result.optional_objectives++;
+        before = rejected;
+        if (game_action(&rejected) != GAME_EVENT_CONFIRM ||
+            !run_resolution_rejection_unchanged(&before, &rejected))
+            return fail_test(
+                error, error_size,
+                "premature alternate extraction was not atomic");
+        result.atomic_rejections++;
+    }
+    {
+        game_state rejected = base;
+        game_state before;
+        action = run_resolution_action(
+            &rejected, CHUM_AREA_EFFECT_MESSAGE, true);
+        if (!action) return false;
+        rejected.player_x = action->x;
+        rejected.player_y = action->y;
+        if (game_action(&rejected) != GAME_EVENT_REWARD ||
+            !record_run_resolution_required(
+                &rejected, CHUM_OUTCOME_QUIET))
+            return false;
+        result.optional_objectives++;
+        rejected.credits = CHUM_ALTERNATE_EXTRACTION_COST - 1;
+        before = rejected;
+        if (game_action(&rejected) != GAME_EVENT_CONFIRM ||
+            !run_resolution_rejection_unchanged(&before, &rejected))
+            return fail_test(
+                error, error_size,
+                "unfunded alternate extraction was not atomic");
+        result.atomic_rejections++;
+    }
+    {
+        game_state rejected = base;
+        game_state before;
+        action = run_resolution_action(
+            &rejected, CHUM_AREA_EFFECT_MESSAGE, true);
+        if (!action) return false;
+        rejected.player_x = action->x;
+        rejected.player_y = action->y;
+        if (game_action(&rejected) != GAME_EVENT_REWARD ||
+            !record_run_resolution_required(
+                &rejected, CHUM_OUTCOME_COLLATERAL))
+            return false;
+        result.optional_objectives++;
+        before = rejected;
+        if (game_action(&rejected) != GAME_EVENT_CONFIRM ||
+            !run_resolution_rejection_unchanged(&before, &rejected))
+            return fail_test(
+                error, error_size,
+                "collateral alternate-extraction rejection was not atomic");
+        result.atomic_rejections++;
+    }
+
+    if (result.optional_families != 7 ||
+        result.opportunity_hotspots != 8 ||
+        result.optional_objectives != 4 ||
+        result.extraction_routes != 4 ||
+        result.settlement_outcomes != 4 ||
+        result.distinct_records != 4 ||
+        result.atomic_rejections != 3 ||
+        result.canonical_roundtrips != 4)
+        return fail_test(
+            error, error_size,
+            "run-resolution acceptance coverage is incomplete");
     if (report) *report = result;
     if (error && error_size) error[0] = '\0';
     return true;

@@ -192,6 +192,30 @@ static int campaign_cadence_test(void)
     return EXIT_SUCCESS;
 }
 
+static int run_resolution_test(void)
+{
+    char error[192];
+    chum_run_resolution_report report = {0};
+    if (!game_run_resolution_selftest(
+            error, sizeof error, &report)) {
+        (void)fprintf(
+            stderr, "FAIL run resolutions: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS run-resolutions families=%d hotspots=%d optionals=%d "
+        "routes=%d outcomes=%d records=%d rejects=%d roundtrips=%d\n",
+        report.optional_families,
+        report.opportunity_hotspots,
+        report.optional_objectives,
+        report.extraction_routes,
+        report.settlement_outcomes,
+        report.distinct_records,
+        report.atomic_rejections,
+        report.canonical_roundtrips);
+    return EXIT_SUCCESS;
+}
+
 static int economy_test(void)
 {
     char error[160];
@@ -3328,6 +3352,7 @@ static void usage(const char *program)
         "--cinematic-test FILE | --save-test DIR | --campaign-test | "
         "--campaign-routes-test | "
         "--campaign-cadence-test | "
+        "--run-resolution-test | "
         "--economy-test | --contract-test | --infiltration-test | "
         "--combat-choice-test | --recovery-economy-test | "
         "--special-test | --matrix-test | "
@@ -3360,6 +3385,9 @@ int main(int argc, char **argv)
     if (argc == 2 &&
         strcmp(argv[1], "--campaign-cadence-test") == 0)
         return campaign_cadence_test();
+    if (argc == 2 &&
+        strcmp(argv[1], "--run-resolution-test") == 0)
+        return run_resolution_test();
     if (game_graphics_init()) (void)atexit(game_graphics_shutdown);
     if (argc == 1)
         return run_interactive(
@@ -3455,7 +3483,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.44.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.45.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

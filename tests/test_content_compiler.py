@@ -54,6 +54,24 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign["areas"][0]["actions"][0]["unexpected"] = True
         self.rejected(campaign, "unexpected=['unexpected']")
 
+    def test_rejects_non_boolean_contract_opportunity(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["areas"][0]["actions"][0][
+            "contract_opportunity"
+        ] = "yes"
+        self.rejected(
+            campaign, "contract_opportunity must be a boolean"
+        )
+
+    def test_rejects_missing_district_contract_opportunity(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["areas"][0]["actions"][0][
+            "contract_opportunity"
+        ] = False
+        self.rejected(
+            campaign, "contract opportunity coverage differs"
+        )
+
     def test_rejects_invalid_area_action_verb(self) -> None:
         campaign = copy.deepcopy(self.campaign)
         campaign["areas"][0]["actions"][0]["verb"] = "look"
@@ -148,6 +166,15 @@ class CampaignCompilerTests(unittest.TestCase):
         self.rejected(
             campaign,
             "quiet outcome is unsupported by its mission family",
+        )
+
+    def test_rejects_required_optional_objective(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["run_families"][0][
+            "optional_objectives"
+        ] = ["extract"]
+        self.rejected(
+            campaign, "optional objectives are invalid"
         )
 
     def test_rejects_item_consumption_without_requirement(self) -> None:

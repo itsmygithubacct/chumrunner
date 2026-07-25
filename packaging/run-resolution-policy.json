@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-RUN-009",
+  "command": "--run-resolution-test",
+  "document": "docs/run-resolutions.md",
+  "optional_objectives": {
+    "families": 7,
+    "objective": "opportunity",
+    "hotspots": 8,
+    "persisted_field": "completed_mask",
+    "bonus_divisor": 10,
+    "bonus_minimum": 10
+  },
+  "extraction_routes": [
+    {
+      "id": "district-link",
+      "outcome": "route-preserved",
+      "requires_optional": false,
+      "cost": 0,
+      "hours": 1
+    },
+    {
+      "id": "marked-exit",
+      "outcome": "route-preserved",
+      "requires_optional": false,
+      "cost": 0,
+      "hours": 0
+    },
+    {
+      "id": "paid-transit",
+      "outcome": "route-preserved",
+      "requires_optional": false,
+      "cost": -1,
+      "hours": 1
+    },
+    {
+      "id": "safehouse-handoff",
+      "outcome": "alternate",
+      "requires_optional": true,
+      "cost": 15,
+      "hours": 2
+    }
+  ],
+  "settlement_outcomes": [
+    {"id": "quiet", "reward_percent": 110},
+    {"id": "loud", "reward_percent": 100},
+    {"id": "collateral", "reward_percent": 50},
+    {"id": "alternate", "reward_percent": 85}
+  ],
+  "replay": {
+    "optional_families": 7,
+    "opportunity_hotspots": 8,
+    "optional_completions": 4,
+    "extraction_routes": 4,
+    "settlement_outcomes": 4,
+    "distinct_records": 4,
+    "atomic_rejections": 3,
+    "canonical_roundtrips": 4
+  },
+  "acceptance": {
+    "make_target": "test-run-resolutions",
+    "headless_before_graphics": true,
+    "deterministic_process_pairs": 2,
+    "archive_replay": true,
+    "archive_support_files": 2,
+    "save_format": "v12"
+  }
+}

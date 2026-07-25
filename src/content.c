@@ -177,6 +177,7 @@ bool game_content_validate(char *error, size_t error_size)
     int area_kind_counts[4] = {0, 0, 0, 0};
     size_t area_link_count = 0u;
     size_t area_action_count = 0u;
+    size_t contract_opportunity_count = 0u;
     uint32_t area_action_verb_mask = 0u;
     uint32_t program_role_mask = 0u;
     uint32_t ice_family_mask = 0u;
@@ -451,10 +452,15 @@ bool game_content_validate(char *error, size_t error_size)
             CHUM_OBJECTIVE_MATRIX | CHUM_OBJECTIVE_PACKAGE |
             CHUM_OBJECTIVE_PROTECT | CHUM_OBJECTIVE_EXTRACT;
         if (!family || !family->id || !family->name || !family->objective ||
+            !family->optional_objective ||
             family->base_reward < 20 || family->base_reward > 500 ||
             family->base_risk < 1 || family->base_risk > 8 ||
             (family->objective_mask & CHUM_OBJECTIVE_ARRIVE) == 0u ||
-            (family->objective_mask & ~valid_objectives) != 0u)
+            (family->objective_mask & ~valid_objectives) != 0u ||
+            family->optional_objective_mask !=
+                CHUM_OBJECTIVE_OPPORTUNITY ||
+            (family->objective_mask &
+             family->optional_objective_mask) != 0u)
             return content_fail(error, error_size,
                                 "compiled run-family metadata invalid");
     }
@@ -677,6 +683,7 @@ bool game_content_validate(char *error, size_t error_size)
                 return content_fail(error, error_size, "compiled area dimensions invalid");
         {
             size_t action_index;
+            size_t area_opportunity_count = 0u;
             for (action_index = 0u;
                  action_index < area->action_count; ++action_index) {
                 const chum_area_action *action =
@@ -727,6 +734,17 @@ bool game_content_validate(char *error, size_t error_size)
                     return content_fail(
                         error, error_size,
                         "compiled area action contract invalid");
+                if (action->contract_opportunity) {
+                    if (area->kind != CHUM_AREA_EXTERIOR ||
+                        action->verb != CHUM_AREA_VERB_INSPECT ||
+                        action->effect != CHUM_AREA_EFFECT_MESSAGE ||
+                        action->trigger != CHUM_AREA_TRIGGER_ACTION)
+                        return content_fail(
+                            error, error_size,
+                            "compiled contract opportunity invalid");
+                    area_opportunity_count++;
+                    contract_opportunity_count++;
+                }
                 if (action->effect == CHUM_AREA_EFFECT_DIALOGUE) {
                     const chum_dialogue *dialogue =
                         game_content_dialogue(action->target_id);
@@ -771,6 +789,11 @@ bool game_content_validate(char *error, size_t error_size)
                 area_action_verb_mask |=
                     UINT32_C(1) << (unsigned int)action->verb;
             }
+            if (area_opportunity_count !=
+                (area->kind == CHUM_AREA_EXTERIOR ? 1u : 0u))
+                return content_fail(
+                    error, error_size,
+                    "compiled contract opportunity coverage invalid");
         }
         {
             size_t link_index;
@@ -819,6 +842,8 @@ bool game_content_validate(char *error, size_t error_size)
     }
     if (area_link_count != (size_t)CHUM_AREA_LINK_COUNT ||
         area_action_count != (size_t)CHUM_AREA_ACTION_COUNT ||
+        contract_opportunity_count !=
+            (size_t)CHUM_CONTRACT_OPPORTUNITY_COUNT ||
         area_action_verb_mask !=
             ((UINT32_C(1) << (CHUM_AREA_VERB_CONTEXT + 1)) -
              UINT32_C(1)) ||

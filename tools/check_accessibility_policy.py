@@ -360,7 +360,7 @@ def validate(
             "--accessibility-check",
             "--accessibility",
             "PASS accessibility settings=6 text-speeds=4 battle-speeds=3",
-            "0.44.0",
+            "0.45.0",
         ),
         "accessibility CLI acceptance",
     )
@@ -369,7 +369,9 @@ def validate(
         (
             "revealed_lines(",
             "game_accessibility_visible_characters(",
-            "char marker[2] = {tile, '\\0'}",
+            "char marker[2] = {",
+            "'R' : '?'",
+            "marker, GAME_PROFILE.text",
             "!game->accessibility_reduced_flash",
             "!game->cinematic_reduced_motion",
             "KI_TD_SCALE_PIXEL_ART",
@@ -387,7 +389,7 @@ def validate(
             "$(ACCESSIBILITY_CHECKER)",
             "./$(BIN) --accessibility-test build/accessibility",
             "./$(BIN) --accessibility-check accessibility.cfg",
-            "chumrunner-0.44.0.tar.gz",
+            "chumrunner-0.45.0.tar.gz",
         ),
         "accessibility build wiring",
     )

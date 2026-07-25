@@ -22,7 +22,7 @@
         "####################"
       ],
       "actions": [
-        {"id": "null-market-inspect", "verb": "inspect", "trigger": "action", "effect": "message", "at": [7, 2], "range": 0, "target": null, "message": "Courier marks identify a watched shortcut through Null Market."},
+        {"id": "null-market-inspect", "verb": "inspect", "trigger": "action", "effect": "message", "at": [7, 2], "range": 0, "target": null, "message": "Courier marks identify a watched shortcut through Null Market.", "contract_opportunity": true},
         {"id": "mara-velle-converse", "verb": "converse", "trigger": "action", "effect": "dialogue", "at": [4, 1], "range": 1, "target": "mara-velle", "message": "A contact is waiting. Press Enter to negotiate."},
         {"id": "mara-velle-converse-2", "verb": "converse", "trigger": "action", "effect": "dialogue", "at": [9, 8], "range": 1, "target": "mara-velle", "message": "A contact is waiting. Press Enter to negotiate."},
         {"id": "null-market-safehouse", "verb": "use", "trigger": "action", "effect": "safehouse", "at": [2, 2], "range": 0, "target": null, "message": "Safehouse services are ready. Press Enter or P."},
@@ -56,7 +56,7 @@
         "####################"
       ],
       "actions": [
-        {"id": "azure-transit-inspect", "verb": "inspect", "trigger": "action", "effect": "message", "at": [11, 1], "range": 0, "target": null, "message": "A timetable glitch repeats the same unregistered passenger code."},
+        {"id": "azure-transit-inspect", "verb": "inspect", "trigger": "action", "effect": "message", "at": [11, 1], "range": 0, "target": null, "message": "A timetable glitch repeats the same unregistered passenger code.", "contract_opportunity": true},
         {"id": "uncle-static-converse", "verb": "converse", "trigger": "action", "effect": "dialogue", "at": [5, 1], "range": 1, "target": "uncle-static", "message": "A contact is waiting. Press Enter to negotiate."},
         {"id": "static-passenger-loop-converse", "verb": "converse", "trigger": "action", "effect": "dialogue", "at": [5, 1], "range": 1, "target": "static-passenger-loop", "message": "A contact is waiting. Press Enter to negotiate."},
         {"id": "azure-transit-transit", "verb": "use", "trigger": "action", "effect": "transit", "at": [2, 10], "range": 0, "target": null, "message": "Transit kiosk ready. Press Enter or P."},
@@ -91,7 +91,7 @@
         "####################"
       ],
       "actions": [
-        {"id": "kestrel-lab-inspect", "verb": "inspect", "trigger": "action", "effect": "message", "at": [8, 2], "range": 0, "target": null, "message": "Solvent frost reveals a recently forced laboratory route."},
+        {"id": "kestrel-lab-inspect", "verb": "inspect", "trigger": "action", "effect": "message", "at": [8, 2], "range": 0, "target": null, "message": "Solvent frost reveals a recently forced laboratory route.", "contract_opportunity": true},
         {"id": "doctor-pale-converse", "verb": "converse", "trigger": "action", "effect": "dialogue", "at": [3, 1], "range": 1, "target": "doctor-pale", "message": "A contact is waiting. Press Enter to negotiate."},
         {"id": "kestrel-lab-transit", "verb": "use", "trigger": "action", "effect": "transit", "at": [2, 10], "range": 0, "target": null, "message": "Transit kiosk ready. Press Enter or P."},
         {"id": "kestrel-lab-matrix-jack", "verb": "use", "trigger": "action", "effect": "matrix", "at": [10, 3], "range": 0, "target": null, "message": "A matrix jack is live. Press Enter or M."},
@@ -128,7 +128,7 @@
         "####################"
       ],
       "actions": [
-        {"id": "brine-ward-inspect", "verb": "inspect", "trigger": "action", "effect": "message", "at": [3, 4], "range": 0, "target": null, "message": "Relay condensers hum beneath hand-painted warding knots."},
+        {"id": "brine-ward-inspect", "verb": "inspect", "trigger": "action", "effect": "message", "at": [3, 4], "range": 0, "target": null, "message": "Relay condensers hum beneath hand-painted warding knots.", "contract_opportunity": true},
         {"id": "nix-bell-converse", "verb": "converse", "trigger": "action", "effect": "dialogue", "at": [3, 1], "range": 1, "target": "nix-bell", "message": "A contact is waiting. Press Enter to negotiate."},
         {"id": "patch-swarm-plan-converse", "verb": "converse", "trigger": "action", "effect": "dialogue", "at": [3, 1], "range": 1, "target": "patch-swarm-plan", "message": "A contact is waiting. Press Enter to negotiate."},
         {"id": "brine-ward-transit", "verb": "use", "trigger": "action", "effect": "transit", "at": [2, 10], "range": 0, "target": null, "message": "Transit kiosk ready. Press Enter or P."},
@@ -164,7 +164,7 @@
         "####################"
       ],
       "actions": [
-        {"id": "sump-gardens-inspect", "verb": "inspect", "trigger": "action", "effect": "message", "at": [15, 1], "range": 0, "target": null, "message": "Cooperative chalk marks record which pumps still answer residents."},
+        {"id": "sump-gardens-inspect", "verb": "inspect", "trigger": "action", "effect": "message", "at": [15, 1], "range": 0, "target": null, "message": "Cooperative chalk marks record which pumps still answer residents.", "contract_opportunity": true},
         {"id": "edda-moss-converse", "verb": "converse", "trigger": "action", "effect": "dialogue", "at": [3, 1], "range": 1, "target": "edda-moss", "message": "A contact is waiting. Press Enter to negotiate."},
         {"id": "sump-gardens-transit", "verb": "use", "trigger": "action", "effect": "transit", "at": [2, 10], "range": 0, "target": null, "message": "Transit kiosk ready. Press Enter or P."},
         {"id": "sump-gardens-matrix-jack", "verb": "use", "trigger": "action", "effect": "matrix", "at": [12, 3], "range": 0, "target": null, "message": "A matrix jack is live. Press Enter or M."},
@@ -199,7 +199,7 @@
         "####################"
       ],
       "actions": [
-        {"id": "cinder-steps-inspect", "verb": "inspect", "trigger": "action", "effect": "message", "at": [13, 1], "range": 0, "target": null, "message": "Curfew notices hide a fresh smuggler's arrow beneath their seals."},
+        {"id": "cinder-steps-inspect", "verb": "inspect", "trigger": "action", "effect": "message", "at": [13, 1], "range": 0, "target": null, "message": "Curfew notices hide a fresh smuggler's arrow beneath their seals.", "contract_opportunity": true},
         {"id": "finch-hunt-converse", "verb": "converse", "trigger": "action", "effect": "dialogue", "at": [3, 1], "range": 1, "target": "finch-hunt", "message": "A contact is waiting. Press Enter to negotiate."},
         {"id": "cinder-steps-transit", "verb": "use", "trigger": "action", "effect": "transit", "at": [2, 10], "range": 0, "target": null, "message": "Transit kiosk ready. Press Enter or P."},
         {"id": "cinder-steps-matrix-jack", "verb": "use", "trigger": "action", "effect": "matrix", "at": [15, 3], "range": 0, "target": null, "message": "A matrix jack is live. Press Enter or M."},
@@ -234,7 +234,7 @@
         "####################"
       ],
       "actions": [
-        {"id": "pale-quarter-inspect", "verb": "inspect", "trigger": "action", "effect": "message", "at": [13, 1], "range": 0, "target": null, "message": "The east stair carries medical ash and boot prints toward the upper blocks."},
+        {"id": "pale-quarter-inspect", "verb": "inspect", "trigger": "action", "effect": "message", "at": [13, 1], "range": 0, "target": null, "message": "The east stair carries medical ash and boot prints toward the upper blocks.", "contract_opportunity": true},
         {"id": "darrow-senn-converse", "verb": "converse", "trigger": "action", "effect": "dialogue", "at": [3, 1], "range": 1, "target": "darrow-senn", "message": "A contact is waiting. Press Enter to negotiate."},
         {"id": "pale-quarter-transit", "verb": "use", "trigger": "action", "effect": "transit", "at": [2, 10], "range": 0, "target": null, "message": "Transit kiosk ready. Press Enter or P."},
         {"id": "pale-quarter-matrix-jack", "verb": "use", "trigger": "action", "effect": "matrix", "at": [15, 3], "range": 0, "target": null, "message": "A matrix jack is live. Press Enter or M."},
@@ -269,7 +269,7 @@
         "####################"
       ],
       "actions": [
-        {"id": "glassbank-inspect", "verb": "inspect", "trigger": "action", "effect": "message", "at": [13, 1], "range": 0, "target": null, "message": "Vault glass reflects a service passage omitted from the public map."},
+        {"id": "glassbank-inspect", "verb": "inspect", "trigger": "action", "effect": "message", "at": [13, 1], "range": 0, "target": null, "message": "Vault glass reflects a service passage omitted from the public map.", "contract_opportunity": true},
         {"id": "choir-nine-locks-converse", "verb": "converse", "trigger": "action", "effect": "dialogue", "at": [3, 1], "range": 1, "target": "choir-nine-locks", "message": "A contact is waiting. Press Enter to negotiate."},
         {"id": "cipher-release-graph-converse", "verb": "converse", "trigger": "action", "effect": "dialogue", "at": [3, 1], "range": 1, "target": "cipher-release-graph", "message": "A contact is waiting. Press Enter to negotiate."},
         {"id": "voss-core-settlement-converse", "verb": "converse", "trigger": "action", "effect": "dialogue", "at": [3, 1], "range": 1, "target": "voss-core-settlement", "message": "A contact is waiting. Press Enter to negotiate."},
@@ -627,9 +627,11 @@
       "id": "bodyguard-run",
       "name": "BODYGUARD",
       "objective": "Hold a principal through contact and extract them alive.",
+      "optional_objective": "Map a protected escape route for the principal.",
       "base_reward": 72,
       "base_risk": 2,
       "objectives": ["arrive", "combat", "protect", "extract"],
+      "optional_objectives": ["opportunity"],
       "quiet_outcome": true,
       "alternate_outcome": true
     },
@@ -637,9 +639,11 @@
       "id": "bounty-run",
       "name": "BOUNTY",
       "objective": "Locate and neutralize a named hostile.",
+      "optional_objective": "Recover proof tying the target to the posted bounty.",
       "base_reward": 78,
       "base_risk": 3,
       "objectives": ["arrive", "combat"],
+      "optional_objectives": ["opportunity"],
       "quiet_outcome": false,
       "alternate_outcome": true
     },
@@ -647,9 +651,11 @@
       "id": "courier-run",
       "name": "COURIER",
       "objective": "Secure a package and deliver it before the handoff closes.",
+      "optional_objective": "Scout a covert handoff that protects the package trail.",
       "base_reward": 58,
       "base_risk": 1,
       "objectives": ["arrive", "package", "extract"],
+      "optional_objectives": ["opportunity"],
       "quiet_outcome": true,
       "alternate_outcome": true
     },
@@ -657,9 +663,11 @@
       "id": "enforcement-run",
       "name": "ENFORCEMENT",
       "objective": "Apply pressure and leave verifiable proof for the employer.",
+      "optional_objective": "Document the pressure campaign before leaving.",
       "base_reward": 70,
       "base_risk": 3,
       "objectives": ["arrive", "combat", "package"],
+      "optional_objectives": ["opportunity"],
       "quiet_outcome": true,
       "alternate_outcome": true
     },
@@ -667,9 +675,11 @@
       "id": "matrix-run",
       "name": "MATRIX",
       "objective": "Reach a live terminal and complete the assigned intrusion.",
+      "optional_objective": "Map an offline exit before touching the live system.",
       "base_reward": 82,
       "base_risk": 3,
       "objectives": ["arrive", "matrix"],
+      "optional_objectives": ["opportunity"],
       "quiet_outcome": true,
       "alternate_outcome": false
     },
@@ -677,9 +687,11 @@
       "id": "acquisition-run",
       "name": "ACQUISITION",
       "objective": "Recover a protected asset and carry it to extraction.",
+      "optional_objective": "Trace a deniable handoff for the recovered asset.",
       "base_reward": 76,
       "base_risk": 2,
       "objectives": ["arrive", "package", "extract"],
+      "optional_objectives": ["opportunity"],
       "quiet_outcome": true,
       "alternate_outcome": true
     },
@@ -687,9 +699,11 @@
       "id": "extraction-run",
       "name": "EXTRACTION",
       "objective": "Reach a principal, keep them safe, and clear the district.",
+      "optional_objective": "Mark a safehouse corridor for the principal.",
       "base_reward": 88,
       "base_risk": 4,
       "objectives": ["arrive", "package", "protect", "extract"],
+      "optional_objectives": ["opportunity"],
       "quiet_outcome": true,
       "alternate_outcome": true
     }

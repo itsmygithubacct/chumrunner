@@ -466,6 +466,24 @@ static int title_scale(const ki_td_view *view)
     return view->scale >= 2.0f ? 2 : 1;
 }
 
+static bool contract_opportunity_at(
+    const game_state *game, const chum_area *area, int x, int y)
+{
+    size_t index;
+    if (!game || !area ||
+        game->story_contract.state == CHUM_CONTRACT_ACTIVE ||
+        game->generated_contract.state != CHUM_CONTRACT_ACTIVE ||
+        area->district_id != game->generated_contract.target_area)
+        return false;
+    for (index = 0u; index < area->action_count; ++index) {
+        const chum_area_action *action = &area->actions[index];
+        if (action->contract_opportunity &&
+            action->x == x && action->y == y)
+            return true;
+    }
+    return false;
+}
+
 static void text_at(sr_canvas *canvas, const ki_td_view *view,
                     float x, float y, const char *text,
                     uint32_t color, int scale)
@@ -694,6 +712,8 @@ static void draw_world(ki_td_soft_renderer *renderer,
         for (x = visible.first_column;
              x < visible.first_column + visible.column_count; ++x) {
             char tile = area->world[y][x];
+            bool opportunity =
+                contract_opportunity_at(game, area, x, y);
             uint32_t color = tile_color(tile);
             float alpha = tile == '.' ? 0.48f :
                           (tile == '#' ? 0.80f : 0.68f);
@@ -707,12 +727,22 @@ static void draw_world(ki_td_soft_renderer *renderer,
                 color = GAME_PROFILE.ground;
             if (tile == 'E' && !game->extraction_ready)
                 color = GAME_PROFILE.wall;
+            if (opportunity)
+                color = game_contract_optional_complete(
+                            &game->generated_contract) ?
+                        GAME_PROFILE.player : GAME_PROFILE.accent;
             ki_td_soft_fill_rect(renderer, view, px, py,
                                  TILE_W - 1.0f, TILE_H - 1.0f,
                                  color, alpha);
             if (tile == 'N' || tile == 'T' || tile == 'J' ||
-                tile == 'E' || tile == 'I') {
-                char marker[2] = {tile, '\0'};
+                tile == 'E' || tile == 'I' || opportunity) {
+                char marker[2] = {
+                    opportunity ?
+                        (game_contract_optional_complete(
+                            &game->generated_contract) ? 'R' : '?') :
+                        tile,
+                    '\0'
+                };
                 ki_td_soft_fill_circle(renderer, view,
                                        px + TILE_W * 0.5f,
                                        py + TILE_H * 0.5f, 2.1f,
@@ -2316,12 +2346,18 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
                 else
                     (void)snprintf(
                         detail, sizeof detail,
-                        "TARGET %s // RISK %d // DUE %d // %02x/%02x",
+                        "TARGET %s // RISK %d // DUE %d // REQ %02x/%02x // OPT %s",
                         game_content_area(contract->target_area) ?
                         game_content_area(contract->target_area)->name : "--",
                         contract->risk, contract->deadline,
-                        (unsigned int)contract->completed_mask,
-                        (unsigned int)contract->objective_mask);
+                        (unsigned int)(
+                            contract->completed_mask &
+                            contract->objective_mask),
+                        (unsigned int)contract->objective_mask,
+                        game_contract_optional_mask(contract) == 0u ?
+                            "--" :
+                            (game_contract_optional_complete(contract) ?
+                             "DONE" : "OPEN"));
             }
         }
     } else if (game->terminal_section == CHUM_TERMINAL_COMPLETED) {
@@ -2343,10 +2379,12 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
             if (selected)
                 (void)snprintf(
                     detail, sizeof detail,
-                    "SETTLEMENT %s // EMPLOYER %s // CODE %d",
+                    "SETTLEMENT %s // EMPLOYER %s // OPTIONAL %s // CODE %d",
                     game_contract_state_name(
                         (chum_contract_state)contract->settlement_code),
                     game_content_contact(contract->employer_contact_id)->name,
+                    game_contract_optional_complete(contract) ?
+                        "DONE" : "SKIPPED",
                     contract->settlement_code);
         }
     } else if (game->terminal_section == CHUM_TERMINAL_DEADLINES) {
@@ -2663,14 +2701,29 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
     text_at(canvas, &ui_view, 22.0f, 183.0f, status,
             GAME_PROFILE.accent, 1);
     mission = game_content_mission(game->mission_id);
-    (void)snprintf(mission_line, sizeof mission_line,
-                   "JOB: %s  PHASE %d  ITEMS %d/%d/%d/%d",
-                   mission ? mission->name :
-                   (game->mission_stage == CHUM_MISSION_COUNT ?
-                    "CAMPAIGN COMPLETE" : "FIND CONTACT"),
-                   game->mission_phase, active->inventory[0],
-                   active->inventory[1], active->inventory[2],
-                   active->inventory[3]);
+    if (!mission &&
+        game->generated_contract.state == CHUM_CONTRACT_ACTIVE) {
+        const chum_contract *contract = &game->generated_contract;
+        const chum_run_family *family =
+            game_content_run_family((int)contract->family);
+        (void)snprintf(
+            mission_line, sizeof mission_line,
+            "RUN: %s  REQ %02x/%02x  OPTIONAL %s",
+            family ? family->name : "UNKNOWN",
+            (unsigned int)(
+                contract->completed_mask & contract->objective_mask),
+            (unsigned int)contract->objective_mask,
+            game_contract_optional_complete(contract) ? "DONE" : "OPEN");
+    } else {
+        (void)snprintf(mission_line, sizeof mission_line,
+                       "JOB: %s  PHASE %d  ITEMS %d/%d/%d/%d",
+                       mission ? mission->name :
+                       (game->mission_stage == CHUM_MISSION_COUNT ?
+                        "CAMPAIGN COMPLETE" : "FIND CONTACT"),
+                       game->mission_phase, active->inventory[0],
+                       active->inventory[1], active->inventory[2],
+                       active->inventory[3]);
+    }
     text_at(canvas, &ui_view, 22.0f, 195.0f, mission_line,
             GAME_PROFILE.player, 1);
     if (controller_prompts(game)) {

@@ -192,7 +192,7 @@ class CampaignRoutePolicyTests(unittest.TestCase):
 
     def test_rejects_stale_ci_archive_version(self) -> None:
         changed = self.ci_source.replace(
-            "dist/chumrunner-0.44.0.tar.gz",
+            "dist/chumrunner-0.45.0.tar.gz",
             "dist/chumrunner-0.11.0.tar.gz",
         )
         self.assertNotEqual(changed, self.ci_source)
