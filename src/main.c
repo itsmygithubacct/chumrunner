@@ -3149,6 +3149,307 @@ static bool accessibility_capture(
     return valid;
 }
 
+static bool matrix_ui_keyboard_press(
+    game_input *input, game_state *game, uint32_t key, int *presses)
+{
+    kittyin_action_event actions[GAME_INPUT_EVENT_CAPACITY];
+    kittykb_event event = {0};
+    size_t count;
+
+    if (!input || !game) return false;
+    event.key = key;
+    event.shifted_key = key;
+    event.base_layout_key = key;
+    event.action = KITTYKB_ACTION_PRESS;
+    count = game_input_key(
+        input, &event, actions, GAME_INPUT_EVENT_CAPACITY);
+    if (count == 0u) return false;
+    handle_input_actions(
+        input, actions, count, game, NULL, NULL, false);
+    event.action = KITTYKB_ACTION_RELEASE;
+    count = game_input_key(
+        input, &event, actions, GAME_INPUT_EVENT_CAPACITY);
+    handle_input_actions(
+        input, actions, count, game, NULL, NULL, false);
+    if (presses) (*presses)++;
+    return true;
+}
+
+static bool matrix_ui_controller_connect(game_input *input)
+{
+    kittyin_action_event actions[GAME_INPUT_EVENT_CAPACITY];
+    kittyin_gamepad_event event = {0};
+
+    if (!input) return false;
+    event.kind = KITTYIN_GAMEPAD_CONNECTED;
+    event.gamepad = 0u;
+    (void)kittyin_action_map_gamepad(
+        &input->actions, &event,
+        actions, GAME_INPUT_EVENT_CAPACITY);
+    return true;
+}
+
+static bool matrix_ui_controller_button(
+    game_input *input, game_state *game, uint8_t button, int *presses)
+{
+    kittyin_action_event actions[GAME_INPUT_EVENT_CAPACITY];
+    kittyin_gamepad_event event = {0};
+    size_t count;
+
+    if (!input || !game) return false;
+    event.kind = KITTYIN_GAMEPAD_BUTTON;
+    event.gamepad = 0u;
+    event.control = button;
+    event.value = 1;
+    count = kittyin_action_map_gamepad(
+        &input->actions, &event,
+        actions, GAME_INPUT_EVENT_CAPACITY);
+    if (count == 0u) return false;
+    handle_input_actions(
+        input, actions, count, game, NULL, NULL, false);
+    event.value = 0;
+    count = kittyin_action_map_gamepad(
+        &input->actions, &event,
+        actions, GAME_INPUT_EVENT_CAPACITY);
+    handle_input_actions(
+        input, actions, count, game, NULL, NULL, false);
+    if (presses) (*presses)++;
+    return true;
+}
+
+static bool matrix_ui_controller_right(
+    game_input *input, game_state *game, int *presses)
+{
+    kittyin_action_event actions[GAME_INPUT_EVENT_CAPACITY];
+    kittyin_gamepad_event event = {0};
+    size_t count;
+
+    if (!input || !game) return false;
+    event.kind = KITTYIN_GAMEPAD_AXIS;
+    event.gamepad = 0u;
+    event.control = 0u;
+    event.value = 12000;
+    count = kittyin_action_map_gamepad(
+        &input->actions, &event,
+        actions, GAME_INPUT_EVENT_CAPACITY);
+    if (count == 0u) return false;
+    handle_input_actions(
+        input, actions, count, game, NULL, NULL, false);
+    event.value = 0;
+    count = kittyin_action_map_gamepad(
+        &input->actions, &event,
+        actions, GAME_INPUT_EVENT_CAPACITY);
+    handle_input_actions(
+        input, actions, count, game, NULL, NULL, false);
+    if (presses) (*presses)++;
+    return true;
+}
+
+static bool matrix_ui_prepare_display(game_state *game)
+{
+    chum_crew_member *operator;
+
+    if (!game ||
+        !game_prepare_input_mode_fixture(game, GAME_MODE_MATRIX) ||
+        game->matrix_operator < 0 ||
+        game->matrix_operator >= CHUM_CREW_COUNT)
+        return false;
+    operator = &game->crew[game->matrix_operator];
+    game->matrix_mapped_low = UINT32_MAX;
+    game->matrix_mapped_high = UINT32_C(7);
+    game->matrix_x = 2;
+    game->matrix_y = 1;
+    if (game_matrix_node(game, game->matrix_x, game->matrix_y) != 'I')
+        return false;
+    game->matrix_ap = 3;
+    game->matrix_persona =
+        game->matrix_persona_max > 9 ?
+        game->matrix_persona_max - 9 : game->matrix_persona_max;
+    game->matrix_shield = 7;
+    game->trace = 58;
+    game->matrix_trace_stage = CHUM_TRACE_ESCALATED;
+    game->matrix_ice_id = CHUM_ICE_BLACK;
+    game->matrix_ice_hp = 34;
+    game->matrix_blocked = 1;
+    game->matrix_program = CHUM_PROGRAM_SPIKE;
+    operator->program_cooldown[CHUM_PROGRAM_SPIKE] = 2;
+    operator->matrix_file_mask =
+        (UINT32_C(1) << 6u) | (UINT32_C(1) << 7u);
+    (void)snprintf(
+        game->message, sizeof game->message,
+        "BLACK TIDE blocks this node; choose an active response.");
+    return true;
+}
+
+static int matrix_ui_test(const char *path)
+{
+    game_state display;
+    game_state controller_display;
+    game_state keyboard;
+    game_state workflow;
+    game_state disconnect;
+    game_input keyboard_input;
+    game_input controller_input;
+    chum_crew_member *operator;
+    uint32_t keyboard_hash;
+    uint32_t controller_hash;
+    uint32_t workflow_hash;
+    int keyboard_presses = 0;
+    int controller_presses = 0;
+    int before_ap;
+    int before_x;
+    int index;
+
+    if (!path || !matrix_ui_prepare_display(&display)) {
+        (void)fprintf(stderr, "FAIL matrix UI display fixture\n");
+        return EXIT_FAILURE;
+    }
+    controller_display = display;
+    display.input_prompt_device = GAME_PROMPT_KEYBOARD;
+    controller_display.input_prompt_device = GAME_PROMPT_CONTROLLER;
+    controller_display.input_command_cursor = 2;
+    if (!accessibility_capture(
+            &display, path, "matrix-small-keyboard",
+            640, 400, &keyboard_hash) ||
+        !accessibility_capture(
+            &controller_display, path, "matrix-small-controller",
+            640, 400, &controller_hash)) {
+        (void)fprintf(stderr, "FAIL matrix UI small-window captures\n");
+        return EXIT_FAILURE;
+    }
+
+    if (!game_prepare_input_mode_fixture(
+            &keyboard, GAME_MODE_MATRIX) ||
+        !game_input_init(&keyboard_input)) {
+        (void)fprintf(stderr, "FAIL matrix UI keyboard fixture\n");
+        return EXIT_FAILURE;
+    }
+    before_ap = keyboard.matrix_ap;
+    before_x = keyboard.matrix_x;
+    if (!matrix_ui_keyboard_press(
+            &keyboard_input, &keyboard, 'd', &keyboard_presses) ||
+        keyboard.matrix_x != before_x + 1 || keyboard.matrix_y != 0 ||
+        keyboard.matrix_ap != before_ap - 1 ||
+        !matrix_ui_keyboard_press(
+            &keyboard_input, &keyboard, KITTYKB_KEY_ENTER,
+            &keyboard_presses) ||
+        keyboard.matrix_ap != before_ap - 2 ||
+        keyboard.input_prompt_device != GAME_PROMPT_KEYBOARD) {
+        game_input_shutdown(&keyboard_input);
+        (void)fprintf(stderr, "FAIL matrix UI keyboard workflow\n");
+        return EXIT_FAILURE;
+    }
+    game_input_shutdown(&keyboard_input);
+
+    if (!game_prepare_input_mode_fixture(
+            &workflow, GAME_MODE_MATRIX) ||
+        !game_input_init(&controller_input) ||
+        !matrix_ui_controller_connect(&controller_input)) {
+        (void)fprintf(stderr, "FAIL matrix UI controller fixture\n");
+        return EXIT_FAILURE;
+    }
+    operator = &workflow.crew[workflow.matrix_operator];
+    before_ap = workflow.matrix_ap;
+    before_x = workflow.matrix_x;
+    if (!matrix_ui_controller_right(
+            &controller_input, &workflow, &controller_presses) ||
+        workflow.matrix_x != before_x + 1 || workflow.matrix_y != 0 ||
+        workflow.matrix_ap != before_ap - 1 ||
+        !matrix_ui_controller_button(
+            &controller_input, &workflow, 5u,
+            &controller_presses)) {
+        game_input_shutdown(&controller_input);
+        (void)fprintf(stderr, "FAIL matrix UI controller movement\n");
+        return EXIT_FAILURE;
+    }
+    for (index = 0; index < 9; ++index)
+        if (!matrix_ui_controller_button(
+                &controller_input, &workflow, 2u,
+                &controller_presses)) {
+            game_input_shutdown(&controller_input);
+            (void)fprintf(
+                stderr, "FAIL matrix UI controller program selection\n");
+            return EXIT_FAILURE;
+        }
+    if (workflow.matrix_program != CHUM_PROGRAM_SIPHON ||
+        !matrix_ui_controller_button(
+            &controller_input, &workflow, 5u,
+            &controller_presses)) {
+        game_input_shutdown(&controller_input);
+        (void)fprintf(stderr, "FAIL matrix UI controller command cycle\n");
+        return EXIT_FAILURE;
+    }
+    before_ap = workflow.matrix_ap;
+    if (strcmp(
+            game_input_command_label(&workflow),
+            "LOAD PROGRAM") != 0 ||
+        !matrix_ui_controller_button(
+            &controller_input, &workflow, 2u,
+            &controller_presses) ||
+        (operator->active_program_mask &
+         (UINT32_C(1) << CHUM_PROGRAM_SIPHON)) == 0u ||
+        workflow.matrix_ap != before_ap - 1) {
+        game_input_shutdown(&controller_input);
+        (void)fprintf(stderr, "FAIL matrix UI controller hot-load\n");
+        return EXIT_FAILURE;
+    }
+    before_ap = workflow.matrix_ap;
+    if (!matrix_ui_controller_button(
+            &controller_input, &workflow, 0u,
+            &controller_presses) ||
+        workflow.mode != GAME_MODE_MATRIX ||
+        workflow.matrix_ap != before_ap - 1 ||
+        operator->program_cooldown[CHUM_PROGRAM_SIPHON] <= 0 ||
+        workflow.input_prompt_device != GAME_PROMPT_CONTROLLER) {
+        game_input_shutdown(&controller_input);
+        (void)fprintf(stderr, "FAIL matrix UI controller execution\n");
+        return EXIT_FAILURE;
+    }
+    workflow.matrix_mapped_low = UINT32_MAX;
+    workflow.matrix_mapped_high = UINT32_C(7);
+    if (!accessibility_capture(
+            &workflow, path, "matrix-workflow-controller",
+            960, 540, &workflow_hash)) {
+        game_input_shutdown(&controller_input);
+        (void)fprintf(stderr, "FAIL matrix UI workflow capture\n");
+        return EXIT_FAILURE;
+    }
+    disconnect = workflow;
+    if (!matrix_ui_controller_button(
+            &controller_input, &disconnect, 1u,
+            &controller_presses) ||
+        disconnect.mode == GAME_MODE_MATRIX ||
+        disconnect.input_prompt_device != GAME_PROMPT_CONTROLLER) {
+        game_input_shutdown(&controller_input);
+        (void)fprintf(stderr, "FAIL matrix UI controller disconnect\n");
+        return EXIT_FAILURE;
+    }
+    game_input_shutdown(&controller_input);
+
+    if (keyboard_hash != GAME_EXPECTED_MATRIX_UI_KEYBOARD_CRC ||
+        controller_hash != GAME_EXPECTED_MATRIX_UI_CONTROLLER_CRC ||
+        workflow_hash != GAME_EXPECTED_MATRIX_UI_WORKFLOW_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL matrix UI hashes keyboard=%08x/%08x "
+            "controller=%08x/%08x workflow=%08x/%08x\n",
+            GAME_EXPECTED_MATRIX_UI_KEYBOARD_CRC, keyboard_hash,
+            GAME_EXPECTED_MATRIX_UI_CONTROLLER_CRC, controller_hash,
+            GAME_EXPECTED_MATRIX_UI_WORKFLOW_CRC, workflow_hash);
+        return EXIT_FAILURE;
+    }
+    if (keyboard_presses != 2 || controller_presses != 15) {
+        (void)fprintf(stderr, "FAIL matrix UI input coverage\n");
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS matrix-ui fields=9 markers=5 active=5+1 costs=3 "
+        "keyboard=2 controller=15 viewports=2 renders=3 "
+        "hashes=%08x/%08x/%08x\n",
+        keyboard_hash, controller_hash, workflow_hash);
+    return EXIT_SUCCESS;
+}
+
 static bool accessibility_text_speed_selftest(void)
 {
     static const size_t expected[] = {2u, 8u, 16u, 100u};
@@ -3657,6 +3958,7 @@ static void usage(const char *program)
         "--economy-test | --contract-test | --infiltration-test | "
         "--combat-choice-test | --recovery-economy-test | "
         "--special-test | --special-feedback-test | --matrix-test | "
+        "--matrix-ui-test FILE | "
         "--dialogue-test | "
         "--store-availability-test | "
         "--acquisition-route-test | "
@@ -3724,6 +4026,8 @@ int main(int argc, char **argv)
         return special_test();
     if (argc == 2 && strcmp(argv[1], "--matrix-test") == 0)
         return matrix_test();
+    if (argc == 3 && strcmp(argv[1], "--matrix-ui-test") == 0)
+        return matrix_ui_test(argv[2]);
     if (argc == 2 && strcmp(argv[1], "--dialogue-test") == 0)
         return dialogue_test();
     if (argc == 2 && strcmp(argv[1], "--save-boundary-test") == 0)
@@ -3791,7 +4095,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.48.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.49.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

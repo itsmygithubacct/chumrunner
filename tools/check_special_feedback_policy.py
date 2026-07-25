@@ -93,7 +93,7 @@ RENDERS = [
         "id": "cooldown",
         "width": 960,
         "height": 540,
-        "crc32": "69b96b06",
+        "crc32": "0c66d496",
     },
 ]
 AUDIO_CUES = [
@@ -164,7 +164,7 @@ HASH_MACROS = {
     "GAME_EXPECTED_SPELL_RESIST_RENDER_CRC": "c71acd1a",
     "GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC": "1e094332",
     "GAME_EXPECTED_CYBERWARE_RENDER_CRC": "266b577d",
-    "GAME_EXPECTED_COOLDOWN_RENDER_CRC": "69b96b06",
+    "GAME_EXPECTED_COOLDOWN_RENDER_CRC": "0c66d496",
 }
 
 
@@ -487,7 +487,7 @@ def validate(
             "test-special-feedback: $(BIN)",
             "./$(BIN) --special-feedback-test",
             "--binary ./$(BIN) --archive $(DIST_ARCHIVE)",
-            "chumrunner-0.48.0.tar.gz",
+            "chumrunner-0.49.0.tar.gz",
         ),
         "build and archive integration",
     )
@@ -529,8 +529,8 @@ def validate(
     require_tokens(
         ci_source,
         (
-            "dist/chumrunner-0.48.0.tar.gz",
-            "dist/chumrunner-0.48.0.tar.gz.sha256",
+            "dist/chumrunner-0.49.0.tar.gz",
+            "dist/chumrunner-0.49.0.tar.gz.sha256",
         ),
         "CI release artifact",
     )

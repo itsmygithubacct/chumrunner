@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-MATRIX-014",
+  "visible_fields": [
+    "topology",
+    "current-node",
+    "exits",
+    "active-programs",
+    "ice",
+    "trace",
+    "resources",
+    "objective",
+    "action-costs"
+  ],
+  "topology_contract": {
+    "columns": 7,
+    "rows": 5,
+    "semantic_markers": [
+      "@",
+      "E",
+      "O",
+      "I",
+      "?"
+    ],
+    "link_labels": [
+      "U",
+      "R",
+      "D",
+      "L"
+    ],
+    "current_node_is_color_independent": true,
+    "exit_coordinates_are_explicit": true
+  },
+  "program_contract": {
+    "catalog_programs": 12,
+    "baseline_active_programs": 5,
+    "hot_load_delta": 1,
+    "states": [
+      "active",
+      "stored",
+      "cooldown"
+    ],
+    "cost_labels": [
+      "MOVE 1AP",
+      "RUN1AP",
+      "LOAD"
+    ]
+  },
+  "resource_contract": {
+    "fields": [
+      "action-points",
+      "persona",
+      "shield",
+      "deck-condition",
+      "trace-stage",
+      "trace-percent",
+      "memory",
+      "storage",
+      "ice-integrity",
+      "blocking-state"
+    ],
+    "objective_includes_required_program": true
+  },
+  "input_contract": {
+    "keyboard_actions": [
+      "route",
+      "run"
+    ],
+    "controller_actions": [
+      "route",
+      "cycle-command",
+      "cycle-program",
+      "hot-load",
+      "run",
+      "disconnect"
+    ],
+    "keyboard_presses": 2,
+    "controller_presses": 15,
+    "device_specific_prompts": true
+  },
+  "render_contract": {
+    "unique_viewports": 2,
+    "renders": [
+      {
+        "id": "matrix-small-keyboard",
+        "width": 640,
+        "height": 400,
+        "device": "keyboard",
+        "crc32": "44e64b79"
+      },
+      {
+        "id": "matrix-small-controller",
+        "width": 640,
+        "height": 400,
+        "device": "controller",
+        "crc32": "afc52066"
+      },
+      {
+        "id": "matrix-workflow-controller",
+        "width": 960,
+        "height": 540,
+        "device": "controller",
+        "crc32": "a68a0a5c"
+      }
+    ]
+  },
+  "native_test": {
+    "function": "matrix_ui_test",
+    "command": "--matrix-ui-test",
+    "make_target": "test-matrix-ui",
+    "visible_fields": 9,
+    "semantic_markers": 5,
+    "baseline_active_programs": 5,
+    "hot_load_delta": 1,
+    "cost_labels": 3,
+    "keyboard_presses": 2,
+    "controller_presses": 15,
+    "unique_viewports": 2,
+    "render_fixtures": 3
+  }
+}

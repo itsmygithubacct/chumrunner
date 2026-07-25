@@ -37,6 +37,6 @@ jobs:
         with:
           name: chumrunner-release
           path: |
-            dist/chumrunner-0.48.0.tar.gz
-            dist/chumrunner-0.48.0.tar.gz.sha256
+            dist/chumrunner-0.49.0.tar.gz
+            dist/chumrunner-0.49.0.tar.gz.sha256
           if-no-files-found: error

@@ -432,7 +432,7 @@ def validate(
             "--controls-check",
             "--controls",
             "PASS controller-input actions=%d modes=%d devices=%d",
-            "0.48.0",
+            "0.49.0",
         ),
         "controller input CLI",
     )
@@ -479,7 +479,7 @@ def validate(
             "$(CONTROLLER_INPUT_CHECKER)",
             "./$(BIN) --controller-input-test",
             "./$(BIN) --controls-check controls.cfg",
-            "chumrunner-0.48.0.tar.gz",
+            "chumrunner-0.49.0.tar.gz",
         ),
         "controller input build wiring",
     )

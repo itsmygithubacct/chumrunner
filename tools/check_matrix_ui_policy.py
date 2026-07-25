@@ -1,0 +1,576 @@
+#!/usr/bin/env python3
+"""Validate the complete Matrix UI, input, and small-window contract."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path, PurePosixPath
+import subprocess
+import sys
+import tarfile
+import tempfile
+from typing import Any
+
+
+ROOT_KEYS = {
+    "schema_version",
+    "requirement_id",
+    "visible_fields",
+    "topology_contract",
+    "program_contract",
+    "resource_contract",
+    "input_contract",
+    "render_contract",
+    "native_test",
+}
+VISIBLE_FIELDS = [
+    "topology",
+    "current-node",
+    "exits",
+    "active-programs",
+    "ice",
+    "trace",
+    "resources",
+    "objective",
+    "action-costs",
+]
+TOPOLOGY = {
+    "columns": 7,
+    "rows": 5,
+    "semantic_markers": ["@", "E", "O", "I", "?"],
+    "link_labels": ["U", "R", "D", "L"],
+    "current_node_is_color_independent": True,
+    "exit_coordinates_are_explicit": True,
+}
+PROGRAMS = {
+    "catalog_programs": 12,
+    "baseline_active_programs": 5,
+    "hot_load_delta": 1,
+    "states": ["active", "stored", "cooldown"],
+    "cost_labels": ["MOVE 1AP", "RUN1AP", "LOAD"],
+}
+RESOURCES = {
+    "fields": [
+        "action-points",
+        "persona",
+        "shield",
+        "deck-condition",
+        "trace-stage",
+        "trace-percent",
+        "memory",
+        "storage",
+        "ice-integrity",
+        "blocking-state",
+    ],
+    "objective_includes_required_program": True,
+}
+INPUT = {
+    "keyboard_actions": ["route", "run"],
+    "controller_actions": [
+        "route",
+        "cycle-command",
+        "cycle-program",
+        "hot-load",
+        "run",
+        "disconnect",
+    ],
+    "keyboard_presses": 2,
+    "controller_presses": 15,
+    "device_specific_prompts": True,
+}
+RENDERS = [
+    {
+        "id": "matrix-small-keyboard",
+        "width": 640,
+        "height": 400,
+        "device": "keyboard",
+        "crc32": "44e64b79",
+    },
+    {
+        "id": "matrix-small-controller",
+        "width": 640,
+        "height": 400,
+        "device": "controller",
+        "crc32": "afc52066",
+    },
+    {
+        "id": "matrix-workflow-controller",
+        "width": 960,
+        "height": 540,
+        "device": "controller",
+        "crc32": "a68a0a5c",
+    },
+]
+NATIVE = {
+    "function": "matrix_ui_test",
+    "command": "--matrix-ui-test",
+    "make_target": "test-matrix-ui",
+    "visible_fields": 9,
+    "semantic_markers": 5,
+    "baseline_active_programs": 5,
+    "hot_load_delta": 1,
+    "cost_labels": 3,
+    "keyboard_presses": 2,
+    "controller_presses": 15,
+    "unique_viewports": 2,
+    "render_fixtures": 3,
+}
+EXPECTED_OUTPUT = (
+    "PASS matrix-ui fields=9 markers=5 active=5+1 costs=3 "
+    "keyboard=2 controller=15 viewports=2 renders=3 "
+    "hashes=44e64b79/afc52066/a68a0a5c\n"
+)
+HASH_MACROS = {
+    "GAME_EXPECTED_MATRIX_UI_KEYBOARD_CRC": "44e64b79",
+    "GAME_EXPECTED_MATRIX_UI_CONTROLLER_CRC": "afc52066",
+    "GAME_EXPECTED_MATRIX_UI_WORKFLOW_CRC": "a68a0a5c",
+}
+SUPPORT_PATHS = (
+    "docs/matrix-ui.md",
+    "packaging/matrix-ui-policy.json",
+)
+
+
+def fail(message: str) -> None:
+    raise ValueError(message)
+
+
+def exact_object(
+    value: object, keys: set[str], label: str
+) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        fail(f"{label} must be an object")
+    actual = set(value)
+    if actual != keys:
+        fail(
+            f"{label} keys differ: "
+            f"missing={sorted(keys - actual)} extra={sorted(actual - keys)}"
+        )
+    return value
+
+
+def function_body(source: str, marker: str) -> str:
+    offset = source.find(marker)
+    if offset < 0:
+        fail(f"function is missing: {marker}")
+    start = source.find("{", offset)
+    if start < 0:
+        fail(f"function body is missing: {marker}")
+    depth = 0
+    for index in range(start, len(source)):
+        if source[index] == "{":
+            depth += 1
+        elif source[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return source[start:index + 1]
+    fail(f"function body is unterminated: {marker}")
+
+
+def require_tokens(
+    source: str, tokens: tuple[str, ...], label: str
+) -> None:
+    missing = [token for token in tokens if token not in source]
+    if missing:
+        fail(f"{label} evidence is missing: {missing}")
+
+
+def run_replay(binary: Path, marker: str) -> None:
+    with tempfile.TemporaryDirectory(
+        prefix=f"chumrunner-matrix-ui-{marker}-"
+    ) as directory:
+        prefix = Path(directory) / "capture"
+        completed = subprocess.run(
+            [
+                str(binary.resolve()),
+                "--matrix-ui-test",
+                str(prefix),
+            ],
+            cwd=binary.resolve().parent,
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        if completed.returncode != 0:
+            fail(
+                "Matrix UI replay failed: "
+                f"exit={completed.returncode} "
+                f"stderr={completed.stderr.strip()}"
+            )
+        if completed.stderr or completed.stdout != EXPECTED_OUTPUT:
+            fail("Matrix UI replay output differs")
+        expected_captures = {
+            prefix.with_suffix(".matrix-small-keyboard.ppm"),
+            prefix.with_suffix(".matrix-small-controller.ppm"),
+            prefix.with_suffix(".matrix-workflow-controller.ppm"),
+        }
+        if not all(path.is_file() and path.stat().st_size > 0
+                   for path in expected_captures):
+            fail("Matrix UI replay did not write all captures")
+
+
+def validate(
+    policy: object,
+    *,
+    header: str,
+    game_source: str,
+    main_source: str,
+    render_source: str,
+    input_source: str,
+    makefile: str,
+    readme: str,
+    document: str,
+    package_source: str,
+    provenance: object,
+    ci_source: str,
+) -> dict[str, int]:
+    checked = exact_object(policy, ROOT_KEYS, "Matrix UI policy")
+    if checked["schema_version"] != 1:
+        fail("schema_version must be 1")
+    if checked["requirement_id"] != "CR-MATRIX-014":
+        fail("requirement_id differs")
+    if checked["visible_fields"] != VISIBLE_FIELDS:
+        fail("visible field contract differs")
+    if exact_object(
+        checked["topology_contract"], set(TOPOLOGY), "topology contract"
+    ) != TOPOLOGY:
+        fail("topology contract differs")
+    if exact_object(
+        checked["program_contract"], set(PROGRAMS), "program contract"
+    ) != PROGRAMS:
+        fail("program contract differs")
+    if exact_object(
+        checked["resource_contract"], set(RESOURCES), "resource contract"
+    ) != RESOURCES:
+        fail("resource contract differs")
+    if exact_object(
+        checked["input_contract"], set(INPUT), "input contract"
+    ) != INPUT:
+        fail("input contract differs")
+    render_contract = exact_object(
+        checked["render_contract"],
+        {"unique_viewports", "renders"},
+        "render contract",
+    )
+    if (
+        render_contract["unique_viewports"] != 2
+        or render_contract["renders"] != RENDERS
+    ):
+        fail("Matrix UI render contract differs")
+    if exact_object(
+        checked["native_test"], set(NATIVE), "native test"
+    ) != NATIVE:
+        fail("Matrix UI native-test contract differs")
+
+    require_tokens(
+        header,
+        (
+            "#define CHUM_PROGRAM_COUNT 12",
+            "#define CHUM_MATRIX_COLUMNS 7",
+            "#define CHUM_MATRIX_ROWS 5",
+            "bool game_matrix_node_mapped(",
+            "game_event game_matrix_program_select(",
+            "game_event game_matrix_load_program(",
+        ),
+        "public Matrix UI contract",
+    )
+    for macro, digest in HASH_MACROS.items():
+        token = f"#define {macro} UINT32_C(0x{digest})"
+        if token not in header:
+            fail(f"Matrix UI hash macro differs: {macro}")
+
+    draw_body = function_body(
+        render_source, "static void draw_matrix("
+    )
+    require_tokens(
+        draw_body,
+        (
+            '"ACTIVE %d M%d/%d"',
+            '"%c%-6.6s C%d"',
+            "'@'",
+            '"@ YOU E EXIT"',
+            '"O OBJ I ICE"',
+            "(mapped && node != '#' ? node : '?')",
+            '"@ %c %d,%d LINKS %s EXIT E%d,%d MOVE 1AP"',
+            '"AP%d/%d P%d/%d+%d D%d/%d TRACE %s %d%%"',
+            '">%s %.5s R%d %s CD%d RUN1AP LOAD%dAP M%d/%d"',
+            '"OBJ %s>%s ICE %.10s:%d B%d S%d/%d"',
+            "operator->active_program_mask",
+            "game_matrix_node_mapped(game, x, y)",
+        ),
+        "complete color-independent Matrix renderer",
+    )
+
+    move_body = function_body(
+        game_source,
+        "static game_event move_matrix(game_state *game, int dx, int dy)\n{",
+    )
+    load_body = function_body(
+        game_source, "game_event game_matrix_load_program("
+    )
+    action_body = function_body(
+        game_source, "game_event game_matrix_action("
+    )
+    require_tokens(
+        move_body,
+        ("game->matrix_ap--;", "matrix_open(game, next_x, next_y)"),
+        "Matrix movement cost",
+    )
+    require_tokens(
+        load_body,
+        (
+            "cost = maximum_int(1, program->load_cost - deck->load_speed);",
+            "game->matrix_ap -= cost;",
+            "operator->active_program_mask |= bit;",
+        ),
+        "Matrix hot-load cost",
+    )
+    require_tokens(
+        action_body,
+        (
+            "game->matrix_ap--;",
+            "operator->program_cooldown[(int)program_id] =",
+            "program->refresh_cost;",
+        ),
+        "Matrix execution cost",
+    )
+
+    require_tokens(
+        input_source,
+        (
+            "static const game_input_command MATRIX_COMMANDS[]",
+            '"PREVIOUS PROGRAM"',
+            '"NEXT PROGRAM"',
+            '"LOAD PROGRAM"',
+            "bind_axis(map, GAME_INPUT_RIGHT, 0u, 1)",
+            "bind_axis(map, GAME_INPUT_RIGHT, 6u, 1)",
+            "bind_button(map, GAME_INPUT_CONFIRM, 0u)",
+            "bind_button(map, GAME_INPUT_CANCEL, 1u)",
+            "bind_button(map, GAME_INPUT_COMMAND_EXECUTE, 2u)",
+            "bind_button(map, GAME_INPUT_COMMAND_NEXT, 5u)",
+        ),
+        "Matrix controller command coverage",
+    )
+
+    test_body = function_body(main_source, "static int matrix_ui_test(")
+    require_tokens(
+        test_body,
+        (
+            '"matrix-small-keyboard"',
+            '"matrix-small-controller"',
+            '"matrix-workflow-controller"',
+            "640, 400",
+            "960, 540",
+            "matrix_ui_keyboard_press(",
+            "matrix_ui_controller_right(",
+            "matrix_ui_controller_button(",
+            "CHUM_PROGRAM_SIPHON",
+            '"LOAD PROGRAM"',
+            "controller_presses != 15",
+            "PASS matrix-ui fields=9 markers=5 active=5+1 costs=3 ",
+        ),
+        "native Matrix UI replay",
+    )
+    branch = (
+        '    if (argc == 3 && strcmp(argv[1], "--matrix-ui-test") == 0)\n'
+        "        return matrix_ui_test(argv[2]);\n"
+    )
+    if branch not in main_source:
+        fail("Matrix UI replay branch is missing")
+    if main_source.find(branch) < main_source.find("game_graphics_init()"):
+        fail("Matrix UI replay must initialize graphics")
+    require_tokens(
+        render_source,
+        (
+            "D-PAD MOVE/SELECT A ACT B BACK LB/RB CMD X %.24s",
+            "WASD ROUTE Q/E SELECT ENTER RUN L LOAD 1/2/3 QUICK ESC JACK OUT",
+        ),
+        "device-specific Matrix prompts",
+    )
+
+    require_tokens(
+        makefile,
+        (
+            "MATRIX_UI_POLICY := packaging/matrix-ui-policy.json",
+            "MATRIX_UI_CHECKER := tools/check_matrix_ui_policy.py",
+            "test-matrix-ui: $(BIN) | build",
+            "./$(BIN) --matrix-ui-test build/matrix-ui",
+            "--binary ./$(BIN) --archive $(DIST_ARCHIVE)",
+            "chumrunner-0.49.0.tar.gz",
+        ),
+        "Matrix UI build and archive integration",
+    )
+    require_tokens(
+        readme,
+        (
+            "Matrix interface",
+            "make test-matrix-ui",
+            "active program",
+            "MOVE 1AP",
+        ),
+        "public Matrix UI documentation",
+    )
+    require_tokens(
+        document,
+        (
+            "7x5 map",
+            "`@` for the current node",
+            "`MOVE 1AP`",
+            "lists every active program",
+            "640x400",
+            "controller",
+            "make test-matrix-ui",
+        ),
+        "Matrix UI acceptance document",
+    )
+    for support in SUPPORT_PATHS:
+        if f'"{support}"' not in package_source:
+            fail(f"release package omits Matrix UI support: {support}")
+    required = (
+        provenance.get("required_archive_paths")
+        if isinstance(provenance, dict)
+        else None
+    )
+    if not isinstance(required, list):
+        fail("release provenance has no required_archive_paths")
+    for support in SUPPORT_PATHS:
+        if support not in required:
+            fail(f"release provenance omits Matrix UI support: {support}")
+    require_tokens(
+        ci_source,
+        (
+            "dist/chumrunner-0.49.0.tar.gz",
+            "dist/chumrunner-0.49.0.tar.gz.sha256",
+        ),
+        "CI release artifact",
+    )
+    return {
+        "fields": len(VISIBLE_FIELDS),
+        "markers": len(TOPOLOGY["semantic_markers"]),
+        "active": int(PROGRAMS["baseline_active_programs"]),
+        "hot_load": int(PROGRAMS["hot_load_delta"]),
+        "costs": len(PROGRAMS["cost_labels"]),
+        "keyboard": int(INPUT["keyboard_presses"]),
+        "controller": int(INPUT["controller_presses"]),
+        "viewports": int(render_contract["unique_viewports"]),
+        "renders": len(RENDERS),
+        "archive_support": len(SUPPORT_PATHS),
+    }
+
+
+def archive_replay(archive_path: Path) -> None:
+    with tarfile.open(archive_path, mode="r:gz") as archive:
+        members = archive.getmembers()
+        roots = {
+            PurePosixPath(member.name).parts[0]
+            for member in members
+            if PurePosixPath(member.name).parts
+        }
+        if len(roots) != 1:
+            fail("release archive must have one root")
+        root = next(iter(roots))
+        names = {member.name for member in members}
+        for support in SUPPORT_PATHS:
+            if f"{root}/{support}" not in names:
+                fail(f"archive omits Matrix UI support: {support}")
+        binary_name = f"{root}/chumrunner"
+        if binary_name not in names:
+            fail("archive omits executable")
+        with tempfile.TemporaryDirectory(
+            prefix="chumrunner-matrix-ui-"
+        ) as directory:
+            destination_root = Path(directory)
+            for member in members:
+                parts = PurePosixPath(member.name).parts
+                if (
+                    not parts
+                    or any(part in {"", ".", ".."} for part in parts)
+                    or member.issym()
+                    or member.islnk()
+                ):
+                    fail("archive has an unsafe Matrix UI replay member")
+                destination = destination_root.joinpath(*parts)
+                if member.isdir():
+                    destination.mkdir(parents=True, exist_ok=True)
+                    continue
+                if not member.isfile():
+                    fail("archive has an unsupported member type")
+                stream = archive.extractfile(member)
+                if stream is None:
+                    fail("archive member cannot be read")
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_bytes(stream.read())
+                destination.chmod(member.mode & 0o777)
+            run_replay(destination_root / binary_name, "archive")
+
+
+def load_inputs(root: Path) -> dict[str, object]:
+    return {
+        "header": (root / "src/game.h").read_text(encoding="utf-8"),
+        "game_source": (root / "src/game.c").read_text(encoding="utf-8"),
+        "main_source": (root / "src/main.c").read_text(encoding="utf-8"),
+        "render_source": (root / "src/render.c").read_text(encoding="utf-8"),
+        "input_source": (root / "src/input.c").read_text(encoding="utf-8"),
+        "makefile": (root / "Makefile").read_text(encoding="utf-8"),
+        "readme": (root / "README.md").read_text(encoding="utf-8"),
+        "document": (
+            root / "docs/matrix-ui.md"
+        ).read_text(encoding="utf-8"),
+        "package_source": (
+            root / "tools/package_release.py"
+        ).read_text(encoding="utf-8"),
+        "provenance": json.loads(
+            (root / "packaging/release-provenance.json").read_text(
+                encoding="utf-8"
+            )
+        ),
+        "ci_source": (
+            root / ".github/workflows/ci.yml"
+        ).read_text(encoding="utf-8"),
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("policy", type=Path)
+    parser.add_argument("--project-root", type=Path, required=True)
+    parser.add_argument("--binary", type=Path)
+    parser.add_argument("--archive", type=Path)
+    args = parser.parse_args()
+    try:
+        result = validate(
+            json.loads(args.policy.read_text(encoding="utf-8")),
+            **load_inputs(args.project_root.resolve()),
+        )
+        if args.binary:
+            run_replay(args.binary, "source")
+        if args.archive:
+            archive_replay(args.archive)
+    except (
+        OSError,
+        ValueError,
+        json.JSONDecodeError,
+        subprocess.SubprocessError,
+        tarfile.TarError,
+    ) as error:
+        print(f"FAIL matrix-ui-policy: {error}", file=sys.stderr)
+        return 1
+    print(
+        "PASS matrix-ui-policy "
+        f"fields={result['fields']} "
+        f"markers={result['markers']} "
+        f"active={result['active']}+{result['hot_load']} "
+        f"costs={result['costs']} "
+        f"keyboard={result['keyboard']} "
+        f"controller={result['controller']} "
+        f"viewports={result['viewports']} "
+        f"renders={result['renders']} "
+        f"archive-support={result['archive_support']}"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

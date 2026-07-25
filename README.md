@@ -146,6 +146,13 @@ does not own game data or runtime logic.
   animation and shake while retaining the numbers, labels, message log, and
   semantic audio route. Run `make test-special-feedback` to replay the locked
   presentation contract documented in `docs/special-feedback.md`.
+- The Matrix interface uses a fixed `@` current-node marker, explicit link and
+  exit coordinates, and a complete active program rail with per-program
+  cooldowns. Turn rows expose persona, shield, deck condition, trace, memory,
+  storage, objective requirements, ICE integrity and blocking, plus the exact
+  `MOVE 1AP`, run, and load costs. Keyboard and controller workflows are
+  locked at the 640x400 small-window size; run `make test-matrix-ui` for the
+  source and packaged replay documented in `docs/matrix-ui.md`.
 - Street Enforcers assault, Watch Drones preserve range, Kestrel Guards seek
   cover, ICE Hounds prioritize Cipher, Signal Sentries detect intruders, and
   Field Medics support wounded allies. Their authored perception, morale,

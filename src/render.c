@@ -871,8 +871,8 @@ static void draw_special_feedback(
             have_target = true;
         }
     } else if (game->mode == GAME_MODE_MATRIX) {
-        source_x = 45.0f + (float)game->matrix_x * 32.0f + 13.0f;
-        source_y = 42.0f + (float)game->matrix_y * 18.0f + 7.0f;
+        source_x = 32.0f + (float)game->matrix_x * 26.0f + 11.0f;
+        source_y = 40.0f + (float)game->matrix_y * 15.0f + 6.0f;
         have_source = true;
     }
 
@@ -1317,18 +1317,31 @@ static void draw_matrix(ki_td_soft_renderer *renderer,
         game_content_matrix_objective(game->matrix_objective_id);
     const chum_matrix_system *system =
         game_content_matrix_system(game->matrix_system_id);
+    const chum_faction *owner =
+        game_content_faction(game->matrix_owner);
     const chum_matrix_ice *ice = game->matrix_ice_hp > 0 ?
         game_content_matrix_ice(game->matrix_ice_id) : NULL;
     char label[176];
+    char links[5];
+    char current_node;
+    int active_count = 0;
+    int active_row = 0;
+    int exit_x = -1;
+    int exit_y = -1;
+    int link_count = 0;
+    int load_cost = program && deck ?
+        (program->load_cost - deck->load_speed > 1 ?
+         program->load_cost - deck->load_speed : 1) : 0;
+    int program_id;
     int x;
     int y;
     ki_td_soft_fill_rect(renderer, world_view, 26.0f, 24.0f,
-                         268.0f, 116.0f, UINT32_C(0x071b28), 0.58f);
+                         268.0f, 136.0f, UINT32_C(0x071b28), 0.72f);
     (void)snprintf(
-        label, sizeof label, "%s // %s // TIER %d %s",
+        label, sizeof label, "%.16s / %.10s / T%d %.10s",
         game->matrix_procedural ? "GENERATED SYSTEM" :
         (system ? system->name : "AUTHORED SYSTEM"),
-        game_content_faction(game->matrix_owner)->name,
+        owner ? owner->name : "UNKNOWN",
         game->matrix_tier, game_alert_name(game->matrix_alert_posture));
     text_at(canvas, ui_view, 30.0f, 28.0f, label,
             GAME_PROFILE.accent, 1);
@@ -1341,63 +1354,126 @@ static void draw_matrix(ki_td_soft_renderer *renderer,
                 (node == '#' ? GAME_PROFILE.wall :
                  (node == 'O' ? GAME_PROFILE.accent :
                   (node == 'I' || node == 'X' ? GAME_PROFILE.enemy :
-                   (node == 'E' ? GAME_PROFILE.player :
+                  (node == 'E' ? GAME_PROFILE.player :
                     (node == 'G' ? GAME_PROFILE.hazard :
                      GAME_PROFILE.ground)))));
-            char node_label[2] = {mapped && node != '#' ? node : '?', '\0'};
-            float px = 45.0f + (float)x * 32.0f;
-            float py = 42.0f + (float)y * 18.0f;
+            char node_label[2] = {
+                x == game->matrix_x && y == game->matrix_y ? '@' :
+                (mapped && node != '#' ? node : '?'), '\0'
+            };
+            float px = 32.0f + (float)x * 26.0f;
+            float py = 40.0f + (float)y * 15.0f;
+            if (node == 'E') {
+                exit_x = x;
+                exit_y = y;
+            }
             ki_td_soft_fill_rect(renderer, world_view, px, py,
-                                 27.0f, 14.0f, color, 0.78f);
-            if (mapped && node != '#')
-                text_at(canvas, ui_view, px + 10.0f, py + 3.0f,
+                                 22.0f, 12.0f, color, 0.78f);
+            if (x == game->matrix_x && y == game->matrix_y) {
+                ki_td_soft_fill_circle(
+                    renderer, world_view, px + 11.0f, py + 6.0f,
+                    5.0f, GAME_PROFILE.player, 1.0f);
+                text_at(canvas, ui_view, px + 8.0f, py + 2.0f,
+                        node_label, GAME_PROFILE.text, 1);
+            } else if (mapped && node != '#')
+                text_at(canvas, ui_view, px + 8.0f, py + 2.0f,
                         node_label, GAME_PROFILE.text, 1);
             else if (!mapped)
-                text_at(canvas, ui_view, px + 10.0f, py + 3.0f,
+                text_at(canvas, ui_view, px + 8.0f, py + 2.0f,
                         node_label, GAME_PROFILE.wall, 1);
         }
     }
-    ki_td_soft_fill_circle(renderer, world_view,
-                           45.0f + (float)game->matrix_x * 32.0f + 13.0f,
-                           42.0f + (float)game->matrix_y * 18.0f + 7.0f,
-                           5.0f, GAME_PROFILE.player, 1.0f);
+    for (program_id = 0; program_id < CHUM_PROGRAM_COUNT; ++program_id)
+        if ((operator->active_program_mask &
+             (UINT32_C(1) << (unsigned int)program_id)) != 0u)
+            active_count++;
+    (void)snprintf(
+        label, sizeof label, "ACTIVE %d M%d/%d",
+        active_count, game_program_memory_used(operator),
+        deck ? deck->memory : 0);
+    text_at(canvas, ui_view, 220.0f, 40.0f, label,
+            GAME_PROFILE.accent, 1);
+    for (program_id = 0; program_id < CHUM_PROGRAM_COUNT; ++program_id) {
+        const chum_program_record *active_program;
+        if ((operator->active_program_mask &
+             (UINT32_C(1) << (unsigned int)program_id)) == 0u)
+            continue;
+        active_program = game_content_program(program_id);
+        (void)snprintf(
+            label, sizeof label, "%c%-6.6s C%d",
+            program_id == (int)game->matrix_program ? '>' : ' ',
+            active_program ? active_program->name : "?",
+            operator->program_cooldown[program_id]);
+        text_at(canvas, ui_view, 220.0f,
+                50.0f + (float)active_row * 9.0f, label,
+                program_id == (int)game->matrix_program ?
+                GAME_PROFILE.player : GAME_PROFILE.text, 1);
+        active_row++;
+    }
+    text_at(canvas, ui_view, 220.0f, 104.0f,
+            "@ YOU E EXIT", GAME_PROFILE.text, 1);
+    text_at(canvas, ui_view, 220.0f, 112.0f,
+            "O OBJ I ICE", GAME_PROFILE.text, 1);
+
+    current_node =
+        game_matrix_node(game, game->matrix_x, game->matrix_y);
+    if (game_matrix_node(
+            game, game->matrix_x, game->matrix_y - 1) != '#')
+        links[link_count++] = 'U';
+    if (game_matrix_node(
+            game, game->matrix_x + 1, game->matrix_y) != '#')
+        links[link_count++] = 'R';
+    if (game_matrix_node(
+            game, game->matrix_x, game->matrix_y + 1) != '#')
+        links[link_count++] = 'D';
+    if (game_matrix_node(
+            game, game->matrix_x - 1, game->matrix_y) != '#')
+        links[link_count++] = 'L';
+    if (link_count == 0) links[link_count++] = '-';
+    links[link_count] = '\0';
     (void)snprintf(
         label, sizeof label,
-        "AP %d/%d  PERSONA %d/%d+%d  DECK %d/%d  TRACE %s %d%%",
+        "@ %c %d,%d LINKS %s EXIT E%d,%d MOVE 1AP",
+        current_node, game->matrix_x, game->matrix_y, links,
+        exit_x, exit_y);
+    text_at(canvas, ui_view, 30.0f, 120.0f, label,
+            GAME_PROFILE.text, 1);
+    (void)snprintf(
+        label, sizeof label,
+        "AP%d/%d P%d/%d+%d D%d/%d TRACE %s %d%%",
         game->matrix_ap, deck && deck->processing >= 7 ? 4 : 3,
         game->matrix_persona, game->matrix_persona_max,
         game->matrix_shield, operator->deck_condition,
         deck ? deck->max_condition : 0,
         game_matrix_trace_stage_name(game->matrix_trace_stage), game->trace);
-    text_at(canvas, ui_view, 30.0f, 130.0f, label,
+    text_at(canvas, ui_view, 30.0f, 131.0f, label,
             GAME_PROFILE.accent, 1);
     (void)snprintf(
         label, sizeof label,
-        "%s %s R%d // %s // MEM %d/%d LOAD %d AP REFRESH %d",
+        ">%s %.5s R%d %s CD%d RUN1AP LOAD%dAP M%d/%d",
         program ? program->name : "NO PROGRAM",
         program ? game_program_role_name(program->role) : "?",
         program ? program->rating : 0,
         program &&
         (operator->active_program_mask &
          (UINT32_C(1) << (unsigned int)game->matrix_program)) != 0u ?
-        "ACTIVE" : "STORED",
-        game_program_memory_used(operator), deck ? deck->memory : 0,
-        program && deck ?
-        (program->load_cost - deck->load_speed > 1 ?
-         program->load_cost - deck->load_speed : 1) : 0,
-        program ?
-        operator->program_cooldown[(int)game->matrix_program] : 0);
+        "ACT" : "STO",
+        program ? operator->program_cooldown[
+            (int)game->matrix_program] : 0,
+        load_cost, game_program_memory_used(operator),
+        deck ? deck->memory : 0);
     text_at(canvas, ui_view, 30.0f, 142.0f, label,
             GAME_PROFILE.player, 1);
     (void)snprintf(
         label, sizeof label,
-        "OBJECTIVE %s // RUN %s // ICE %s %d // STORAGE %d/%d",
+        "OBJ %s>%s ICE %.10s:%d B%d S%d/%d",
         objective ? game_matrix_objective_name(objective->kind) : "?",
         objective ?
         game_content_program((int)objective->required_effect)->name : "?",
         ice ? ice->name : "CLEAR", game->matrix_ice_hp,
+        game->matrix_blocked != 0 ? 1 : 0,
         game_matrix_storage_used(operator), deck ? deck->storage : 0);
-    text_at(canvas, ui_view, 30.0f, 154.0f, label,
+    text_at(canvas, ui_view, 30.0f, 153.0f, label,
             GAME_PROFILE.text, 1);
 }
 
