@@ -1,0 +1,87 @@
+# Accessibility Checklist
+
+Chumrunner keeps accessibility preferences in `accessibility.cfg`. The
+packaged file is loaded automatically when present and seeds reduced motion
+for new campaigns; an existing campaign retains the motion preference stored
+in its save. A different file can be selected with
+`./chumrunner --accessibility FILE` to override every setting, and
+`./chumrunner --accessibility-check FILE` validates a file without launching
+the terminal session.
+
+Every setting is presentation-only. Text and battle speed do not alter
+authored choices, random results, action-point costs, enemy decisions, or save
+compatibility.
+
+## Settings
+
+| Key | Values | Packaged default | Behavior |
+| --- | --- | --- | --- |
+| `text-speed` | `slow`, `normal`, `fast`, `instant` | `instant` | Controls progressive text in dialogue, cinematics, and interludes. Confirm reveals the complete current text before advancing. |
+| `battle-speed` | `deliberate`, `normal`, `fast` | `normal` | Changes only recoil, projectile, and hit-presentation duration. |
+| `reduced-motion` | `true`, `false` | `false` | Freezes cinematic camera movement and suppresses walk cycles, recoil, projectiles, and hit poses. The in-game `M` command changes the same motion preference. |
+| `reduced-flash` | `true`, `false` | `false` | Suppresses world and tactical camera shake. |
+| `hold-actions` | `hold`, `toggle` | `hold` | Makes cinematic skip require a held command or a press-on/press-off toggle. Keyboard and controller command labels follow the selection. |
+| `tactical-assist` | `preview`, `quick` | `preview` | Keeps explicit aim/forecast/confirm or lets confirm forecast and fire at the current target in one step. |
+
+The UI fits a 320x240 logical scene to the active framebuffer. The terminal
+backend accepts 640x400 through 1280x800; the renderer uses integer scaling
+where it fits cleanly and fractional fit otherwise. Panels, prompts, and
+status text retain their logical layout at every supported size.
+
+World interaction cells include visible `N`, `T`, `J`, `E`, or `I` glyphs in
+addition to color. Lists use `>` for selection. Tactical forecasts spell out
+target, hit chance, damage, range, armor, noise, action points, alert,
+condition, and status, so no required state is communicated by color alone.
+
+## Automated acceptance
+
+Run:
+
+```sh
+make test-accessibility
+```
+
+The target validates the exact settings schema, walks all 13 modes at
+640x400, 960x540, and 1280x800, tests all text and battle speeds, exercises
+both skip semantics and tactical assists, and compares five deterministic
+golden captures. Captures are written to:
+
+- `build/accessibility.small.ppm`
+- `build/accessibility.medium.ppm`
+- `build/accessibility.large.ppm`
+- `build/accessibility.tactical-symbols.ppm`
+- `build/accessibility.reduced-effects.ppm`
+
+The locked CRC-32 values and dimensions live in
+`packaging/accessibility-policy.json`.
+
+## Release review
+
+Before a release:
+
+1. Set each text speed, open dialogue, a cinematic, and an interlude, and
+   verify that confirm reveals unfinished text before it advances.
+2. Trigger a player shot and a hostile shot at every battle speed. Confirm
+   that timing changes while damage, ammunition, action points, and the random
+   result do not.
+3. Inspect the small, medium, and large goldens. Text must remain readable,
+   panels must remain on-screen, and the play area must not cover status
+   information.
+4. Inspect world markers and the tactical-symbols golden without relying on
+   hue. Each interactive cell, selected row, forecast, condition, and alert
+   must remain identifiable from glyphs or text.
+5. Enable reduced motion and reduced flash. Verify a static cinematic crop,
+   static character poses during movement and attacks, no projectile travel,
+   and no camera shake.
+6. Exercise both `hold` and `toggle` cinematic skip with keyboard and
+   controller input. Release must cancel hold mode; release must not cancel
+   toggle mode.
+7. Exercise `preview` and `quick` tactical assist. Preview must remain
+   cancellable without spending resources; quick must use the same visible
+   forecast and deterministic combat resolution.
+8. Switch between keyboard and controller input in every mode and confirm
+   that the prompt strip describes the active device and current skip
+   behavior.
+
+Physical-device checks remain part of the release review because automated
+input events cannot assess the comfort of a particular controller or display.

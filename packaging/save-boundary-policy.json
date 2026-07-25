@@ -183,6 +183,30 @@
       "reason": "held-input timing is reset when a payload is restored"
     },
     {
+      "field": "accessibility_text_speed",
+      "reason": "text pacing is selected by the current session configuration"
+    },
+    {
+      "field": "accessibility_battle_speed",
+      "reason": "presentation timing is selected by the current session configuration"
+    },
+    {
+      "field": "accessibility_reduced_flash",
+      "reason": "shake and flash presentation is selected by the current session configuration"
+    },
+    {
+      "field": "accessibility_hold_actions",
+      "reason": "hold or toggle semantics are selected by the current session configuration"
+    },
+    {
+      "field": "accessibility_tactical_assist",
+      "reason": "tactical confirmation behavior is selected by the current session configuration"
+    },
+    {
+      "field": "accessibility_text_ticks",
+      "reason": "progressive text reveal timing is reset when a payload is restored"
+    },
+    {
       "field": "input_prompt_device",
       "reason": "last-active input prompts are selected by the current session"
     },

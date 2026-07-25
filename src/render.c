@@ -1,4 +1,5 @@
 #include "game.h"
+#include "accessibility.h"
 #include "input.h"
 
 #include "kilix_assets.h"
@@ -473,6 +474,38 @@ static void text_at(sr_canvas *canvas, const ki_td_view *view,
                    (float)ki_td_screen_y(view, y), text, color, 1.0f, scale);
 }
 
+static void revealed_lines(
+    const game_state *game, const char *const *source, size_t count,
+    char output[CHUM_CINEMATIC_CAPTION_LINES][256],
+    const char *visible_lines[CHUM_CINEMATIC_CAPTION_LINES])
+{
+    size_t total = 0u;
+    size_t visible;
+    size_t index;
+
+    if (!game || !source || !output || !visible_lines ||
+        count > CHUM_CINEMATIC_CAPTION_LINES)
+        return;
+    for (index = 0u; index < count; ++index) {
+        total += strlen(source[index]);
+        if (index + 1u < count) total++;
+    }
+    visible = game_accessibility_visible_characters(game, total);
+    for (index = 0u; index < count; ++index) {
+        size_t length = strlen(source[index]);
+        size_t copy = visible < length ? visible : length;
+        if (copy >= 256u) copy = 255u;
+        (void)memcpy(output[index], source[index], copy);
+        output[index][copy] = '\0';
+        visible_lines[index] = output[index];
+        if (visible >= length)
+            visible -= length;
+        else
+            visible = 0u;
+        if (index + 1u < count && visible > 0u) visible--;
+    }
+}
+
 static kilix_ui_style game_ui_style(uint32_t panel, uint32_t border)
 {
     kilix_ui_style style;
@@ -559,7 +592,8 @@ static void standard_attack_recoil_offset(const game_state *game, int actor,
     int elapsed;
     *offset_x = 0.0f;
     *offset_y = 0.0f;
-    if (game->standard_attack_ticks <= 0 ||
+    if (game->cinematic_reduced_motion ||
+        game->standard_attack_ticks <= 0 ||
         game->standard_attack_actor != actor ||
         actor < 0 || actor >= CHUM_CREW_COUNT ||
         game->standard_attack_target < 0 ||
@@ -592,7 +626,8 @@ static void standard_attack_recoil_offset(const game_state *game, int actor,
 static bool rook_motion_cell(const game_state *game, ki_td_rgba8 *image)
 {
     static const int side_columns[] = {4, 5, 4, 5};
-    bool moving = game->walk_ticks > 0u;
+    bool moving =
+        game->walk_ticks > 0u && !game->cinematic_reduced_motion;
     int phase = (int)((game->walk_phase / 3u) % 4u);
     int column;
     bool mirrored = false;
@@ -634,6 +669,7 @@ static void draw_world(ki_td_soft_renderer *renderer,
     kilix_world_grid grid;
     kilix_world_td_layout layout;
     kilix_world_td_rect player_rect;
+    sr_canvas *canvas = ki_td_soft_canvas(renderer);
     bool have_player_rect;
     int x;
     int y;
@@ -675,11 +711,15 @@ static void draw_world(ki_td_soft_renderer *renderer,
                                  TILE_W - 1.0f, TILE_H - 1.0f,
                                  color, alpha);
             if (tile == 'N' || tile == 'T' || tile == 'J' ||
-                tile == 'E' || tile == 'I')
+                tile == 'E' || tile == 'I') {
+                char marker[2] = {tile, '\0'};
                 ki_td_soft_fill_circle(renderer, view,
                                        px + TILE_W * 0.5f,
                                        py + TILE_H * 0.5f, 2.1f,
                                        GAME_PROFILE.background, 1.0f);
+                text_at(canvas, view, px + 4.0f, py + 1.0f,
+                        marker, GAME_PROFILE.text, 1);
+            }
         }
     }
     {
@@ -713,6 +753,7 @@ static void draw_enemy_attack(ki_td_soft_renderer *renderer,
     float progress;
     int elapsed;
     if (game->enemy_attack_ticks <= 0 ||
+        game->cinematic_reduced_motion ||
         game->enemy_attack_actor < 0 ||
         game->enemy_attack_actor >= game->enemy_count ||
         game->enemy_attack_target < 0 ||
@@ -827,7 +868,8 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
                         target_x, target_y + 7.0f,
                         1.0f, aim_color, 1.0f);
     }
-    if (game->standard_attack_ticks > 0 &&
+    if (!game->cinematic_reduced_motion &&
+        game->standard_attack_ticks > 0 &&
         game->standard_attack_actor >= 0 &&
         game->standard_attack_actor < CHUM_CREW_COUNT &&
         game->standard_attack_target >= 0 &&
@@ -874,6 +916,7 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
         float recoil_y;
         ki_td_rgba8 operative;
         bool hurt =
+            !game->cinematic_reduced_motion &&
             game->enemy_attack_ticks > 0 &&
             game->enemy_attack_target == index;
         bool down =
@@ -924,7 +967,8 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
         if (enemy->hp <= 0) continue;
         px = BATTLE_X + (float)enemy->x * BATTLE_TILE_W + 6.0f;
         py = BATTLE_Y + (float)enemy->y * BATTLE_TILE_H + 10.0f;
-        pose = game->enemy_attack_ticks > 0 &&
+        pose = !game->cinematic_reduced_motion &&
+               game->enemy_attack_ticks > 0 &&
                game->enemy_attack_actor == index ? 4 :
                (enemy->surrendered ? 7 :
                 (enemy->status == CHUM_STATUS_JAMMED ? 6 : 0));
@@ -1162,6 +1206,8 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
     const chum_dialogue *dialogue = game_content_dialogue(game->dialogue_id);
     char wrapped[2][33];
     const char *lines[2];
+    char revealed[CHUM_CINEMATIC_CAPTION_LINES][256] = {{0}};
+    const char *visible_lines[CHUM_CINEMATIC_CAPTION_LINES] = {NULL};
     size_t line_count;
     sr_canvas *canvas = ki_td_soft_canvas(renderer);
     kilix_ui_style style =
@@ -1174,9 +1220,11 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
     if (!dialogue) return;
     style.row_height = 14;
     line_count = wrap_dialogue_prompt(dialogue->prompt, wrapped, lines);
+    revealed_lines(
+        game, lines, line_count, revealed, visible_lines);
     kilix_ui_draw_dialogue(
         renderer, ui_view, (ki_td_rect){28, 38, 264, 124}, &style, NULL,
-        NULL, dialogue->speaker, lines, line_count,
+        NULL, dialogue->speaker, visible_lines, line_count,
         controls);
     for (index = 0u; index < dialogue->choice_count; ++index) {
         const chum_dialogue_choice *choice = &dialogue->choices[index];
@@ -1223,6 +1271,8 @@ static void draw_cinematic(ki_td_soft_renderer *renderer,
     sr_canvas *canvas = ki_td_soft_canvas(renderer);
     char chapter[96];
     char prompt[96];
+    char revealed[CHUM_CINEMATIC_CAPTION_LINES][256] = {{0}};
+    const char *visible_lines[CHUM_CINEMATIC_CAPTION_LINES] = {NULL};
     int crop_x = 0;
     int crop_y = 0;
     int crop_width;
@@ -1271,6 +1321,9 @@ static void draw_cinematic(ki_td_soft_renderer *renderer,
     text_at(canvas, view, 8.0f, 7.0f, chapter, GAME_PROFILE.accent, 1);
 
     caption = &cinematic->captions[game->cinematic_page];
+    revealed_lines(
+        game, caption->lines, caption->line_count,
+        revealed, visible_lines);
     style.row_height = 16;
     style.padding = 6;
     style.panel_alpha = 0.94f;
@@ -1286,17 +1339,21 @@ static void draw_cinematic(ki_td_soft_renderer *renderer,
     } else if ((size_t)(game->cinematic_page + 1) <
                cinematic->caption_count) {
         (void)snprintf(
-            prompt, sizeof prompt, "ENTER %d/%zu  HOLD S SKIP  M",
-            game->cinematic_page + 1, cinematic->caption_count);
+            prompt, sizeof prompt, "ENTER %d/%zu  %s S SKIP  M",
+            game->cinematic_page + 1, cinematic->caption_count,
+            game->accessibility_hold_actions ==
+                GAME_HOLD_ACTIONS_TOGGLE ? "TOGGLE" : "HOLD");
     } else {
         (void)snprintf(
             prompt, sizeof prompt,
-            "ENTER CLOSE %d/%zu  HOLD S SKIP  M",
-            game->cinematic_page + 1, cinematic->caption_count);
+            "ENTER CLOSE %d/%zu  %s S SKIP  M",
+            game->cinematic_page + 1, cinematic->caption_count,
+            game->accessibility_hold_actions ==
+                GAME_HOLD_ACTIONS_TOGGLE ? "TOGGLE" : "HOLD");
     }
     kilix_ui_draw_dialogue(
         renderer, view, (ki_td_rect){8, 142, 304, 90}, &style, NULL, NULL,
-        caption->speaker, caption->lines, caption->line_count, prompt);
+        caption->speaker, visible_lines, caption->line_count, prompt);
 }
 
 static void draw_interlude(ki_td_soft_renderer *renderer,
@@ -1312,6 +1369,8 @@ static void draw_interlude(ki_td_soft_renderer *renderer,
     sr_canvas *canvas = ki_td_soft_canvas(renderer);
     ki_td_rgba8 image;
     char prompt[96];
+    char revealed[CHUM_CINEMATIC_CAPTION_LINES][256] = {{0}};
+    const char *visible_lines[CHUM_CINEMATIC_CAPTION_LINES] = {NULL};
     if (!interlude || game->interlude_page < 0 ||
         (size_t)game->interlude_page >= interlude->page_count)
         return;
@@ -1334,6 +1393,8 @@ static void draw_interlude(ki_td_soft_renderer *renderer,
     text_at(canvas, view, 8.0f, 7.0f, interlude->title,
             GAME_PROFILE.accent, 1);
     page = &interlude->pages[game->interlude_page];
+    revealed_lines(
+        game, page->lines, page->line_count, revealed, visible_lines);
     style.row_height = 16;
     style.padding = 6;
     style.panel_alpha = 0.96f;
@@ -1351,7 +1412,7 @@ static void draw_interlude(ki_td_soft_renderer *renderer,
             game->interlude_page + 1, interlude->page_count);
     kilix_ui_draw_dialogue(
         renderer, view, (ki_td_rect){8, 142, 304, 90}, &style, NULL, NULL,
-        page->speaker, page->lines, page->line_count, prompt);
+        page->speaker, visible_lines, page->line_count, prompt);
 }
 
 static void draw_journal(ki_td_soft_renderer *renderer,
@@ -2534,7 +2595,9 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
         draw_interlude(renderer, &ui_view, game);
         return ki_td_soft_pack_rgba(renderer) != NULL;
     }
-    if (game->flash_ticks > 0) {
+    if (game->flash_ticks > 0 &&
+        !game->accessibility_reduced_flash &&
+        !game->cinematic_reduced_motion) {
         int x = ki_td_shake_axis(game->tick, 5.0f, UINT32_C(0x43));
         int y = ki_td_shake_axis(game->tick, 4.0f, UINT32_C(0xa7));
         ki_td_view_set_offset(&world_view, x, y);

@@ -204,7 +204,9 @@
   "required_archive_paths": [
     "README.md",
     "controls.cfg",
+    "accessibility.cfg",
     "docs/controller-device-matrix.md",
+    "docs/accessibility-checklist.md",
     "packaging/release-provenance.json",
     "packaging/save-boundary-policy.json",
     "packaging/failure-recovery-matrix.json",
@@ -219,6 +221,7 @@
     "packaging/acquisition-route-policy.json",
     "packaging/stash-lifecycle-policy.json",
     "packaging/controller-input-policy.json",
+    "packaging/accessibility-policy.json",
     "assets/audio/source-provenance.json",
     "assets/graphics/manifest.json",
     "assets/graphics/cinematics/index.json"

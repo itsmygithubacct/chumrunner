@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-PROD-005",
+  "config": {
+    "path": "accessibility.cfg",
+    "version": 1,
+    "format": "exact-key-value",
+    "transactional": true,
+    "required_keys": [
+      "version",
+      "text-speed",
+      "battle-speed",
+      "reduced-motion",
+      "reduced-flash",
+      "hold-actions",
+      "tactical-assist"
+    ]
+  },
+  "features": {
+    "text_speed": {
+      "values": ["slow", "normal", "fast", "instant"],
+      "default": "instant",
+      "characters_per_tick": ["1/2", "2", "4", "all"],
+      "story_modes": ["dialogue", "cinematic", "interlude"],
+      "first_confirm_reveals_all": true
+    },
+    "battle_speed": {
+      "values": ["deliberate", "normal", "fast"],
+      "default": "normal",
+      "presentation_ticks": [24, 12, 4],
+      "changes_gameplay_result": false
+    },
+    "scalable_ui": {
+      "logical_size": [320, 240],
+      "viewports": [[640, 400], [960, 540], [1280, 800]],
+      "scale_policy": "pixel-art-integer-with-fractional-fit",
+      "modes": 13,
+      "render_walks": 39
+    },
+    "color_independent": {
+      "world_marker_glyphs": ["N", "T", "J", "E", "I"],
+      "selection_marker": ">",
+      "tactical_text": [
+        "target",
+        "hit",
+        "damage",
+        "range",
+        "armor",
+        "noise",
+        "action-points",
+        "alert",
+        "condition",
+        "status"
+      ]
+    },
+    "reduced_effects": {
+      "reduced_motion": [
+        "cinematic-camera",
+        "walk-cycle",
+        "weapon-recoil",
+        "projectiles",
+        "hit-pose"
+      ],
+      "reduced_flash": ["world-shake"],
+      "checks": 2
+    },
+    "hold_toggle": {
+      "action": "cinematic-skip",
+      "values": ["hold", "toggle"],
+      "default": "hold",
+      "keyboard_prompt_switches": true,
+      "controller_prompt_switches": true
+    },
+    "tactical_assist": {
+      "values": ["preview", "quick"],
+      "default": "preview",
+      "preview": "aim-forecast-confirm",
+      "quick": "current-target-forecast-and-fire",
+      "turn_based": true
+    }
+  },
+  "automated_test": {
+    "function": "accessibility_test",
+    "command": "--accessibility-test build/accessibility",
+    "config_command": "--accessibility-check accessibility.cfg",
+    "make_target": "test-accessibility",
+    "settings": 6,
+    "text_speeds": 4,
+    "battle_speeds": 3,
+    "story_modes": 3,
+    "modes": 13,
+    "viewports": 3,
+    "render_walks": 39,
+    "goldens": [
+      {"id": "small", "size": [640, 400], "crc32": "ce4df570"},
+      {"id": "medium", "size": [960, 540], "crc32": "e4d95858"},
+      {"id": "large", "size": [1280, 800], "crc32": "f7bd0358"},
+      {
+        "id": "tactical-symbols",
+        "size": [960, 540],
+        "crc32": "e2eedc55"
+      },
+      {
+        "id": "reduced-effects",
+        "size": [960, 540],
+        "crc32": "7bffc028"
+      }
+    ]
+  },
+  "manual_checklist": {
+    "document": "docs/accessibility-checklist.md",
+    "scenarios": [
+      "progressive-text-and-reveal",
+      "battle-presentation-speed",
+      "small-medium-large-layout",
+      "marker-and-status-without-color",
+      "reduced-motion-and-shake",
+      "hold-and-toggle-skip",
+      "preview-and-quick-tactical-confirmation",
+      "keyboard-and-controller-prompts"
+    ]
+  }
+}

@@ -1,4 +1,5 @@
 #include "game.h"
+#include "accessibility.h"
 #include "input.h"
 
 #include <errno.h>
@@ -1520,8 +1521,15 @@ static void handle_key(const kittykb_event *event, game_state *game,
     bool repeat = event->action == KITTYKB_ACTION_REPEAT;
     game_event result = GAME_EVENT_NONE;
     if (game->mode == GAME_MODE_CINEMATIC && event_letter(event, 's')) {
-        result = game_cinematic_set_skip_held(
-            game, event->action != KITTYKB_ACTION_RELEASE);
+        if (game->accessibility_hold_actions ==
+            GAME_HOLD_ACTIONS_TOGGLE) {
+            if (event->action == KITTYKB_ACTION_PRESS)
+                result = game_cinematic_set_skip_held(
+                    game, !game->cinematic_skip_held);
+        } else {
+            result = game_cinematic_set_skip_held(
+                game, event->action != KITTYKB_ACTION_RELEASE);
+        }
         if (event->action == KITTYKB_ACTION_PRESS)
             play_event(audio, result);
         return;
@@ -1534,8 +1542,14 @@ static void handle_key(const kittykb_event *event, game_state *game,
     }
     if (game->mode == GAME_MODE_CINEMATIC) {
         if (!repeat && (event->key == KITTYKB_KEY_ENTER ||
-                        kittykb_event_matches_key(event, ' ')))
-            result = game_cinematic_advance(game);
+                        kittykb_event_matches_key(event, ' '))) {
+            if (!game_accessibility_current_text_complete(game)) {
+                game_accessibility_complete_current_text(game);
+                result = GAME_EVENT_CONFIRM;
+            } else {
+                result = game_cinematic_advance(game);
+            }
+        }
         else if (!repeat && event_letter(event, 'm'))
             result = game_cinematic_toggle_reduced_motion(game);
         else if (!repeat && event->key == KITTYKB_KEY_ESCAPE)
@@ -1810,7 +1824,16 @@ static void handle_key(const kittykb_event *event, game_state *game,
         play_event(audio, result);
         return;
     }
-    if (!repeat && game->mode == GAME_MODE_DIALOGUE &&
+    if (!repeat && game->mode == GAME_MODE_INTERLUDE &&
+        (event->key == KITTYKB_KEY_ENTER ||
+         kittykb_event_matches_key(event, ' '))) {
+        if (!game_accessibility_current_text_complete(game)) {
+            game_accessibility_complete_current_text(game);
+            result = GAME_EVENT_CONFIRM;
+        } else {
+            result = game_interlude_advance(game);
+        }
+    } else if (!repeat && game->mode == GAME_MODE_DIALOGUE &&
         (event->key == KITTYKB_KEY_UP || event_letter(event, 'w')))
         result = game_dialogue_select(game, -1);
     else if (!repeat && game->mode == GAME_MODE_DIALOGUE &&
@@ -1818,8 +1841,14 @@ static void handle_key(const kittykb_event *event, game_state *game,
         result = game_dialogue_select(game, 1);
     else if (!repeat && game->mode == GAME_MODE_DIALOGUE &&
              (event->key == KITTYKB_KEY_ENTER ||
-              kittykb_event_matches_key(event, ' ')))
-        result = game_dialogue_confirm(game);
+              kittykb_event_matches_key(event, ' '))) {
+        if (!game_accessibility_current_text_complete(game)) {
+            game_accessibility_complete_current_text(game);
+            result = GAME_EVENT_CONFIRM;
+        } else {
+            result = game_dialogue_confirm(game);
+        }
+    }
     else if (!repeat && game->mode == GAME_MODE_DIALOGUE &&
              kittykb_event_matches_key(event, '1'))
         result = game_dialogue_choose(game, 0);
@@ -2594,8 +2623,377 @@ static int controls_check(const char *path)
     return EXIT_SUCCESS;
 }
 
-static int run_interactive(const char *controls_path,
-                           bool controls_required)
+static int accessibility_check(const char *path)
+{
+    game_accessibility_settings settings;
+    char error[160];
+
+    game_accessibility_settings_init(&settings);
+    if (!game_accessibility_load_config(
+            &settings, path, true, error, sizeof error)) {
+        (void)fprintf(stderr, "FAIL accessibility: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS accessibility-config game=%s schema=%d "
+        "text=%s battle=%s motion=%s flash=%s hold=%s tactical=%s\n",
+        GAME_PROFILE.id, GAME_ACCESSIBILITY_CONFIG_VERSION,
+        game_accessibility_text_speed_name(settings.text_speed),
+        game_accessibility_battle_speed_name(settings.battle_speed),
+        settings.reduced_motion ? "reduced" : "full",
+        settings.reduced_flash ? "reduced" : "full",
+        game_accessibility_hold_mode_name(settings.hold_actions),
+        game_accessibility_tactical_assist_name(
+            settings.tactical_assist));
+    return EXIT_SUCCESS;
+}
+
+static bool accessibility_render_hash(
+    const game_state *game, int width, int height, uint32_t *hash)
+{
+    ki_td_soft_renderer renderer = {0};
+    uint8_t *rgba;
+    bool valid = false;
+
+    if (!game || !hash ||
+        !ki_td_soft_renderer_init(&renderer, width, height))
+        return false;
+    if (game_render(&renderer, game)) {
+        rgba = ki_td_soft_pack_rgba(&renderer);
+        if (rgba) {
+            *hash = kilixstate_crc32(rgba, renderer.rgba_size);
+            valid = true;
+        }
+    }
+    ki_td_soft_renderer_destroy(&renderer);
+    return valid;
+}
+
+static bool accessibility_capture(
+    const game_state *game, const char *path, const char *scenario,
+    int width, int height, uint32_t *hash)
+{
+    ki_td_soft_renderer renderer = {0};
+    uint8_t *rgba;
+    bool valid = false;
+
+    if (!game || !path || !scenario || !hash ||
+        !ki_td_soft_renderer_init(&renderer, width, height))
+        return false;
+    if (game_render(&renderer, game)) {
+        rgba = ki_td_soft_pack_rgba(&renderer);
+        if (rgba) {
+            *hash = kilixstate_crc32(rgba, renderer.rgba_size);
+            valid = write_scenario_render(
+                &renderer, path, scenario);
+        }
+    }
+    ki_td_soft_renderer_destroy(&renderer);
+    return valid;
+}
+
+static bool accessibility_text_speed_selftest(void)
+{
+    static const size_t expected[] = {2u, 8u, 16u, 100u};
+    game_state game;
+    int speed;
+
+    game_init(&game);
+    game.accessibility_text_ticks = 4u;
+    for (speed = GAME_TEXT_SPEED_SLOW;
+         speed <= GAME_TEXT_SPEED_INSTANT; ++speed) {
+        game.accessibility_text_speed = (game_text_speed)speed;
+        if (game_accessibility_visible_characters(&game, 100u) !=
+            expected[speed])
+            return false;
+    }
+    return true;
+}
+
+static bool accessibility_story_mode_selftest(void)
+{
+    static const game_mode modes[] = {
+        GAME_MODE_DIALOGUE,
+        GAME_MODE_CINEMATIC,
+        GAME_MODE_INTERLUDE
+    };
+    size_t index;
+
+    for (index = 0u; index < sizeof modes / sizeof modes[0]; ++index) {
+        game_state game;
+        if (!game_prepare_input_mode_fixture(&game, modes[index]))
+            return false;
+        game.accessibility_text_speed = GAME_TEXT_SPEED_NORMAL;
+        game_accessibility_reset_text(&game);
+        if (game_accessibility_current_text_length(&game) == 0u ||
+            game_accessibility_current_text_complete(&game))
+            return false;
+        game_accessibility_complete_current_text(&game);
+        if (!game_accessibility_current_text_complete(&game))
+            return false;
+    }
+    return true;
+}
+
+static bool accessibility_battle_speed_selftest(void)
+{
+    static const int expected_ticks[] = {24, 12, 4};
+    int speed;
+
+    for (speed = GAME_BATTLE_SPEED_DELIBERATE;
+         speed <= GAME_BATTLE_SPEED_FAST; ++speed) {
+        game_state game;
+        int ticks = 0;
+        if (!game_prepare_input_mode_fixture(
+                &game, GAME_MODE_ENCOUNTER))
+            return false;
+        game.accessibility_battle_speed = (game_battle_speed)speed;
+        game.standard_attack_ticks = CHUM_STANDARD_ATTACK_TICKS;
+        game.standard_attack_actor = game.active_crew;
+        game.standard_attack_target = game.target_enemy;
+        while (game.standard_attack_ticks > 0 && ticks < 64) {
+            game_update(&game);
+            ticks++;
+        }
+        if (ticks != expected_ticks[speed])
+            return false;
+    }
+    return true;
+}
+
+static void accessibility_skip_key(
+    game_state *game, uint8_t action)
+{
+    kittykb_event event = {0};
+    event.key = 's';
+    event.shifted_key = 's';
+    event.base_layout_key = 's';
+    event.action = action;
+    handle_key(&event, game, NULL, NULL, false);
+}
+
+static bool accessibility_hold_toggle_selftest(void)
+{
+    game_accessibility_settings settings;
+    game_state game;
+
+    if (!game_prepare_input_mode_fixture(
+            &game, GAME_MODE_CINEMATIC))
+        return false;
+    game_accessibility_settings_init(&settings);
+    settings.hold_actions = GAME_HOLD_ACTIONS_HOLD;
+    game_accessibility_apply(&game, &settings);
+    accessibility_skip_key(&game, KITTYKB_ACTION_PRESS);
+    if (!game.cinematic_skip_held) return false;
+    accessibility_skip_key(&game, KITTYKB_ACTION_RELEASE);
+    if (game.cinematic_skip_held) return false;
+
+    if (!game_prepare_input_mode_fixture(
+            &game, GAME_MODE_CINEMATIC))
+        return false;
+    settings.hold_actions = GAME_HOLD_ACTIONS_TOGGLE;
+    game_accessibility_apply(&game, &settings);
+    accessibility_skip_key(&game, KITTYKB_ACTION_PRESS);
+    accessibility_skip_key(&game, KITTYKB_ACTION_RELEASE);
+    if (!game.cinematic_skip_held ||
+        strcmp(game_input_command_label(&game), "TOGGLE SKIP") != 0)
+        return false;
+    accessibility_skip_key(&game, KITTYKB_ACTION_PRESS);
+    return game.cinematic_skip_held == 0;
+}
+
+static void accessibility_prepare_clear_shot(game_state *game)
+{
+    int target;
+
+    if (!game) return;
+    target = game->target_enemy;
+    if (target < 0 || target >= game->enemy_count) return;
+    game->enemy_attack_ticks = 0;
+    game->enemy_attack_actor = -1;
+    game->enemy_attack_target = -1;
+    game->enemy_attack_damage = 0;
+    game->enemies[target].x = 5;
+    game->enemies[target].y =
+        game->crew[game->active_crew].battle_y;
+}
+
+static bool accessibility_tactical_assist_selftest(void)
+{
+    game_accessibility_settings settings;
+    game_state game;
+
+    if (!game_prepare_input_mode_fixture(
+            &game, GAME_MODE_ENCOUNTER))
+        return false;
+    accessibility_prepare_clear_shot(&game);
+    if (game_tactical_action(&game, CHUM_ACTION_FIRE) !=
+            GAME_EVENT_NONE ||
+        game.standard_aim_actor != -1)
+        return false;
+
+    if (!game_prepare_input_mode_fixture(
+            &game, GAME_MODE_ENCOUNTER))
+        return false;
+    accessibility_prepare_clear_shot(&game);
+    game_accessibility_settings_init(&settings);
+    settings.tactical_assist = GAME_TACTICAL_ASSIST_QUICK;
+    game_accessibility_apply(&game, &settings);
+    if (game_tactical_action(&game, CHUM_ACTION_FIRE) ==
+            GAME_EVENT_NONE ||
+        game.standard_attack_ticks != CHUM_STANDARD_ATTACK_TICKS)
+        return false;
+    return true;
+}
+
+static bool accessibility_all_mode_render_selftest(int *render_count)
+{
+    static const int sizes[][2] = {
+        {640, 400},
+        {960, 540},
+        {1280, 800}
+    };
+    game_accessibility_settings settings;
+    size_t size_index;
+    int mode;
+    int renders = 0;
+
+    game_accessibility_settings_init(&settings);
+    settings.text_speed = GAME_TEXT_SPEED_NORMAL;
+    settings.battle_speed = GAME_BATTLE_SPEED_FAST;
+    settings.reduced_motion = true;
+    settings.reduced_flash = true;
+    settings.hold_actions = GAME_HOLD_ACTIONS_TOGGLE;
+    settings.tactical_assist = GAME_TACTICAL_ASSIST_QUICK;
+    for (size_index = 0u;
+         size_index < sizeof sizes / sizeof sizes[0]; ++size_index) {
+        ki_td_soft_renderer renderer = {0};
+        if (!ki_td_soft_renderer_init(
+                &renderer, sizes[size_index][0],
+                sizes[size_index][1]))
+            return false;
+        for (mode = GAME_MODE_WORLD;
+             mode <= GAME_MODE_TERMINAL; ++mode) {
+            game_state game;
+            if (!game_prepare_input_mode_fixture(
+                    &game, (game_mode)mode)) {
+                ki_td_soft_renderer_destroy(&renderer);
+                return false;
+            }
+            game_accessibility_apply(&game, &settings);
+            game_accessibility_complete_current_text(&game);
+            if (!game_render(&renderer, &game)) {
+                ki_td_soft_renderer_destroy(&renderer);
+                return false;
+            }
+            renders++;
+        }
+        ki_td_soft_renderer_destroy(&renderer);
+    }
+    if (render_count) *render_count = renders;
+    return renders == 39;
+}
+
+static int accessibility_test(const char *path)
+{
+    game_accessibility_settings settings;
+    game_state world;
+    game_state tactical;
+    game_state effects;
+    game_state flash_only;
+    uint32_t small_hash;
+    uint32_t medium_hash;
+    uint32_t large_hash;
+    uint32_t tactical_hash;
+    uint32_t normal_effect_hash;
+    uint32_t flash_effect_hash;
+    uint32_t reduced_hash;
+    int renders = 0;
+
+    if (!path || !accessibility_text_speed_selftest() ||
+        !accessibility_story_mode_selftest() ||
+        !accessibility_battle_speed_selftest() ||
+        !accessibility_hold_toggle_selftest() ||
+        !accessibility_tactical_assist_selftest() ||
+        !accessibility_all_mode_render_selftest(&renders)) {
+        (void)fprintf(
+            stderr, "FAIL accessibility behavioral acceptance\n");
+        return EXIT_FAILURE;
+    }
+
+    game_init(&world);
+    if (!accessibility_capture(
+            &world, path, "small", 640, 400, &small_hash) ||
+        !accessibility_capture(
+            &world, path, "medium", 960, 540, &medium_hash) ||
+        !accessibility_capture(
+            &world, path, "large", 1280, 800, &large_hash))
+        return EXIT_FAILURE;
+
+    if (!game_prepare_input_mode_fixture(
+            &tactical, GAME_MODE_ENCOUNTER))
+        return EXIT_FAILURE;
+    accessibility_prepare_clear_shot(&tactical);
+    if (game_tactical_action(&tactical, CHUM_ACTION_AIM) ==
+            GAME_EVENT_NONE ||
+        !accessibility_capture(
+            &tactical, path, "tactical-symbols", 960, 540,
+            &tactical_hash))
+        return EXIT_FAILURE;
+
+    effects = tactical;
+    if (game_tactical_action(&effects, CHUM_ACTION_FIRE) ==
+            GAME_EVENT_NONE)
+        return EXIT_FAILURE;
+    effects.flash_ticks = 8;
+    effects.tick = 41u;
+    if (!accessibility_render_hash(
+            &effects, 960, 540, &normal_effect_hash))
+        return EXIT_FAILURE;
+    flash_only = effects;
+    flash_only.accessibility_reduced_flash = 1;
+    if (!accessibility_render_hash(
+            &flash_only, 960, 540, &flash_effect_hash) ||
+        flash_effect_hash == normal_effect_hash)
+        return EXIT_FAILURE;
+    game_accessibility_settings_init(&settings);
+    settings.reduced_motion = true;
+    settings.reduced_flash = true;
+    game_accessibility_apply(&effects, &settings);
+    if (!accessibility_capture(
+            &effects, path, "reduced-effects", 960, 540,
+            &reduced_hash) ||
+        reduced_hash == flash_effect_hash)
+        return EXIT_FAILURE;
+
+    if (small_hash != GAME_EXPECTED_ACCESSIBILITY_SMALL_CRC ||
+        medium_hash != GAME_EXPECTED_ACCESSIBILITY_MEDIUM_CRC ||
+        large_hash != GAME_EXPECTED_ACCESSIBILITY_LARGE_CRC ||
+        tactical_hash != GAME_EXPECTED_ACCESSIBILITY_TACTICAL_CRC ||
+        reduced_hash != GAME_EXPECTED_ACCESSIBILITY_REDUCED_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL accessibility goldens "
+            "small=%08x/%08x medium=%08x/%08x large=%08x/%08x "
+            "tactical=%08x/%08x reduced=%08x/%08x\n",
+            GAME_EXPECTED_ACCESSIBILITY_SMALL_CRC, small_hash,
+            GAME_EXPECTED_ACCESSIBILITY_MEDIUM_CRC, medium_hash,
+            GAME_EXPECTED_ACCESSIBILITY_LARGE_CRC, large_hash,
+            GAME_EXPECTED_ACCESSIBILITY_TACTICAL_CRC, tactical_hash,
+            GAME_EXPECTED_ACCESSIBILITY_REDUCED_CRC, reduced_hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS accessibility settings=6 text-speeds=4 battle-speeds=3 "
+        "story-modes=3 modes=13 viewports=3 renders=%d goldens=5 "
+        "markers=5 reduced=2 hold-toggle=2 tactical-assists=2\n",
+        renders);
+    return EXIT_SUCCESS;
+}
+
+static int run_interactive(
+    const char *controls_path, bool controls_required,
+    const char *accessibility_path, bool accessibility_required)
 {
     kittyts_options terminal_options;
     kilix_game_clock clock;
@@ -2605,7 +3003,9 @@ static int run_interactive(const char *controls_path,
     game_audio audio;
     game_input input;
     game_state game;
+    game_accessibility_settings accessibility;
     kilixstate_result load_result = KILIXSTATE_NOT_INITIALIZED;
+    int saved_reduced_motion = 0;
     bool store_ready;
     bool failed = false;
     int width;
@@ -2613,12 +3013,30 @@ static int run_interactive(const char *controls_path,
     int64_t next_frame;
     int64_t last_input_ms;
     char controls_error[160];
+    char accessibility_error[160];
 
     game_init(&game);
     store_ready = init_state_store(&store, NULL);
     if (store_ready) load_result = game_load_store(&store, &game);
+    if (load_result == KILIXSTATE_OK)
+        saved_reduced_motion = game.cinematic_reduced_motion;
     if (load_result != KILIXSTATE_OK)
         game_begin_new_game(&game);
+    game_accessibility_settings_init(&accessibility);
+    if (accessibility_path &&
+        !game_accessibility_load_config(
+            &accessibility, accessibility_path,
+            accessibility_required, accessibility_error,
+            sizeof accessibility_error)) {
+        (void)fprintf(
+            stderr, "%s: accessibility initialization failed: %s\n",
+            GAME_PROFILE.id, accessibility_error);
+        if (store_ready) kilixstate_store_close(&store);
+        return EXIT_FAILURE;
+    }
+    game_accessibility_apply(&game, &accessibility);
+    if (load_result == KILIXSTATE_OK && !accessibility_required)
+        game.cinematic_reduced_motion = saved_reduced_motion;
     (void)game_audio_init(&audio, true);
     if (!game_input_init(&input) ||
         (controls_path &&
@@ -2771,6 +3189,8 @@ static void usage(const char *program)
         "--inventory-ownership-test | --stash-lifecycle-test | "
         "--inventory-verbs-test | --controller-input-test | "
         "--controls-check FILE | --controls FILE | "
+        "--accessibility-test FILE | --accessibility-check FILE | "
+        "--accessibility FILE | "
         "--fixture-test DIR | --fixture-export FILE | "
         "--audio-test | --version]\n",
         program);
@@ -2779,7 +3199,9 @@ static void usage(const char *program)
 int main(int argc, char **argv)
 {
     if (game_graphics_init()) (void)atexit(game_graphics_shutdown);
-    if (argc == 1) return run_interactive(NULL, false);
+    if (argc == 1)
+        return run_interactive(
+            NULL, false, "accessibility.cfg", false);
     if (argc == 2 && strcmp(argv[1], "--selftest") == 0) return selftest();
     if (argc == 2 && strcmp(argv[1], "--campaign-test") == 0)
         return campaign_test();
@@ -2840,7 +3262,14 @@ int main(int argc, char **argv)
     if (argc == 3 && strcmp(argv[1], "--controls-check") == 0)
         return controls_check(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--controls") == 0)
-        return run_interactive(argv[2], true);
+        return run_interactive(
+            argv[2], true, "accessibility.cfg", false);
+    if (argc == 3 && strcmp(argv[1], "--accessibility-check") == 0)
+        return accessibility_check(argv[2]);
+    if (argc == 3 && strcmp(argv[1], "--accessibility-test") == 0)
+        return accessibility_test(argv[2]);
+    if (argc == 3 && strcmp(argv[1], "--accessibility") == 0)
+        return run_interactive(NULL, false, argv[2], true);
     if (argc == 3 && strcmp(argv[1], "--render-test") == 0)
         return render_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--cinematic-test") == 0)
@@ -2854,7 +3283,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.38.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.39.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

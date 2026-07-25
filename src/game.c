@@ -1,4 +1,5 @@
 #include "game.h"
+#include "accessibility.h"
 
 #include <limits.h>
 #include <stdio.h>
@@ -3204,6 +3205,7 @@ static void initialize_support_crew(game_state *game)
 
 void game_init(game_state *game)
 {
+    game_accessibility_settings accessibility;
     const chum_area *area;
     int index;
     if (!game) return;
@@ -3242,6 +3244,8 @@ void game_init(game_state *game)
     game->terminal_section = CHUM_TERMINAL_ACTIVE;
     game->facility_area = -1;
     game->encounter_origin = CHUM_ENCOUNTER_WORLD;
+    game_accessibility_settings_init(&accessibility);
+    game_accessibility_apply(game, &accessibility);
     for (index = 0; index < CHUM_CREW_COUNT; ++index)
         game->crew_posture[index] = index == 0 ?
             CHUM_POSTURE_HOLD : CHUM_POSTURE_FOLLOW;
@@ -3580,6 +3584,7 @@ static game_event start_interlude(game_state *game, int interlude_id)
     game->mode = GAME_MODE_INTERLUDE;
     game->interlude_id = interlude_id;
     game->interlude_page = 0;
+    game_accessibility_reset_text(game);
     (void)snprintf(game->message, sizeof game->message,
                    "Story: %.76s", interlude->title);
     return GAME_EVENT_CONFIRM;
@@ -3606,6 +3611,7 @@ static game_event finish_cinematic(game_state *game, bool skipped)
     game->cinematic_elapsed_ticks = 0u;
     game->cinematic_skip_held = 0;
     game->cinematic_skip_ticks = 0;
+    game_accessibility_reset_text(game);
     set_message(game, skipped ?
                 "Cinematic skipped. Replay remains available in the journal." :
                 "Cinematic complete. Replay added to the journal.");
@@ -3635,6 +3641,7 @@ game_event game_cinematic_start(game_state *game, int cinematic_id)
     game->cinematic_elapsed_ticks = 0u;
     game->cinematic_skip_held = 0;
     game->cinematic_skip_ticks = 0;
+    game_accessibility_reset_text(game);
     (void)snprintf(game->message, sizeof game->message,
                    "Cinematic: %.70s", cinematic->title);
     return GAME_EVENT_CINEMATIC;
@@ -3652,6 +3659,7 @@ game_event game_cinematic_advance(game_state *game)
         game->cinematic_elapsed_ticks = 0u;
         game->cinematic_skip_held = 0;
         game->cinematic_skip_ticks = 0;
+        game_accessibility_reset_text(game);
         return GAME_EVENT_CONFIRM;
     }
     return finish_cinematic(game, false);
@@ -3695,8 +3703,8 @@ game_event game_cinematic_toggle_reduced_motion(game_state *game)
     game->cinematic_reduced_motion =
         game->cinematic_reduced_motion ? 0 : 1;
     set_message(game, game->cinematic_reduced_motion ?
-                "Reduced motion enabled for story scenes." :
-                "Subtle story-scene camera motion enabled.");
+                "Reduced motion enabled across gameplay." :
+                "Gameplay motion enabled.");
     return GAME_EVENT_CONFIRM;
 }
 
@@ -3710,6 +3718,7 @@ game_event game_interlude_advance(game_state *game)
     if (!interlude) return GAME_EVENT_NONE;
     if ((size_t)(game->interlude_page + 1) < interlude->page_count) {
         game->interlude_page++;
+        game_accessibility_reset_text(game);
         return GAME_EVENT_CONFIRM;
     }
     next_cinematic = interlude->next_cinematic;
@@ -3775,17 +3784,29 @@ game_event game_journal_replay(game_state *game)
 
 void game_update(game_state *game)
 {
+    int presentation_step = 1;
     int index;
     if (!game) return;
     game->tick++;
     if (game->flash_ticks > 0) game->flash_ticks--;
+    if (game->mode == GAME_MODE_ENCOUNTER) {
+        if (game->accessibility_battle_speed ==
+            GAME_BATTLE_SPEED_DELIBERATE)
+            presentation_step =
+                (game->tick % UINT32_C(2)) == 0u ? 1 : 0;
+        else if (game->accessibility_battle_speed ==
+                 GAME_BATTLE_SPEED_FAST)
+            presentation_step = 3;
+    }
     if (game->standard_attack_ticks > 0) {
-        game->standard_attack_ticks--;
+        game->standard_attack_ticks = maximum_int(
+            0, game->standard_attack_ticks - presentation_step);
         if (game->standard_attack_ticks == 0)
             clear_standard_attack(game);
     }
     if (game->enemy_attack_ticks > 0) {
-        game->enemy_attack_ticks--;
+        game->enemy_attack_ticks = maximum_int(
+            0, game->enemy_attack_ticks - presentation_step);
         if (game->enemy_attack_ticks == 0)
             clear_enemy_attack(game);
     }
@@ -3801,6 +3822,11 @@ void game_update(game_state *game)
                 (void)game_cinematic_skip(game);
         }
     }
+    if ((game->mode == GAME_MODE_DIALOGUE ||
+         game->mode == GAME_MODE_CINEMATIC ||
+         game->mode == GAME_MODE_INTERLUDE) &&
+        game->accessibility_text_ticks < UINT32_MAX)
+        game->accessibility_text_ticks++;
     if (game->mode == GAME_MODE_WORLD && game->tick > 0u &&
         game->tick % UINT32_C(900) == 0u) {
         for (index = 0; index < CHUM_CREW_COUNT; ++index)
@@ -4261,6 +4287,7 @@ static game_event execute_area_action(
         game->dialogue_id = action->target_id;
         game->dialogue_cursor = 0;
         game->mode = GAME_MODE_DIALOGUE;
+        game_accessibility_reset_text(game);
         set_message(game, dialogue->prompt);
         return GAME_EVENT_CONFIRM;
     case CHUM_AREA_EFFECT_SAFEHOUSE:
@@ -6237,6 +6264,15 @@ game_event game_tactical_action(game_state *game, chum_action action)
         int aimed_actor = game->standard_aim_actor;
         int aimed_target = game->standard_aim_target;
         int roll;
+        if ((aimed_actor != game->active_crew || aimed_target < 0 ||
+             aimed_target >= game->enemy_count) &&
+            game->accessibility_tactical_assist ==
+                GAME_TACTICAL_ASSIST_QUICK) {
+            (void)game_standard_attack_aim(
+                game, game->active_crew, game->target_enemy);
+            aimed_actor = game->standard_aim_actor;
+            aimed_target = game->standard_aim_target;
+        }
         if (aimed_actor != game->active_crew || aimed_target < 0 ||
             aimed_target >= game->enemy_count) {
             set_message(game, "Choose Fire with 1 before confirming the shot.");
@@ -7962,6 +7998,21 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
                      game->cinematic_skip_ticks < 0 ||
                      game->cinematic_skip_ticks > CHUM_CINEMATIC_SKIP_TICKS))
         message = "cinematic accessibility state is invalid";
+    if (!message &&
+        (game->accessibility_text_speed < GAME_TEXT_SPEED_SLOW ||
+         game->accessibility_text_speed > GAME_TEXT_SPEED_INSTANT ||
+         game->accessibility_battle_speed <
+             GAME_BATTLE_SPEED_DELIBERATE ||
+         game->accessibility_battle_speed > GAME_BATTLE_SPEED_FAST ||
+         game->accessibility_reduced_flash < 0 ||
+         game->accessibility_reduced_flash > 1 ||
+         game->accessibility_hold_actions < GAME_HOLD_ACTIONS_HOLD ||
+         game->accessibility_hold_actions > GAME_HOLD_ACTIONS_TOGGLE ||
+         game->accessibility_tactical_assist <
+             GAME_TACTICAL_ASSIST_PREVIEW ||
+         game->accessibility_tactical_assist >
+             GAME_TACTICAL_ASSIST_QUICK))
+        message = "session accessibility state is invalid";
     if (!message && game->mode == GAME_MODE_CINEMATIC) {
         cinematic = game_content_cinematic(game->cinematic_id);
         if (!cinematic || game->cinematic_page < 0 ||
@@ -9541,11 +9592,29 @@ kilixstate_result game_load_store(kilixstate_store *store,
 {
     uint8_t payload[GAME_SAVE_BYTES];
     size_t size = 0u;
+    game_text_speed text_speed;
+    game_battle_speed battle_speed;
+    int reduced_flash;
+    game_hold_action_mode hold_actions;
+    game_tactical_assist tactical_assist;
     kilixstate_result result = kilixstate_load(store, payload,
                                                sizeof payload, &size);
+    if (!game) return KILIXSTATE_INVALID;
     if (result != KILIXSTATE_OK) return result;
-    return game_save_decode(game, payload, size) ?
-           KILIXSTATE_OK : KILIXSTATE_CORRUPT;
+    text_speed = game->accessibility_text_speed;
+    battle_speed = game->accessibility_battle_speed;
+    reduced_flash = game->accessibility_reduced_flash;
+    hold_actions = game->accessibility_hold_actions;
+    tactical_assist = game->accessibility_tactical_assist;
+    if (!game_save_decode(game, payload, size))
+        return KILIXSTATE_CORRUPT;
+    game->accessibility_text_speed = text_speed;
+    game->accessibility_battle_speed = battle_speed;
+    game->accessibility_reduced_flash = reduced_flash;
+    game->accessibility_hold_actions = hold_actions;
+    game->accessibility_tactical_assist = tactical_assist;
+    game_accessibility_reset_text(game);
+    return KILIXSTATE_OK;
 }
 
 static void create_v2_fixture(uint8_t payload[GAME_V2_BYTES])
@@ -15479,6 +15548,13 @@ static void normalize_save_boundary_transients(game_state *game)
     game->enemy_attack_damage = 0;
     game->cinematic_skip_held = 0;
     game->cinematic_skip_ticks = 0;
+    game->accessibility_text_speed = GAME_TEXT_SPEED_INSTANT;
+    game->accessibility_battle_speed = GAME_BATTLE_SPEED_NORMAL;
+    game->accessibility_reduced_flash = 0;
+    game->accessibility_hold_actions = GAME_HOLD_ACTIONS_HOLD;
+    game->accessibility_tactical_assist =
+        GAME_TACTICAL_ASSIST_PREVIEW;
+    game->accessibility_text_ticks = 0u;
     game->input_prompt_device = GAME_PROMPT_KEYBOARD;
     game->input_command_cursor = 0;
     game->quit = false;
@@ -15655,6 +15731,13 @@ bool game_save_boundary_selftest(char *error, size_t error_size,
                 error, error_size, "mode", boundary,
                 "state setup failed");
         stamp_save_boundary_state(&game);
+        game.accessibility_text_speed = GAME_TEXT_SPEED_SLOW;
+        game.accessibility_battle_speed = GAME_BATTLE_SPEED_FAST;
+        game.accessibility_reduced_flash = 1;
+        game.accessibility_hold_actions = GAME_HOLD_ACTIONS_TOGGLE;
+        game.accessibility_tactical_assist =
+            GAME_TACTICAL_ASSIST_QUICK;
+        game.accessibility_text_ticks = 17u;
         game.quit = true;
         set_message(&game, "Transient save-boundary marker.");
         if (mode == GAME_MODE_WORLD) {
@@ -15748,7 +15831,7 @@ bool game_save_boundary_selftest(char *error, size_t error_size,
         result.matrix_trace_stages++;
     }
 
-    result.transient_fields = 16;
+    result.transient_fields = 22;
     if (report) *report = result;
     if (error && error_size) error[0] = '\0';
     return true;

@@ -67,18 +67,18 @@
 #define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0xad44e09b)
 #define GAME_EXPECTED_ECONOMY_CRC UINT32_C(0x0c9af8d4)
 #define GAME_EXPECTED_CONTRACT_CRC UINT32_C(0xcf5e0094)
-#define GAME_EXPECTED_RENDER_CRC UINT32_C(0xcd1b4770)
-#define GAME_EXPECTED_RECOIL_RENDER_CRC UINT32_C(0x64a534f6)
-#define GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC UINT32_C(0x7c8b727b)
+#define GAME_EXPECTED_RENDER_CRC UINT32_C(0xfc065711)
+#define GAME_EXPECTED_RECOIL_RENDER_CRC UINT32_C(0x55b82497)
+#define GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC UINT32_C(0x4d96621a)
 #define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x87bb6930)
-#define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0xd90674a8)
-#define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0x901fc846)
-#define GAME_EXPECTED_MATRIX_RENDER_CRC UINT32_C(0x5008640f)
-#define GAME_EXPECTED_BRINE_RENDER_CRC UINT32_C(0xeaa2bfdc)
-#define GAME_EXPECTED_SUMP_RENDER_CRC UINT32_C(0x9337cd89)
-#define GAME_EXPECTED_CINDER_RENDER_CRC UINT32_C(0xd3455e71)
-#define GAME_EXPECTED_PALE_RENDER_CRC UINT32_C(0xec2ebcb9)
-#define GAME_EXPECTED_GLASSBANK_RENDER_CRC UINT32_C(0x51ec5cfd)
+#define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0xe4d95858)
+#define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0x2489bdee)
+#define GAME_EXPECTED_MATRIX_RENDER_CRC UINT32_C(0x0be63d8c)
+#define GAME_EXPECTED_BRINE_RENDER_CRC UINT32_C(0xe634a508)
+#define GAME_EXPECTED_SUMP_RENDER_CRC UINT32_C(0x7762ae2a)
+#define GAME_EXPECTED_CINDER_RENDER_CRC UINT32_C(0x43dbce3b)
+#define GAME_EXPECTED_PALE_RENDER_CRC UINT32_C(0x1b246948)
+#define GAME_EXPECTED_GLASSBANK_RENDER_CRC UINT32_C(0xd1e64e07)
 #define GAME_EXPECTED_INTERLUDE_RENDER_CRC UINT32_C(0xaa6cc460)
 #define GAME_EXPECTED_ACT2_INTERLUDE_RENDER_CRC UINT32_C(0x1bcb55d0)
 #define GAME_EXPECTED_NEW_GAME_RENDER_CRC UINT32_C(0xa0a74866)
@@ -100,6 +100,11 @@
 #define GAME_EXPECTED_CINEMATIC_GLASS_HARBOR_CRC UINT32_C(0x176613f3)
 #define GAME_EXPECTED_CINEMATIC_JOURNAL_CRC UINT32_C(0xca0138f7)
 #define GAME_EXPECTED_CINEMATIC_MISSING_CRC UINT32_C(0x36dec5cf)
+#define GAME_EXPECTED_ACCESSIBILITY_SMALL_CRC UINT32_C(0xce4df570)
+#define GAME_EXPECTED_ACCESSIBILITY_MEDIUM_CRC UINT32_C(0xe4d95858)
+#define GAME_EXPECTED_ACCESSIBILITY_LARGE_CRC UINT32_C(0xf7bd0358)
+#define GAME_EXPECTED_ACCESSIBILITY_TACTICAL_CRC UINT32_C(0xe2eedc55)
+#define GAME_EXPECTED_ACCESSIBILITY_REDUCED_CRC UINT32_C(0x7bffc028)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -121,6 +126,29 @@ typedef enum game_prompt_device {
     GAME_PROMPT_KEYBOARD = 0,
     GAME_PROMPT_CONTROLLER = 1
 } game_prompt_device;
+
+typedef enum game_text_speed {
+    GAME_TEXT_SPEED_SLOW = 0,
+    GAME_TEXT_SPEED_NORMAL = 1,
+    GAME_TEXT_SPEED_FAST = 2,
+    GAME_TEXT_SPEED_INSTANT = 3
+} game_text_speed;
+
+typedef enum game_battle_speed {
+    GAME_BATTLE_SPEED_DELIBERATE = 0,
+    GAME_BATTLE_SPEED_NORMAL = 1,
+    GAME_BATTLE_SPEED_FAST = 2
+} game_battle_speed;
+
+typedef enum game_hold_action_mode {
+    GAME_HOLD_ACTIONS_HOLD = 0,
+    GAME_HOLD_ACTIONS_TOGGLE = 1
+} game_hold_action_mode;
+
+typedef enum game_tactical_assist {
+    GAME_TACTICAL_ASSIST_PREVIEW = 0,
+    GAME_TACTICAL_ASSIST_QUICK = 1
+} game_tactical_assist;
 
 typedef enum game_player_facing {
     GAME_PLAYER_DOWN = 0,
@@ -1337,6 +1365,12 @@ typedef struct game_state {
     int captured_hostiles;
     chum_runner_posture crew_posture[CHUM_CREW_COUNT];
 
+    game_text_speed accessibility_text_speed;
+    game_battle_speed accessibility_battle_speed;
+    int accessibility_reduced_flash;
+    game_hold_action_mode accessibility_hold_actions;
+    game_tactical_assist accessibility_tactical_assist;
+    uint32_t accessibility_text_ticks;
     game_prompt_device input_prompt_device;
     int input_command_cursor;
     bool quit;

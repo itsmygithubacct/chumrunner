@@ -238,6 +238,19 @@ timing, keyboard map, and controller map are in `controls.cfg`; start with
 layouts and physical release checklist are in
 `docs/controller-device-matrix.md`.
 
+Presentation preferences are in `accessibility.cfg`. Text can reveal at slow,
+normal, fast, or instant speed; battle presentation can be deliberate,
+normal, or fast; motion and camera shake can be reduced independently;
+cinematic skip can use hold or toggle semantics; and firearm confirmation can
+retain the explicit forecast or use the current target in one step. Start with
+`./chumrunner --accessibility FILE` to load a complete alternate file. The
+packaged file seeds reduced motion for a new campaign, while an existing save
+retains its in-game motion preference unless an alternate file is explicitly
+selected. The UI fits every mode from 640x400 through 1280x800, world
+interactions carry glyph labels as well as color, and tactical state is
+written out in text. The acceptance and physical review steps are in
+`docs/accessibility-checklist.md`.
+
 Inventory, supplier, and service screens use A/D to change runner or owner,
 W/S to select a row, and `X` to change inventory section. In inventory, `T`
 moves one unit, `R` moves an authored ammunition bundle, `G` drops, and Enter
@@ -323,7 +336,7 @@ migration dispatcher; direct golden fixtures cover all eleven prior versions.
 `make test-save-boundaries` validates and canonically round-trips every one of
 the 13 game modes, all five mission phases, nine contract states, four alarm
 levels, and five Matrix trace stages. Its machine-readable policy classifies
-all 124 top-level state fields as 110 durable fields or 14 explicitly reset
+all 132 top-level state fields as 110 durable fields or 22 explicitly reset
 presentation/input fields, and requires complete encode/decode coverage for
 all 72 nested runner, hostile, and contract fields.
 
@@ -506,6 +519,15 @@ the four-layout device matrix. `make controller-input-policy` audits the
 source, shared runtime revisions, controls file, prompts, documentation, and
 release inventory; `make test-controller-input` also executes all 26 action
 walks and validates `controls.cfg`.
+
+`packaging/accessibility-policy.json` locks six settings, four text speeds,
+three battle speeds, three story-text modes, all 39 mode/viewport render
+walks, five color-independent world glyphs, reduced motion and shake, both
+skip semantics, both tactical assists, and five deterministic golden
+captures. `make accessibility-policy` audits the configuration, runtime,
+documentation, save classification, and release inventory; `make test-accessibility`
+also executes the behavioral walks and validates
+`accessibility.cfg`.
 
 `packaging/inventory-verbs-policy.json` locks inspect, use, equip, trade,
 single-round split, authored-bundle distribution, drop, and sell controls plus

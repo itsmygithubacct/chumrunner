@@ -806,6 +806,9 @@ const char *game_input_command_label(const game_state *game)
 {
     const game_input_command *command = selected_command(game);
 
+    if (game && command == &CINEMATIC_COMMANDS[0] &&
+        game->accessibility_hold_actions == GAME_HOLD_ACTIONS_TOGGLE)
+        return "TOGGLE SKIP";
     return command ? command->label : "COMMAND";
 }
 
