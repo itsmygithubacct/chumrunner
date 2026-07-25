@@ -19,10 +19,37 @@ CONTENT_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 TEXT_ID = re.compile(r"[a-z0-9]+(?:[._-][a-z0-9]+)*\Z")
 SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+ROOT_FIELDS = frozenset({"schema_version", "canvas", "scenes"})
+CANVAS_FIELDS = frozenset({"width", "height"})
+SCENE_FIELDS = frozenset({
+    "id", "order", "image", "width", "height", "sha256",
+    "trigger_text_id", "journal_replay_key", "story_beat", "alt_text",
+    "skippable", "display",
+})
+DISPLAY_FIELDS = frozenset({"title", "chapter", "captions"})
+CAPTION_FIELDS = frozenset({"speaker", "lines"})
 
 
 def fail(message: str) -> None:
     raise ValueError(message)
+
+
+def check_object_fields(
+    value: object,
+    label: str,
+    required: frozenset[str],
+) -> dict[str, object]:
+    if not isinstance(value, dict):
+        fail(f"{label} must be an object")
+    actual = set(value)
+    missing = sorted(required - actual)
+    unexpected = sorted(actual - required)
+    if missing or unexpected:
+        fail(
+            f"{label} fields are invalid: "
+            f"missing={missing} unexpected={unexpected}"
+        )
+    return value
 
 
 def check_text(value: object, label: str, maximum: int) -> str:
@@ -60,9 +87,18 @@ def image_dimensions(path: Path) -> tuple[int, int]:
 def validate(root: object, source: Path) -> dict[str, object]:
     if not isinstance(root, dict) or root.get("schema_version") != 1:
         fail("cinematic index schema_version must be 1")
-    canvas = root.get("canvas")
-    if not isinstance(canvas, dict):
-        fail("cinematic index canvas must be an object")
+    root_fields = set(root)
+    if root_fields != ROOT_FIELDS:
+        fail(
+            "cinematic index fields are invalid: "
+            f"missing={sorted(ROOT_FIELDS - root_fields)} "
+            f"unexpected={sorted(root_fields - ROOT_FIELDS)}"
+        )
+    canvas = check_object_fields(
+        root.get("canvas"),
+        "cinematic index canvas",
+        CANVAS_FIELDS,
+    )
     width = canvas.get("width")
     height = canvas.get("height")
     if type(width) is not int or type(height) is not int or width != 1280 or height != 720:
@@ -75,8 +111,7 @@ def validate(root: object, source: Path) -> dict[str, object]:
     seen: set[str] = set()
     for index, scene in enumerate(scenes):
         label = f"cinematic scene {index}"
-        if not isinstance(scene, dict):
-            fail(f"{label} must be an object")
+        scene = check_object_fields(scene, label, SCENE_FIELDS)
         identifier = scene.get("id")
         if (
             not isinstance(identifier, str)
@@ -126,9 +161,11 @@ def validate(root: object, source: Path) -> dict[str, object]:
         if type(scene.get("skippable")) is not bool:
             fail(f"{label} skippable must be a boolean")
 
-        display = scene.get("display")
-        if not isinstance(display, dict):
-            fail(f"{label} display must be an object")
+        display = check_object_fields(
+            scene.get("display"),
+            f"{label} display",
+            DISPLAY_FIELDS,
+        )
         check_text(display.get("title"), f"{label} display title", 48)
         check_text(display.get("chapter"), f"{label} display chapter", 64)
         captions = display.get("captions")
@@ -139,8 +176,11 @@ def validate(root: object, source: Path) -> dict[str, object]:
             fail(f"{label} captions must contain 1-{MAX_CAPTIONS} entries")
         for caption_index, caption in enumerate(captions):
             caption_label = f"{label} caption {caption_index}"
-            if not isinstance(caption, dict):
-                fail(f"{caption_label} must be an object")
+            caption = check_object_fields(
+                caption,
+                caption_label,
+                CAPTION_FIELDS,
+            )
             check_text(caption.get("speaker"), f"{caption_label} speaker", 32)
             lines = caption.get("lines")
             if (

@@ -1821,7 +1821,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.19.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.20.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

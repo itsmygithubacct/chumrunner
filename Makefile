@@ -51,6 +51,7 @@ CONTENT_GENERATED := build/content_generated.h
 CINEMATIC_SOURCE := assets/graphics/cinematics/index.json
 CINEMATIC_COMPILER := tools/compile_cinematic_index.py
 CINEMATIC_GENERATED := build/cinematics_generated.h
+CONTENT_SCHEMA_CHECKER := tools/check_content_schema.py
 PARITY_PROFILE := packaging/full-parity-profile.json
 PARITY_CHECKER := tools/check_parity_profile.py
 COMPATIBILITY_POLICY := packaging/compatibility-policy.json
@@ -86,7 +87,10 @@ build/%.o: src/%.c src/game.h $(KILIX_TD_PUBLIC_HEADERS) \
 
 build/content.o: $(CONTENT_GENERATED) $(CINEMATIC_GENERATED)
 
-$(CONTENT_GENERATED): $(CONTENT_SOURCE) $(CONTENT_COMPILER) | build
+$(CONTENT_GENERATED): $(CONTENT_SOURCE) $(CONTENT_COMPILER) \
+	$(CINEMATIC_SOURCE) $(CINEMATIC_COMPILER) $(CONTENT_SCHEMA_CHECKER) | build
+	$(PYTHON) $(CONTENT_SCHEMA_CHECKER) $(CONTENT_SOURCE) \
+		$(CINEMATIC_SOURCE) --project-root .
 	$(PYTHON) $(CONTENT_COMPILER) $(CONTENT_SOURCE) $@
 
 $(CINEMATIC_GENERATED): $(CINEMATIC_SOURCE) $(CINEMATIC_COMPILER) | build
@@ -131,6 +135,8 @@ test-fixtures: $(BIN)
 	./$(BIN) --fixture-test tests/fixtures
 
 test-content: $(CONTENT_GENERATED) $(CINEMATIC_GENERATED)
+	$(PYTHON) $(CONTENT_SCHEMA_CHECKER) $(CONTENT_SOURCE) \
+		$(CINEMATIC_SOURCE) --project-root .
 	$(PYTHON) $(CONTENT_COMPILER) $(CONTENT_SOURCE) $(CONTENT_GENERATED) --check
 	$(PYTHON) $(CINEMATIC_COMPILER) $(CINEMATIC_SOURCE) \
 		$(CINEMATIC_GENERATED) --check
@@ -173,6 +179,10 @@ profile-complete:
 
 compatibility:
 	$(PYTHON) $(COMPATIBILITY_CHECKER) $(COMPATIBILITY_POLICY)
+
+content-schema:
+	$(PYTHON) $(CONTENT_SCHEMA_CHECKER) $(CONTENT_SOURCE) \
+		$(CINEMATIC_SOURCE) --project-root .
 
 provenance: test-provenance
 
@@ -218,7 +228,7 @@ release-gate:
 	$(MAKE) dist
 
 DIST_DIR := dist
-DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.19.0.tar.gz
+DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.20.0.tar.gz
 
 dist: $(BIN) test-package
 
@@ -235,4 +245,4 @@ clean:
 .PHONY: all test test-headless test-campaign test-economy test-contracts test-infiltration test-special test-matrix test-dialogue test-fixtures test-content \
 	test-audio test-graphics test-link audio audio-check test-shared test-clang sanitize \
 	test-provenance authoring-gate profile profile-complete compatibility \
-	provenance release-gate dist test-package clean
+	content-schema provenance release-gate dist test-package clean

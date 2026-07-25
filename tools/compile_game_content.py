@@ -23,10 +23,182 @@ MATRIX_TILES = set(".#SIOCDGXUE")
 CONTENT_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 CREW_SPAWNS = ((1, 1), (1, 3), (1, 5))
 ENEMY_SPAWNS = ((8, 1), (8, 5), (6, 3))
+ROOT_FIELDS = frozenset({
+    "schema_version", "areas", "factions", "contacts", "clues",
+    "run_families", "key_items", "missions", "dialogues", "interludes",
+    "items", "equipment", "spells", "cyberdecks", "programs",
+    "matrix_files", "matrix_ice", "matrix_objectives", "matrix_systems",
+    "ammunition", "vendors", "starter_archetypes", "enemies",
+    "battlefields", "matrix",
+})
+RECORD_SCHEMAS = {
+    "areas": (
+        frozenset({"id", "name", "map", "entry"}),
+        frozenset(),
+    ),
+    "factions": (
+        frozenset({"id", "name", "base_pay", "hostile_below", "allied_at"}),
+        frozenset(),
+    ),
+    "contacts": (
+        frozenset({
+            "id", "name", "kind", "faction", "area",
+            "minimum_reputation", "run_families",
+        }),
+        frozenset(),
+    ),
+    "clues": (
+        frozenset({"id", "title", "summary", "contact", "unlock_area"}),
+        frozenset(),
+    ),
+    "run_families": (
+        frozenset({
+            "id", "name", "objective", "base_reward", "base_risk",
+            "objectives", "quiet_outcome", "alternate_outcome",
+        }),
+        frozenset(),
+    ),
+    "key_items": (
+        frozenset({"id", "name", "summary"}),
+        frozenset(),
+    ),
+    "missions": (
+        frozenset({
+            "id", "name", "brief", "objective", "matrix_success",
+            "target_area", "reward", "cinematic_id", "cinematic_trigger",
+            "cinematic_requires_supportive", "family", "employer_contact",
+            "faction", "matrix_system", "risk", "deadline_hours",
+        }),
+        frozenset(),
+    ),
+    "dialogues": (
+        frozenset({"id", "speaker", "prompt", "area", "choices"}),
+        frozenset(),
+    ),
+    "interludes": (
+        frozenset({
+            "id", "title", "trigger_after_mission", "next_cinematic",
+            "pages",
+        }),
+        frozenset(),
+    ),
+    "items": (
+        frozenset({"id", "kind", "name", "power", "price"}),
+        frozenset(),
+    ),
+    "equipment": (
+        frozenset({
+            "id", "name", "slot", "power", "price", "accuracy",
+            "magazine", "noise", "range", "optimal_range", "action_cost",
+            "ammo", "capacity_cost", "cyberware_effect",
+        }),
+        frozenset(),
+    ),
+    "spells": (
+        frozenset({
+            "id", "name", "role", "potency", "drain", "range",
+            "sustained", "price",
+        }),
+        frozenset(),
+    ),
+    "cyberdecks": (
+        frozenset({
+            "id", "name", "tier", "processing", "attack", "memory",
+            "storage", "load_speed", "max_condition", "upgrade_slots",
+            "price",
+        }),
+        frozenset(),
+    ),
+    "programs": (
+        frozenset({
+            "id", "name", "role", "effect", "rating", "size",
+            "load_cost", "refresh_cost", "minimum_tier", "price",
+        }),
+        frozenset(),
+    ),
+    "matrix_files": (
+        frozenset({"id", "name", "size", "value", "mission_bound"}),
+        frozenset(),
+    ),
+    "matrix_ice": (
+        frozenset({
+            "id", "name", "family", "integrity", "trace", "deck_damage",
+            "stun_damage", "persona_damage", "blocking",
+        }),
+        frozenset(),
+    ),
+    "matrix_objectives": (
+        frozenset({
+            "id", "name", "kind", "required_effect", "file", "quiet",
+        }),
+        frozenset(),
+    ),
+    "matrix_systems": (
+        frozenset({
+            "id", "name", "owner", "tier", "objective", "alert", "rows",
+        }),
+        frozenset(),
+    ),
+    "ammunition": (
+        frozenset({"id", "name", "price", "bundle"}),
+        frozenset(),
+    ),
+    "vendors": (
+        frozenset({
+            "id", "name", "policy", "area", "unlock_stage", "markup",
+            "items", "ammunition", "equipment",
+        }),
+        frozenset(),
+    ),
+    "starter_archetypes": (
+        frozenset({
+            "id", "name", "specialty", "summary", "attributes", "skills",
+            "weapon", "armor", "cyberware",
+        }),
+        frozenset(),
+    ),
+    "enemies": (
+        frozenset({
+            "id", "name", "ai", "hp", "armor", "damage", "range",
+            "preferred_range", "perception", "morale", "visual_row",
+        }),
+        frozenset(),
+    ),
+}
+DIALOGUE_CHOICE_REQUIRED_FIELDS = frozenset({
+    "label", "result", "outcome", "starts_contract",
+})
+DIALOGUE_CHOICE_OPTIONAL_FIELDS = frozenset({
+    "skill", "difficulty", "credit_delta", "required_key_item",
+    "consume_key_item", "grant_key_item", "grant_clue", "grant_contact",
+    "requires_dialogue", "requires_choice", "faction",
+    "faction_reputation", "contact", "contact_reputation", "loyalty_crew",
+    "loyalty_delta",
+})
+INTERLUDE_PAGE_FIELDS = frozenset({"speaker", "lines"})
 
 
 def fail(message: str) -> None:
     raise ValueError(message)
+
+
+def check_object_fields(
+    value: object,
+    label: str,
+    required: frozenset[str],
+    optional: frozenset[str] = frozenset(),
+) -> dict[str, object]:
+    if not isinstance(value, dict):
+        fail(f"{label} must be an object")
+    actual = set(value)
+    missing = sorted(required - actual)
+    unexpected = sorted(actual - required - optional)
+    if missing or unexpected:
+        fail(
+            f"{label} fields are invalid: "
+            f"missing={missing} unexpected={unexpected}"
+        )
+    return value
 
 
 def check_text(value: object, label: str, maximum: int) -> str:
@@ -89,6 +261,13 @@ def validate(root: object) -> dict[str, object]:
     if (not isinstance(root, dict) or type(root.get("schema_version")) is not int or
             root.get("schema_version") != 1):
         fail("campaign schema_version must be 1")
+    root_fields = set(root)
+    if root_fields != ROOT_FIELDS:
+        fail(
+            "campaign fields are invalid: "
+            f"missing={sorted(ROOT_FIELDS - root_fields)} "
+            f"unexpected={sorted(root_fields - ROOT_FIELDS)}"
+        )
     areas = require_list(root, "areas", 8)
     missions = require_list(root, "missions", 12)
     dialogues = require_list(root, "dialogues", 12)
@@ -112,6 +291,14 @@ def validate(root: object) -> dict[str, object]:
     starter_archetypes = require_list(root, "starter_archetypes", 3)
     enemies = require_list(root, "enemies", 6)
     battlefields = require_list(root, "battlefields", 12)
+    for group_name, (required, optional) in RECORD_SCHEMAS.items():
+        for index, record in enumerate(require_list(root, group_name)):
+            check_object_fields(
+                record,
+                f"{group_name} entry {index}",
+                required,
+                optional,
+            )
     ids: set[str] = set()
     for group_name in (
             "areas", "missions", "dialogues", "interludes", "items",
@@ -359,8 +546,12 @@ def validate(root: object) -> dict[str, object]:
         unconditional = False
         for choice_index, choice in enumerate(choices):
             label = f"dialogue {index} choice {choice_index}"
-            if not isinstance(choice, dict):
-                fail(f"{label} must be an object")
+            check_object_fields(
+                choice,
+                label,
+                DIALOGUE_CHOICE_REQUIRED_FIELDS,
+                DIALOGUE_CHOICE_OPTIONAL_FIELDS,
+            )
             check_text(choice.get("label"), f"{label} label", 32)
             check_text(choice.get("result"), f"{label} result", 95)
             skill = choice.get("skill")
@@ -404,7 +595,7 @@ def validate(root: object) -> dict[str, object]:
             required_dialogue = choice.get("requires_dialogue")
             required_choice = check_integer(
                 choice.get("requires_choice", -1),
-                f"{label} requires_choice", -1, 2
+                f"{label} requires_choice", -1, 3
             )
             if required_dialogue is None:
                 if required_choice != -1:
@@ -495,8 +686,11 @@ def validate(root: object) -> dict[str, object]:
         if not isinstance(pages, list) or not 1 <= len(pages) <= 8:
             fail(f"interlude {index} pages must contain 1-8 entries")
         for page_index, page in enumerate(pages):
-            if not isinstance(page, dict):
-                fail(f"interlude {index} page {page_index} must be an object")
+            check_object_fields(
+                page,
+                f"interlude {index} page {page_index}",
+                INTERLUDE_PAGE_FIELDS,
+            )
             check_text(page.get("speaker"),
                        f"interlude {index} page {page_index} speaker", 32)
             lines = page.get("lines")

@@ -73,12 +73,16 @@ factions, twelve contacts, clues, key items, conversations, items, ammunition,
 equipment, five vendor catalogs, three starter archetypes, enemy archetypes,
 six spell roles, cyberware capacity and effects, matrix-success text, and
 mission-to-cinematic trigger policy. The strict
-game-local compiler validates IDs, dimensions, tile alphabets, references,
+game-local compiler validates exact record fields, IDs, dimensions, tile
+alphabets, references,
 prices, vendor policy, reputation thresholds, objective signatures, contact
 coverage, ranges, cyberware metadata, spell targeting and sustaining, runtime
 spawn cells, campaign routes, cinematic policy, program compatibility, and
 Matrix topology before generating
 `build/content_generated.h`. Generated output is never checked in.
+`make content-schema` executes a locked negative corpus for all 32 campaign
+and cinematic record shapes and all 42 cross-reference families, including
+mission and interlude links to the independently authored cinematic index.
 
 `kilix-content` remains the separate immutable application catalog and
 installer layer. Its local catalog fragment is validated during tests, but it
