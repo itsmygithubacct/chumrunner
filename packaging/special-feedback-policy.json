@@ -1,0 +1,179 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-SPECIAL-006",
+  "spell_feedback": {
+    "states": [
+      "applied",
+      "resisted",
+      "reduced-effects"
+    ],
+    "values": [
+      "force",
+      "resistance",
+      "drain"
+    ],
+    "spell_states": 3,
+    "force_checks": 3,
+    "resistance_checks": 2,
+    "drain_checks": 3
+  },
+  "cyberware_feedback": {
+    "source": "installed-primary-cyberware",
+    "trigger": "augmented-role-action",
+    "shows": [
+      "equipment-name",
+      "power",
+      "active-state"
+    ],
+    "activations": 3
+  },
+  "cooldown_feedback": {
+    "source": "program-refresh-cost",
+    "states": [
+      "armed",
+      "blocked"
+    ],
+    "shows": [
+      "program-name",
+      "turns-remaining",
+      "availability-state"
+    ],
+    "checks": 2
+  },
+  "visual_contract": {
+    "semantic_markers": [
+      {
+        "kind": "spell",
+        "marker": "*",
+        "labels": [
+          "F",
+          "R",
+          "D",
+          "APPLY",
+          "RESIST"
+        ]
+      },
+      {
+        "kind": "cyberware",
+        "marker": "#",
+        "labels": [
+          "ACTIVE"
+        ]
+      },
+      {
+        "kind": "cooldown",
+        "marker": "@",
+        "labels": [
+          "CD",
+          "ARMED",
+          "WAIT"
+        ]
+      }
+    ],
+    "color_independent": true,
+    "reduced_effects": {
+      "suppresses": [
+        "animated-pulse",
+        "spell-beam",
+        "screen-shake"
+      ],
+      "retains": [
+        "semantic-marker",
+        "numeric-banner",
+        "outcome-label",
+        "audio-route"
+      ],
+      "modes": 2
+    },
+    "renders": [
+      {
+        "id": "spell",
+        "width": 960,
+        "height": 540,
+        "crc32": "8e0dbcd0"
+      },
+      {
+        "id": "spell-resisted",
+        "width": 960,
+        "height": 540,
+        "crc32": "c71acd1a"
+      },
+      {
+        "id": "spell-reduced",
+        "width": 960,
+        "height": 540,
+        "crc32": "1e094332"
+      },
+      {
+        "id": "cyberware",
+        "width": 960,
+        "height": 540,
+        "crc32": "266b577d"
+      },
+      {
+        "id": "cooldown",
+        "width": 960,
+        "height": 540,
+        "crc32": "69b96b06"
+      }
+    ]
+  },
+  "audio_contract": {
+    "source": "procedural-core-bank",
+    "cues": [
+      {
+        "enum": "GAME_AUDIO_MAGIC_CAST",
+        "index": 17,
+        "path": "assets/audio/core/noir/magic/magic_cast.wav"
+      },
+      {
+        "enum": "GAME_AUDIO_MAGIC_IMPACT",
+        "index": 18,
+        "path": "assets/audio/core/noir/magic/magic_impact.wav"
+      },
+      {
+        "enum": "GAME_AUDIO_MAGIC_RESIST",
+        "index": 19,
+        "path": "assets/audio/core/noir/security/hack_failure.wav"
+      },
+      {
+        "enum": "GAME_AUDIO_MAGIC_DRAIN",
+        "index": 20,
+        "path": "assets/audio/core/noir/magic/magic_drain.wav"
+      },
+      {
+        "enum": "GAME_AUDIO_CYBERWARE_ACTIVATE",
+        "index": 21,
+        "path": "assets/audio/core/noir/cyberware/overclock.wav"
+      },
+      {
+        "enum": "GAME_AUDIO_COOLDOWN",
+        "index": 22,
+        "path": "assets/audio/core/noir/cyberware/implant_boot.wav"
+      }
+    ],
+    "procedural_cues": 6
+  },
+  "transient_contract": {
+    "ticks": 18,
+    "save_version": 12,
+    "save_bytes": 4096,
+    "new_wire_fields": 0,
+    "save_boundary_transients": 32
+  },
+  "native_test": {
+    "function": "game_special_feedback_selftest",
+    "command": "--special-feedback-test",
+    "make_target": "test-special-feedback",
+    "spell_states": 3,
+    "force_checks": 3,
+    "resistance_checks": 2,
+    "drain_checks": 3,
+    "cyberware_activations": 3,
+    "cooldown_states": 2,
+    "audio_routes": 6,
+    "semantic_markers": 3,
+    "reduced_modes": 2,
+    "render_fixtures": 5
+  }
+}

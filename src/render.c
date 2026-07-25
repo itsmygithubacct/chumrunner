@@ -828,6 +828,155 @@ static void draw_enemy_attack(ki_td_soft_renderer *renderer,
                            UINT32_C(0xff6075), 0.24f);
 }
 
+static void draw_special_feedback(
+    ki_td_soft_renderer *renderer,
+    const ki_td_view *world_view,
+    const ki_td_view *ui_view,
+    const game_state *game)
+{
+    const chum_special_feedback *feedback;
+    sr_canvas *canvas;
+    char label[64];
+    float source_x = 0.0f;
+    float source_y = 0.0f;
+    float target_x = 0.0f;
+    float target_y = 0.0f;
+    bool have_source = false;
+    bool have_target = false;
+    bool reduced;
+    int elapsed;
+    if (!renderer || !world_view || !ui_view || !game ||
+        game->special_feedback.ticks <= 0)
+        return;
+    feedback = &game->special_feedback;
+    canvas = ki_td_soft_canvas(renderer);
+    reduced = game->cinematic_reduced_motion != 0;
+    elapsed = CHUM_SPECIAL_FEEDBACK_TICKS - feedback->ticks;
+
+    if (game->mode == GAME_MODE_ENCOUNTER &&
+        feedback->actor >= 0 && feedback->actor < CHUM_CREW_COUNT) {
+        const chum_crew_member *actor = &game->crew[feedback->actor];
+        source_x =
+            BATTLE_X + (float)actor->battle_x * BATTLE_TILE_W + 6.0f;
+        source_y =
+            BATTLE_Y + (float)actor->battle_y * BATTLE_TILE_H + 5.0f;
+        have_source = true;
+        if (feedback->target >= 0 &&
+            feedback->target < game->enemy_count) {
+            const chum_enemy *target = &game->enemies[feedback->target];
+            target_x =
+                BATTLE_X + (float)target->x * BATTLE_TILE_W + 6.0f;
+            target_y =
+                BATTLE_Y + (float)target->y * BATTLE_TILE_H + 6.0f;
+            have_target = true;
+        }
+    } else if (game->mode == GAME_MODE_MATRIX) {
+        source_x = 45.0f + (float)game->matrix_x * 32.0f + 13.0f;
+        source_y = 42.0f + (float)game->matrix_y * 18.0f + 7.0f;
+        have_source = true;
+    }
+
+    if (feedback->kind == CHUM_SPECIAL_FEEDBACK_SPELL) {
+        const char *comparison =
+            feedback->outcome == CHUM_SPECIAL_RESISTED ? "<" : ">";
+        const char *result =
+            feedback->outcome == CHUM_SPECIAL_RESISTED ?
+            "RESIST" : "APPLY";
+        if (feedback->resistance > 0)
+            (void)snprintf(
+                label, sizeof label, "* F%d %s R%d D%d %s",
+                feedback->force, comparison, feedback->resistance,
+                feedback->drain, result);
+        else
+            (void)snprintf(
+                label, sizeof label, "* F%d R-- D%d %s",
+                feedback->force, feedback->drain, result);
+        if (have_source) {
+            ki_td_soft_fill_circle(
+                renderer, world_view, source_x, source_y,
+                6.5f, UINT32_C(0xa87dff), 0.28f);
+            text_at(canvas, ui_view, source_x - 2.0f, source_y - 4.0f,
+                    "*", GAME_PROFILE.text, 1);
+        }
+        if (have_target &&
+            feedback->outcome == CHUM_SPECIAL_RESISTED) {
+            ki_td_soft_line(
+                renderer, world_view,
+                target_x - 4.0f, target_y - 4.0f,
+                target_x + 4.0f, target_y + 4.0f,
+                1.5f, GAME_PROFILE.text, 1.0f);
+            ki_td_soft_line(
+                renderer, world_view,
+                target_x + 4.0f, target_y - 4.0f,
+                target_x - 4.0f, target_y + 4.0f,
+                1.5f, GAME_PROFILE.text, 1.0f);
+        }
+        if (!reduced && have_source) {
+            float pulse = 8.0f + (float)(elapsed % 6);
+            ki_td_soft_fill_circle(
+                renderer, world_view, source_x, source_y,
+                pulse, UINT32_C(0x8f6cff), 0.12f);
+            if (have_target)
+                ki_td_soft_line(
+                    renderer, world_view,
+                    source_x, source_y, target_x, target_y,
+                    1.5f,
+                    feedback->outcome == CHUM_SPECIAL_RESISTED ?
+                    UINT32_C(0xf0d36b) : UINT32_C(0xb58cff),
+                    0.84f);
+        }
+    } else if (
+        feedback->kind == CHUM_SPECIAL_FEEDBACK_CYBERWARE) {
+        const chum_equipment *equipment =
+            game_content_equipment(feedback->source_id);
+        (void)snprintf(
+            label, sizeof label, "# %.12s +%d ACTIVE",
+            equipment ? equipment->name : "AUGMENT",
+            feedback->force);
+        if (have_source) {
+            ki_td_soft_fill_rect(
+                renderer, world_view,
+                source_x - 6.0f, source_y - 6.0f,
+                12.0f, 12.0f, UINT32_C(0x37e4cf), 0.22f);
+            text_at(canvas, ui_view, source_x - 2.0f, source_y - 4.0f,
+                    "#", GAME_PROFILE.text, 1);
+            if (!reduced) {
+                float pulse = 7.0f + (float)(elapsed % 5);
+                ki_td_soft_fill_circle(
+                    renderer, world_view, source_x, source_y,
+                    pulse, UINT32_C(0x37e4cf), 0.13f);
+            }
+        }
+    } else {
+        const chum_program_record *program =
+            game_content_program(feedback->source_id);
+        (void)snprintf(
+            label, sizeof label, "@ %.10s CD%d %s",
+            program ? program->name : "PROGRAM",
+            feedback->cooldown,
+            feedback->outcome == CHUM_SPECIAL_BLOCKED ?
+            "WAIT" : "ARMED");
+        if (have_source) {
+            ki_td_soft_fill_rect(
+                renderer, world_view,
+                source_x - 7.0f, source_y - 7.0f,
+                14.0f, 14.0f, UINT32_C(0xf0d36b), 0.18f);
+            text_at(canvas, ui_view, source_x - 2.0f, source_y - 4.0f,
+                    "@", GAME_PROFILE.text, 1);
+            if (!reduced)
+                ki_td_soft_fill_circle(
+                    renderer, world_view, source_x, source_y,
+                    8.0f + (float)(elapsed % 4),
+                    UINT32_C(0xf0d36b), 0.10f);
+        }
+    }
+    ki_td_soft_fill_rect(
+        renderer, ui_view, 20.0f, 35.0f,
+        140.0f, 11.0f, GAME_PROFILE.background, 0.92f);
+    text_at(canvas, ui_view, 23.0f, 37.0f, label,
+            GAME_PROFILE.text, 1);
+}
+
 static void draw_tactical(ki_td_soft_renderer *renderer,
                           const ki_td_view *world_view,
                           const ki_td_view *ui_view,
@@ -2806,11 +2955,15 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
                         &header_style, NULL);
     draw_backdrop(renderer, &world_view, game);
     draw_world(renderer, &world_view, game);
-    if (game->mode == GAME_MODE_ENCOUNTER)
+    if (game->mode == GAME_MODE_ENCOUNTER) {
         draw_tactical(renderer, &world_view, &ui_view, game);
-    else if (game->mode == GAME_MODE_MATRIX)
+        draw_special_feedback(
+            renderer, &world_view, &ui_view, game);
+    } else if (game->mode == GAME_MODE_MATRIX) {
         draw_matrix(renderer, &world_view, &ui_view, game);
-    else if (game->mode == GAME_MODE_DIALOGUE)
+        draw_special_feedback(
+            renderer, &world_view, &ui_view, game);
+    } else if (game->mode == GAME_MODE_DIALOGUE)
         draw_dialogue(renderer, &world_view, &ui_view, game);
 
     kilix_ui_draw_panel(renderer, &ui_view, (ki_td_rect){16, 166, 288, 60},

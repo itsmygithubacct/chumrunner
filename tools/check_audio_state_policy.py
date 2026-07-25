@@ -327,7 +327,7 @@ def validate(
     require_tokens(
         game_header,
         (
-            "#define GAME_AUDIO_CUE_COUNT 17u",
+            "#define GAME_AUDIO_CUE_COUNT 23u",
             "GAME_AUDIO_ALARM_RAISE = 10",
             "GAME_AUDIO_ALARM_CLEAR = 11",
             "GAME_AUDIO_AMBIENCE_WORLD = 12",
@@ -335,6 +335,12 @@ def validate(
             "GAME_AUDIO_MUSIC_COMBAT = 14",
             "GAME_AUDIO_MUSIC_MATRIX = 15",
             "GAME_AUDIO_MELEE = 16",
+            "GAME_AUDIO_MAGIC_CAST = 17",
+            "GAME_AUDIO_MAGIC_IMPACT = 18",
+            "GAME_AUDIO_MAGIC_RESIST = 19",
+            "GAME_AUDIO_MAGIC_DRAIN = 20",
+            "GAME_AUDIO_CYBERWARE_ACTIVATE = 21",
+            "GAME_AUDIO_COOLDOWN = 22",
         ),
         "audio cue state",
     )
@@ -353,7 +359,7 @@ def validate(
             "--audio-check",
             "--audio",
             "PASS audio-state settings=6 buses=5 contexts=3",
-            "0.47.0",
+            "0.48.0",
         ),
         "audio-state CLI acceptance",
     )
@@ -367,7 +373,7 @@ def validate(
             "$(AUDIO_STATE_CHECKER)",
             "./$(BIN) --audio-state-test audio.cfg",
             "./$(BIN) --audio-check audio.cfg",
-            "chumrunner-0.47.0.tar.gz",
+            "chumrunner-0.48.0.tar.gz",
         ),
         "audio-state build wiring",
     )

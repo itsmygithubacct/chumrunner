@@ -16,7 +16,7 @@
 #define GAME_WORLD_COLUMNS 20
 #define GAME_WORLD_ROWS 12
 #define GAME_SAVE_BYTES 4096u
-#define GAME_AUDIO_CUE_COUNT 17u
+#define GAME_AUDIO_CUE_COUNT 23u
 
 #define CHUM_CREW_COUNT 3
 #define CHUM_STARTER_ARCHETYPE_COUNT 3
@@ -62,6 +62,7 @@
 #define CHUM_STANDARD_ATTACK_TICKS 12
 #define CHUM_MELEE_BASE_DAMAGE 5
 #define CHUM_ENEMY_ATTACK_TICKS 12
+#define CHUM_SPECIAL_FEEDBACK_TICKS 18
 #define CHUM_MATRIX_COLUMNS 7
 #define CHUM_MATRIX_ROWS 5
 #define CHUM_CINEMATIC_MAX 32
@@ -75,6 +76,11 @@
 #define GAME_EXPECTED_RECOIL_RENDER_CRC UINT32_C(0x6e794964)
 #define GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC UINT32_C(0x76570fe9)
 #define GAME_EXPECTED_MELEE_RENDER_CRC UINT32_C(0x7ae6013d)
+#define GAME_EXPECTED_SPELL_RENDER_CRC UINT32_C(0x8e0dbcd0)
+#define GAME_EXPECTED_SPELL_RESIST_RENDER_CRC UINT32_C(0xc71acd1a)
+#define GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC UINT32_C(0x1e094332)
+#define GAME_EXPECTED_CYBERWARE_RENDER_CRC UINT32_C(0x266b577d)
+#define GAME_EXPECTED_COOLDOWN_RENDER_CRC UINT32_C(0x69b96b06)
 #define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x180d38e2)
 #define GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0x482eb658)
 #define GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0xc92fe049)
@@ -200,7 +206,13 @@ typedef enum game_audio_cue {
     GAME_AUDIO_MUSIC_WORLD = 13,
     GAME_AUDIO_MUSIC_COMBAT = 14,
     GAME_AUDIO_MUSIC_MATRIX = 15,
-    GAME_AUDIO_MELEE = 16
+    GAME_AUDIO_MELEE = 16,
+    GAME_AUDIO_MAGIC_CAST = 17,
+    GAME_AUDIO_MAGIC_IMPACT = 18,
+    GAME_AUDIO_MAGIC_RESIST = 19,
+    GAME_AUDIO_MAGIC_DRAIN = 20,
+    GAME_AUDIO_CYBERWARE_ACTIVATE = 21,
+    GAME_AUDIO_COOLDOWN = 22
 } game_audio_cue;
 
 typedef enum chum_role {
@@ -307,6 +319,19 @@ typedef enum chum_action {
     CHUM_ACTION_POSTURE = 12,
     CHUM_ACTION_SPELL = 13
 } chum_action;
+
+typedef enum chum_special_feedback_kind {
+    CHUM_SPECIAL_FEEDBACK_NONE = 0,
+    CHUM_SPECIAL_FEEDBACK_SPELL = 1,
+    CHUM_SPECIAL_FEEDBACK_CYBERWARE = 2,
+    CHUM_SPECIAL_FEEDBACK_COOLDOWN = 3
+} chum_special_feedback_kind;
+
+typedef enum chum_special_feedback_outcome {
+    CHUM_SPECIAL_APPLIED = 0,
+    CHUM_SPECIAL_RESISTED = 1,
+    CHUM_SPECIAL_BLOCKED = 2
+} chum_special_feedback_outcome;
 
 typedef enum chum_quick_action {
     CHUM_QUICK_WEAPON_CYCLE = 0,
@@ -1251,6 +1276,19 @@ typedef struct chum_character_sheet_report {
     int roundtrips;
 } chum_character_sheet_report;
 
+typedef struct chum_special_feedback_report {
+    int spell_states;
+    int force_checks;
+    int resistance_checks;
+    int drain_checks;
+    int cyberware_activations;
+    int cooldown_states;
+    int audio_routes;
+    int semantic_markers;
+    int reduced_modes;
+    int render_fixtures;
+} chum_special_feedback_report;
+
 typedef struct chum_world_topology_report {
     int areas;
     int exterior_districts;
@@ -1405,6 +1443,19 @@ typedef struct chum_enemy {
     int surrendered;
 } chum_enemy;
 
+typedef struct chum_special_feedback {
+    chum_special_feedback_kind kind;
+    chum_special_feedback_outcome outcome;
+    int ticks;
+    int actor;
+    int target;
+    int source_id;
+    int force;
+    int resistance;
+    int drain;
+    int cooldown;
+} chum_special_feedback;
+
 typedef struct game_state {
     int player_x;
     int player_y;
@@ -1454,6 +1505,7 @@ typedef struct game_state {
     int enemy_attack_actor;
     int enemy_attack_target;
     int enemy_attack_damage;
+    chum_special_feedback special_feedback;
 
     int matrix_x;
     int matrix_y;
@@ -1596,6 +1648,10 @@ const char *game_spell_role_name(chum_spell_role role);
 const char *game_program_role_name(chum_program_role role);
 const char *game_matrix_objective_name(chum_matrix_objective_kind kind);
 const char *game_matrix_trace_stage_name(chum_matrix_trace_stage stage);
+const char *game_special_feedback_kind_name(
+    chum_special_feedback_kind kind);
+const char *game_special_feedback_outcome_name(
+    chum_special_feedback_outcome outcome);
 const char *game_contract_state_name(chum_contract_state state);
 const char *game_contract_outcome_name(chum_contract_outcome outcome);
 const chum_runner_ai_profile *game_authored_runner_ai_profile(
@@ -1604,6 +1660,8 @@ const chum_runner_ai_profile *game_generate_runner_ai_profile(
     uint32_t seed);
 
 void game_init(game_state *game);
+uint32_t game_audio_mask_for_event(
+    const game_state *game, game_event event);
 void game_set_prompt_device(game_state *game, game_prompt_device device);
 void game_begin_new_game(game_state *game);
 game_event game_new_game_select(game_state *game, int direction);
@@ -1837,6 +1895,9 @@ bool game_advancement_selftest(
 bool game_character_sheet_selftest(
     char *error, size_t error_size,
     chum_character_sheet_report *report);
+bool game_special_feedback_selftest(
+    char *error, size_t error_size,
+    chum_special_feedback_report *report);
 bool game_world_topology_selftest(
     char *error, size_t error_size,
     chum_world_topology_report *report);

@@ -1,0 +1,44 @@
+# Spell and cyberware feedback
+
+Chumrunner presents special actions with text, shapes, motion, and semantic
+audio. Color is supplementary: every state remains identifiable through a
+marker, numeric banner, outcome word, and the normal message log.
+
+## Spell presentation
+
+The `*` marker identifies a spell. Its banner reports `F` force, `R`
+resistance, and `D` drain. `>` with `APPLY` identifies a successful effect;
+`<` with `RESIST` and a visible cross on the target identifies resistance.
+Spells without an opposed target show `R--`. Drain is shown and sounded on
+both successful and resisted casts.
+
+## Cyberware and cooldown presentation
+
+The `#` marker identifies an installed cyberware overclock. The banner names
+the active implant, its power contribution, and `ACTIVE`. Augmented role
+actions route a dedicated procedural activation cue.
+
+The `@` marker identifies program refresh state. `ARMED` shows the cooldown
+created by a completed program action. `WAIT` shows a rejected action and the
+exact number of turns remaining. The selected Matrix program row continues to
+show the same refresh count.
+
+## Accessibility behavior
+
+Reduced-motion mode removes animated pulses and spell beams. Reduced-flash mode
+removes screen shake. Both modes retain the static marker, numeric
+banner, explicit outcome word, message text, and semantic audio route.
+
+The deterministic capture set covers applied, resisted, and reduced-effects
+spells, cyberware activation, and blocked cooldown. Review at the supported
+small, medium, and large viewport scales and confirm:
+
+- `F`, `R`, and `D` remain readable without relying on color;
+- the resistance cross and `RESIST` label remain distinct from `APPLY`;
+- `# ... ACTIVE` and `@ ... ARMED/WAIT` remain visible;
+- reduced effects retain all required numbers and labels;
+- cast, impact, resistance, drain, cyberware, and cooldown cues are distinct.
+
+Run `make test-special-feedback` for the locked state, audio, accessibility,
+and render contract. The release gate repeats the replay from the packaged
+executable.

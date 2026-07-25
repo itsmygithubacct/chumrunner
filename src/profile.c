@@ -23,7 +23,13 @@ const game_profile GAME_PROFILE = {
         "assets/audio/state/world-music/world_score.wav",
         "assets/audio/state/combat-music/combat_score.wav",
         "assets/audio/state/matrix-music/matrix_score.wav",
-        "assets/audio/core/noir/combat/melee_swing.wav"
+        "assets/audio/core/noir/combat/melee_swing.wav",
+        "assets/audio/core/noir/magic/magic_cast.wav",
+        "assets/audio/core/noir/magic/magic_impact.wav",
+        "assets/audio/core/noir/security/hack_failure.wav",
+        "assets/audio/core/noir/magic/magic_drain.wav",
+        "assets/audio/core/noir/cyberware/overclock.wav",
+        "assets/audio/core/noir/cyberware/implant_boot.wav"
     },
     .encounter_stride = 96,
     .background = UINT32_C(0x061018),

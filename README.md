@@ -139,6 +139,13 @@ does not own game data or runtime logic.
   zones, retreat, and hostile pathfinding. Firearms expose accuracy, power,
   armor interaction, optimal and maximum range, AP cost, and noise as separate
   forecast factors.
+- Spell and cyberware feedback reports force, resistance, and drain with
+  color-independent markers and outcome words. Augmented role actions identify
+  the active implant and its power; Matrix actions show both armed and blocked
+  cooldown state. Reduced-motion and reduced-flash modes remove optional
+  animation and shake while retaining the numbers, labels, message log, and
+  semantic audio route. Run `make test-special-feedback` to replay the locked
+  presentation contract documented in `docs/special-feedback.md`.
 - Street Enforcers assault, Watch Drones preserve range, Kestrel Guards seek
   cover, ICE Hounds prioritize Cipher, Signal Sentries detect intruders, and
   Field Medics support wounded allies. Their authored perception, morale,

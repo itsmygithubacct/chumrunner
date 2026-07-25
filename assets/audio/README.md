@@ -24,6 +24,13 @@ semantic cues from the generated 64-file bank:
 - `core/noir/interface/dialogue_blip.wav`
 - `core/noir/stealth/alarm_raise.wav`
 - `core/noir/stealth/alarm_clear.wav`
+- `core/noir/combat/melee_swing.wav`
+- `core/noir/magic/magic_cast.wav`
+- `core/noir/magic/magic_impact.wav`
+- `core/noir/security/hack_failure.wav`
+- `core/noir/magic/magic_drain.wav`
+- `core/noir/cyberware/overclock.wav`
+- `core/noir/cyberware/implant_boot.wav`
 
 Four dependency-free procedural ambience renders provide continuous state:
 

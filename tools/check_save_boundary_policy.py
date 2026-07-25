@@ -33,6 +33,9 @@ NESTED_STRUCTS = (
     "chum_enemy",
     "chum_contract",
 )
+TRANSIENT_STRUCTS = {
+    "special_feedback": "chum_special_feedback",
+}
 NATIVE_TEST_KEYS = {"function", "command", "make_target"}
 IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
 
@@ -310,6 +313,17 @@ def validate(
     for field in transient:
         if state_reference(encoder, "game", field, "->"):
             fail(f"transient game_state field is encoded: {field}")
+    transient_leaf_count = len(transient)
+    for field, struct_name in TRANSIENT_STRUCTS.items():
+        if field not in transient:
+            fail(f"transient struct is not classified: {field}")
+        members = struct_fields(header, struct_name)
+        transient_leaf_count += len(members) - 1
+    normalizer = function_body(
+        game_source, "static void normalize_save_boundary_transients("
+    )
+    if "clear_special_feedback(game);" not in normalizer:
+        fail("special feedback is not reset at the save boundary")
 
     nested_policy = require_exact_keys(
         root["nested_structs"], set(NESTED_STRUCTS), "nested_structs"
@@ -385,9 +399,9 @@ def validate(
 
     return {
         "format_version": current_version,
-        "state_fields": len(actual_state),
+        "state_fields": len(persistent) + transient_leaf_count,
         "persistent_state_fields": len(persistent),
-        "transient_state_fields": len(transient),
+        "transient_state_fields": transient_leaf_count,
         "state_categories": len(categories),
         "nested_fields": nested_count,
         "mode_boundaries": boundary_counts["game_mode"],

@@ -393,9 +393,155 @@ const char *game_matrix_trace_stage_name(chum_matrix_trace_stage stage)
            names[(int)stage] : "?";
 }
 
+const char *game_special_feedback_kind_name(
+    chum_special_feedback_kind kind)
+{
+    static const char *const names[] = {
+        "NONE", "SPELL", "CYBERWARE", "COOLDOWN"
+    };
+    return kind >= CHUM_SPECIAL_FEEDBACK_NONE &&
+           kind <= CHUM_SPECIAL_FEEDBACK_COOLDOWN ?
+           names[(int)kind] : "?";
+}
+
+const char *game_special_feedback_outcome_name(
+    chum_special_feedback_outcome outcome)
+{
+    static const char *const names[] = {
+        "APPLIED", "RESISTED", "BLOCKED"
+    };
+    return outcome >= CHUM_SPECIAL_APPLIED &&
+           outcome <= CHUM_SPECIAL_BLOCKED ?
+           names[(int)outcome] : "?";
+}
+
+static uint32_t audio_cue_bit(game_audio_cue cue)
+{
+    return cue >= GAME_AUDIO_CONFIRM &&
+           (uint32_t)cue < GAME_AUDIO_CUE_COUNT ?
+           UINT32_C(1) << (unsigned int)cue : 0u;
+}
+
+uint32_t game_audio_mask_for_event(
+    const game_state *game, game_event event)
+{
+    uint32_t mask = 0u;
+    if (event == GAME_EVENT_CONFIRM)
+        mask = audio_cue_bit(GAME_AUDIO_CONFIRM);
+    else if (event == GAME_EVENT_ENCOUNTER)
+        mask = audio_cue_bit(GAME_AUDIO_ENCOUNTER);
+    else if (event == GAME_EVENT_SAVE)
+        mask = audio_cue_bit(GAME_AUDIO_SAVE);
+    else if (event == GAME_EVENT_ATTACK)
+        mask = audio_cue_bit(GAME_AUDIO_ATTACK);
+    else if (event == GAME_EVENT_HIT)
+        mask = audio_cue_bit(GAME_AUDIO_HIT);
+    else if (event == GAME_EVENT_MATRIX)
+        mask = audio_cue_bit(GAME_AUDIO_MATRIX);
+    else if (event == GAME_EVENT_MATRIX_SUCCESS)
+        mask = audio_cue_bit(GAME_AUDIO_MATRIX_SUCCESS);
+    else if (event == GAME_EVENT_TRACE)
+        mask = audio_cue_bit(GAME_AUDIO_TRACE);
+    else if (event == GAME_EVENT_REWARD)
+        mask = audio_cue_bit(GAME_AUDIO_REWARD);
+    else if (event == GAME_EVENT_CINEMATIC)
+        mask = audio_cue_bit(GAME_AUDIO_DIALOGUE);
+    else if (event == GAME_EVENT_MELEE)
+        mask = audio_cue_bit(GAME_AUDIO_MELEE);
+    else if (event == GAME_EVENT_MELEE_HIT)
+        mask = audio_cue_bit(GAME_AUDIO_MELEE) |
+               audio_cue_bit(GAME_AUDIO_HIT);
+
+    if (!game || game->special_feedback.ticks <= 0) return mask;
+    if (game->special_feedback.kind == CHUM_SPECIAL_FEEDBACK_SPELL &&
+        (event == GAME_EVENT_ATTACK || event == GAME_EVENT_HIT)) {
+        mask = audio_cue_bit(GAME_AUDIO_MAGIC_CAST) |
+               audio_cue_bit(GAME_AUDIO_MAGIC_DRAIN) |
+               audio_cue_bit(
+                   game->special_feedback.outcome ==
+                           CHUM_SPECIAL_RESISTED ?
+                   GAME_AUDIO_MAGIC_RESIST :
+                   GAME_AUDIO_MAGIC_IMPACT);
+    } else if (
+        game->special_feedback.kind == CHUM_SPECIAL_FEEDBACK_CYBERWARE &&
+        (event == GAME_EVENT_ATTACK || event == GAME_EVENT_HIT)) {
+        mask |= audio_cue_bit(GAME_AUDIO_CYBERWARE_ACTIVATE);
+    } else if (
+        game->special_feedback.kind == CHUM_SPECIAL_FEEDBACK_COOLDOWN &&
+        (event == GAME_EVENT_CONFIRM || event == GAME_EVENT_MATRIX ||
+         event == GAME_EVENT_MATRIX_SUCCESS || event == GAME_EVENT_TRACE)) {
+        if (game->special_feedback.outcome == CHUM_SPECIAL_BLOCKED)
+            mask = audio_cue_bit(GAME_AUDIO_COOLDOWN);
+        else
+            mask |= audio_cue_bit(GAME_AUDIO_COOLDOWN);
+    }
+    return mask;
+}
+
 static void set_message(game_state *game, const char *message)
 {
     if (game) (void)snprintf(game->message, sizeof game->message, "%s", message);
+}
+
+static void clear_special_feedback(game_state *game)
+{
+    if (!game) return;
+    game->special_feedback = (chum_special_feedback){
+        CHUM_SPECIAL_FEEDBACK_NONE,
+        CHUM_SPECIAL_APPLIED,
+        0, -1, -1, -1, 0, 0, 0, 0
+    };
+}
+
+static bool special_feedback_valid(const game_state *game)
+{
+    const chum_special_feedback *feedback;
+    if (!game) return false;
+    feedback = &game->special_feedback;
+    if (feedback->ticks < 0 ||
+        feedback->ticks > CHUM_SPECIAL_FEEDBACK_TICKS)
+        return false;
+    if (feedback->ticks == 0)
+        return feedback->kind == CHUM_SPECIAL_FEEDBACK_NONE &&
+               feedback->outcome == CHUM_SPECIAL_APPLIED &&
+               feedback->actor == -1 && feedback->target == -1 &&
+               feedback->source_id == -1 && feedback->force == 0 &&
+               feedback->resistance == 0 && feedback->drain == 0 &&
+               feedback->cooldown == 0;
+    if (feedback->kind < CHUM_SPECIAL_FEEDBACK_SPELL ||
+        feedback->kind > CHUM_SPECIAL_FEEDBACK_COOLDOWN ||
+        feedback->outcome < CHUM_SPECIAL_APPLIED ||
+        feedback->outcome > CHUM_SPECIAL_BLOCKED ||
+        feedback->actor < 0 || feedback->actor >= CHUM_CREW_COUNT ||
+        feedback->target < -1 || feedback->target >= CHUM_ENEMY_MAX ||
+        feedback->force < 0 || feedback->resistance < 0 ||
+        feedback->drain < 0 || feedback->cooldown < 0 ||
+        feedback->cooldown > 99)
+        return false;
+    if (feedback->kind == CHUM_SPECIAL_FEEDBACK_SPELL)
+        return feedback->source_id >= 0 &&
+               feedback->source_id < CHUM_SPELL_COUNT &&
+               feedback->force > 0 && feedback->drain > 0 &&
+               feedback->cooldown == 0 &&
+               feedback->outcome != CHUM_SPECIAL_BLOCKED;
+    if (feedback->kind == CHUM_SPECIAL_FEEDBACK_CYBERWARE) {
+        const chum_equipment *equipment =
+            game_content_equipment(feedback->source_id);
+        return equipment &&
+               equipment->slot == CHUM_SLOT_CYBERWARE &&
+               equipment->cyberware_effect != CHUM_CYBERWARE_NONE &&
+               feedback->force == equipment->power &&
+               feedback->resistance == 0 &&
+               feedback->drain == 0 &&
+               feedback->cooldown == 0 &&
+               feedback->outcome == CHUM_SPECIAL_APPLIED;
+    }
+    return feedback->source_id >= CHUM_PROGRAM_SPOOF &&
+           feedback->source_id <= CHUM_PROGRAM_PURGE &&
+           feedback->target == -1 && feedback->resistance == 0 &&
+           feedback->drain == 0 && feedback->cooldown > 0 &&
+           (feedback->outcome == CHUM_SPECIAL_APPLIED ||
+            feedback->outcome == CHUM_SPECIAL_BLOCKED);
 }
 
 static void clear_standard_attack(game_state *game)
@@ -3120,6 +3266,26 @@ static int spell_drain(const chum_crew_member *member,
            member->attributes[CHUM_ATTRIBUTE_WILL] / 3);
 }
 
+static void start_spell_feedback(
+    game_state *game, int crew_index, int spell_id,
+    int target, int force, int resistance, int drain, bool resisted)
+{
+    if (!game) return;
+    game->special_feedback = (chum_special_feedback){
+        CHUM_SPECIAL_FEEDBACK_SPELL,
+        resisted ? CHUM_SPECIAL_RESISTED : CHUM_SPECIAL_APPLIED,
+        CHUM_SPECIAL_FEEDBACK_TICKS,
+        crew_index,
+        target,
+        spell_id,
+        force,
+        resistance,
+        drain,
+        0
+    };
+    game->flash_ticks = maximum_int(game->flash_ticks, 4);
+}
+
 game_event game_spell_cast(game_state *game, int crew_index)
 {
     chum_crew_member *member;
@@ -3148,6 +3314,7 @@ game_event game_spell_cast(game_state *game, int crew_index)
         set_message(game, "Integration strain leaves no magic to channel.");
         return GAME_EVENT_CONFIRM;
     }
+    attack = rating + spell->potency;
     if (spell->role == CHUM_SPELL_OFFENSIVE ||
         spell->role == CHUM_SPELL_MANIPULATION) {
         int distance;
@@ -3177,6 +3344,10 @@ game_event game_spell_cast(game_state *game, int crew_index)
         resisted = attack <= resistance;
     }
     drain = spell_drain(member, spell);
+    start_spell_feedback(
+        game, crew_index, member->active_spell,
+        enemy ? game->target_enemy : -1,
+        attack, resistance, drain, resisted);
     incapacitated = add_stun(game, crew_index, drain);
     facility_add_noise(game, maximum_int(1, spell->drain - 1));
     if (incapacitated && !crew_alive(game)) {
@@ -3208,19 +3379,19 @@ game_event game_spell_cast(game_state *game, int crew_index)
         }
     } else if (spell->role == CHUM_SPELL_DEFENSIVE) {
         member->magic_barrier = spell->potency + rating / 2;
-        (void)snprintf(
-            game->message, sizeof game->message,
-            "%s raises barrier %d; sustaining lowers magic by 2; drain %d.",
-            spell->name, member->magic_barrier, drain);
+            (void)snprintf(
+                game->message, sizeof game->message,
+                "%s force %d raises barrier %d; sustain -2; drain %d.",
+                spell->name, attack, member->magic_barrier, drain);
     } else if (spell->role == CHUM_SPELL_HEALING) {
         int restored = minimum_int(
             member->max_hp - member->hp,
             spell->potency + rating / 3);
         member->hp += maximum_int(0, restored);
-        (void)snprintf(
-            game->message, sizeof game->message,
-            "%s restores %d physical condition; drain %d.",
-            spell->name, maximum_int(0, restored), drain);
+            (void)snprintf(
+                game->message, sizeof game->message,
+                "%s force %d restores %d physical condition; drain %d.",
+                spell->name, attack, maximum_int(0, restored), drain);
     } else if (spell->role == CHUM_SPELL_DETECTION) {
         for (index = 0; index < game->enemy_count; ++index)
             if (enemy_active(&game->enemies[index]))
@@ -3229,16 +3400,16 @@ game_event game_spell_cast(game_state *game, int crew_index)
             maximum_int(0, game->facility_awareness - spell->potency);
         (void)snprintf(
             game->message, sizeof game->message,
-            "%s marks active hostiles and reads patrol intent; drain %d.",
-            spell->name, drain);
+            "%s force %d marks hostiles and reads intent; drain %d.",
+            spell->name, attack, drain);
     } else if (spell->role == CHUM_SPELL_CONCEALMENT) {
         game->stealth_mode = facility_active(game) ? 1 : game->stealth_mode;
         game->facility_awareness =
             maximum_int(0, game->facility_awareness - spell->potency);
         (void)snprintf(
             game->message, sizeof game->message,
-            "%s blurs the crew; sustaining lowers magic by 2; drain %d.",
-            spell->name, drain);
+            "%s force %d blurs the crew; sustain -2; drain %d.",
+            spell->name, attack, drain);
     } else if (!resisted) {
         enemy->status = CHUM_STATUS_JAMMED;
         enemy->morale = maximum_int(0, enemy->morale - spell->potency);
@@ -3656,6 +3827,7 @@ void game_init(game_state *game)
     game->matrix_operator = CHUM_ROLE_DECKER;
     clear_standard_attack(game);
     clear_enemy_attack(game);
+    clear_special_feedback(game);
     game->cinematic_id = -1;
     game->cinematic_return_mode = GAME_MODE_WORLD;
     game->cinematic_journal_cursor = -1;
@@ -4313,6 +4485,12 @@ void game_update(game_state *game)
             0, game->enemy_attack_ticks - presentation_step);
         if (game->enemy_attack_ticks == 0)
             clear_enemy_attack(game);
+    }
+    if (game->special_feedback.ticks > 0) {
+        game->special_feedback.ticks = maximum_int(
+            0, game->special_feedback.ticks - presentation_step);
+        if (game->special_feedback.ticks == 0)
+            clear_special_feedback(game);
     }
     if (game->walk_ticks > 0u) {
         game->walk_ticks--;
@@ -6723,6 +6901,34 @@ static game_event tactical_interact(game_state *game)
     return GAME_EVENT_CONFIRM;
 }
 
+static void start_cyberware_feedback(game_state *game, int crew_index)
+{
+    const chum_crew_member *member;
+    const chum_equipment *equipment;
+    if (!game || crew_index < 0 || crew_index >= CHUM_CREW_COUNT)
+        return;
+    member = &game->crew[crew_index];
+    equipment = game_content_equipment(member->cyberware_id);
+    if (!equipment || equipment->slot != CHUM_SLOT_CYBERWARE ||
+        equipment->cyberware_effect == CHUM_CYBERWARE_NONE ||
+        (member->installed_cyberware_mask &
+         equipment_bit(member->cyberware_id)) == 0u)
+        return;
+    game->special_feedback = (chum_special_feedback){
+        CHUM_SPECIAL_FEEDBACK_CYBERWARE,
+        CHUM_SPECIAL_APPLIED,
+        CHUM_SPECIAL_FEEDBACK_TICKS,
+        crew_index,
+        game->target_enemy,
+        member->cyberware_id,
+        equipment->power,
+        0,
+        0,
+        0
+    };
+    game->flash_ticks = maximum_int(game->flash_ticks, 2);
+}
+
 game_event game_tactical_action(game_state *game, chum_action action)
 {
     chum_crew_member *actor;
@@ -6952,6 +7158,7 @@ game_event game_tactical_action(game_state *game, chum_action action)
             return GAME_EVENT_NONE;
         }
         actor->edge--;
+        clear_special_feedback(game);
         if (game->active_crew == CHUM_ROLE_STREET_SAMURAI) {
             if (!game_derive_stats(actor, &derived)) return GAME_EVENT_NONE;
             if (game->starter_archetype == CHUM_ARCHETYPE_IRON_JACKAL) {
@@ -6969,6 +7176,7 @@ game_event game_tactical_action(game_state *game, chum_action action)
                         "Jackal Burst has no line of sight or range.");
                     return GAME_EVENT_NONE;
                 }
+                start_cyberware_feedback(game, game->active_crew);
                 actor->weapon_ammo[actor->weapon_id] -= 3;
                 facility_add_noise(
                     game,
@@ -6983,6 +7191,7 @@ game_event game_tactical_action(game_state *game, chum_action action)
                     "Jackal Burst pierces armor and marks the target.");
             } else if (game->starter_archetype ==
                        CHUM_ARCHETYPE_GHOST_WIRE) {
+                start_cyberware_feedback(game, game->active_crew);
                 game->trace = minimum_int(100, game->trace + 12);
                 facility_add_noise(game, 4);
                 damage = 6 + derived.matrix_score +
@@ -7013,6 +7222,7 @@ game_event game_tactical_action(game_state *game, chum_action action)
                     "Ember Veil ignores armor; channeling adds three Stun.");
             }
         } else if (game->active_crew == CHUM_ROLE_DECKER) {
+            start_cyberware_feedback(game, game->active_crew);
             game->trace = minimum_int(100, game->trace + 20);
             facility_add_noise(game, 4);
             damage = 8 + member_cyberware(actor) * 2 + actor->loyalty / 3;
@@ -7023,6 +7233,7 @@ game_event game_tactical_action(game_state *game, chum_action action)
             set_message(game, "Ghost Hack jams the target and spoofs hostile telemetry.");
         } else {
             int index;
+            start_cyberware_feedback(game, game->active_crew);
             facility_add_noise(game, 7);
             for (index = 0; index < game->enemy_count; ++index) {
                 if (game->enemies[index].hp <= 0) continue;
@@ -7743,6 +7954,18 @@ game_event game_matrix_action(game_state *game, chum_program program_id)
         return GAME_EVENT_CONFIRM;
     }
     if (operator->program_cooldown[(int)program_id] > 0) {
+        game->special_feedback = (chum_special_feedback){
+            CHUM_SPECIAL_FEEDBACK_COOLDOWN,
+            CHUM_SPECIAL_BLOCKED,
+            CHUM_SPECIAL_FEEDBACK_TICKS,
+            game->matrix_operator,
+            -1,
+            (int)program_id,
+            program->rating,
+            0,
+            0,
+            operator->program_cooldown[(int)program_id]
+        };
         (void)snprintf(
             game->message, sizeof game->message,
             "%s refreshes in %d turn%s.",
@@ -7882,6 +8105,18 @@ game_event game_matrix_action(game_state *game, chum_program program_id)
     }
     operator->program_cooldown[(int)program_id] =
         program->refresh_cost;
+    game->special_feedback = (chum_special_feedback){
+        CHUM_SPECIAL_FEEDBACK_COOLDOWN,
+        CHUM_SPECIAL_APPLIED,
+        CHUM_SPECIAL_FEEDBACK_TICKS,
+        game->matrix_operator,
+        -1,
+        (int)program_id,
+        program->rating,
+        0,
+        0,
+        program->refresh_cost
+    };
     game->matrix_ap--;
     if (objective_ready && objective_success && file_ready)
         return matrix_complete_objective(game);
@@ -8693,6 +8928,8 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
                      game->combat_round < 0 || game->flash_ticks < 0 ||
                      game->flash_ticks > 8))
         message = "tactical counters are invalid";
+    if (!message && !special_feedback_valid(game))
+        message = "special feedback presentation is invalid";
     if (!message &&
         (game->standard_attack_ticks < 0 ||
          game->standard_attack_ticks > CHUM_STANDARD_ATTACK_TICKS ||
@@ -14707,6 +14944,215 @@ static bool matrix_test_enter(game_state *game)
     return game_enter_matrix(game) == GAME_EVENT_MATRIX;
 }
 
+bool game_special_feedback_selftest(
+    char *error, size_t error_size,
+    chum_special_feedback_report *report)
+{
+    chum_special_feedback_report result = {0};
+    game_state game;
+    game_event event;
+    uint32_t audio_seen = 0u;
+    uint32_t special_audio =
+        audio_cue_bit(GAME_AUDIO_MAGIC_CAST) |
+        audio_cue_bit(GAME_AUDIO_MAGIC_IMPACT) |
+        audio_cue_bit(GAME_AUDIO_MAGIC_RESIST) |
+        audio_cue_bit(GAME_AUDIO_MAGIC_DRAIN) |
+        audio_cue_bit(GAME_AUDIO_CYBERWARE_ACTIVATE) |
+        audio_cue_bit(GAME_AUDIO_COOLDOWN);
+    int index;
+
+    game_init(&game);
+    if (!apply_starter_archetype(&game, CHUM_ARCHETYPE_EMBER_SEER) ||
+        game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size, "spell feedback fixture failed");
+    game.active_crew = 0;
+    game.target_enemy = 0;
+    game.crew[0].battle_x = 1;
+    game.crew[0].battle_y = 1;
+    game.enemies[0].x = 3;
+    game.enemies[0].y = 1;
+    game.crew[0].active_spell = 0;
+    event = game_spell_cast(&game, 0);
+    if (event != GAME_EVENT_HIT ||
+        game.special_feedback.kind != CHUM_SPECIAL_FEEDBACK_SPELL ||
+        game.special_feedback.outcome != CHUM_SPECIAL_APPLIED ||
+        game.special_feedback.force <= game.special_feedback.resistance ||
+        game.special_feedback.drain <= 0 ||
+        game.special_feedback.source_id != 0 ||
+        !special_feedback_valid(&game))
+        return fail_test(
+            error, error_size,
+            "applied spell feedback omitted force, resistance, or drain");
+    audio_seen |= game_audio_mask_for_event(&game, event);
+    result.spell_states++;
+    result.force_checks++;
+    result.resistance_checks++;
+    result.drain_checks++;
+
+    game_init(&game);
+    if (!apply_starter_archetype(&game, CHUM_ARCHETYPE_EMBER_SEER) ||
+        game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size, "resisted feedback fixture failed");
+    game.active_crew = 0;
+    game.crew[0].attributes[CHUM_ATTRIBUTE_WILL] = 1;
+    game.crew[0].skills[CHUM_SKILL_MAGIC] = 1;
+    sync_member_derived(&game.crew[0], true);
+    game.crew[0].active_spell = 0;
+    game.target_enemy = 0;
+    game.enemies[0].archetype = 4;
+    game.enemies[0].x = 3;
+    game.enemies[0].y = 1;
+    event = game_spell_cast(&game, 0);
+    if (event != GAME_EVENT_ATTACK ||
+        game.special_feedback.kind != CHUM_SPECIAL_FEEDBACK_SPELL ||
+        game.special_feedback.outcome != CHUM_SPECIAL_RESISTED ||
+        game.special_feedback.resistance < game.special_feedback.force ||
+        game.special_feedback.drain <= 0 ||
+        !special_feedback_valid(&game))
+        return fail_test(
+            error, error_size,
+            "resisted spell feedback omitted comparison or drain");
+    audio_seen |= game_audio_mask_for_event(&game, event);
+    result.spell_states++;
+    result.force_checks++;
+    result.resistance_checks++;
+    result.drain_checks++;
+
+    game_init(&game);
+    if (!apply_starter_archetype(&game, CHUM_ARCHETYPE_EMBER_SEER) ||
+        game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size, "reduced spell feedback fixture failed");
+    game.active_crew = 0;
+    game.crew[0].known_spell_mask |= spell_bit(2);
+    game.crew[0].active_spell = 2;
+    game.crew[0].hp = maximum_int(1, game.crew[0].max_hp - 10);
+    game.cinematic_reduced_motion = 1;
+    game.accessibility_reduced_flash = 1;
+    event = game_spell_cast(&game, 0);
+    if (event != GAME_EVENT_HIT ||
+        game.special_feedback.kind != CHUM_SPECIAL_FEEDBACK_SPELL ||
+        game.special_feedback.outcome != CHUM_SPECIAL_APPLIED ||
+        game.special_feedback.resistance != 0 ||
+        game.special_feedback.force <= 0 ||
+        game.special_feedback.drain <= 0 ||
+        !special_feedback_valid(&game))
+        return fail_test(
+            error, error_size,
+            "reduced-effects spell feedback lost required semantics");
+    audio_seen |= game_audio_mask_for_event(&game, event);
+    result.spell_states++;
+    result.force_checks++;
+    result.drain_checks++;
+    result.reduced_modes += 2;
+
+    for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+        const chum_equipment *equipment;
+        game_init(&game);
+        if (game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER)
+            return fail_test(
+                error, error_size, "cyberware feedback fixture failed");
+        game.active_crew = index;
+        game.target_enemy = 0;
+        game.action_points = CHUM_MAX_ACTION_POINTS;
+        game.crew[index].edge = game.crew[index].max_edge;
+        game.crew[index].battle_x = 1;
+        game.crew[index].battle_y = 1;
+        game.enemies[0].x = 3;
+        game.enemies[0].y = 1;
+        equipment =
+            game_content_equipment(game.crew[index].cyberware_id);
+        event = game_tactical_action(&game, CHUM_ACTION_ROLE);
+        if (event == GAME_EVENT_NONE || !equipment ||
+            game.special_feedback.kind !=
+                CHUM_SPECIAL_FEEDBACK_CYBERWARE ||
+            game.special_feedback.outcome != CHUM_SPECIAL_APPLIED ||
+            game.special_feedback.actor != index ||
+            game.special_feedback.source_id !=
+                game.crew[index].cyberware_id ||
+            game.special_feedback.force != equipment->power ||
+            !special_feedback_valid(&game))
+            return fail_test(
+                error, error_size,
+                "cyberware role activation feedback is incomplete");
+        audio_seen |= game_audio_mask_for_event(&game, event);
+        result.cyberware_activations++;
+    }
+
+    if (!matrix_test_enter(&game))
+        return fail_test(
+            error, error_size, "cooldown feedback fixture failed");
+    event = game_matrix_action(&game, CHUM_PROGRAM_SPOOF);
+    if ((event != GAME_EVENT_MATRIX && event != GAME_EVENT_TRACE) ||
+        game.special_feedback.kind != CHUM_SPECIAL_FEEDBACK_COOLDOWN ||
+        game.special_feedback.outcome != CHUM_SPECIAL_APPLIED ||
+        game.special_feedback.source_id != CHUM_PROGRAM_SPOOF ||
+        game.special_feedback.cooldown <= 0 ||
+        !special_feedback_valid(&game))
+        return fail_test(
+            error, error_size,
+            "program execution did not arm visible cooldown feedback");
+    audio_seen |= game_audio_mask_for_event(&game, event);
+    result.cooldown_states++;
+    event = game_matrix_action(&game, CHUM_PROGRAM_SPOOF);
+    if (event != GAME_EVENT_CONFIRM ||
+        game.special_feedback.kind != CHUM_SPECIAL_FEEDBACK_COOLDOWN ||
+        game.special_feedback.outcome != CHUM_SPECIAL_BLOCKED ||
+        game.special_feedback.cooldown <= 0 ||
+        !special_feedback_valid(&game))
+        return fail_test(
+            error, error_size,
+            "blocked program did not preserve visible cooldown feedback");
+    audio_seen |= game_audio_mask_for_event(&game, event);
+    result.cooldown_states++;
+
+    if ((audio_seen & special_audio) != special_audio ||
+        mask_count(audio_seen & special_audio) != 6)
+        return fail_test(
+            error, error_size,
+            "special feedback audio routes are incomplete");
+    result.audio_routes = 6;
+    if (strcmp(
+            game_special_feedback_kind_name(
+                CHUM_SPECIAL_FEEDBACK_SPELL), "SPELL") != 0 ||
+        strcmp(
+            game_special_feedback_kind_name(
+                CHUM_SPECIAL_FEEDBACK_CYBERWARE), "CYBERWARE") != 0 ||
+        strcmp(
+            game_special_feedback_kind_name(
+                CHUM_SPECIAL_FEEDBACK_COOLDOWN), "COOLDOWN") != 0 ||
+        strcmp(
+            game_special_feedback_outcome_name(
+                CHUM_SPECIAL_RESISTED), "RESISTED") != 0 ||
+        strcmp(
+            game_special_feedback_outcome_name(
+                CHUM_SPECIAL_BLOCKED), "BLOCKED") != 0)
+        return fail_test(
+            error, error_size,
+            "color-independent semantic labels are incomplete");
+    result.semantic_markers = 3;
+    result.render_fixtures = 5;
+
+    if (result.spell_states != 3 ||
+        result.force_checks != 3 ||
+        result.resistance_checks != 2 ||
+        result.drain_checks != 3 ||
+        result.cyberware_activations != 3 ||
+        result.cooldown_states != 2 ||
+        result.audio_routes != 6 ||
+        result.semantic_markers != 3 ||
+        result.reduced_modes != 2 ||
+        result.render_fixtures != 5)
+        return fail_test(
+            error, error_size,
+            "special feedback coverage totals differ");
+    if (report) *report = result;
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
 static bool matrix_find_node(const game_state *game, char wanted,
                              int *found_x, int *found_y)
 {
@@ -16400,6 +16846,7 @@ static void normalize_save_boundary_transients(game_state *game)
     game->enemy_attack_actor = -1;
     game->enemy_attack_target = -1;
     game->enemy_attack_damage = 0;
+    clear_special_feedback(game);
     game->cinematic_skip_held = 0;
     game->cinematic_skip_ticks = 0;
     game->accessibility_text_speed = GAME_TEXT_SPEED_INSTANT;
@@ -16599,6 +17046,8 @@ bool game_save_boundary_selftest(char *error, size_t error_size,
             game.walk_ticks = 5u;
             game.walk_phase = 9u;
         } else if (mode == GAME_MODE_ENCOUNTER) {
+            const chum_equipment *equipment = game_content_equipment(
+                game.crew[game.active_crew].cyberware_id);
             game.standard_attack_ticks = 5;
             game.standard_attack_actor = game.active_crew;
             game.standard_attack_target = game.target_enemy;
@@ -16606,6 +17055,18 @@ bool game_save_boundary_selftest(char *error, size_t error_size,
             game.enemy_attack_actor = 0;
             game.enemy_attack_target = game.active_crew;
             game.enemy_attack_damage = 3;
+            game.special_feedback = (chum_special_feedback){
+                CHUM_SPECIAL_FEEDBACK_CYBERWARE,
+                CHUM_SPECIAL_APPLIED,
+                7,
+                game.active_crew,
+                game.target_enemy,
+                game.crew[game.active_crew].cyberware_id,
+                equipment ? equipment->power : 0,
+                0,
+                0,
+                0
+            };
         } else if (mode == GAME_MODE_CINEMATIC) {
             game.cinematic_skip_held = 1;
             game.cinematic_skip_ticks = 3;
@@ -16685,7 +17146,7 @@ bool game_save_boundary_selftest(char *error, size_t error_size,
         result.matrix_trace_stages++;
     }
 
-    result.transient_fields = 22;
+    result.transient_fields = 32;
     if (report) *report = result;
     if (error && error_size) error[0] = '\0';
     return true;

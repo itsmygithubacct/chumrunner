@@ -37,34 +37,14 @@ static int selected_terminal_file(const game_state *game)
     return -1;
 }
 
-static void play_event(game_audio *audio, game_event event)
+static void play_event(
+    game_audio *audio, const game_state *game, game_event event)
 {
-    if (event == GAME_EVENT_CONFIRM)
-        game_audio_play(audio, GAME_AUDIO_CONFIRM);
-    else if (event == GAME_EVENT_ENCOUNTER)
-        game_audio_play(audio, GAME_AUDIO_ENCOUNTER);
-    else if (event == GAME_EVENT_SAVE)
-        game_audio_play(audio, GAME_AUDIO_SAVE);
-    else if (event == GAME_EVENT_ATTACK)
-        game_audio_play(audio, GAME_AUDIO_ATTACK);
-    else if (event == GAME_EVENT_HIT)
-        game_audio_play(audio, GAME_AUDIO_HIT);
-    else if (event == GAME_EVENT_MATRIX)
-        game_audio_play(audio, GAME_AUDIO_MATRIX);
-    else if (event == GAME_EVENT_MATRIX_SUCCESS)
-        game_audio_play(audio, GAME_AUDIO_MATRIX_SUCCESS);
-    else if (event == GAME_EVENT_TRACE)
-        game_audio_play(audio, GAME_AUDIO_TRACE);
-    else if (event == GAME_EVENT_REWARD)
-        game_audio_play(audio, GAME_AUDIO_REWARD);
-    else if (event == GAME_EVENT_CINEMATIC)
-        game_audio_play(audio, GAME_AUDIO_DIALOGUE);
-    else if (event == GAME_EVENT_MELEE)
-        game_audio_play(audio, GAME_AUDIO_MELEE);
-    else if (event == GAME_EVENT_MELEE_HIT) {
-        game_audio_play(audio, GAME_AUDIO_MELEE);
-        game_audio_play(audio, GAME_AUDIO_HIT);
-    }
+    uint32_t mask = game_audio_mask_for_event(game, event);
+    uint32_t cue;
+    for (cue = 0u; cue < GAME_AUDIO_CUE_COUNT; ++cue)
+        if ((mask & (UINT32_C(1) << cue)) != 0u)
+            game_audio_play(audio, (game_audio_cue)cue);
 }
 
 static bool init_state_store(kilixstate_store *store, const char *base)
@@ -438,6 +418,27 @@ static int special_test(void)
     return EXIT_SUCCESS;
 }
 
+static int special_feedback_test(void)
+{
+    char error[160];
+    chum_special_feedback_report report = {0};
+    if (!game_special_feedback_selftest(
+            error, sizeof error, &report)) {
+        (void)fprintf(stderr, "FAIL special feedback: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS special-feedback spell-states=%d force=%d resistance=%d "
+        "drain=%d cyberware=%d cooldown=%d audio=%d semantics=%d "
+        "reduced=%d renders=%d\n",
+        report.spell_states, report.force_checks,
+        report.resistance_checks, report.drain_checks,
+        report.cyberware_activations, report.cooldown_states,
+        report.audio_routes, report.semantic_markers,
+        report.reduced_modes, report.render_fixtures);
+    return EXIT_SUCCESS;
+}
+
 static int matrix_test(void)
 {
     char error[160];
@@ -707,6 +708,11 @@ static int render_test(const char *path)
     uint32_t recoil_hash;
     uint32_t enemy_attack_hash;
     uint32_t melee_hash;
+    uint32_t spell_hash;
+    uint32_t spell_resist_hash;
+    uint32_t spell_reduced_hash;
+    uint32_t cyberware_hash;
+    uint32_t cooldown_hash;
     uint32_t downed_hash;
     uint32_t world_hash;
     uint32_t dialogue_hash;
@@ -1180,6 +1186,149 @@ static int render_test(const char *path)
     }
 
     game_init(&game);
+    if (game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    game.enemy_count = 1;
+    game.target_enemy = 0;
+    game.active_crew = 0;
+    game.crew[0].battle_x = 1;
+    game.crew[0].battle_y = 3;
+    game.enemies[0].x = 4;
+    game.enemies[0].y = 3;
+    game.special_feedback = (chum_special_feedback){
+        CHUM_SPECIAL_FEEDBACK_SPELL,
+        CHUM_SPECIAL_APPLIED,
+        CHUM_SPECIAL_FEEDBACK_TICKS - 5,
+        0, 0, 0, 31, 12, 3, 0
+    };
+    game.flash_ticks = 4;
+    (void)snprintf(
+        game.message, sizeof game.message,
+        "EMBER LANCE: force 31 beats resistance 12; drain 3.");
+    if (!game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    spell_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(&renderer, path, "spell")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    game.special_feedback = (chum_special_feedback){
+        CHUM_SPECIAL_FEEDBACK_SPELL,
+        CHUM_SPECIAL_RESISTED,
+        CHUM_SPECIAL_FEEDBACK_TICKS - 5,
+        0, 0, 0, 14, 21, 3, 0
+    };
+    (void)snprintf(
+        game.message, sizeof game.message,
+        "EMBER LANCE: resistance 21 holds against force 14; drain 3.");
+    if (!game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    spell_resist_hash =
+        kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(
+            &renderer, path, "spell-resisted")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    game.special_feedback = (chum_special_feedback){
+        CHUM_SPECIAL_FEEDBACK_SPELL,
+        CHUM_SPECIAL_APPLIED,
+        CHUM_SPECIAL_FEEDBACK_TICKS - 5,
+        0, -1, 2, 27, 0, 2, 0
+    };
+    game.cinematic_reduced_motion = 1;
+    game.accessibility_reduced_flash = 1;
+    (void)snprintf(
+        game.message, sizeof game.message,
+        "MENDER THREAD: force 27 restores condition; drain 2.");
+    if (!game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    spell_reduced_hash =
+        kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(
+            &renderer, path, "spell-reduced")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    game_init(&game);
+    if (game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    game.special_feedback = (chum_special_feedback){
+        CHUM_SPECIAL_FEEDBACK_CYBERWARE,
+        CHUM_SPECIAL_APPLIED,
+        CHUM_SPECIAL_FEEDBACK_TICKS - 4,
+        0,
+        game.target_enemy,
+        game.crew[0].cyberware_id,
+        game_content_equipment(game.crew[0].cyberware_id)->power,
+        0, 0, 0
+    };
+    (void)snprintf(
+        game.message, sizeof game.message,
+        "REFLEX RIG overclock active; role action augmented.");
+    if (!game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    cyberware_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(&renderer, path, "cyberware")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    game_init(&game);
+    game.area_id = 1;
+    game.player_x = 14;
+    game.player_y = 7;
+    game.map_mask |= UINT32_C(1) << 1u;
+    if (game_enter_matrix(&game) != GAME_EVENT_MATRIX) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    game.crew[game.matrix_operator].
+        program_cooldown[CHUM_PROGRAM_SPOOF] = 2;
+    game.special_feedback = (chum_special_feedback){
+        CHUM_SPECIAL_FEEDBACK_COOLDOWN,
+        CHUM_SPECIAL_BLOCKED,
+        CHUM_SPECIAL_FEEDBACK_TICKS - 4,
+        game.matrix_operator,
+        -1,
+        CHUM_PROGRAM_SPOOF,
+        game_content_program(CHUM_PROGRAM_SPOOF)->rating,
+        0, 0, 2
+    };
+    (void)snprintf(
+        game.message, sizeof game.message,
+        "SPOOF refreshes in 2 turns; choose another active program.");
+    if (!game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    cooldown_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(&renderer, path, "cooldown")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    game_init(&game);
     if (game_open_character(&game) == GAME_EVENT_NONE ||
         game_character_toggle_section(&game) == GAME_EVENT_NONE ||
         game_character_toggle_section(&game) == GAME_EVENT_NONE) {
@@ -1203,6 +1352,11 @@ static int render_test(const char *path)
         recoil_hash != GAME_EXPECTED_RECOIL_RENDER_CRC ||
         enemy_attack_hash != GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC ||
         melee_hash != GAME_EXPECTED_MELEE_RENDER_CRC ||
+        spell_hash != GAME_EXPECTED_SPELL_RENDER_CRC ||
+        spell_resist_hash != GAME_EXPECTED_SPELL_RESIST_RENDER_CRC ||
+        spell_reduced_hash != GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC ||
+        cyberware_hash != GAME_EXPECTED_CYBERWARE_RENDER_CRC ||
+        cooldown_hash != GAME_EXPECTED_COOLDOWN_RENDER_CRC ||
         world_hash != GAME_EXPECTED_WORLD_RENDER_CRC ||
         dialogue_hash != GAME_EXPECTED_DIALOGUE_RENDER_CRC ||
         matrix_hash != GAME_EXPECTED_MATRIX_RENDER_CRC ||
@@ -1227,6 +1381,9 @@ static int render_test(const char *path)
                       "recoil=%08x/%08x "
                       "enemy-attack=%08x/%08x "
                       "melee=%08x/%08x "
+                      "spell=%08x/%08x resist=%08x/%08x "
+                      "spell-reduced=%08x/%08x "
+                      "cyberware=%08x/%08x cooldown=%08x/%08x "
                       "world=%08x/%08x dialogue=%08x/%08x matrix=%08x/%08x "
                       "brine=%08x/%08x sump=%08x/%08x cinder=%08x/%08x "
                       "pale=%08x/%08x glassbank=%08x/%08x "
@@ -1241,6 +1398,15 @@ static int render_test(const char *path)
                       GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC,
                       enemy_attack_hash,
                       GAME_EXPECTED_MELEE_RENDER_CRC, melee_hash,
+                      GAME_EXPECTED_SPELL_RENDER_CRC, spell_hash,
+                      GAME_EXPECTED_SPELL_RESIST_RENDER_CRC,
+                      spell_resist_hash,
+                      GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC,
+                      spell_reduced_hash,
+                      GAME_EXPECTED_CYBERWARE_RENDER_CRC,
+                      cyberware_hash,
+                      GAME_EXPECTED_COOLDOWN_RENDER_CRC,
+                      cooldown_hash,
                       GAME_EXPECTED_WORLD_RENDER_CRC, world_hash,
                       GAME_EXPECTED_DIALOGUE_RENDER_CRC, dialogue_hash,
                       GAME_EXPECTED_MATRIX_RENDER_CRC, matrix_hash,
@@ -1267,6 +1433,8 @@ static int render_test(const char *path)
     (void)printf("PASS render game=%s size=%dx%d tactical=%08x "
                  "recoil=%08x enemy-attack=%08x downed=%08x "
                  "melee=%08x "
+                 "spell=%08x resist=%08x spell-reduced=%08x "
+                 "cyberware=%08x cooldown=%08x "
                  "world=%08x dialogue=%08x matrix=%08x "
                  "brine=%08x sump=%08x cinder=%08x pale=%08x "
                  "glassbank=%08x "
@@ -1277,6 +1445,8 @@ static int render_test(const char *path)
                  GAME_PROFILE.id, renderer.width, renderer.height, hash,
                  recoil_hash, enemy_attack_hash, downed_hash,
                  melee_hash,
+                 spell_hash, spell_resist_hash, spell_reduced_hash,
+                 cyberware_hash, cooldown_hash,
                  world_hash, dialogue_hash, matrix_hash,
                  brine_hash,
                  sump_hash, cinder_hash, pale_hash, glassbank_hash,
@@ -1813,7 +1983,7 @@ static void handle_key(const kittykb_event *event, game_state *game,
                 game, event->action != KITTYKB_ACTION_RELEASE);
         }
         if (event->action == KITTYKB_ACTION_PRESS)
-            play_event(audio, result);
+            play_event(audio, game, result);
         return;
     }
     if (event->action == KITTYKB_ACTION_RELEASE) return;
@@ -1847,7 +2017,7 @@ static void handle_key(const kittykb_event *event, game_state *game,
             if (loaded != KILIXSTATE_OK) set_status(game, "Load", loaded);
             else result = GAME_EVENT_CONFIRM;
         }
-        play_event(audio, result);
+        play_event(audio, game, result);
         return;
     }
     if (game->mode == GAME_MODE_JOURNAL) {
@@ -1863,7 +2033,7 @@ static void handle_key(const kittykb_event *event, game_state *game,
         else if (!repeat && (event->key == KITTYKB_KEY_ESCAPE ||
                              event_letter(event, 'j')))
             result = game_back(game);
-        play_event(audio, result);
+        play_event(audio, game, result);
         return;
     }
     if (game->mode == GAME_MODE_NEW_GAME) {
@@ -1904,7 +2074,7 @@ static void handle_key(const kittykb_event *event, game_state *game,
             if (loaded != KILIXSTATE_OK) set_status(game, "Load", loaded);
             else result = GAME_EVENT_CONFIRM;
         }
-        play_event(audio, result);
+        play_event(audio, game, result);
         return;
     }
     if (game->mode == GAME_MODE_CHARACTER) {
@@ -1934,7 +2104,7 @@ static void handle_key(const kittykb_event *event, game_state *game,
             if (loaded != KILIXSTATE_OK) set_status(game, "Load", loaded);
             else result = GAME_EVENT_CONFIRM;
         }
-        play_event(audio, result);
+        play_event(audio, game, result);
         return;
     }
     if (game->mode == GAME_MODE_INVENTORY) {
@@ -1987,7 +2157,7 @@ static void handle_key(const kittykb_event *event, game_state *game,
             if (loaded != KILIXSTATE_OK) set_status(game, "Load", loaded);
             else result = GAME_EVENT_CONFIRM;
         }
-        play_event(audio, result);
+        play_event(audio, game, result);
         return;
     }
     if (game->mode == GAME_MODE_VENDOR) {
@@ -2023,7 +2193,7 @@ static void handle_key(const kittykb_event *event, game_state *game,
             if (loaded != KILIXSTATE_OK) set_status(game, "Load", loaded);
             else result = GAME_EVENT_CONFIRM;
         }
-        play_event(audio, result);
+        play_event(audio, game, result);
         return;
     }
     if (game->mode == GAME_MODE_SERVICES) {
@@ -2056,7 +2226,7 @@ static void handle_key(const kittykb_event *event, game_state *game,
             if (loaded != KILIXSTATE_OK) set_status(game, "Load", loaded);
             else result = GAME_EVENT_CONFIRM;
         }
-        play_event(audio, result);
+        play_event(audio, game, result);
         return;
     }
     if (game->mode == GAME_MODE_TERMINAL) {
@@ -2103,7 +2273,7 @@ static void handle_key(const kittykb_event *event, game_state *game,
             if (loaded != KILIXSTATE_OK) set_status(game, "Load", loaded);
             else result = GAME_EVENT_CONFIRM;
         }
-        play_event(audio, result);
+        play_event(audio, game, result);
         return;
     }
     if (!repeat && game->mode == GAME_MODE_INTERLUDE &&
@@ -2273,7 +2443,7 @@ static void handle_key(const kittykb_event *event, game_state *game,
     if (result != GAME_EVENT_NONE && game->mode == GAME_MODE_DIALOGUE)
         game_audio_play(audio, GAME_AUDIO_DIALOGUE);
     else
-        play_event(audio, result);
+        play_event(audio, game, result);
 }
 
 static void handle_input_action(
@@ -3486,7 +3656,7 @@ static void usage(const char *program)
         "--character-sheet-test | "
         "--economy-test | --contract-test | --infiltration-test | "
         "--combat-choice-test | --recovery-economy-test | "
-        "--special-test | --matrix-test | "
+        "--special-test | --special-feedback-test | --matrix-test | "
         "--dialogue-test | "
         "--store-availability-test | "
         "--acquisition-route-test | "
@@ -3524,6 +3694,8 @@ int main(int argc, char **argv)
     if (argc == 2 &&
         strcmp(argv[1], "--character-sheet-test") == 0)
         return character_sheet_test();
+    if (argc == 2 && strcmp(argv[1], "--special-feedback-test") == 0)
+        return special_feedback_test();
     if (game_graphics_init()) (void)atexit(game_graphics_shutdown);
     if (argc == 1)
         return run_interactive(
@@ -3619,7 +3791,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.47.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.48.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

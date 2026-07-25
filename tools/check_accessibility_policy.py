@@ -334,7 +334,7 @@ def validate(
             "GAME_BATTLE_SPEED_FAST",
             "game_accessibility_reset_text(game)",
             "GAME_TACTICAL_ASSIST_QUICK",
-            "result.transient_fields = 22",
+            "result.transient_fields = 32",
         ),
         "accessibility game behavior",
     )
@@ -360,7 +360,7 @@ def validate(
             "--accessibility-check",
             "--accessibility",
             "PASS accessibility settings=6 text-speeds=4 battle-speeds=3",
-            "0.47.0",
+            "0.48.0",
         ),
         "accessibility CLI acceptance",
     )
@@ -389,7 +389,7 @@ def validate(
             "$(ACCESSIBILITY_CHECKER)",
             "./$(BIN) --accessibility-test build/accessibility",
             "./$(BIN) --accessibility-check accessibility.cfg",
-            "chumrunner-0.47.0.tar.gz",
+            "chumrunner-0.48.0.tar.gz",
         ),
         "accessibility build wiring",
     )

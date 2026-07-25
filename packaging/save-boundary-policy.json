@@ -175,6 +175,10 @@
       "reason": "render-only damage display is reset when a payload is restored"
     },
     {
+      "field": "special_feedback",
+      "reason": "the ten-field spell, cyberware, and cooldown presentation record is reset when a payload is restored"
+    },
+    {
       "field": "cinematic_skip_held",
       "reason": "held input is reset when a payload is restored"
     },

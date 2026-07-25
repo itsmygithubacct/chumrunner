@@ -34,6 +34,12 @@ ambience fades to 35% and music to 45% of their configured bus gains over
 0.5 seconds. Clearing the alarm plays a separate cue and restores both gains
 over the same interval. UI feedback remains on its independent bus throughout.
 
+Spell casts route distinct cast, impact or resistance, and drain cues.
+Augmented role actions route a cyberware activation cue, while Matrix refresh
+state routes a cooldown cue. These six feedback sounds share the SFX bus and
+retain the same semantic route when reduced-motion or reduced-flash mode is
+active.
+
 The four continuous layers are project-generated, seamless PCM loops. Their
 exact generator cue, options, seam measurement, and SHA-256 are recorded in:
 
