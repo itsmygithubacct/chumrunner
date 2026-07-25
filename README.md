@@ -371,6 +371,14 @@ world-topology-policy` checks the authored graph; `make test-world-topology`
 also traverses every node and directed link, rejects every early gate, and
 round-trips a save inside the mission instance.
 
+`packaging/inventory-ownership-policy.json` locks twelve-slot personal carries,
+the 96-slot safehouse stash, authored ammunition bundles, six-point cyberware
+capacity, and the seven per-runner ownership families. `make
+inventory-ownership-policy` checks the runtime and v12 save contract;
+`make test-inventory-ownership` also fills every runner exactly to capacity,
+proves overflow and equipped-gear transfers reject atomically, exercises all
+loadout families, and canonically round-trips the result.
+
 The runtime uses game-kit's semantic audio buses for ten cues selected from the
 complete 64-file cyberpunk/noir bank. `make audio` remains the explicit authoring operation;
 the checked-in manifest and source ledger retain deterministic and CC0 Foley

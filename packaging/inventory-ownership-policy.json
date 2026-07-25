@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-ECO-001",
+  "capacities": {
+    "personal_slots": 12,
+    "stash_slots": 96,
+    "cyberware_points": 6,
+    "consumable_model": "one-slot-per-unit",
+    "ammunition_model": "ceiling-quantity-over-authored-bundle",
+    "equipment_model": "one-slot-per-owned-record",
+    "program_model": "active-size-within-equipped-deck-memory"
+  },
+  "ownership_families": [
+    {
+      "id": "consumables",
+      "ownership_field": "inventory",
+      "equipped_field": null,
+      "capacity_model": "unit"
+    },
+    {
+      "id": "ammunition",
+      "ownership_field": "ammo",
+      "equipped_field": "weapon_ammo",
+      "capacity_model": "authored-bundle"
+    },
+    {
+      "id": "weapons",
+      "ownership_field": "owned_equipment_mask",
+      "equipped_field": "weapon_id",
+      "capacity_model": "owned-record"
+    },
+    {
+      "id": "armor",
+      "ownership_field": "owned_equipment_mask",
+      "equipped_field": "armor_id",
+      "capacity_model": "owned-record"
+    },
+    {
+      "id": "cyberware",
+      "ownership_field": "owned_equipment_mask",
+      "equipped_field": "installed_cyberware_mask",
+      "capacity_model": "owned-record-and-install-points"
+    },
+    {
+      "id": "cyberdeck",
+      "ownership_field": "deck_id",
+      "equipped_field": "deck_id",
+      "capacity_model": "one-equipped-deck"
+    },
+    {
+      "id": "programs",
+      "ownership_field": "program_library_mask",
+      "equipped_field": "active_program_mask",
+      "capacity_model": "equipped-deck-memory"
+    }
+  ],
+  "operations": {
+    "transferable": [
+      "consumables",
+      "ammunition",
+      "weapons",
+      "armor",
+      "uninstalled-cyberware"
+    ],
+    "equippable": [
+      "weapons",
+      "armor",
+      "cyberware",
+      "cyberdeck",
+      "programs"
+    ],
+    "equipped_record_protection": true,
+    "capacity_rejection": "atomic",
+    "program_ownership": "licensed-library-active-subset"
+  },
+  "save_contract": {
+    "current_version": 12,
+    "payload_bytes": 4096,
+    "persisted_since": 6,
+    "durable_fields": [
+      "inventory",
+      "ammo",
+      "weapon_ammo",
+      "owned_equipment_mask",
+      "weapon_id",
+      "armor_id",
+      "cyberware_id",
+      "installed_cyberware_mask",
+      "deck_id",
+      "deck_condition",
+      "program_library_mask",
+      "active_program_mask"
+    ]
+  },
+  "native_test": {
+    "function": "game_inventory_ownership_selftest",
+    "command": "--inventory-ownership-test",
+    "make_target": "test-inventory-ownership",
+    "runners": 3,
+    "ownership_families": 7,
+    "capacity_rejections": 3,
+    "transfer_checks": 4,
+    "equip_checks": 5,
+    "roundtrips": 1
+  }
+}

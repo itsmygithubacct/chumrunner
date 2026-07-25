@@ -9924,6 +9924,218 @@ bool game_economy_selftest(char *error, size_t error_size,
     return true;
 }
 
+bool game_inventory_ownership_selftest(
+    char *error, size_t error_size,
+    chum_inventory_ownership_report *report)
+{
+    chum_inventory_ownership_report result = {0};
+    game_state game;
+    game_state restored;
+    uint8_t first[GAME_SAVE_BYTES];
+    uint8_t second[GAME_SAVE_BYTES];
+    int owner;
+
+    game_init(&game);
+    for (owner = 0; owner < CHUM_CREW_COUNT; ++owner) {
+        const chum_crew_member *member = &game.crew[owner];
+        const chum_equipment *weapon =
+            game_content_equipment(member->weapon_id);
+        const chum_equipment *armor =
+            game_content_equipment(member->armor_id);
+        const chum_equipment *cyberware =
+            game_content_equipment(member->cyberware_id);
+        const chum_cyberdeck *deck =
+            game_content_cyberdeck(member->deck_id);
+        if (!weapon || weapon->slot != CHUM_SLOT_WEAPON ||
+            !armor || armor->slot != CHUM_SLOT_ARMOR ||
+            !cyberware || cyberware->slot != CHUM_SLOT_CYBERWARE ||
+            !deck ||
+            (member->owned_equipment_mask &
+             equipment_bit(member->weapon_id)) == 0u ||
+            (member->owned_equipment_mask &
+             equipment_bit(member->armor_id)) == 0u ||
+            (member->owned_equipment_mask &
+             equipment_bit(member->cyberware_id)) == 0u ||
+            (member->installed_cyberware_mask &
+             ~member->owned_equipment_mask) != 0u ||
+            member->program_library_mask == 0u ||
+            member->active_program_mask == 0u ||
+            (member->active_program_mask &
+             ~member->program_library_mask) != 0u ||
+            game_program_memory_used(member) > deck->memory ||
+            game_inventory_load(&game, owner) >
+                CHUM_PERSONAL_CAPACITY)
+            return fail_test(
+                error, error_size,
+                "runner ownership family is incomplete or invalid");
+        result.runners++;
+    }
+    result.ownership_families = 7;
+
+    for (owner = 0; owner < CHUM_CREW_COUNT; ++owner) {
+        int destination_before;
+        int room;
+        int source_before;
+        game_init(&game);
+        if (game_open_inventory(&game) == GAME_EVENT_NONE)
+            return fail_test(
+                error, error_size,
+                "capacity replay could not open inventory");
+        room = CHUM_PERSONAL_CAPACITY -
+               game_inventory_load(&game, owner);
+        if (room < 1)
+            return fail_test(
+                error, error_size,
+                "starter inventory leaves no capacity boundary");
+        game.inventory[0] = room + 1;
+        if (game_inventory_transfer(
+                &game, -1, owner, CHUM_INVENTORY_ITEMS,
+                0, room) == GAME_EVENT_NONE ||
+            game_inventory_load(&game, owner) !=
+                CHUM_PERSONAL_CAPACITY)
+            return fail_test(
+                error, error_size,
+                "exact personal capacity transfer failed");
+        source_before = game.inventory[0];
+        destination_before = game.crew[owner].inventory[0];
+        if (game_inventory_transfer(
+                &game, -1, owner, CHUM_INVENTORY_ITEMS,
+                0, 1) != GAME_EVENT_CONFIRM ||
+            game.inventory[0] != source_before ||
+            game.crew[owner].inventory[0] != destination_before ||
+            game_inventory_load(&game, owner) !=
+                CHUM_PERSONAL_CAPACITY)
+            return fail_test(
+                error, error_size,
+                "full personal capacity did not reject atomically");
+        result.capacity_rejections++;
+    }
+
+    game_init(&game);
+    game.inventory[1] = 1;
+    game.stash_ammo[1]++;
+    game.stash_equipment_mask |= equipment_bit(1);
+    if (game_open_inventory(&game) == GAME_EVENT_NONE ||
+        game_inventory_transfer(
+            &game, -1, 2, CHUM_INVENTORY_ITEMS,
+            1, 1) == GAME_EVENT_NONE)
+        return fail_test(
+            error, error_size,
+            "consumable ownership transfer failed");
+    result.transfer_checks++;
+    if (game_inventory_transfer(
+            &game, -1, 2, CHUM_INVENTORY_AMMO,
+            1, 1) == GAME_EVENT_NONE)
+        return fail_test(
+            error, error_size,
+            "single-round ammunition distribution failed");
+    result.transfer_checks++;
+    if (game_inventory_transfer(
+            &game, -1, 2, CHUM_INVENTORY_AMMO, 1,
+            game_content_ammo(1)->bundle) == GAME_EVENT_NONE)
+        return fail_test(
+            error, error_size,
+            "authored ammunition bundle distribution failed");
+    result.transfer_checks++;
+    if (game_inventory_transfer(
+            &game, -1, 0, CHUM_INVENTORY_EQUIPMENT,
+            1, 1) == GAME_EVENT_NONE)
+        return fail_test(
+            error, error_size,
+            "unequipped weapon ownership transfer failed");
+    result.transfer_checks++;
+
+    if (!game_equip(&game, 0, CHUM_SLOT_WEAPON, 1) ||
+        game.crew[0].weapon_id != 1)
+        return fail_test(
+            error, error_size,
+            "owned weapon could not be equipped");
+    result.equip_checks++;
+    {
+        uint32_t source_before =
+            game.crew[0].owned_equipment_mask;
+        uint32_t destination_before =
+            game.crew[2].owned_equipment_mask;
+        if (game_inventory_transfer(
+                &game, 0, 2, CHUM_INVENTORY_EQUIPMENT,
+                1, 1) != GAME_EVENT_CONFIRM ||
+            game.crew[0].owned_equipment_mask != source_before ||
+            game.crew[2].owned_equipment_mask != destination_before)
+            return fail_test(
+                error, error_size,
+                "equipped weapon transfer was not rejected atomically");
+    }
+    if (!game_equip(
+            &game, 0, CHUM_SLOT_ARMOR,
+            game.crew[0].armor_id))
+        return fail_test(
+            error, error_size,
+            "owned armor could not be equipped");
+    result.equip_checks++;
+
+    if (game_back(&game) == GAME_EVENT_NONE)
+        return fail_test(
+            error, error_size,
+            "ownership replay could not leave inventory");
+    game.credits = 1000;
+    game.crew[2].owned_equipment_mask |= equipment_bit(11);
+    if (game_open_services(&game) == GAME_EVENT_NONE ||
+        game_cyberware_install(
+            &game, 2, 11) != GAME_EVENT_REWARD ||
+        (game.crew[2].installed_cyberware_mask &
+         equipment_bit(11)) == 0u)
+        return fail_test(
+            error, error_size,
+            "owned cyberware could not be installed");
+    result.equip_checks++;
+
+    if (!game_content_cyberdeck(game.crew[0].deck_id) ||
+        game.crew[0].deck_condition !=
+            game_content_cyberdeck(
+                game.crew[0].deck_id)->max_condition)
+        return fail_test(
+            error, error_size,
+            "equipped cyberdeck ownership is invalid");
+    result.equip_checks++;
+
+    if (game_program_toggle(
+            &game, 0, CHUM_PROGRAM_AEGIS) == GAME_EVENT_NONE ||
+        game_program_toggle(
+            &game, 0, CHUM_PROGRAM_PROBE) == GAME_EVENT_NONE ||
+        game_program_toggle(
+            &game, 0, CHUM_PROGRAM_SPIKE) != GAME_EVENT_REWARD ||
+        (game.crew[0].program_library_mask &
+         program_bit(CHUM_PROGRAM_SPIKE)) == 0u ||
+        (game.crew[0].active_program_mask &
+         program_bit(CHUM_PROGRAM_SPIKE)) == 0u)
+        return fail_test(
+            error, error_size,
+            "licensed program could not join the active deck loadout");
+    result.equip_checks++;
+
+    if (game_save_encode(&game, first) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, first, sizeof first) ||
+        game_save_encode(&restored, second) != GAME_SAVE_BYTES ||
+        memcmp(first, second, sizeof first) != 0)
+        return fail_test(
+            error, error_size,
+            "inventory ownership did not round-trip canonically");
+    result.roundtrips++;
+
+    if (result.runners != CHUM_CREW_COUNT ||
+        result.ownership_families != 7 ||
+        result.capacity_rejections != CHUM_CREW_COUNT ||
+        result.transfer_checks != 4 ||
+        result.equip_checks != 5 ||
+        result.roundtrips != 1)
+        return fail_test(
+            error, error_size,
+            "inventory ownership acceptance coverage is incomplete");
+    if (report) *report = result;
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
 static bool resolve_scripted_encounter(game_state *game)
 {
     int guard = 0;

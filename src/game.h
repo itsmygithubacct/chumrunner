@@ -825,6 +825,15 @@ typedef struct chum_economy_report {
     int highest_credits;
 } chum_economy_report;
 
+typedef struct chum_inventory_ownership_report {
+    int runners;
+    int ownership_families;
+    int capacity_rejections;
+    int transfer_checks;
+    int equip_checks;
+    int roundtrips;
+} chum_inventory_ownership_report;
+
 typedef struct chum_contract {
     uint32_t uid;
     uint32_t seed;
@@ -1312,6 +1321,9 @@ bool game_validate(const game_state *game, char *error, size_t error_size);
 bool game_genre_selftest(char *error, size_t error_size);
 bool game_economy_selftest(char *error, size_t error_size,
                            chum_economy_report *report);
+bool game_inventory_ownership_selftest(
+    char *error, size_t error_size,
+    chum_inventory_ownership_report *report);
 bool game_contract_selftest(char *error, size_t error_size,
                             chum_contract_report *report);
 bool game_contract_world_selftest(char *error, size_t error_size);

@@ -68,6 +68,8 @@ ADVANCEMENT_POLICY := packaging/advancement-policy.json
 ADVANCEMENT_POLICY_CHECKER := tools/check_advancement_policy.py
 WORLD_TOPOLOGY_POLICY := packaging/world-topology-policy.json
 WORLD_TOPOLOGY_CHECKER := tools/check_world_topology_policy.py
+INVENTORY_OWNERSHIP_POLICY := packaging/inventory-ownership-policy.json
+INVENTORY_OWNERSHIP_CHECKER := tools/check_inventory_ownership_policy.py
 
 AUDIO_PROVIDER := cyberpunk
 AUDIO_STYLE_FLAG := --style
@@ -109,7 +111,7 @@ $(CINEMATIC_GENERATED): $(CINEMATIC_SOURCE) $(CINEMATIC_COMPILER) | build
 build:
 	mkdir -p $@
 
-test: $(BIN) test-headless test-campaign test-economy test-contracts test-infiltration test-special test-matrix test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-fixtures test-content test-audio \
+test: $(BIN) test-headless test-campaign test-economy test-contracts test-infiltration test-special test-matrix test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-inventory-ownership test-fixtures test-content test-audio \
 	test-graphics test-provenance test-link
 
 test-headless: $(BIN) | build
@@ -165,6 +167,11 @@ test-world-topology: $(BIN)
 	$(PYTHON) $(WORLD_TOPOLOGY_CHECKER) \
 		$(WORLD_TOPOLOGY_POLICY) --project-root .
 	./$(BIN) --world-topology-test
+
+test-inventory-ownership: $(BIN)
+	$(PYTHON) $(INVENTORY_OWNERSHIP_CHECKER) \
+		$(INVENTORY_OWNERSHIP_POLICY) --project-root .
+	./$(BIN) --inventory-ownership-test
 
 test-fixtures: $(BIN)
 	./$(BIN) --fixture-test tests/fixtures
@@ -239,6 +246,10 @@ world-topology-policy:
 	$(PYTHON) $(WORLD_TOPOLOGY_CHECKER) \
 		$(WORLD_TOPOLOGY_POLICY) --project-root .
 
+inventory-ownership-policy:
+	$(PYTHON) $(INVENTORY_OWNERSHIP_CHECKER) \
+		$(INVENTORY_OWNERSHIP_POLICY) --project-root .
+
 provenance: test-provenance
 
 audio:
@@ -283,7 +294,7 @@ release-gate:
 	$(MAKE) dist
 
 DIST_DIR := dist
-DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.25.0.tar.gz
+DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.26.0.tar.gz
 
 dist: $(BIN) test-package
 
@@ -297,8 +308,8 @@ clean:
 	$(RM) -r build $(BIN) $(DIST_DIR)
 
 
-.PHONY: all test test-headless test-campaign test-economy test-contracts test-infiltration test-special test-matrix test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-fixtures test-content \
+.PHONY: all test test-headless test-campaign test-economy test-contracts test-infiltration test-special test-matrix test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-inventory-ownership test-fixtures test-content \
 	test-audio test-graphics test-link audio audio-check test-shared test-clang sanitize \
 	test-provenance authoring-gate profile profile-complete compatibility \
 	content-schema save-boundary-policy failure-recovery-matrix \
-	archetype-route-matrix advancement-policy world-topology-policy provenance release-gate dist test-package clean
+	archetype-route-matrix advancement-policy world-topology-policy inventory-ownership-policy provenance release-gate dist test-package clean

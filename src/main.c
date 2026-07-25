@@ -317,6 +317,26 @@ static int world_topology_test(void)
     return EXIT_SUCCESS;
 }
 
+static int inventory_ownership_test(void)
+{
+    char error[160];
+    chum_inventory_ownership_report report = {0};
+    if (!game_inventory_ownership_selftest(
+            error, sizeof error, &report)) {
+        (void)fprintf(
+            stderr, "FAIL inventory ownership: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS inventory-ownership runners=%d families=%d "
+        "capacity-rejections=%d transfers=%d equip-checks=%d "
+        "roundtrips=%d save=v12\n",
+        report.runners, report.ownership_families,
+        report.capacity_rejections, report.transfer_checks,
+        report.equip_checks, report.roundtrips);
+    return EXIT_SUCCESS;
+}
+
 static bool write_scenario_render(ki_td_soft_renderer *renderer,
                                   const char *base_path,
                                   const char *scenario)
@@ -1881,6 +1901,7 @@ static void usage(const char *program)
         "--special-test | --matrix-test | --dialogue-test | "
         "--save-boundary-test | --failure-test | --archetype-route-test | "
         "--advancement-test | --world-topology-test | "
+        "--inventory-ownership-test | "
         "--fixture-test DIR | --fixture-export FILE | "
         "--audio-test | --version]\n",
         program);
@@ -1915,6 +1936,9 @@ int main(int argc, char **argv)
         return advancement_test();
     if (argc == 2 && strcmp(argv[1], "--world-topology-test") == 0)
         return world_topology_test();
+    if (argc == 2 && strcmp(
+            argv[1], "--inventory-ownership-test") == 0)
+        return inventory_ownership_test();
     if (argc == 3 && strcmp(argv[1], "--render-test") == 0)
         return render_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--cinematic-test") == 0)
@@ -1928,7 +1952,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.25.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.26.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);
