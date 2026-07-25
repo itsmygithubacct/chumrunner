@@ -304,7 +304,8 @@ static int active_target_area(const game_state *game)
 
 static int district_security(const game_state *game, int area_id)
 {
-    static const int base_security[CHUM_AREA_COUNT] = {1, 2, 4, 3, 2, 4, 5};
+    static const int base_security[CHUM_AREA_COUNT] =
+        {1, 2, 4, 3, 2, 4, 5, 5};
     int security;
     int faction_id;
     if (!game || area_id < 0 || area_id >= CHUM_AREA_COUNT) return 1;
@@ -11418,16 +11419,21 @@ bool game_dialogue_selftest(char *error, size_t error_size)
     const int prior_dialogue = 5;
     const int passenger_dialogue_id = 7;
     const int passenger_prior_dialogue = 1;
+    const int repair_dialogue_id = 8;
+    const int repair_prior_dialogue = 3;
     const int escrow_id = 5;
     const int order_id = 6;
     const int clue_id = 8;
     const int passenger_clue_id = 9;
+    const int repair_clue_id = 10;
     const int free_runners = CHUM_FACTION_COUNT - 1;
     const int kestrel = 1;
     const int signal_union = 2;
     const chum_dialogue *dialogue = game_content_dialogue(dialogue_id);
     const chum_dialogue *passenger_dialogue =
         game_content_dialogue(passenger_dialogue_id);
+    const chum_dialogue *repair_dialogue =
+        game_content_dialogue(repair_dialogue_id);
     const chum_dialogue_choice *publish;
     const chum_dialogue_choice *leverage;
     const chum_dialogue_choice *break_order;
@@ -11443,6 +11449,7 @@ bool game_dialogue_selftest(char *error, size_t error_size)
     game_state knowledge;
     game_state knowledge_restored;
     game_state passenger;
+    game_state repair;
     chum_contract contract_before;
     uint8_t payload[GAME_SAVE_BYTES];
     uint8_t legacy_payload[GAME_SAVE_BYTES];
@@ -11464,7 +11471,10 @@ bool game_dialogue_selftest(char *error, size_t error_size)
     if (!dialogue || dialogue->choice_count != 3u ||
         !passenger_dialogue ||
         passenger_dialogue->choice_count != 3u ||
-        passenger_dialogue->area_id != 1)
+        passenger_dialogue->area_id != 1 ||
+        !repair_dialogue ||
+        repair_dialogue->choice_count != 3u ||
+        repair_dialogue->area_id != 3)
         return fail_test(
             error, error_size,
             "authored three-route dialogue fixture is missing");
@@ -11562,7 +11572,8 @@ bool game_dialogue_selftest(char *error, size_t error_size)
         published.mission_id != dialogue_id ||
         published.mission_phase != 1 ||
         published.story_contract.state != CHUM_CONTRACT_ACTIVE ||
-        published.story_contract.target_area != CHUM_AREA_COUNT - 1 ||
+        published.story_contract.target_area !=
+            game_content_mission(dialogue_id)->target_area ||
         published.credits != credits_before ||
         (published.key_item_mask &
          (UINT32_C(1) << (unsigned int)escrow_id)) != 0u ||
@@ -11745,11 +11756,54 @@ bool game_dialogue_selftest(char *error, size_t error_size)
             error, error_size,
             "selective passenger restoration route failed");
 
+    game_init(&repair);
+    repair.mission_stage = repair_dialogue_id;
+    repair.area_id = repair_dialogue->area_id;
+    repair.player_x = game_content_area(repair.area_id)->entry_x;
+    repair.player_y = game_content_area(repair.area_id)->entry_y;
+    repair.map_mask =
+        (UINT32_C(1) << (CHUM_AREA_COUNT - 1)) - UINT32_C(1);
+    repair.active_crew = 2;
+    repair.credits = 100;
+    repair.crew[2].attributes[CHUM_ATTRIBUTE_REFLEX] =
+        CHUM_ATTRIBUTE_MAX;
+    repair.crew[2].skills[CHUM_SKILL_SECURITY] = CHUM_SKILL_MAX;
+    sync_member_derived(&repair.crew[2], true);
+    repair.dialogue_flags |=
+        UINT32_C(1) << (unsigned int)repair_prior_dialogue;
+    record_dialogue_choice(&repair, repair_prior_dialogue, 0);
+    repair.mode = GAME_MODE_DIALOGUE;
+    repair.dialogue_id = repair_dialogue_id;
+    repair.dialogue_cursor = 2;
+    credits_before = repair.credits;
+    loyalty_before[2] = repair.crew[2].loyalty;
+    if (!game_dialogue_choice_available(
+            &repair, &repair_dialogue->choices[2],
+            reason, sizeof reason) ||
+        game_dialogue_confirm(&repair) == GAME_EVENT_NONE ||
+        game_dialogue_recorded_choice(
+            &repair, repair_dialogue_id) != 2 ||
+        repair.credits != credits_before - 60 ||
+        repair.mission_id != repair_dialogue_id ||
+        repair.story_contract.state != CHUM_CONTRACT_ACTIVE ||
+        repair.story_contract.target_area != 3 ||
+        repair.faction_reputation[0] != 2 ||
+        repair.contact_reputation[3] != 2 ||
+        repair.crew[2].loyalty != loyalty_before[2] + 3 ||
+        (repair.clue_mask &
+         (UINT32_C(1) << (unsigned int)repair_clue_id)) == 0u ||
+        (repair.map_mask &
+         (UINT32_C(1) << (CHUM_AREA_COUNT - 1))) == 0u)
+        return fail_test(
+            error, error_size,
+            "allied manual-controller route failed");
+
     if (!game_validate(&published, error, error_size) ||
         !game_validate(&broken, error, error_size) ||
         !game_validate(&callback, error, error_size) ||
         !game_validate(&knowledge_restored, error, error_size) ||
-        !game_validate(&passenger, error, error_size))
+        !game_validate(&passenger, error, error_size) ||
+        !game_validate(&repair, error, error_size))
         return false;
     if (error && error_size) error[0] = '\0';
     return true;

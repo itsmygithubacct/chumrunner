@@ -1169,7 +1169,8 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
         bool selected = (int)index == game->dialogue_cursor;
         bool available = game_dialogue_choice_available(
             game, choice, reason, sizeof reason);
-        if (choice->skill >= 0)
+        if (choice->skill >= 0 &&
+            (available || strcmp(reason, "SKILL TOO LOW") == 0))
             (void)snprintf(
                 label, sizeof label, "%c%d %-20.20s %s %d/%d",
                 selected ? '>' : ' ', (int)index + 1, choice->label,

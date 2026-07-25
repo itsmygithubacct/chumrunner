@@ -130,6 +130,25 @@
         "#..####....#..###..#",
         "#.....c....#.......#",
         "#.........####.....#",
+        "#<................>#",
+        "####################"
+      ]
+    },
+    {
+      "id": "glassbank",
+      "name": "GLASSBANK // OUTER VAULT",
+      "entry": [17, 10],
+      "map": [
+        "####################",
+        "#..N....#....c.....#",
+        "#..###..#..#####...#",
+        "#......c#......T...#",
+        "#.~~~~..#..c.......#",
+        "#.~~~~D#####.####..#",
+        "#..J.......c......E#",
+        "#..####....#..###..#",
+        "#.....c....#.......#",
+        "#.........####.....#",
         "#<.................#",
         "####################"
       ]
@@ -207,7 +226,7 @@
       "faction": "signal-union",
       "area": 3,
       "minimum_reputation": -3,
-      "run_families": ["courier-run", "enforcement-run"]
+      "run_families": ["courier-run", "enforcement-run", "acquisition-run"]
     },
     {
       "id": "edda-moss-contact",
@@ -352,6 +371,13 @@
       "summary": "The erased passenger archive exposes Kestrel sensors hidden in Brine Ward's repair swarm.",
       "contact": "patch-runner",
       "unlock_area": 3
+    },
+    {
+      "id": "three-lock-chorus",
+      "title": "THREE-LOCK CHORUS",
+      "summary": "The clean swarm controller reveals TIDEGLASS's physical, mesh, and Wake locks in Glassbank.",
+      "contact": "operator-nine",
+      "unlock_area": 7
     }
   ],
   "run_families": [
@@ -466,6 +492,11 @@
       "id": "passenger-identity-archive",
       "name": "PASSENGER IDENTITY ARCHIVE",
       "summary": "The recovered legal identities of Azure Transit's erased detainees."
+    },
+    {
+      "id": "swarm-control-core",
+      "name": "SWARM CONTROL CORE",
+      "summary": "Brine Ward's maintenance swarm controller with its relationship sensors isolated."
     }
   ],
   "missions": [
@@ -612,6 +643,24 @@
       "matrix_system": "ghost-carriage-detention",
       "risk": 6,
       "deadline_hours": 10
+    },
+    {
+      "id": "the-things-we-repair",
+      "name": "THE THINGS WE REPAIR",
+      "brief": "Reclaim Brine Ward's maintenance swarm before a storm reaches the lower terraces.",
+      "objective": "Secure the swarm, preserve or replace the pumps, and settle the sensor threat.",
+      "matrix_success": "The hidden relationship channel is isolated. Secure the swarm core and extract.",
+      "target_area": 3,
+      "reward": 330,
+      "cinematic_id": 11,
+      "cinematic_trigger": "matrix",
+      "cinematic_requires_supportive": false,
+      "family": "acquisition-run",
+      "employer_contact": "nix-bell-contact",
+      "faction": "tide-assembly",
+      "matrix_system": "swarm-telemetry",
+      "risk": 7,
+      "deadline_hours": 9
     }
   ],
   "dialogues": [
@@ -945,6 +994,63 @@
           "starts_contract": true
         }
       ]
+    },
+    {
+      "id": "patch-swarm-plan",
+      "speaker": "PATCH",
+      "prompt": "Destroy the swarm, rewrite it, or build a clean controller.",
+      "area": 3,
+      "choices": [
+        {
+          "label": "DESTROY THE SWARM",
+          "result": "The sensors die with the pumps; the lower terraces face the storm without automation.",
+          "grant_clue": "three-lock-chorus",
+          "grant_contact": "operator-nine",
+          "faction": "kestrel-combine",
+          "faction_reputation": -2,
+          "contact": "nix-bell-contact",
+          "contact_reputation": -1,
+          "loyalty_crew": 2,
+          "loyalty_delta": -1,
+          "outcome": "loud",
+          "starts_contract": true
+        },
+        {
+          "label": "REWRITE BEFORE STORM",
+          "result": "Patch keeps the pumps live and installs an alarm for Kestrel's hidden channel.",
+          "skill": "security",
+          "difficulty": 9,
+          "grant_clue": "three-lock-chorus",
+          "grant_contact": "operator-nine",
+          "faction": "tide-assembly",
+          "faction_reputation": 1,
+          "contact": "nix-bell-contact",
+          "contact_reputation": 1,
+          "loyalty_crew": 2,
+          "loyalty_delta": 1,
+          "outcome": "quiet",
+          "starts_contract": true
+        },
+        {
+          "label": "BUILD MANUAL CONTROL",
+          "result": "Allied engineers build an ugly, reliable board with no relationship telemetry.",
+          "skill": "security",
+          "difficulty": 8,
+          "credit_delta": -60,
+          "grant_clue": "three-lock-chorus",
+          "grant_contact": "operator-nine",
+          "requires_dialogue": "nix-bell",
+          "requires_choice": 0,
+          "faction": "tide-assembly",
+          "faction_reputation": 2,
+          "contact": "nix-bell-contact",
+          "contact_reputation": 2,
+          "loyalty_crew": 2,
+          "loyalty_delta": 3,
+          "outcome": "alternate",
+          "starts_contract": true
+        }
+      ]
     }
   ],
   "interludes": [
@@ -1135,7 +1241,8 @@
     {"id": "watcher-grid", "name": "WATCHER GRID", "owner": "tide-assembly", "tier": 3, "objective": "disable-security", "alert": "alarmed", "rows": ["S.DC..E", ".#I#I#.", "G..U..O", ".I#.#I.", "X..D..."]},
     {"id": "witness-cartograph", "name": "WITNESS CARTOGRAPH", "owner": "sump-compact", "tier": 2, "objective": "map-system", "alert": "suspicious", "rows": ["S..C.DE", ".I#.#..", "G..U..O", "..#I#..", "X..D..."]},
     {"id": "black-escrow", "name": "BLACK ESCROW", "owner": "free-runners", "tier": 4, "objective": "evade-security", "alert": "lockdown", "rows": ["S.CD..E", ".I#I#I.", "G..U..O", ".I#I#I.", "X..D..."]},
-    {"id": "ghost-carriage-detention", "name": "GHOST CARRIAGE DETENTION", "owner": "kestrel-combine", "tier": 4, "objective": "alter-data", "alert": "lockdown", "rows": ["S.DC..E", ".I#I#I.", "G..U..O", ".I#D#I.", "X......"]}
+    {"id": "ghost-carriage-detention", "name": "GHOST CARRIAGE DETENTION", "owner": "kestrel-combine", "tier": 4, "objective": "alter-data", "alert": "lockdown", "rows": ["S.DC..E", ".I#I#I.", "G..U..O", ".I#D#I.", "X......"]},
+    {"id": "swarm-telemetry", "name": "SWARM TELEMETRY", "owner": "kestrel-combine", "tier": 4, "objective": "disable-security", "alert": "alarmed", "rows": ["S.CD..E", ".I#I#I.", "G..U..O", ".I#D#I.", "X......"]}
   ],
   "ammunition": [
     {"id": "heavy-pistol-rounds", "name": "HEAVY PISTOL ROUNDS", "price": 12, "bundle": 10},
@@ -1250,7 +1357,8 @@
     ["..c..#....", ".c...#..c.", ".....#....", ".c.......c", "..###.....", ".c....#...", "....c....."],
     ["..#..c....", ".c#.....c.", "..#.......", ".c....c...", "...###....", ".c......c.", ".....c...."],
     ["..c...#...", "...c..#...", "..d...#...", "..h.o.....", "...###....", ".c..t....c", "....c....."],
-    ["..c..#....", ".c...#..c.", ".....#....", "..d..o..c.", "..h###....", ".c..t...c.", ".........."]
+    ["..c..#....", ".c...#..c.", ".....#....", "..d..o..c.", "..h###....", ".c..t...c.", ".........."],
+    ["..c...#...", ".c....#..c", "...d..#...", ".c..o...c.", "..h###....", ".c..t...c.", ".........."]
   ],
   "matrix": [
     "S.CD..E",

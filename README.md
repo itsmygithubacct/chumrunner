@@ -8,10 +8,10 @@ consequences.
 
 ## Campaign and content
 
-The included campaign follows eight complete contracts across seven connected
+The included campaign follows nine complete contracts across eight connected
 areas: Null Market,
 Azure Transit, Kestrel Lab, flooded Relay Six in Brine Ward, the Sump Gardens
-cooperative, Cinder Steps, and the Pale Quarter. Each has an authored contact
+cooperative, Cinder Steps, the Pale Quarter, and Glassbank. Each has an authored contact
 conversation, mission site, battlefield, matrix objective, reward,
 advancement, and extraction state. The Act I break reveals LOW TIDE and
 connects directly to Voss's safehouse call before three playable Act II jobs.
@@ -32,6 +32,11 @@ dialogues carry their own area IDs, so later contracts can revisit established
 districts without relying on campaign-index coordinates. Failure and
 withdrawal also leave campaign flags
 instead of silently resetting the run.
+Patch then returns to Brine Ward to reclaim a maintenance swarm whose repair
+visits secretly map household relationships. Destroying it risks the pumps,
+rewriting it preserves a hidden-channel risk, and an allied manual rebuild
+costs immediate resources. Every route exposes Glassbank and the three
+outer-vault locks that begin the next act.
 
 Known brokers also source deterministic bodyguard, bounty, courier,
 enforcement, Matrix, acquisition, and extraction work. Every offer has a
@@ -49,7 +54,7 @@ terminals, hazards, reinforcements, pursuit pressure, captured hostiles, and
 objective possession remain coherent when play changes modes or the run is
 saved.
 
-`content/campaign.json` is the only authoritative source for seven maps,
+`content/campaign.json` is the only authoritative source for eight maps,
 collision tiles, battlefields, Matrix systems, cyberdecks, programs, ICE, files and
 objectives, contracts, seven run families, five
 factions, twelve contacts, clues, key items, conversations, items, ammunition,
@@ -79,7 +84,7 @@ does not own game data or runtime logic.
 - The character sheet explains every current derived score and upgrade cost.
   Advancement buys attributes or skills with hard caps and linked-attribute
   prerequisites; purchases are final.
-- Exploration spans seven connected areas with authored collision, contacts,
+- Exploration spans eight connected areas with authored collision, contacts,
   terminals, mission triggers, locked doors, infiltration cover, and explicit
   extraction routes.
 - Encounters use a 10x7 grid, three AP, movement collision, range, line of
@@ -241,9 +246,9 @@ migration dispatcher; direct golden fixtures cover all eleven prior versions.
 
 `make test` runs genre contracts, enforced deterministic simulation and
 world/dialogue/matrix/tactical/crew-recoil/hostile-attack/Brine Ward/Sump
-Gardens/Cinder Steps/Pale Quarter/two interlude/new-game/onboarding/character-sheet render
+Gardens/Cinder Steps/Pale Quarter/Glassbank/two interlude/new-game/onboarding/character-sheet render
 goldens, an actually traversed
-eight-contract/50,000-tick campaign test, migration fixtures, generated-content
+nine-contract/50,000-tick campaign test, migration fixtures, generated-content
 freshness, deterministic cinematic and journal captures, cinematic
 trigger/replay/fallback coverage, catalog/audio validation, crash-safe
 save/load, shared-link audits, and 6,144 seeded economy campaigns covering
@@ -262,8 +267,9 @@ The Matrix replay compares all three decks, runs twelve programs and five ICE
 families, completes all eight authored and generated objective families,
 checks file and trace lifecycles plus two-way facility links, routes every
 damage channel, round-trips v12 state, and validates 10,000 generated systems.
-The dialogue replay executes all three Pale Quarter routes and the
-Conductors-gated Azure restoration route, checks visible Social and Matrix
+The dialogue replay executes all three Pale Quarter routes, the
+Conductors-gated Azure restoration route, and Brine Ward's allied manual
+controller route; it checks visible Social, Matrix, and Security
 thresholds, payment and key-item conditions, item exchange,
 faction/contact/loyalty consequences, contract settlement, unavailable-route
 immutability, clue-driven contact/map unlocks, district revisits, and later
@@ -279,7 +285,7 @@ prints a PASS/FAIL/evidence line for every requirement.
 `make profile-complete` is the final completion gate; it deliberately remains
 red while any required item is partial or missing.
 
-`packaging/compatibility-policy.json` freezes 166 ordered campaign, cinematic,
+`packaging/compatibility-policy.json` freezes 172 ordered campaign, cinematic,
 archetype, ammunition, vendor, faction, contact, clue, run-family, and key-item
 IDs, including spells, cyberware, decks, programs, files, ICE, objectives, and
 systems, and save versions 1-12,

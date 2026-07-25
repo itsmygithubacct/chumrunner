@@ -216,8 +216,8 @@ static int dialogue_test(void)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS dialogue routes=3 conditions=4 callbacks=v11-v12 "
-        "knowledge=contact+map save=v12\n");
+        "PASS dialogue story-routes=9 conditions=4 callbacks=v11-v12 "
+        "districts=revisited+unlocked knowledge=contact+map save=v12\n");
     return EXIT_SUCCESS;
 }
 
@@ -249,6 +249,7 @@ static int render_test(const char *path)
     uint32_t sump_hash;
     uint32_t cinder_hash;
     uint32_t pale_hash;
+    uint32_t glassbank_hash;
     uint32_t interlude_hash;
     uint32_t act2_interlude_hash;
     uint32_t new_game_hash;
@@ -519,6 +520,24 @@ static int render_test(const char *path)
     }
 
     game_init(&game);
+    game.area_id = 7;
+    game.player_x = 17;
+    game.player_y = 10;
+    game.mission_stage = CHUM_MISSION_COUNT;
+    (void)snprintf(game.message, sizeof game.message,
+                   "Three outer-vault locks wait across Glassbank.");
+    if (!game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    glassbank_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(&renderer, path, "glassbank")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    game_init(&game);
     game.mission_stage = 3;
     if (game_cinematic_start(&game, 3) != GAME_EVENT_CINEMATIC) {
         ki_td_soft_renderer_destroy(&renderer);
@@ -669,6 +688,7 @@ static int render_test(const char *path)
         sump_hash != GAME_EXPECTED_SUMP_RENDER_CRC ||
         cinder_hash != GAME_EXPECTED_CINDER_RENDER_CRC ||
         pale_hash != GAME_EXPECTED_PALE_RENDER_CRC ||
+        glassbank_hash != GAME_EXPECTED_GLASSBANK_RENDER_CRC ||
         interlude_hash != GAME_EXPECTED_INTERLUDE_RENDER_CRC ||
         act2_interlude_hash != GAME_EXPECTED_ACT2_INTERLUDE_RENDER_CRC ||
         new_game_hash != GAME_EXPECTED_NEW_GAME_RENDER_CRC ||
@@ -684,7 +704,7 @@ static int render_test(const char *path)
                       "enemy-attack=%08x/%08x "
                       "world=%08x/%08x dialogue=%08x/%08x matrix=%08x/%08x "
                       "brine=%08x/%08x sump=%08x/%08x cinder=%08x/%08x "
-                      "pale=%08x/%08x "
+                      "pale=%08x/%08x glassbank=%08x/%08x "
                       "interlude=%08x/%08x act2=%08x/%08x "
                       "new-game=%08x/%08x onboarding=%08x/%08x "
                       "character=%08x/%08x inventory=%08x/%08x "
@@ -701,6 +721,7 @@ static int render_test(const char *path)
                       GAME_EXPECTED_SUMP_RENDER_CRC, sump_hash,
                       GAME_EXPECTED_CINDER_RENDER_CRC, cinder_hash,
                       GAME_EXPECTED_PALE_RENDER_CRC, pale_hash,
+                      GAME_EXPECTED_GLASSBANK_RENDER_CRC, glassbank_hash,
                       GAME_EXPECTED_INTERLUDE_RENDER_CRC, interlude_hash,
                       GAME_EXPECTED_ACT2_INTERLUDE_RENDER_CRC,
                       act2_interlude_hash,
@@ -718,6 +739,7 @@ static int render_test(const char *path)
                  "recoil=%08x enemy-attack=%08x downed=%08x "
                  "world=%08x dialogue=%08x matrix=%08x "
                  "brine=%08x sump=%08x cinder=%08x pale=%08x "
+                 "glassbank=%08x "
                  "interlude=%08x act2=%08x new-game=%08x "
                  "onboarding=%08x character=%08x inventory=%08x "
                  "vendor=%08x services=%08x terminal=%08x file=%s\n",
@@ -725,7 +747,8 @@ static int render_test(const char *path)
                  recoil_hash, enemy_attack_hash, downed_hash,
                  world_hash, dialogue_hash, matrix_hash,
                  brine_hash,
-                 sump_hash, cinder_hash, pale_hash, interlude_hash,
+                 sump_hash, cinder_hash, pale_hash, glassbank_hash,
+                 interlude_hash,
                  act2_interlude_hash, new_game_hash,
                  onboarding_hash, character_hash, inventory_hash,
                  vendor_hash, services_hash, terminal_hash, path);
@@ -1664,7 +1687,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.14.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.15.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

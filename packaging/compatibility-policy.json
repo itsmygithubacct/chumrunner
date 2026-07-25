@@ -11,7 +11,8 @@
       "brine-ward",
       "sump-gardens",
       "cinder-steps",
-      "pale-quarter"
+      "pale-quarter",
+      "glassbank"
     ],
     "missions": [
       "glass-ledger",
@@ -21,7 +22,8 @@
       "sump-votes-at-midnight",
       "knife-with-a-receipt",
       "the-last-good-order",
-      "no-such-passenger"
+      "no-such-passenger",
+      "the-things-we-repair"
     ],
     "dialogues": [
       "mara-velle",
@@ -31,7 +33,8 @@
       "edda-moss",
       "finch-hunt",
       "darrow-senn",
-      "static-passenger-loop"
+      "static-passenger-loop",
+      "patch-swarm-plan"
     ],
     "interludes": [
       "low-tide-reveal",
@@ -125,7 +128,8 @@
       "watcher-grid",
       "witness-cartograph",
       "black-escrow",
-      "ghost-carriage-detention"
+      "ghost-carriage-detention",
+      "swarm-telemetry"
     ],
     "vendors": [
       "null-cooperative",
@@ -178,7 +182,8 @@
       "razor-credit",
       "operator-handshake",
       "fabricated-evacuation-order",
-      "relationship-sensor-swarm"
+      "relationship-sensor-swarm",
+      "three-lock-chorus"
     ],
     "run_families": [
       "bodyguard-run",
@@ -197,7 +202,8 @@
       "vote-ledger",
       "escrow-provenance",
       "field-order-71",
-      "passenger-identity-archive"
+      "passenger-identity-archive",
+      "swarm-control-core"
     ],
     "cinematics": [
       "the-missed-call",
