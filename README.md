@@ -266,6 +266,15 @@ statistics. It reads no player session or account data, records no environment
 or timestamps, and performs no network access. The field and privacy contract
 is documented in `docs/local-telemetry.md`.
 
+The noninteractive `./chumrunner --campaign-routes-test` gate completes low-,
+median-, and high-content campaigns before graphics initialization. The three
+profiles finish all twelve story missions with 0, 7, and 21 optional contracts;
+the latter two cover all seven generated-run families through real world,
+physical, Matrix, extraction, and settlement paths. Each profile is replayed
+twice, compared byte for byte, and canonically round-tripped through v12 saves.
+The exact route contract is documented in
+`docs/campaign-route-replays.md`.
+
 Inventory, supplier, and service screens use A/D to change runner or owner,
 W/S to select a row, and `X` to change inventory section. In inventory, `T`
 moves one unit, `R` moves an authored ammunition bundle, `G` drops, and Enter
@@ -569,6 +578,14 @@ string value for prohibited personal or network-shaped data, and compares two
 exports made under different process markers byte for byte. The companion
 `make local-telemetry-policy` target audits the static runtime, documentation,
 schema, parity, and packaging evidence.
+
+`packaging/campaign-route-policy.json` locks the three campaign profiles,
+fixed seed search, every-family coverage, finale variants, save fingerprints,
+and archive replay. `make test-campaign-routes` runs the native routes twice
+under distinct process markers. The companion `make campaign-route-policy`
+target audits runtime lifecycle calls, headless ordering, public documentation,
+parity evidence, and release wiring; `make test-package` executes the same
+replay from the packaged binary.
 
 `packaging/inventory-verbs-policy.json` locks inspect, use, equip, trade,
 single-round split, authored-bundle distribution, drop, and sell controls plus

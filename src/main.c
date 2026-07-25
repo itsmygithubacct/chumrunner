@@ -127,6 +127,50 @@ static int campaign_test(void)
     return EXIT_SUCCESS;
 }
 
+static int campaign_routes_test(void)
+{
+    char error[192];
+    chum_campaign_route_report report = {0};
+    if (!game_campaign_route_selftest(
+            error, sizeof error, &report)) {
+        (void)fprintf(stderr, "FAIL campaign routes: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (report.low_hash != GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC ||
+        report.median_hash !=
+            GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC ||
+        report.high_hash != GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC ||
+        report.aggregate_hash !=
+            GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL campaign route hashes "
+            "low=%08x median=%08x high=%08x aggregate=%08x\n",
+            report.low_hash, report.median_hash,
+            report.high_hash, report.aggregate_hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS campaign-routes routes=%d missions=%d "
+        "optional=%d/%d/%d total=%d families=%02x/%02x "
+        "matrix=%d physical=%d endings=%d pairs=%d "
+        "roundtrips=%d ticks=%d hashes=%08x/%08x/%08x "
+        "aggregate=%08x\n",
+        report.routes, report.story_missions,
+        report.low_optional_contracts,
+        report.median_optional_contracts,
+        report.high_optional_contracts,
+        report.optional_contracts,
+        report.median_family_mask, report.high_family_mask,
+        report.matrix_optional_contracts,
+        report.physical_optional_contracts,
+        report.ending_variants, report.deterministic_pairs,
+        report.canonical_roundtrips, report.soak_ticks,
+        report.low_hash, report.median_hash, report.high_hash,
+        report.aggregate_hash);
+    return EXIT_SUCCESS;
+}
+
 static int economy_test(void)
 {
     char error[160];
@@ -3260,6 +3304,7 @@ static void usage(const char *program)
     (void)fprintf(stderr,
         "usage: %s [--selftest | --render-test FILE | "
         "--cinematic-test FILE | --save-test DIR | --campaign-test | "
+        "--campaign-routes-test | "
         "--economy-test | --contract-test | --infiltration-test | "
         "--combat-choice-test | --recovery-economy-test | "
         "--special-test | --matrix-test | "
@@ -3286,6 +3331,9 @@ int main(int argc, char **argv)
 {
     if (argc == 3 && strcmp(argv[1], "--telemetry-report") == 0)
         return telemetry_report(argv[2]);
+    if (argc == 2 &&
+        strcmp(argv[1], "--campaign-routes-test") == 0)
+        return campaign_routes_test();
     if (game_graphics_init()) (void)atexit(game_graphics_shutdown);
     if (argc == 1)
         return run_interactive(
@@ -3381,7 +3429,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.42.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.43.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

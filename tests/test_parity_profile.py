@@ -35,8 +35,10 @@ class ParityProfileTests(unittest.TestCase):
         self.assertEqual(report["required"], 73)
         self.assertEqual(report["p0"], 33)
         self.assertEqual(report["p1"], 40)
-        self.assertFalse(report["complete"])
-        self.assertGreater(report["missing"], 0)
+        self.assertTrue(report["complete"])
+        self.assertEqual(report["done"], 73)
+        self.assertEqual(report["partial"], 0)
+        self.assertEqual(report["missing"], 0)
         self.assertEqual(len(report["requirements"]), 73)
         self.assertEqual(
             {
@@ -46,13 +48,12 @@ class ParityProfileTests(unittest.TestCase):
             },
             {"PASS"},
         )
-        self.assertEqual(
-            {
-                entry["result"]
+        self.assertFalse(
+            [
+                entry
                 for entry in report["requirements"]
                 if entry["status"] != "DONE"
-            },
-            {"FAIL"},
+            ]
         )
 
     def test_detail_report_covers_every_required_id(self) -> None:

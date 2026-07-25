@@ -17884,70 +17884,490 @@ static bool prepare_campaign_crew(game_state *game)
     return game_back(game) != GAME_EVENT_NONE;
 }
 
+static bool prepare_campaign_route_crew(game_state *game)
+{
+    int owner;
+    if (!prepare_campaign_crew(game) ||
+        !travel_to_area(game, 0) ||
+        !route_world_to(game, 'P') ||
+        game_open_services(game) == GAME_EVENT_NONE)
+        return false;
+    for (owner = 0; owner < CHUM_CREW_COUNT; ++owner)
+        if (game_service_purchase(
+                game, CHUM_SERVICE_DECK_REPAIR,
+                owner) == GAME_EVENT_NONE)
+            return false;
+    return game_back(game) != GAME_EVENT_NONE &&
+           game->mode == GAME_MODE_WORLD;
+}
+
+typedef struct campaign_route_profile {
+    const char *id;
+    int optional_cycles;
+    uint32_t optional_seed;
+    int finale_choice;
+    int ending_cinematic;
+} campaign_route_profile;
+
+static const campaign_route_profile campaign_route_profiles[] = {
+    {
+        "low", 0, UINT32_C(0), 0,
+        CHUM_CINEMATIC_BREAKWATER
+    },
+    {
+        "median", 1, UINT32_C(7000), 2,
+        CHUM_CINEMATIC_GLASS_HARBOR
+    },
+    {
+        "high", 3, UINT32_C(14000), 3,
+        CHUM_CINEMATIC_PRICE_OF_FRIENDS
+    }
+};
+
+static bool fail_campaign_route_test(
+    char *error, size_t error_size,
+    const char *profile, const char *step,
+    const game_state *game)
+{
+    if (error && error_size)
+        (void)snprintf(
+            error, error_size,
+            "%s route failed at %s "
+            "(stage=%d mission=%d phase=%d mode=%d area=%d "
+            "contract=%d family=%d objectives=%02x/%02x "
+            "history=%d): %.24s",
+            profile ? profile : "campaign", step ? step : "unknown",
+            game ? game->mission_stage : -1,
+            game ? game->mission_id : -1,
+            game ? game->mission_phase : -1,
+            game ? (int)game->mode : -1,
+            game ? game->area_id : -1,
+            game ? (int)game->generated_contract.state : -1,
+            game ? (int)game->generated_contract.family : -1,
+            game ?
+                (unsigned int)game->generated_contract.completed_mask : 0u,
+            game ?
+                (unsigned int)game->generated_contract.objective_mask : 0u,
+            game ? game->contract_history_count : -1,
+            game ? game->message : "missing game");
+    return false;
+}
+
+static bool run_campaign_optional_contract(
+    game_state *game, uint32_t seed, int expected_family,
+    const char *profile, uint32_t *family_mask,
+    chum_campaign_route_report *report,
+    char *error, size_t error_size)
+{
+    chum_contract contract;
+    int history_before;
+    int history_after;
+    int mission_stage;
+    int mission_id;
+    int mission_phase;
+    uint32_t mission_flags;
+    int target_area;
+    int adjacent_area;
+
+    if (!game || game->mode != GAME_MODE_WORLD)
+        return fail_campaign_route_test(
+            error, error_size, profile, "optional setup", game);
+    history_before = game->contract_history_count;
+    mission_stage = game->mission_stage;
+    mission_id = game->mission_id;
+    mission_phase = game->mission_phase;
+    mission_flags = game->mission_flags;
+    if (!game_contract_generate(game, seed) ||
+        (int)game->generated_contract.family != expected_family ||
+        game_contract_negotiate(game, false) == GAME_EVENT_NONE ||
+        game_contract_accept(game) == GAME_EVENT_NONE ||
+        game_contract_activate(game) == GAME_EVENT_NONE)
+        return fail_campaign_route_test(
+            error, error_size, profile, "optional activation", game);
+
+    contract = game->generated_contract;
+    target_area = contract.target_area;
+    if (!travel_to_area(game, target_area))
+        return fail_campaign_route_test(
+            error, error_size, profile, "optional travel", game);
+    if ((contract.objective_mask & CHUM_OBJECTIVE_MATRIX) != 0u) {
+        if (!route_world_to(game, 'T') ||
+            game_enter_matrix(game) != GAME_EVENT_MATRIX ||
+            !complete_matrix_objective_script(game))
+            return fail_campaign_route_test(
+                error, error_size, profile, "optional Matrix path", game);
+    } else {
+        if (!route_world_to(game, 'J') ||
+            (game->mode == GAME_MODE_ENCOUNTER &&
+             !resolve_scripted_encounter(game)))
+            return fail_campaign_route_test(
+                error, error_size, profile, "optional physical path", game);
+    }
+    if ((contract.objective_mask & CHUM_OBJECTIVE_EXTRACT) != 0u) {
+        adjacent_area =
+            target_area +
+            (target_area + 1 < CHUM_DISTRICT_COUNT ? 1 : -1);
+        if (!travel_to_area(game, adjacent_area))
+            return fail_campaign_route_test(
+                error, error_size, profile, "optional extraction", game);
+    }
+    if (game->generated_contract.state != CHUM_CONTRACT_SUCCESS)
+        return fail_campaign_route_test(
+            error, error_size, profile, "optional resolution", game);
+    if (game_open_terminal(game) == GAME_EVENT_NONE ||
+        game_terminal_move(game, 0, 1) == GAME_EVENT_NONE ||
+        game_terminal_action(game) == GAME_EVENT_NONE ||
+        game->generated_contract.state != CHUM_CONTRACT_SETTLED)
+        return fail_campaign_route_test(
+            error, error_size, profile, "optional settlement", game);
+
+    history_after =
+        history_before < CHUM_CONTRACT_HISTORY_COUNT ?
+        history_before + 1 : CHUM_CONTRACT_HISTORY_COUNT;
+    if (game->contract_history_count != history_after ||
+        (int)game->contract_history[history_after - 1].family !=
+            expected_family ||
+        game->contract_history[history_after - 1].settled_reward <= 0 ||
+        game->mission_stage != mission_stage ||
+        game->mission_id != mission_id ||
+        game->mission_phase != mission_phase ||
+        game->mission_flags != mission_flags ||
+        game_back(game) == GAME_EVENT_NONE ||
+        game->mode != GAME_MODE_WORLD ||
+        !game_validate(game, error, error_size))
+        return fail_campaign_route_test(
+            error, error_size, profile, "optional invariant", game);
+
+    if (family_mask)
+        *family_mask |=
+            UINT32_C(1) << (unsigned int)expected_family;
+    if (report) {
+        report->optional_contracts++;
+        if (expected_family == CHUM_RUN_MATRIX)
+            report->matrix_optional_contracts++;
+        else
+            report->physical_optional_contracts++;
+    }
+    return true;
+}
+
+static bool run_campaign_optional_family(
+    game_state *game, uint32_t first_seed, int expected_family,
+    const char *profile, uint32_t *family_mask,
+    chum_campaign_route_report *report,
+    char *error, size_t error_size)
+{
+    enum { CAMPAIGN_OPTIONAL_SEED_ATTEMPTS = 64 };
+    char candidate_error[192];
+    int attempt;
+    for (attempt = 0;
+         attempt < CAMPAIGN_OPTIONAL_SEED_ATTEMPTS; ++attempt) {
+        game_state candidate = *game;
+        uint32_t seed =
+            first_seed +
+            (uint32_t)(attempt * CHUM_RUN_FAMILY_COUNT);
+        if (!run_campaign_optional_contract(
+                &candidate, seed, expected_family, profile,
+                NULL, NULL, candidate_error, sizeof candidate_error))
+            continue;
+        *game = candidate;
+        if (family_mask)
+            *family_mask |=
+                UINT32_C(1) << (unsigned int)expected_family;
+        if (report) {
+            report->optional_contracts++;
+            if (expected_family == CHUM_RUN_MATRIX)
+                report->matrix_optional_contracts++;
+            else
+                report->physical_optional_contracts++;
+        }
+        return true;
+    }
+    if (error && error_size)
+        (void)snprintf(
+            error, error_size,
+            "%s route found no playable seed for optional family %d "
+            "from %u after %d attempts",
+            profile ? profile : "campaign", expected_family,
+            (unsigned int)first_seed,
+            CAMPAIGN_OPTIONAL_SEED_ATTEMPTS);
+    return false;
+}
+
+static bool run_campaign_mission_script(
+    game_state *game, int mission_index, int choice_index)
+{
+    const chum_dialogue *dialogue =
+        game_content_dialogue(mission_index);
+    const chum_mission *mission;
+    if (!dialogue) {
+        set_message(game, "Campaign replay found no authored dialogue.");
+        return false;
+    }
+    if (!travel_to_area(game, dialogue->area_id)) {
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "Campaign replay could not reach dialogue area %d.",
+            dialogue->area_id);
+        return false;
+    }
+    if (!route_world_to(game, 'N')) {
+        set_message(game, "Campaign replay could not reach its contact.");
+        return false;
+    }
+    if (game_action(game) == GAME_EVENT_NONE ||
+        game_dialogue_choose(game, choice_index) == GAME_EVENT_NONE)
+        return false;
+    mission = game_content_mission(game->mission_id);
+    if (!mission || !travel_to_area(game, mission->target_area))
+        return false;
+    if (!route_world_to(game, 'J') ||
+        game->mode != GAME_MODE_ENCOUNTER ||
+        !resolve_scripted_encounter(game))
+        return false;
+    if (mission->cinematic_trigger == CHUM_STORY_TRIGGER_ENCOUNTER &&
+        !resolve_campaign_story(game, mission->cinematic_id))
+        return false;
+    if (game->mode != GAME_MODE_WORLD ||
+        (game->mission_phase != 3 && game->mission_phase != 4))
+        return false;
+    if (game->mission_phase == 3) {
+        if (!route_world_to(game, 'T') ||
+            game_enter_matrix(game) != GAME_EVENT_MATRIX)
+            return false;
+        if (!complete_matrix_objective_script(game))
+            return false;
+        if (mission->cinematic_trigger == CHUM_STORY_TRIGGER_MATRIX &&
+            !resolve_campaign_story(game, mission->cinematic_id))
+            return false;
+    }
+    if (!route_world_to(game, game->area_id == 1 ? '<' : 'E'))
+        return false;
+    if ((game->mode == GAME_MODE_CINEMATIC ||
+         game->mode == GAME_MODE_INTERLUDE) &&
+        !resolve_campaign_story(game, mission->cinematic_id))
+        return false;
+    if (mission_index == 2 &&
+        (game->cinematic_seen_mask & cinematic_bit(9)) == 0u)
+        return false;
+    return game->mission_stage == mission_index + 1 &&
+           game->mission_id == -1;
+}
+
 static bool run_campaign_script(game_state *game)
 {
     int mission_index;
     for (mission_index = 0; mission_index < CHUM_MISSION_COUNT;
          ++mission_index) {
-        const chum_dialogue *dialogue =
-            game_content_dialogue(mission_index);
-        const chum_mission *mission;
-        if (!dialogue) {
-            set_message(game, "Campaign replay found no authored dialogue.");
-            return false;
-        }
-        if (!travel_to_area(game, dialogue->area_id)) {
-            (void)snprintf(
-                game->message, sizeof game->message,
-                "Campaign replay could not reach dialogue area %d.",
-                dialogue->area_id);
-            return false;
-        }
-        if (!route_world_to(game, 'N')) {
-            set_message(game, "Campaign replay could not reach its contact.");
-            return false;
-        }
-        if (game_action(game) == GAME_EVENT_NONE ||
-            game_dialogue_choice(game, mission_index != 1) == GAME_EVENT_NONE)
-            return false;
-        mission = game_content_mission(game->mission_id);
-        if (!mission || !travel_to_area(game, mission->target_area))
-            return false;
-        if (!route_world_to(game, 'J') ||
-            game->mode != GAME_MODE_ENCOUNTER ||
-            !resolve_scripted_encounter(game))
-            return false;
-        if (mission->cinematic_trigger == CHUM_STORY_TRIGGER_ENCOUNTER &&
-            !resolve_campaign_story(game, mission->cinematic_id))
-            return false;
-        if (game->mode != GAME_MODE_WORLD ||
-            (game->mission_phase != 3 && game->mission_phase != 4))
-            return false;
-        if (game->mission_phase == 3) {
-            if (!route_world_to(game, 'T') ||
-                game_enter_matrix(game) != GAME_EVENT_MATRIX)
-                return false;
-            if (!complete_matrix_objective_script(game))
-                return false;
-            if (mission->cinematic_trigger == CHUM_STORY_TRIGGER_MATRIX &&
-                !resolve_campaign_story(game, mission->cinematic_id))
-                return false;
-        }
-        if (!route_world_to(game, game->area_id == 1 ? '<' : 'E'))
-            return false;
-        if ((game->mode == GAME_MODE_CINEMATIC ||
-             game->mode == GAME_MODE_INTERLUDE) &&
-            !resolve_campaign_story(game, mission->cinematic_id))
-            return false;
-        if (mission_index == 2 &&
-            (game->cinematic_seen_mask & cinematic_bit(9)) == 0u)
-            return false;
-        if (game->mission_stage != mission_index + 1 || game->mission_id != -1)
+        int choice_index = mission_index == 1 ? 1 : 0;
+        if (!run_campaign_mission_script(
+                game, mission_index, choice_index))
             return false;
         if (mission_index + 1 < CHUM_MISSION_COUNT &&
             !prepare_campaign_crew(game))
             return false;
     }
+    return true;
+}
+
+static bool run_campaign_route_script(
+    game_state *game, const campaign_route_profile *profile,
+    uint32_t *family_mask, chum_campaign_route_report *report,
+    char *error, size_t error_size)
+{
+    int mission_index;
+    if (!game || !profile) return false;
+    for (mission_index = 0; mission_index < CHUM_MISSION_COUNT;
+         ++mission_index) {
+        int choice_index = mission_index == 1 ? 1 : 0;
+        if (mission_index + 1 == CHUM_MISSION_COUNT) {
+            int cycle;
+            for (cycle = 0; cycle < profile->optional_cycles; ++cycle) {
+                int family;
+                for (family = 0;
+                     family < CHUM_RUN_FAMILY_COUNT; ++family) {
+                    uint32_t seed =
+                        profile->optional_seed +
+                        (uint32_t)(cycle * 700 + family);
+                    if (!run_campaign_optional_family(
+                            game, seed, family, profile->id,
+                            family_mask, report, error, error_size))
+                        return false;
+                    if (!prepare_campaign_route_crew(game))
+                        return fail_campaign_route_test(
+                            error, error_size, profile->id,
+                            "optional recovery", game);
+                }
+            }
+            choice_index = profile->finale_choice;
+        }
+        if (!run_campaign_mission_script(
+                game, mission_index, choice_index))
+            return fail_campaign_route_test(
+                error, error_size, profile->id,
+                "story mission", game);
+        if (report) report->story_missions++;
+        if (mission_index + 1 < CHUM_MISSION_COUNT &&
+            !prepare_campaign_crew(game))
+            return fail_campaign_route_test(
+                error, error_size, profile->id,
+                "story recovery", game);
+    }
+    if (game->mission_stage != CHUM_MISSION_COUNT ||
+        game->mission_id != -1 ||
+        game_dialogue_recorded_choice(
+            game, CHUM_DIALOGUE_COUNT - 1) != profile->finale_choice ||
+        finale_ending_cinematic(game) != profile->ending_cinematic ||
+        (game->cinematic_seen_mask &
+         cinematic_bit(profile->ending_cinematic)) == 0u ||
+        game->mode != GAME_MODE_WORLD ||
+        !game_validate(game, error, error_size))
+        return fail_campaign_route_test(
+            error, error_size, profile->id,
+            "completed campaign invariant", game);
+    return true;
+}
+
+static bool campaign_route_canonical_payload(
+    const game_state *game, const char *profile,
+    uint8_t payload[GAME_SAVE_BYTES],
+    char *error, size_t error_size)
+{
+    game_state restored;
+    uint8_t encoded[GAME_SAVE_BYTES];
+    if (!game ||
+        game_save_encode(game, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, payload, GAME_SAVE_BYTES) ||
+        !game_validate(&restored, error, error_size) ||
+        game_save_encode(&restored, encoded) != GAME_SAVE_BYTES ||
+        memcmp(payload, encoded, GAME_SAVE_BYTES) != 0)
+        return fail_campaign_route_test(
+            error, error_size, profile,
+            "canonical save round trip", game);
+    return true;
+}
+
+bool game_campaign_route_selftest(
+    char *error, size_t error_size,
+    chum_campaign_route_report *report)
+{
+    enum { CAMPAIGN_ROUTE_SOAK_TICKS = 4096 };
+    chum_campaign_route_report result = {0};
+    uint8_t route_payloads[
+        sizeof campaign_route_profiles /
+        sizeof campaign_route_profiles[0]][GAME_SAVE_BYTES];
+    uint32_t ending_mask = 0u;
+    size_t profile_index;
+
+    for (profile_index = 0u;
+         profile_index <
+             sizeof campaign_route_profiles /
+             sizeof campaign_route_profiles[0];
+         ++profile_index) {
+        const campaign_route_profile *profile =
+            &campaign_route_profiles[profile_index];
+        game_state first;
+        game_state second;
+        uint8_t first_payload[GAME_SAVE_BYTES];
+        uint8_t second_payload[GAME_SAVE_BYTES];
+        uint32_t *family_mask = profile_index == 1u ?
+            &result.median_family_mask :
+            (profile_index == 2u ? &result.high_family_mask : NULL);
+        int optional_before = result.optional_contracts;
+        int tick;
+
+        game_init(&first);
+        game_init(&second);
+        if (!run_campaign_route_script(
+                &first, profile, family_mask, &result,
+                error, error_size) ||
+            !run_campaign_route_script(
+                &second, profile, NULL, NULL,
+                error, error_size))
+            return false;
+        if (profile_index == 0u)
+            result.low_optional_contracts =
+                result.optional_contracts - optional_before;
+        else if (profile_index == 1u)
+            result.median_optional_contracts =
+                result.optional_contracts - optional_before;
+        else
+            result.high_optional_contracts =
+                result.optional_contracts - optional_before;
+
+        for (tick = 0; tick < CAMPAIGN_ROUTE_SOAK_TICKS; ++tick) {
+            game_update(&first);
+            game_update(&second);
+            if (tick % 256 == 0 &&
+                (!game_validate(&first, error, error_size) ||
+                 !game_validate(&second, error, error_size)))
+                return false;
+        }
+        result.soak_ticks += CAMPAIGN_ROUTE_SOAK_TICKS;
+        if (!campaign_route_canonical_payload(
+                &first, profile->id, first_payload,
+                error, error_size) ||
+            !campaign_route_canonical_payload(
+                &second, profile->id, second_payload,
+                error, error_size))
+            return false;
+        result.canonical_roundtrips += 2;
+        if (memcmp(
+                first_payload, second_payload,
+                GAME_SAVE_BYTES) != 0)
+            return fail_campaign_route_test(
+                error, error_size, profile->id,
+                "deterministic replay comparison", &first);
+        result.deterministic_pairs++;
+        (void)memcpy(
+            route_payloads[profile_index],
+            first_payload, GAME_SAVE_BYTES);
+        if ((ending_mask &
+             cinematic_bit(profile->ending_cinematic)) == 0u) {
+            ending_mask |= cinematic_bit(profile->ending_cinematic);
+            result.ending_variants++;
+        }
+        result.routes++;
+    }
+
+    result.low_hash = kilixstate_crc32(
+        route_payloads[0], GAME_SAVE_BYTES);
+    result.median_hash = kilixstate_crc32(
+        route_payloads[1], GAME_SAVE_BYTES);
+    result.high_hash = kilixstate_crc32(
+        route_payloads[2], GAME_SAVE_BYTES);
+    result.aggregate_hash = kilixstate_crc32(
+        route_payloads, sizeof route_payloads);
+
+    if (result.routes != 3 ||
+        result.story_missions != 3 * CHUM_MISSION_COUNT ||
+        result.low_optional_contracts != 0 ||
+        result.median_optional_contracts != CHUM_RUN_FAMILY_COUNT ||
+        result.high_optional_contracts !=
+            3 * CHUM_RUN_FAMILY_COUNT ||
+        result.optional_contracts != 4 * CHUM_RUN_FAMILY_COUNT ||
+        result.median_family_mask !=
+            (UINT32_C(1) << CHUM_RUN_FAMILY_COUNT) - UINT32_C(1) ||
+        result.high_family_mask !=
+            (UINT32_C(1) << CHUM_RUN_FAMILY_COUNT) - UINT32_C(1) ||
+        result.matrix_optional_contracts != 4 ||
+        result.physical_optional_contracts != 24 ||
+        result.ending_variants != 3 ||
+        result.deterministic_pairs != 3 ||
+        result.canonical_roundtrips != 6 ||
+        result.soak_ticks !=
+            3 * CAMPAIGN_ROUTE_SOAK_TICKS)
+        return fail_test(
+            error, error_size,
+            "campaign route acceptance coverage is incomplete");
+    if (result.low_hash == result.median_hash ||
+        result.low_hash == result.high_hash ||
+        result.median_hash == result.high_hash)
+        return fail_test(
+            error, error_size,
+            "campaign route profiles produced indistinguishable saves");
+    if (report) *report = result;
+    if (error && error_size) error[0] = '\0';
     return true;
 }
 

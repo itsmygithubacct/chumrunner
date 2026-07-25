@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-PROD-009",
+  "command": "--campaign-routes-test",
+  "document": "docs/campaign-route-replays.md",
+  "profiles": [
+    {
+      "id": "low",
+      "story_missions": 12,
+      "optional_cycles": 0,
+      "optional_contracts": 0,
+      "family_mask": "00",
+      "finale_choice": 0,
+      "ending": "breakwater"
+    },
+    {
+      "id": "median",
+      "story_missions": 12,
+      "optional_cycles": 1,
+      "optional_contracts": 7,
+      "family_mask": "7f",
+      "finale_choice": 2,
+      "ending": "glass-harbor"
+    },
+    {
+      "id": "high",
+      "story_missions": 12,
+      "optional_cycles": 3,
+      "optional_contracts": 21,
+      "family_mask": "7f",
+      "finale_choice": 3,
+      "ending": "price-of-friends"
+    }
+  ],
+  "optional_work": {
+    "run_families": 7,
+    "seed_attempts": 64,
+    "seed_stride": 7,
+    "cycle_stride": 700,
+    "median_seed_base": 7000,
+    "high_seed_base": 14000,
+    "total_contracts": 28,
+    "matrix_contracts": 4,
+    "physical_contracts": 24,
+    "required_lifecycle": [
+      "generation",
+      "negotiation",
+      "acceptance",
+      "activation",
+      "world-travel",
+      "objective",
+      "extraction-if-required",
+      "terminal-settlement"
+    ]
+  },
+  "replay": {
+    "deterministic_pairs": 3,
+    "canonical_roundtrips": 6,
+    "soak_ticks_per_route": 4096,
+    "soak_ticks_total": 12288,
+    "ending_variants": 3,
+    "low_hash": "d798e78a",
+    "median_hash": "63a0c432",
+    "high_hash": "86c12a5f",
+    "aggregate_hash": "2abbc921"
+  },
+  "acceptance": {
+    "make_target": "test-campaign-routes",
+    "ci_release_gate": true,
+    "headless_before_graphics": true,
+    "byte_identical_replays": true,
+    "archive_replay": true,
+    "archive_support_files": 2
+  }
+}

@@ -71,6 +71,10 @@
 #define GAME_EXPECTED_RECOIL_RENDER_CRC UINT32_C(0x55b82497)
 #define GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC UINT32_C(0x4d96621a)
 #define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x87bb6930)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0xd798e78a)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0x63a0c432)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC UINT32_C(0x86c12a5f)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0x2abbc921)
 #define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0xe4d95858)
 #define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0x2489bdee)
 #define GAME_EXPECTED_MATRIX_RENDER_CRC UINT32_C(0x0be63d8c)
@@ -1050,6 +1054,27 @@ typedef struct chum_contract_report {
     int highest_reward;
 } chum_contract_report;
 
+typedef struct chum_campaign_route_report {
+    uint32_t low_hash;
+    uint32_t median_hash;
+    uint32_t high_hash;
+    uint32_t aggregate_hash;
+    uint32_t median_family_mask;
+    uint32_t high_family_mask;
+    int routes;
+    int story_missions;
+    int low_optional_contracts;
+    int median_optional_contracts;
+    int high_optional_contracts;
+    int optional_contracts;
+    int matrix_optional_contracts;
+    int physical_optional_contracts;
+    int ending_variants;
+    int deterministic_pairs;
+    int canonical_roundtrips;
+    int soak_ticks;
+} chum_campaign_route_report;
+
 typedef struct chum_save_boundary_report {
     int modes;
     int mission_phases;
@@ -1618,6 +1643,9 @@ bool game_recovery_economy_selftest(
 bool game_contract_selftest(char *error, size_t error_size,
                             chum_contract_report *report);
 bool game_contract_world_selftest(char *error, size_t error_size);
+bool game_campaign_route_selftest(
+    char *error, size_t error_size,
+    chum_campaign_route_report *report);
 bool game_infiltration_selftest(char *error, size_t error_size);
 bool game_special_selftest(char *error, size_t error_size);
 bool game_matrix_selftest(char *error, size_t error_size);
