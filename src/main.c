@@ -1755,13 +1755,13 @@ static void handle_key(const kittykb_event *event, game_state *game,
         result = game_move(game, 0, 1);
     else if (!repeat && game->mode == GAME_MODE_MATRIX &&
              kittykb_event_matches_key(event, '1'))
-        result = game_matrix_action(game, CHUM_PROGRAM_SPOOF);
+        result = game_quick_action(game, CHUM_QUICK_PROGRAM_SPOOF);
     else if (!repeat && game->mode == GAME_MODE_MATRIX &&
              kittykb_event_matches_key(event, '2'))
-        result = game_matrix_action(game, CHUM_PROGRAM_SLEAZE);
+        result = game_quick_action(game, CHUM_QUICK_PROGRAM_SLEAZE);
     else if (!repeat && game->mode == GAME_MODE_MATRIX &&
              kittykb_event_matches_key(event, '3'))
-        result = game_matrix_action(game, CHUM_PROGRAM_SPIKE);
+        result = game_quick_action(game, CHUM_QUICK_PROGRAM_SPIKE);
     else if (!repeat && game->mode == GAME_MODE_MATRIX &&
              event_letter(event, 'q'))
         result = game_matrix_program_select(game, -1);
@@ -1801,13 +1801,13 @@ static void handle_key(const kittykb_event *event, game_state *game,
         result = game_tactical_action(game, CHUM_ACTION_POSTURE);
     else if (!repeat && game->mode == GAME_MODE_ENCOUNTER &&
              event_letter(event, 'l'))
-        result = game_tactical_action(game, CHUM_ACTION_SPELL);
+        result = game_quick_action(game, CHUM_QUICK_SPELL_CAST);
     else if (!repeat && game->mode == GAME_MODE_ENCOUNTER &&
              event_letter(event, 'c'))
-        result = game_spell_select(game, game->active_crew, 1);
+        result = game_quick_action(game, CHUM_QUICK_SPELL_CYCLE);
     else if (!repeat && game->mode == GAME_MODE_ENCOUNTER &&
              event_letter(event, 'u'))
-        result = game_spell_release(game, game->active_crew);
+        result = game_quick_action(game, CHUM_QUICK_SPELL_RELEASE);
     else if (!repeat && game->mode == GAME_MODE_ENCOUNTER &&
              (event->key == KITTYKB_KEY_ENTER ||
               kittykb_event_matches_key(event, ' ') ||
@@ -1841,13 +1841,13 @@ static void handle_key(const kittykb_event *event, game_state *game,
     else if (!repeat && event_letter(event, 'l'))
         result = game_facility_magic(game);
     else if (!repeat && event_letter(event, 'c'))
-        result = game_spell_select(game, game->active_crew, 1);
+        result = game_quick_action(game, CHUM_QUICK_SPELL_CYCLE);
     else if (!repeat && event_letter(event, 'u'))
-        result = game_spell_release(game, game->active_crew);
+        result = game_quick_action(game, CHUM_QUICK_SPELL_RELEASE);
     else if (!repeat && event_letter(event, 'z'))
-        result = game_cycle_loadout(game, CHUM_SLOT_WEAPON);
+        result = game_quick_action(game, CHUM_QUICK_WEAPON_CYCLE);
     else if (!repeat && event_letter(event, 'x'))
-        result = game_cycle_loadout(game, CHUM_SLOT_ARMOR);
+        result = game_quick_action(game, CHUM_QUICK_ARMOR_CYCLE);
     else if (!repeat && event->key == KITTYKB_KEY_ESCAPE)
         result = game_back(game);
     else if (!repeat && event->key == KITTYKB_KEY_F5) {
@@ -1892,6 +1892,167 @@ static void controller_press(
     event.action = KITTYKB_ACTION_PRESS;
     handle_key(&event, game, NULL, NULL, false);
     if (event_count) (*event_count)++;
+}
+
+typedef struct runner_loadout_controller_report {
+    int quick_actions;
+    int ownership_rejections;
+    int controller_events;
+} runner_loadout_controller_report;
+
+static bool runner_loadout_controller_selftest(
+    char *error, size_t error_size,
+    runner_loadout_controller_report *report)
+{
+    runner_loadout_controller_report result = {0};
+    game_state game;
+    uint32_t other_equipment;
+    int action_points;
+
+    game_init(&game);
+    game.crew[0].owned_equipment_mask |=
+        (UINT32_C(1) << 1) | (UINT32_C(1) << 3);
+    other_equipment = game.crew[1].owned_equipment_mask;
+    controller_press(&game, 'z', &result.controller_events);
+    if (game.crew[0].weapon_id != 1 ||
+        game.crew[1].owned_equipment_mask != other_equipment)
+        return inventory_verbs_fail(
+            error, error_size,
+            "weapon quick key crossed runner ownership");
+    result.quick_actions++;
+    controller_press(&game, 'x', &result.controller_events);
+    if (game.crew[0].armor_id != 3 ||
+        game.crew[1].owned_equipment_mask != other_equipment)
+        return inventory_verbs_fail(
+            error, error_size,
+            "armor quick key crossed runner ownership");
+    result.quick_actions++;
+
+    game_init(&game);
+    controller_press(&game, 'c', &result.controller_events);
+    if (game.crew[0].known_spell_mask != 0u ||
+        game.crew[0].active_spell != -1)
+        return inventory_verbs_fail(
+            error, error_size,
+            "spell quick key prepared an unowned spell");
+    result.ownership_rejections++;
+    game.crew[2].known_spell_mask =
+        (UINT32_C(1) << 0) | (UINT32_C(1) << 4);
+    game.crew[2].active_spell = 0;
+    game.crew[2].skills[CHUM_SKILL_MAGIC] = 6;
+    game.active_crew = 2;
+    controller_press(&game, 'c', &result.controller_events);
+    if (game.crew[2].active_spell != 4 ||
+        game.crew[0].active_spell != -1)
+        return inventory_verbs_fail(
+            error, error_size,
+            "spell-cycle key did not stay on the selected runner");
+    result.quick_actions++;
+    if (game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER)
+        return inventory_verbs_fail(
+            error, error_size,
+            "spell quick-key encounter did not start");
+    game.active_crew = 2;
+    game.crew[2].active_spell = 4;
+    action_points = game.action_points;
+    controller_press(&game, 'l', &result.controller_events);
+    if (game.action_points != action_points - 2 ||
+        game.crew[2].sustained_spell != 4)
+        return inventory_verbs_fail(
+            error, error_size,
+            "spell-cast key did not execute the selected spell");
+    result.quick_actions++;
+    controller_press(&game, 'u', &result.controller_events);
+    if (game.crew[2].sustained_spell != -1 ||
+        game.crew[2].magic_barrier != 0)
+        return inventory_verbs_fail(
+            error, error_size,
+            "spell-release key left the runner loadout sustained");
+    result.quick_actions++;
+
+    game_init(&game);
+    if (game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER ||
+        game_enter_matrix(&game) != GAME_EVENT_MATRIX ||
+        game.matrix_operator != 1)
+        return inventory_verbs_fail(
+            error, error_size,
+            "program quick-key Matrix fixture did not start");
+    game.crew[1].active_program_mask &=
+        ~(UINT32_C(1) << CHUM_PROGRAM_SLEAZE);
+    action_points = game.matrix_ap;
+    controller_press(&game, '2', &result.controller_events);
+    if (game.matrix_ap != action_points ||
+        game.crew[1].program_cooldown[CHUM_PROGRAM_SLEAZE] != 0)
+        return inventory_verbs_fail(
+            error, error_size,
+            "program quick key executed an inactive program");
+    result.ownership_rejections++;
+    game.crew[1].active_program_mask |=
+        UINT32_C(1) << CHUM_PROGRAM_SLEAZE;
+    game.trace = 20;
+    controller_press(&game, '1', &result.controller_events);
+    if (game.matrix_program != CHUM_PROGRAM_SPOOF ||
+        game.crew[1].program_cooldown[CHUM_PROGRAM_SPOOF] <= 0)
+        return inventory_verbs_fail(
+            error, error_size,
+            "Spoof quick key did not execute the operator loadout");
+    result.quick_actions++;
+    controller_press(&game, '2', &result.controller_events);
+    if (game.matrix_program != CHUM_PROGRAM_SLEAZE ||
+        game.crew[1].program_cooldown[CHUM_PROGRAM_SLEAZE] <= 0)
+        return inventory_verbs_fail(
+            error, error_size,
+            "Sleaze quick key did not execute the operator loadout");
+    result.quick_actions++;
+    game.matrix_ice_id = CHUM_ICE_BLACK;
+    game.matrix_ice_hp = 100;
+    controller_press(&game, '3', &result.controller_events);
+    if (game.matrix_program != CHUM_PROGRAM_SPIKE ||
+        game.matrix_ice_hp >= 100 ||
+        game.crew[1].program_cooldown[CHUM_PROGRAM_SPIKE] <= 0)
+        return inventory_verbs_fail(
+            error, error_size,
+            "Spike quick key did not execute the operator loadout");
+    result.quick_actions++;
+
+    if (result.quick_actions != 8 ||
+        result.ownership_rejections != 2 ||
+        result.controller_events != 10)
+        return inventory_verbs_fail(
+            error, error_size,
+            "controller runner-loadout coverage is incomplete");
+    if (report) *report = result;
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
+static int runner_loadout_test(void)
+{
+    char error[160];
+    chum_runner_loadout_report native = {0};
+    runner_loadout_controller_report controller = {0};
+    if (!game_runner_loadout_selftest(
+            error, sizeof error, &native)) {
+        (void)fprintf(
+            stderr, "FAIL runner loadouts: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (!runner_loadout_controller_selftest(
+            error, sizeof error, &controller)) {
+        (void)fprintf(
+            stderr, "FAIL runner loadout controls: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS runner-loadouts runners=%d families=%d transfers=%d "
+        "loadouts=%d quick=%d rejected=%d controller=%d "
+        "controller-rejected=%d roundtrips=%d\n",
+        native.runners, native.ownership_families,
+        native.transfer_paths, native.loadout_paths,
+        native.quick_actions, native.ownership_rejections,
+        controller.quick_actions, controller.ownership_rejections,
+        native.roundtrips);
+    return EXIT_SUCCESS;
 }
 
 static bool inventory_verbs_controller_selftest(
@@ -2268,6 +2429,7 @@ static void usage(const char *program)
         "--save-boundary-test | --failure-test | --archetype-route-test | "
         "--advancement-test | --world-topology-test | --area-action-test | "
         "--loyalty-test | --roster-consequence-test | "
+        "--runner-loadout-test | "
         "--inventory-ownership-test | --inventory-verbs-test | "
         "--fixture-test DIR | --fixture-export FILE | "
         "--audio-test | --version]\n",
@@ -2314,6 +2476,9 @@ int main(int argc, char **argv)
             argv[1], "--roster-consequence-test") == 0)
         return roster_consequence_test();
     if (argc == 2 && strcmp(
+            argv[1], "--runner-loadout-test") == 0)
+        return runner_loadout_test();
+    if (argc == 2 && strcmp(
             argv[1], "--inventory-ownership-test") == 0)
         return inventory_ownership_test();
     if (argc == 2 && strcmp(
@@ -2332,7 +2497,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.31.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.32.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

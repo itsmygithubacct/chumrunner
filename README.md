@@ -168,7 +168,8 @@ does not own game data or runtime logic.
 - Magic rating combines Will and Magic skill, then accounts for integrated
   cyberware and sustaining. Six learnable spells cover armor-piercing offense,
   barriers, healing, detection, concealment, and manipulation with visible
-  potency, resistance, Stun drain, and training price.
+  potency, resistance, Stun drain, and training price. Learned spells and the
+  prepared spell remain bound to the runner who trained them.
 - Iron Jackal's burst marks and pierces armor, Ghost Wire forks hostile
   telemetry, and Ember Seer's channel ignores armor while adding Stun drain.
   Cipher's Ghost Hack and Patch's Drone Swarm retain their team roles.
@@ -179,6 +180,9 @@ does not own game data or runtime logic.
   families, functional control/data/core/security/I/O nodes, and authored or
   generated systems feed the same evaluator. Physical security changes Matrix
   topology, while network actions change sensors, doors, alerts, and extraction.
+  Program licenses and active-memory sets are runner-owned; weapon, armor,
+  spell, and Spoof/Sleaze/Spike shortcuts all pass through one ownership-aware
+  quick-action boundary.
 - Medpatches, frag charges, AP ammunition, and Edge stims are persistent
   consumables. Weapon, armor, and cyberware previews show price, ownership,
   fit, power, range, accuracy, magazine size, and noise before purchase or
@@ -388,6 +392,14 @@ persistence. `make roster-consequence-policy` checks the runtime wiring;
 `make test-roster-consequences` replays twelve lifecycle transitions, both
 recovery paths, permanent companion loss, player-character protection, and
 canonical CAPTURED and LOST saves.
+
+`packaging/runner-loadout-policy.json` locks eight personal ownership families,
+the four transfer/equip boundaries, learned-spell and licensed-program
+isolation, eight semantic quick actions, their controller keys, and v12
+persistence. `make runner-loadout-policy` checks the runtime and input wiring;
+`make test-runner-loadouts` also replays runner-to-runner trade, nine loadout
+paths, invalid ownership attempts, all eight controller shortcuts, and a
+canonical three-runner save.
 
 `packaging/world-topology-policy.json` locks the append-only eight-district
 prefix, three interior node classes, all 20 bidirectional links, four gate

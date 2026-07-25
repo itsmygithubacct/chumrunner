@@ -74,6 +74,8 @@ LOYALTY_POLICY := packaging/loyalty-policy.json
 LOYALTY_CHECKER := tools/check_loyalty_policy.py
 ROSTER_CONSEQUENCE_POLICY := packaging/roster-consequence-policy.json
 ROSTER_CONSEQUENCE_CHECKER := tools/check_roster_consequence_policy.py
+RUNNER_LOADOUT_POLICY := packaging/runner-loadout-policy.json
+RUNNER_LOADOUT_CHECKER := tools/check_runner_loadout_policy.py
 INVENTORY_OWNERSHIP_POLICY := packaging/inventory-ownership-policy.json
 INVENTORY_OWNERSHIP_CHECKER := tools/check_inventory_ownership_policy.py
 INVENTORY_VERBS_POLICY := packaging/inventory-verbs-policy.json
@@ -121,7 +123,7 @@ $(CINEMATIC_GENERATED): $(CINEMATIC_SOURCE) $(CINEMATIC_COMPILER) | build
 build:
 	mkdir -p $@
 
-test: $(BIN) test-headless test-campaign test-economy test-store-availability test-contracts test-infiltration test-special test-matrix test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-inventory-ownership test-inventory-verbs test-fixtures test-content test-audio \
+test: $(BIN) test-headless test-campaign test-economy test-store-availability test-contracts test-infiltration test-special test-matrix test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-inventory-verbs test-fixtures test-content test-audio \
 	test-graphics test-provenance test-link
 
 test-headless: $(BIN) | build
@@ -197,6 +199,11 @@ test-roster-consequences: $(BIN)
 	$(PYTHON) $(ROSTER_CONSEQUENCE_CHECKER) \
 		$(ROSTER_CONSEQUENCE_POLICY) --project-root .
 	./$(BIN) --roster-consequence-test
+
+test-runner-loadouts: $(BIN)
+	$(PYTHON) $(RUNNER_LOADOUT_CHECKER) \
+		$(RUNNER_LOADOUT_POLICY) --project-root .
+	./$(BIN) --runner-loadout-test
 
 test-inventory-ownership: $(BIN)
 	$(PYTHON) $(INVENTORY_OWNERSHIP_CHECKER) \
@@ -293,6 +300,10 @@ roster-consequence-policy:
 	$(PYTHON) $(ROSTER_CONSEQUENCE_CHECKER) \
 		$(ROSTER_CONSEQUENCE_POLICY) --project-root .
 
+runner-loadout-policy:
+	$(PYTHON) $(RUNNER_LOADOUT_CHECKER) \
+		$(RUNNER_LOADOUT_POLICY) --project-root .
+
 inventory-ownership-policy:
 	$(PYTHON) $(INVENTORY_OWNERSHIP_CHECKER) \
 		$(INVENTORY_OWNERSHIP_POLICY) --project-root .
@@ -349,7 +360,7 @@ release-gate:
 	$(MAKE) dist
 
 DIST_DIR := dist
-DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.31.0.tar.gz
+DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.32.0.tar.gz
 
 dist: $(BIN) test-package
 
@@ -363,8 +374,8 @@ clean:
 	$(RM) -r build $(BIN) $(DIST_DIR)
 
 
-.PHONY: all test test-headless test-campaign test-economy test-store-availability test-contracts test-infiltration test-special test-matrix test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-inventory-ownership test-inventory-verbs test-fixtures test-content \
+.PHONY: all test test-headless test-campaign test-economy test-store-availability test-contracts test-infiltration test-special test-matrix test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-inventory-verbs test-fixtures test-content \
 	test-audio test-graphics test-link audio audio-check test-shared test-clang sanitize \
 	test-provenance authoring-gate profile profile-complete compatibility \
 	content-schema save-boundary-policy failure-recovery-matrix \
-	archetype-route-matrix advancement-policy world-topology-policy area-action-policy loyalty-policy roster-consequence-policy inventory-ownership-policy inventory-verbs-policy store-availability-policy provenance release-gate dist test-package clean
+	archetype-route-matrix advancement-policy world-topology-policy area-action-policy loyalty-policy roster-consequence-policy runner-loadout-policy inventory-ownership-policy inventory-verbs-policy store-availability-policy provenance release-gate dist test-package clean

@@ -27,7 +27,7 @@
     {"id": "CR-RUNNER-007", "priority": "P1", "status": "DONE", "evidence": ["src/game.h", "src/game.c", "src/contracts.c", "src/main.c", "src/render.c", "packaging/loyalty-policy.json", "tools/check_loyalty_policy.py", "tests/test_loyalty_policy.py", "Makefile"]},
     {"id": "CR-RUNNER-008", "priority": "P1", "status": "DONE", "evidence": ["src/game.h", "src/game.c", "src/render.c"]},
     {"id": "CR-RUNNER-009", "priority": "P1", "status": "DONE", "evidence": ["src/game.h", "src/game.c", "src/contracts.c", "src/main.c", "src/render.c", "packaging/roster-consequence-policy.json", "tools/check_roster_consequence_policy.py", "tests/test_roster_consequence_policy.py", "Makefile"]},
-    {"id": "CR-RUNNER-010", "priority": "P1", "status": "PARTIAL", "evidence": ["content/campaign.json", "src/game.h", "src/game.c"]},
+    {"id": "CR-RUNNER-010", "priority": "P1", "status": "DONE", "evidence": ["content/campaign.json", "src/game.h", "src/game.c", "src/main.c", "src/render.c", "packaging/runner-loadout-policy.json", "tools/check_runner_loadout_policy.py", "tests/test_runner_loadout_policy.py", "Makefile"]},
     {"id": "CR-COMBAT-001", "priority": "P0", "status": "DONE", "evidence": ["src/game.c", "src/render.c"]},
     {"id": "CR-COMBAT-002", "priority": "P0", "status": "DONE", "evidence": ["content/campaign.json", "src/game.h", "src/game.c", "src/main.c", "src/render.c"]},
     {"id": "CR-COMBAT-003", "priority": "P0", "status": "DONE", "evidence": ["content/campaign.json", "src/game.h", "src/game.c", "src/render.c", "Makefile"]},

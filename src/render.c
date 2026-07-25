@@ -2466,7 +2466,7 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
             GAME_PROFILE.player, 1);
     if (game->mode == GAME_MODE_WORLD)
         text_at(canvas, &ui_view, 22.0f, 212.0f,
-                "WASD MOVE F STEALTH H SOCIAL G TECH L MAGIC C SPELL U RELEASE",
+                "WASD MOVE Z/X GEAR C SPELL U RELEASE F STEALTH H/G/L ROUTES",
                 GAME_PROFILE.text, 1);
     else if (game->mode == GAME_MODE_ENCOUNTER)
         text_at(

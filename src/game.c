@@ -7049,6 +7049,42 @@ game_event game_matrix_action(game_state *game, chum_program program_id)
            GAME_EVENT_TRACE : GAME_EVENT_MATRIX;
 }
 
+game_event game_quick_action(game_state *game, chum_quick_action action)
+{
+    if (!game || action < CHUM_QUICK_WEAPON_CYCLE ||
+        action > CHUM_QUICK_PROGRAM_SPIKE)
+        return GAME_EVENT_NONE;
+    if (action == CHUM_QUICK_WEAPON_CYCLE)
+        return game->mode == GAME_MODE_WORLD ?
+            game_cycle_loadout(game, CHUM_SLOT_WEAPON) :
+            GAME_EVENT_NONE;
+    if (action == CHUM_QUICK_ARMOR_CYCLE)
+        return game->mode == GAME_MODE_WORLD ?
+            game_cycle_loadout(game, CHUM_SLOT_ARMOR) :
+            GAME_EVENT_NONE;
+    if (action == CHUM_QUICK_SPELL_CYCLE)
+        return game->mode == GAME_MODE_WORLD ||
+               game->mode == GAME_MODE_ENCOUNTER ?
+            game_spell_select(game, game->active_crew, 1) :
+            GAME_EVENT_NONE;
+    if (action == CHUM_QUICK_SPELL_CAST)
+        return game->mode == GAME_MODE_ENCOUNTER ?
+            game_spell_cast(game, game->active_crew) :
+            GAME_EVENT_NONE;
+    if (action == CHUM_QUICK_SPELL_RELEASE)
+        return game->mode == GAME_MODE_WORLD ||
+               game->mode == GAME_MODE_ENCOUNTER ?
+            game_spell_release(game, game->active_crew) :
+            GAME_EVENT_NONE;
+    if (game->mode != GAME_MODE_MATRIX)
+        return GAME_EVENT_NONE;
+    if (action == CHUM_QUICK_PROGRAM_SPOOF)
+        return game_matrix_action(game, CHUM_PROGRAM_SPOOF);
+    if (action == CHUM_QUICK_PROGRAM_SLEAZE)
+        return game_matrix_action(game, CHUM_PROGRAM_SLEAZE);
+    return game_matrix_action(game, CHUM_PROGRAM_SPIKE);
+}
+
 static game_event escape_encounter(game_state *game)
 {
     int cost;
@@ -10764,6 +10800,373 @@ bool game_inventory_ownership_selftest(
         return fail_test(
             error, error_size,
             "inventory ownership acceptance coverage is incomplete");
+    if (report) *report = result;
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
+bool game_runner_loadout_selftest(
+    char *error, size_t error_size,
+    chum_runner_loadout_report *report)
+{
+    chum_runner_loadout_report result = {0};
+    game_state game;
+    game_state restored;
+    uint8_t first[GAME_SAVE_BYTES];
+    uint8_t second[GAME_SAVE_BYTES];
+    int owner;
+
+    game_init(&game);
+    for (owner = 0; owner < CHUM_CREW_COUNT; ++owner) {
+        const chum_crew_member *member = &game.crew[owner];
+        const chum_cyberdeck *deck =
+            game_content_cyberdeck(member->deck_id);
+        if (!deck ||
+            (member->owned_equipment_mask &
+             equipment_bit(member->weapon_id)) == 0u ||
+            (member->owned_equipment_mask &
+             equipment_bit(member->armor_id)) == 0u ||
+            (member->owned_equipment_mask &
+             equipment_bit(member->cyberware_id)) == 0u ||
+            member->active_program_mask == 0u ||
+            (member->active_program_mask &
+             ~member->program_library_mask) != 0u ||
+            game_program_memory_used(member) > deck->memory ||
+            (member->known_spell_mask == 0u &&
+             member->active_spell != -1) ||
+            (member->active_spell >= 0 &&
+             (member->known_spell_mask &
+              spell_bit(member->active_spell)) == 0u))
+            return fail_test(
+                error, error_size,
+                "runner loadout ownership is incomplete or inconsistent");
+        result.runners++;
+    }
+    result.ownership_families = 8;
+
+    game_init(&game);
+    game.inventory[1] = 1;
+    game.stash_ammo[1] = 1;
+    game.stash_equipment_mask |= equipment_bit(0);
+    if (game_open_inventory(&game) == GAME_EVENT_NONE ||
+        game_inventory_transfer(
+            &game, -1, 0, CHUM_INVENTORY_ITEMS, 1, 1) ==
+            GAME_EVENT_NONE)
+        return fail_test(
+            error, error_size,
+            "runner loadout consumable transfer failed");
+    result.transfer_paths++;
+    if (game_inventory_transfer(
+            &game, -1, 1, CHUM_INVENTORY_AMMO, 1, 1) ==
+            GAME_EVENT_NONE)
+        return fail_test(
+            error, error_size,
+            "runner loadout ammunition transfer failed");
+    result.transfer_paths++;
+    if (game_inventory_transfer(
+            &game, -1, 2, CHUM_INVENTORY_EQUIPMENT, 0, 1) ==
+            GAME_EVENT_NONE)
+        return fail_test(
+            error, error_size,
+            "runner loadout stash equipment transfer failed");
+    result.transfer_paths++;
+    if (game_inventory_transfer(
+            &game, 2, 1, CHUM_INVENTORY_EQUIPMENT, 0, 1) ==
+            GAME_EVENT_NONE)
+        return fail_test(
+            error, error_size,
+            "runner-to-runner equipment trade failed");
+    result.transfer_paths++;
+    if (!game_equip(&game, 1, CHUM_SLOT_WEAPON, 0) ||
+        game.crew[1].weapon_id != 0 ||
+        game.crew[0].weapon_id != 0 ||
+        (game.crew[0].owned_equipment_mask &
+         equipment_bit(0)) == 0u)
+        return fail_test(
+            error, error_size,
+            "traded weapon did not remain with its selected owner");
+    result.loadout_paths++;
+    {
+        uint32_t source = game.crew[1].owned_equipment_mask;
+        uint32_t destination = game.crew[2].owned_equipment_mask;
+        if (game_inventory_transfer(
+                &game, 1, 2, CHUM_INVENTORY_EQUIPMENT, 0, 1) !=
+                GAME_EVENT_CONFIRM ||
+            game.crew[1].owned_equipment_mask != source ||
+            game.crew[2].owned_equipment_mask != destination)
+            return fail_test(
+                error, error_size,
+                "equipped runner loadout transferred between owners");
+    }
+    result.ownership_rejections++;
+    if (game_equip(&game, 1, CHUM_SLOT_ARMOR, 4))
+        return fail_test(
+            error, error_size,
+            "runner equipped armor they do not own");
+    result.ownership_rejections++;
+
+    game_init(&game);
+    game.credits = 1000;
+    game.crew[0].skills[CHUM_SKILL_MAGIC] = 5;
+    if (game_open_services(&game) == GAME_EVENT_NONE)
+        return fail_test(
+            error, error_size,
+            "spell ownership fixture could not open services");
+    {
+        uint32_t cipher_spells = game.crew[1].known_spell_mask;
+        uint32_t patch_spells = game.crew[2].known_spell_mask;
+        if (game_spell_learn(&game, 0, 1) != GAME_EVENT_REWARD ||
+            (game.crew[0].known_spell_mask & spell_bit(1)) == 0u ||
+            game.crew[0].active_spell != 1 ||
+            game.crew[1].known_spell_mask != cipher_spells ||
+            game.crew[2].known_spell_mask != patch_spells)
+            return fail_test(
+                error, error_size,
+                "learned spell crossed runner ownership");
+        result.loadout_paths++;
+        if (game_spell_learn(&game, 0, 2) != GAME_EVENT_REWARD ||
+            (game.crew[0].known_spell_mask & spell_bit(2)) == 0u ||
+            game.crew[0].active_spell != 2 ||
+            game.crew[1].known_spell_mask != cipher_spells ||
+            game.crew[2].known_spell_mask != patch_spells)
+            return fail_test(
+                error, error_size,
+                "second learned spell crossed runner ownership");
+        result.loadout_paths++;
+    }
+    if (game_back(&game) == GAME_EVENT_NONE ||
+        game.mode != GAME_MODE_WORLD)
+        return fail_test(
+            error, error_size,
+            "spell ownership fixture could not leave services");
+    game.active_crew = 0;
+    if (game_quick_action(
+            &game, CHUM_QUICK_SPELL_CYCLE) != GAME_EVENT_CONFIRM ||
+        game.crew[0].active_spell != 1)
+        return fail_test(
+            error, error_size,
+            "spell-cycle quick action ignored runner ownership");
+    result.quick_actions++;
+    result.loadout_paths++;
+    game.active_crew = 1;
+    {
+        uint32_t known = game.crew[1].known_spell_mask;
+        int active = game.crew[1].active_spell;
+        if (game_quick_action(
+                &game, CHUM_QUICK_SPELL_CYCLE) !=
+                GAME_EVENT_CONFIRM ||
+            game.crew[1].known_spell_mask != known ||
+            game.crew[1].active_spell != active)
+            return fail_test(
+                error, error_size,
+                "runner selected a quick spell they do not own");
+    }
+    result.ownership_rejections++;
+    game.active_crew = 0;
+    if (game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size,
+            "spell quick-action encounter did not start");
+    game.active_crew = 0;
+    game.crew[0].active_spell = 1;
+    {
+        int action_points = game.action_points;
+        if (game_quick_action(
+                &game, CHUM_QUICK_SPELL_CAST) == GAME_EVENT_NONE ||
+            game.action_points != action_points - 2 ||
+            game.crew[0].sustained_spell != 1)
+            return fail_test(
+                error, error_size,
+                "spell-cast quick action did not use the selected loadout");
+    }
+    result.quick_actions++;
+    if (game_quick_action(
+            &game, CHUM_QUICK_SPELL_RELEASE) != GAME_EVENT_CONFIRM ||
+        game.crew[0].sustained_spell != -1 ||
+        game.crew[0].magic_barrier != 0)
+        return fail_test(
+            error, error_size,
+            "spell-release quick action left a sustained loadout active");
+    result.quick_actions++;
+
+    game_init(&game);
+    game.credits = 1000;
+    if (game_open_services(&game) == GAME_EVENT_NONE)
+        return fail_test(
+            error, error_size,
+            "program ownership fixture could not open services");
+    {
+        uint32_t cipher_programs = game.crew[1].program_library_mask;
+        uint32_t patch_programs = game.crew[2].program_library_mask;
+        if (game_program_toggle(
+                &game, 0, CHUM_PROGRAM_AEGIS) != GAME_EVENT_CONFIRM ||
+            (game.crew[0].active_program_mask &
+             program_bit(CHUM_PROGRAM_AEGIS)) != 0u)
+            return fail_test(
+                error, error_size,
+                "owned program did not unload from the runner deck");
+        result.loadout_paths++;
+        if (game_program_toggle(
+                &game, 0, CHUM_PROGRAM_PROBE) != GAME_EVENT_CONFIRM ||
+            (game.crew[0].active_program_mask &
+             program_bit(CHUM_PROGRAM_PROBE)) != 0u)
+            return fail_test(
+                error, error_size,
+                "second owned program did not unload from the runner deck");
+        result.loadout_paths++;
+        if (game_program_toggle(
+                &game, 0, CHUM_PROGRAM_SPIKE) != GAME_EVENT_REWARD ||
+            (game.crew[0].program_library_mask &
+             program_bit(CHUM_PROGRAM_SPIKE)) == 0u ||
+            (game.crew[0].active_program_mask &
+             program_bit(CHUM_PROGRAM_SPIKE)) == 0u ||
+            game.crew[1].program_library_mask != cipher_programs ||
+            game.crew[2].program_library_mask != patch_programs)
+            return fail_test(
+                error, error_size,
+                "program license crossed runner ownership");
+        result.loadout_paths++;
+    }
+
+    game_init(&game);
+    game.active_crew = 0;
+    game.crew[0].owned_equipment_mask |=
+        equipment_bit(1) | equipment_bit(3);
+    if (game_quick_action(
+            &game, CHUM_QUICK_WEAPON_CYCLE) != GAME_EVENT_CONFIRM ||
+        game.crew[0].weapon_id != 1)
+        return fail_test(
+            error, error_size,
+            "weapon-cycle quick action ignored owned equipment");
+    result.quick_actions++;
+    result.loadout_paths++;
+    if (game_quick_action(
+            &game, CHUM_QUICK_ARMOR_CYCLE) != GAME_EVENT_CONFIRM ||
+        game.crew[0].armor_id != 3)
+        return fail_test(
+            error, error_size,
+            "armor-cycle quick action ignored owned equipment");
+    result.quick_actions++;
+    result.loadout_paths++;
+
+    game_init(&game);
+    if (game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER ||
+        game_enter_matrix(&game) != GAME_EVENT_MATRIX ||
+        game.matrix_operator != 1)
+        return fail_test(
+            error, error_size,
+            "program quick-action Matrix fixture did not start");
+    game.crew[1].active_program_mask &=
+        ~program_bit(CHUM_PROGRAM_SLEAZE);
+    {
+        int action_points = game.matrix_ap;
+        uint32_t library = game.crew[1].program_library_mask;
+        if (game_quick_action(
+                &game, CHUM_QUICK_PROGRAM_SLEAZE) !=
+                GAME_EVENT_CONFIRM ||
+            game.matrix_ap != action_points ||
+            game.crew[1].program_library_mask != library)
+            return fail_test(
+                error, error_size,
+                "inactive program quick action bypassed runner loadout");
+    }
+    result.ownership_rejections++;
+    game.crew[1].active_program_mask |=
+        program_bit(CHUM_PROGRAM_SLEAZE);
+    game.trace = 20;
+    if (game_quick_action(
+            &game, CHUM_QUICK_PROGRAM_SPOOF) == GAME_EVENT_NONE ||
+        game.matrix_program != CHUM_PROGRAM_SPOOF ||
+        game.crew[1].program_cooldown[CHUM_PROGRAM_SPOOF] <= 0)
+        return fail_test(
+            error, error_size,
+            "Spoof quick action did not execute the operator loadout");
+    result.quick_actions++;
+    if (game_quick_action(
+            &game, CHUM_QUICK_PROGRAM_SLEAZE) == GAME_EVENT_NONE ||
+        game.matrix_program != CHUM_PROGRAM_SLEAZE ||
+        game.crew[1].program_cooldown[CHUM_PROGRAM_SLEAZE] <= 0)
+        return fail_test(
+            error, error_size,
+            "Sleaze quick action did not execute the operator loadout");
+    result.quick_actions++;
+    game.matrix_ice_id = CHUM_ICE_BLACK;
+    game.matrix_ice_hp = 100;
+    if (game_quick_action(
+            &game, CHUM_QUICK_PROGRAM_SPIKE) == GAME_EVENT_NONE ||
+        game.matrix_program != CHUM_PROGRAM_SPIKE ||
+        game.matrix_ice_hp >= 100 ||
+        game.crew[1].program_cooldown[CHUM_PROGRAM_SPIKE] <= 0)
+        return fail_test(
+            error, error_size,
+            "Spike quick action did not execute the operator loadout");
+    result.quick_actions++;
+
+    game_init(&game);
+    game.crew[0].inventory[1] = 3;
+    game.crew[0].ammo[1] = 5;
+    game.crew[0].owned_equipment_mask |= equipment_bit(1);
+    game.crew[0].known_spell_mask = spell_bit(1) | spell_bit(2);
+    game.crew[0].active_spell = 2;
+    game.crew[0].program_library_mask |= program_bit(CHUM_PROGRAM_SPIKE);
+    game.crew[0].active_program_mask =
+        program_bit(CHUM_PROGRAM_SPOOF) |
+        program_bit(CHUM_PROGRAM_SPIKE);
+    game.crew[1].known_spell_mask = spell_bit(3);
+    game.crew[1].active_spell = 3;
+    game.crew[1].active_program_mask =
+        program_bit(CHUM_PROGRAM_SLEAZE) |
+        program_bit(CHUM_PROGRAM_AEGIS);
+    game.crew[2].known_spell_mask = spell_bit(0) | spell_bit(4);
+    game.crew[2].active_spell = 4;
+    if (!game_validate(&game, error, error_size) ||
+        game_save_encode(&game, first) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, first, sizeof first) ||
+        game_save_encode(&restored, second) != GAME_SAVE_BYTES ||
+        memcmp(first, second, sizeof first) != 0)
+        return fail_test(
+            error, error_size,
+            "runner loadouts did not round-trip canonically");
+    for (owner = 0; owner < CHUM_CREW_COUNT; ++owner) {
+        const chum_crew_member *expected = &game.crew[owner];
+        const chum_crew_member *actual = &restored.crew[owner];
+        if (memcmp(
+                expected->inventory, actual->inventory,
+                sizeof expected->inventory) != 0 ||
+            memcmp(
+                expected->ammo, actual->ammo,
+                sizeof expected->ammo) != 0 ||
+            memcmp(
+                expected->weapon_ammo, actual->weapon_ammo,
+                sizeof expected->weapon_ammo) != 0 ||
+            expected->owned_equipment_mask !=
+                actual->owned_equipment_mask ||
+            expected->weapon_id != actual->weapon_id ||
+            expected->armor_id != actual->armor_id ||
+            expected->cyberware_id != actual->cyberware_id ||
+            expected->deck_id != actual->deck_id ||
+            expected->known_spell_mask != actual->known_spell_mask ||
+            expected->active_spell != actual->active_spell ||
+            expected->program_library_mask !=
+                actual->program_library_mask ||
+            expected->active_program_mask !=
+                actual->active_program_mask)
+            return fail_test(
+                error, error_size,
+                "save reassigned a runner-owned loadout");
+    }
+    result.roundtrips++;
+
+    if (result.runners != CHUM_CREW_COUNT ||
+        result.ownership_families != 8 ||
+        result.transfer_paths != 4 ||
+        result.loadout_paths != 9 ||
+        result.quick_actions != 8 ||
+        result.ownership_rejections != 4 ||
+        result.roundtrips != 1)
+        return fail_test(
+            error, error_size,
+            "runner loadout acceptance coverage is incomplete");
     if (report) *report = result;
     if (error && error_size) error[0] = '\0';
     return true;

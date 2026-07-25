@@ -71,14 +71,14 @@
 #define GAME_EXPECTED_RECOIL_RENDER_CRC UINT32_C(0x64a534f6)
 #define GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC UINT32_C(0x7c8b727b)
 #define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x4241bc41)
-#define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0xbcc14cd9)
+#define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0xd90674a8)
 #define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0x901fc846)
 #define GAME_EXPECTED_MATRIX_RENDER_CRC UINT32_C(0x5008640f)
-#define GAME_EXPECTED_BRINE_RENDER_CRC UINT32_C(0x8f6587ad)
-#define GAME_EXPECTED_SUMP_RENDER_CRC UINT32_C(0xf6f0f5f8)
-#define GAME_EXPECTED_CINDER_RENDER_CRC UINT32_C(0xb6826600)
-#define GAME_EXPECTED_PALE_RENDER_CRC UINT32_C(0x89e984c8)
-#define GAME_EXPECTED_GLASSBANK_RENDER_CRC UINT32_C(0x342b648c)
+#define GAME_EXPECTED_BRINE_RENDER_CRC UINT32_C(0xeaa2bfdc)
+#define GAME_EXPECTED_SUMP_RENDER_CRC UINT32_C(0x9337cd89)
+#define GAME_EXPECTED_CINDER_RENDER_CRC UINT32_C(0xd3455e71)
+#define GAME_EXPECTED_PALE_RENDER_CRC UINT32_C(0xec2ebcb9)
+#define GAME_EXPECTED_GLASSBANK_RENDER_CRC UINT32_C(0x51ec5cfd)
 #define GAME_EXPECTED_INTERLUDE_RENDER_CRC UINT32_C(0xaa6cc460)
 #define GAME_EXPECTED_ACT2_INTERLUDE_RENDER_CRC UINT32_C(0x1bcb55d0)
 #define GAME_EXPECTED_NEW_GAME_RENDER_CRC UINT32_C(0xa0a74866)
@@ -235,6 +235,17 @@ typedef enum chum_action {
     CHUM_ACTION_POSTURE = 12,
     CHUM_ACTION_SPELL = 13
 } chum_action;
+
+typedef enum chum_quick_action {
+    CHUM_QUICK_WEAPON_CYCLE = 0,
+    CHUM_QUICK_ARMOR_CYCLE = 1,
+    CHUM_QUICK_SPELL_CYCLE = 2,
+    CHUM_QUICK_SPELL_CAST = 3,
+    CHUM_QUICK_SPELL_RELEASE = 4,
+    CHUM_QUICK_PROGRAM_SPOOF = 5,
+    CHUM_QUICK_PROGRAM_SLEAZE = 6,
+    CHUM_QUICK_PROGRAM_SPIKE = 7
+} chum_quick_action;
 
 typedef struct chum_shot_preview {
     bool valid_target;
@@ -1028,6 +1039,16 @@ typedef struct chum_roster_consequence_report {
     int roundtrips;
 } chum_roster_consequence_report;
 
+typedef struct chum_runner_loadout_report {
+    int runners;
+    int ownership_families;
+    int transfer_paths;
+    int loadout_paths;
+    int quick_actions;
+    int ownership_rejections;
+    int roundtrips;
+} chum_runner_loadout_report;
+
 typedef struct game_profile {
     const char *id;
     const char *title;
@@ -1329,6 +1350,7 @@ bool game_dialogue_choice_available(const game_state *game,
                                     const chum_dialogue_choice *choice,
                                     char *reason, size_t reason_size);
 game_event game_tactical_action(game_state *game, chum_action action);
+game_event game_quick_action(game_state *game, chum_quick_action action);
 int game_standard_attack_raw_damage(game_state *game, int crew_index);
 bool game_standard_attack_aim(game_state *game, int crew_index,
                               int enemy_index);
@@ -1450,6 +1472,9 @@ bool game_store_availability_selftest(
 bool game_inventory_ownership_selftest(
     char *error, size_t error_size,
     chum_inventory_ownership_report *report);
+bool game_runner_loadout_selftest(
+    char *error, size_t error_size,
+    chum_runner_loadout_report *report);
 bool game_contract_selftest(char *error, size_t error_size,
                             chum_contract_report *report);
 bool game_contract_world_selftest(char *error, size_t error_size);
