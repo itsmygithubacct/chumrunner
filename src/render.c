@@ -1812,9 +1812,9 @@ static void draw_vendor(ki_td_soft_renderer *renderer,
     text_at(canvas, view, 18.0f, 16.0f, line, GAME_PROFILE.accent, 2);
     (void)snprintf(
         line, sizeof line,
-        "%s // POLICY %d // MARKUP %d%% // %d-%d/%d",
+        "%s // %s // MARKUP %d%% // %d-%d/%d",
                    inventory_section_name(game->economy_section),
-                   (int)vendor->policy, vendor->markup,
+                   game_vendor_policy_name(vendor->policy), vendor->markup,
                    first_visible + 1, first_visible + visible, count);
     text_at(canvas, view, 18.0f, 44.0f, line, GAME_PROFILE.player, 1);
     for (index = first_visible;

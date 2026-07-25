@@ -149,6 +149,8 @@ RECORD_SCHEMAS = {
     "vendors": (
         frozenset({
             "id", "name", "policy", "area", "unlock_stage", "markup",
+            "faction", "required_contact",
+            "minimum_faction_reputation", "minimum_global_reputation",
             "items", "ammunition", "equipment",
         }),
         frozenset(),
@@ -1154,6 +1156,32 @@ def validate(root: object) -> dict[str, object]:
                       0, DISTRICT_COUNT - 1)
         check_integer(vendor.get("unlock_stage"),
                       f"vendor {index} unlock_stage", 0, len(missions))
+        faction_id = vendor.get("faction")
+        if faction_id not in faction_index:
+            fail(f"vendor {index} faction is invalid")
+        required_contact = vendor.get("required_contact")
+        if required_contact is not None:
+            if required_contact not in contact_index:
+                fail(f"vendor {index} required_contact is invalid")
+            contact = contacts[contact_index[required_contact]]
+            if contact["area"] != vendor["area"]:
+                fail(
+                    f"vendor {index} required_contact must share its district"
+                )
+            if contact["faction"] != faction_id:
+                fail(
+                    f"vendor {index} required_contact must share its faction"
+                )
+        check_integer(
+            vendor.get("minimum_faction_reputation"),
+            f"vendor {index} minimum_faction_reputation", -10, 10
+        )
+        check_integer(
+            vendor.get("minimum_global_reputation"),
+            f"vendor {index} minimum_global_reputation", 0, 10
+        )
+        if vendor["policy"] == "restricted" and required_contact is None:
+            fail(f"vendor {index} restricted policy requires a contact")
         check_integer(vendor.get("markup"), f"vendor {index} markup", 50, 200)
         for key, references in (
                 ("items", item_by_id),
@@ -1163,6 +1191,8 @@ def validate(root: object) -> dict[str, object]:
             if (not isinstance(stock, list) or len(stock) != len(set(stock)) or
                     any(record_id not in references for record_id in stock)):
                 fail(f"vendor {index} {key} stock has an invalid reference")
+    if {vendor["policy"] for vendor in vendors} != valid_vendor_policies:
+        fail("vendors must cover all five store policies exactly once")
     for index, archetype in enumerate(starter_archetypes):
         if not isinstance(archetype, dict):
             fail(f"starter archetype {index} must be an object")
@@ -1764,10 +1794,16 @@ def emit(root: dict[str, object]) -> str:
         equipment_mask = sum(
             1 << equipment_index[value] for value in vendor["equipment"]
         )
+        required_contact = (
+            contact_index[vendor["required_contact"]]
+            if vendor["required_contact"] is not None else -1
+        )
         lines.append(
             f"    {{{c_string(vendor['id'])}, {c_string(vendor['name'])}, "
             f"{vendor_policy_ids[vendor['policy']]}, {vendor['area']}, "
-            f"{vendor['unlock_stage']}, {vendor['markup']}, "
+            f"{vendor['unlock_stage']}, {faction_index[vendor['faction']]}, "
+            f"{required_contact}, {vendor['minimum_faction_reputation']}, "
+            f"{vendor['minimum_global_reputation']}, {vendor['markup']}, "
             f"UINT32_C(0x{item_mask:08x}), UINT32_C(0x{ammo_mask:08x}), "
             f"UINT32_C(0x{equipment_mask:08x})}},"
         )

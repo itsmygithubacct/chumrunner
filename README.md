@@ -386,6 +386,14 @@ eleven invalid cases. `make inventory-verbs-policy` audits the dispatcher;
 as interactive play and proves protected key items and mission-bound deck data
 cannot be dropped, deleted, or sold.
 
+`packaging/store-availability-policy.json` locks five readable supplier
+classes, their authored catalogs, districts, progression thresholds, faction
+requirements, specialist qualifications, and the restricted contact gate.
+`make store-availability-policy` audits the content compiler and runtime;
+`make test-store-availability` admits every valid store, rejects wrong
+district/progression/qualification/contact/faction/reputation states, and
+proves purchases recheck access without partially changing inventory.
+
 The runtime uses game-kit's semantic audio buses for ten cues selected from the
 complete 64-file cyberpunk/noir bank. `make audio` remains the explicit authoring operation;
 the checked-in manifest and source ledger retain deterministic and CC0 Foley

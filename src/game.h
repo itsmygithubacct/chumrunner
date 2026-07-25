@@ -84,7 +84,7 @@
 #define GAME_EXPECTED_ONBOARDING_RENDER_CRC UINT32_C(0xe069b14e)
 #define GAME_EXPECTED_CHARACTER_RENDER_CRC UINT32_C(0xf3ad988b)
 #define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0xbf550ad5)
-#define GAME_EXPECTED_VENDOR_RENDER_CRC UINT32_C(0x16b856d2)
+#define GAME_EXPECTED_VENDOR_RENDER_CRC UINT32_C(0xa35f661d)
 #define GAME_EXPECTED_SERVICES_RENDER_CRC UINT32_C(0x4d1b277b)
 #define GAME_EXPECTED_TERMINAL_RENDER_CRC UINT32_C(0x57264702)
 #define GAME_EXPECTED_CINEMATIC_FIRST_CRC UINT32_C(0x4396dc4d)
@@ -658,6 +658,10 @@ typedef struct chum_vendor {
     chum_vendor_policy policy;
     int area_id;
     int unlock_stage;
+    int faction_id;
+    int required_contact_id;
+    int minimum_faction_reputation;
+    int minimum_global_reputation;
     int markup;
     uint32_t item_mask;
     uint32_t ammo_mask;
@@ -824,6 +828,19 @@ typedef struct chum_economy_report {
     int lowest_credits;
     int highest_credits;
 } chum_economy_report;
+
+typedef struct chum_store_availability_report {
+    int stores;
+    int classes;
+    int admissions;
+    int district_rejections;
+    int progression_rejections;
+    int qualification_rejections;
+    int contact_rejections;
+    int faction_rejections;
+    int reputation_rejections;
+    int transaction_rechecks;
+} chum_store_availability_report;
 
 typedef struct chum_inventory_ownership_report {
     int runners;
@@ -1269,6 +1286,7 @@ game_event game_vendor_buy(game_state *game, int owner,
                            chum_inventory_section section, int record_id);
 game_event game_vendor_sell(game_state *game, int owner,
                             chum_inventory_section section, int record_id);
+const char *game_vendor_policy_name(chum_vendor_policy policy);
 game_event game_service_purchase(game_state *game, chum_service service,
                                  int owner);
 game_event game_service_option_move(game_state *game, int direction);
@@ -1321,6 +1339,9 @@ bool game_validate(const game_state *game, char *error, size_t error_size);
 bool game_genre_selftest(char *error, size_t error_size);
 bool game_economy_selftest(char *error, size_t error_size,
                            chum_economy_report *report);
+bool game_store_availability_selftest(
+    char *error, size_t error_size,
+    chum_store_availability_report *report);
 bool game_inventory_ownership_selftest(
     char *error, size_t error_size,
     chum_inventory_ownership_report *report);

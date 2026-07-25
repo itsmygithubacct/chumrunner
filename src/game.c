@@ -1239,19 +1239,39 @@ bool game_equipment_preview(const game_state *game, int owner,
     return true;
 }
 
+const char *game_vendor_policy_name(chum_vendor_policy policy)
+{
+    static const char *const names[CHUM_VENDOR_RESTRICTED + 1] = {
+        "LEGAL/GENERAL",
+        "WEAPONS/ARMOR",
+        "TECHNICAL/DECK",
+        "MAGIC",
+        "RESTRICTED/UNDERGROUND"
+    };
+    return policy >= CHUM_VENDOR_GENERAL &&
+           policy <= CHUM_VENDOR_RESTRICTED ?
+           names[(int)policy] : "INVALID";
+}
+
 static bool vendor_policy_accessible(const game_state *game,
                                      const chum_vendor *vendor)
 {
     int index;
     if (!game || !vendor || game->area_id != vendor->area_id ||
-        game->mission_stage < vendor->unlock_stage)
+        game->mission_stage < vendor->unlock_stage ||
+        vendor->faction_id < 0 ||
+        vendor->faction_id >= CHUM_FACTION_COUNT ||
+        game->faction_reputation[vendor->faction_id] <
+            vendor->minimum_faction_reputation ||
+        game->reputation < vendor->minimum_global_reputation ||
+        (vendor->required_contact_id >= 0 &&
+         !game_contact_available(game, vendor->required_contact_id)))
         return false;
     if (vendor->policy == CHUM_VENDOR_GENERAL ||
         vendor->policy == CHUM_VENDOR_WEAPONS)
         return true;
     if (vendor->policy == CHUM_VENDOR_RESTRICTED)
-        return game->reputation >= 4 &&
-               game_contact_available(game, 4);
+        return true;
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
         chum_derived_stats derived;
         if (!member_conscious(&game->crew[index]) ||
@@ -9919,6 +9939,243 @@ bool game_economy_selftest(char *error, size_t error_size,
         result.lowest_credits < 0 || result.highest_credits > 2500)
         return fail_test(error, error_size,
                          "economy soak escaped its campaign bounds");
+    if (report) *report = result;
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
+static bool store_prepare_vendor_access(
+    game_state *game, int vendor_id)
+{
+    const chum_vendor *vendor = game_content_vendor(vendor_id);
+    const chum_contact *contact = NULL;
+    int faction_reputation;
+    if (!game || !vendor ||
+        vendor->faction_id < 0 ||
+        vendor->faction_id >= CHUM_FACTION_COUNT)
+        return false;
+    game_init(game);
+    if (vendor->policy == CHUM_VENDOR_TECHNICAL &&
+        !apply_starter_archetype(game, CHUM_ARCHETYPE_GHOST_WIRE))
+        return false;
+    if (vendor->policy == CHUM_VENDOR_MAGICAL &&
+        !apply_starter_archetype(game, CHUM_ARCHETYPE_EMBER_SEER))
+        return false;
+    game->mission_stage = vendor->unlock_stage;
+    game->reputation = vendor->minimum_global_reputation;
+    faction_reputation =
+        maximum_int(0, vendor->minimum_faction_reputation);
+    if (vendor->required_contact_id >= 0) {
+        contact = game_content_contact(vendor->required_contact_id);
+        if (!contact || contact->faction_id != vendor->faction_id)
+            return false;
+        game->contact_mask |=
+            UINT32_C(1) <<
+            (unsigned int)vendor->required_contact_id;
+        game->contact_reputation[vendor->required_contact_id] =
+            maximum_int(0, contact->minimum_reputation);
+        faction_reputation = maximum_int(
+            faction_reputation, contact->minimum_reputation);
+    }
+    game->faction_reputation[vendor->faction_id] =
+        faction_reputation;
+    return economy_place_at_contact(game, vendor->area_id);
+}
+
+bool game_store_availability_selftest(
+    char *error, size_t error_size,
+    chum_store_availability_report *report)
+{
+    static const char *const policy_names[CHUM_VENDOR_COUNT] = {
+        "LEGAL/GENERAL",
+        "WEAPONS/ARMOR",
+        "TECHNICAL/DECK",
+        "MAGIC",
+        "RESTRICTED/UNDERGROUND"
+    };
+    chum_store_availability_report result = {0};
+    game_state game;
+    uint32_t class_mask = 0u;
+    int vendor_id;
+    int index;
+
+    for (vendor_id = 0; vendor_id < CHUM_VENDOR_COUNT; ++vendor_id) {
+        const chum_vendor *vendor = game_content_vendor(vendor_id);
+        uint32_t class_bit;
+        if (!vendor ||
+            vendor->policy < CHUM_VENDOR_GENERAL ||
+            vendor->policy > CHUM_VENDOR_RESTRICTED ||
+            strcmp(
+                game_vendor_policy_name(vendor->policy),
+                policy_names[vendor_id]) != 0)
+            return fail_test(
+                error, error_size,
+                "store class name or authored policy differs");
+        class_bit =
+            UINT32_C(1) << (unsigned int)vendor->policy;
+        if ((class_mask & class_bit) != 0u)
+            return fail_test(
+                error, error_size,
+                "store policy classes are not unique");
+        class_mask |= class_bit;
+        result.classes++;
+        result.stores++;
+
+        if (!store_prepare_vendor_access(&game, vendor_id) ||
+            !vendor_policy_accessible(&game, vendor) ||
+            game_open_vendor(&game) == GAME_EVENT_NONE ||
+            game.mode != GAME_MODE_VENDOR ||
+            game.vendor_id != vendor_id ||
+            game_back(&game) == GAME_EVENT_NONE)
+            return fail_test(
+                error, error_size,
+                "valid authored store access was rejected");
+        result.admissions++;
+
+        if (!store_prepare_vendor_access(&game, vendor_id))
+            return fail_test(
+                error, error_size,
+                "store district rejection setup failed");
+        game.area_id =
+            (vendor->area_id + 1) % CHUM_DISTRICT_COUNT;
+        if (vendor_policy_accessible(&game, vendor))
+            return fail_test(
+                error, error_size,
+                "store availability ignored its district");
+        result.district_rejections++;
+
+        if (vendor->unlock_stage > 0) {
+            if (!store_prepare_vendor_access(&game, vendor_id))
+                return fail_test(
+                    error, error_size,
+                    "store progression rejection setup failed");
+            game.mission_stage = vendor->unlock_stage - 1;
+            if (vendor_policy_accessible(&game, vendor))
+                return fail_test(
+                    error, error_size,
+                    "store availability ignored campaign progression");
+            result.progression_rejections++;
+        }
+    }
+
+    for (vendor_id = 2; vendor_id <= 3; ++vendor_id) {
+        const chum_vendor *vendor = game_content_vendor(vendor_id);
+        if (!store_prepare_vendor_access(&game, vendor_id))
+            return fail_test(
+                error, error_size,
+                "qualified-store rejection setup failed");
+        for (index = 0; index < CHUM_CREW_COUNT; ++index)
+            game.crew[index].hp = 0;
+        if (vendor_policy_accessible(&game, vendor))
+            return fail_test(
+                error, error_size,
+                "specialist store admitted an unqualified crew");
+        result.qualification_rejections++;
+    }
+
+    {
+        const chum_vendor *restricted = game_content_vendor(4);
+        const chum_contact *contact;
+        int contact_id;
+        int credits;
+        int inventory;
+        if (!restricted ||
+            restricted->policy != CHUM_VENDOR_RESTRICTED ||
+            restricted->required_contact_id < 0)
+            return fail_test(
+                error, error_size,
+                "restricted store has no authored trust gate");
+        contact_id = restricted->required_contact_id;
+        contact = game_content_contact(contact_id);
+        if (!contact)
+            return fail_test(
+                error, error_size,
+                "restricted store contact is missing");
+
+        if (!store_prepare_vendor_access(&game, 4))
+            return fail_test(
+                error, error_size,
+                "restricted contact-mask rejection setup failed");
+        game.contact_mask &=
+            ~(UINT32_C(1) << (unsigned int)contact_id);
+        if (vendor_policy_accessible(&game, restricted))
+            return fail_test(
+                error, error_size,
+                "restricted store ignored its required contact");
+        result.contact_rejections++;
+
+        if (!store_prepare_vendor_access(&game, 4))
+            return fail_test(
+                error, error_size,
+                "restricted contact-trust rejection setup failed");
+        game.contact_reputation[contact_id] =
+            contact->minimum_reputation - 1;
+        if (vendor_policy_accessible(&game, restricted))
+            return fail_test(
+                error, error_size,
+                "restricted store ignored contact reputation");
+        result.contact_rejections++;
+
+        if (!store_prepare_vendor_access(&game, 4))
+            return fail_test(
+                error, error_size,
+                "restricted faction rejection setup failed");
+        game.faction_reputation[restricted->faction_id] =
+            restricted->minimum_faction_reputation - 1;
+        if (vendor_policy_accessible(&game, restricted))
+            return fail_test(
+                error, error_size,
+                "restricted store ignored faction reputation");
+        result.faction_rejections++;
+
+        if (!store_prepare_vendor_access(&game, 4))
+            return fail_test(
+                error, error_size,
+                "restricted reputation rejection setup failed");
+        game.reputation =
+            restricted->minimum_global_reputation - 1;
+        if (vendor_policy_accessible(&game, restricted))
+            return fail_test(
+                error, error_size,
+                "restricted store ignored global reputation");
+        result.reputation_rejections++;
+
+        if (!store_prepare_vendor_access(&game, 4) ||
+            game_open_vendor(&game) == GAME_EVENT_NONE ||
+            game.mode != GAME_MODE_VENDOR)
+            return fail_test(
+                error, error_size,
+                "transaction availability recheck setup failed");
+        game.faction_reputation[restricted->faction_id] =
+            restricted->minimum_faction_reputation - 1;
+        credits = game.credits;
+        inventory = game.crew[0].inventory[1];
+        if (game_vendor_buy(
+                &game, 0, CHUM_INVENTORY_ITEMS, 1) !=
+                GAME_EVENT_NONE ||
+            game.credits != credits ||
+            game.crew[0].inventory[1] != inventory)
+            return fail_test(
+                error, error_size,
+                "store transaction did not recheck availability");
+        result.transaction_rechecks++;
+    }
+
+    if (class_mask !=
+            ((UINT32_C(1) << CHUM_VENDOR_COUNT) - UINT32_C(1)) ||
+        result.stores != 5 ||
+        result.classes != 5 ||
+        result.admissions != 5 ||
+        result.district_rejections != 5 ||
+        result.progression_rejections != 4 ||
+        result.qualification_rejections != 2 ||
+        result.contact_rejections != 2 ||
+        result.faction_rejections != 1 ||
+        result.reputation_rejections != 1 ||
+        result.transaction_rechecks != 1)
+        return fail_test(
+            error, error_size,
+            "store availability coverage is incomplete");
     if (report) *report = result;
     if (error && error_size) error[0] = '\0';
     return true;

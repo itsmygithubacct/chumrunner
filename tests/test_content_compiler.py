@@ -252,6 +252,30 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign["vendors"][0]["policy"] = "free"
         self.rejected(campaign, "vendor 0 policy is invalid")
 
+    def test_rejects_incomplete_vendor_policy_coverage(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["vendors"][4]["policy"] = "general"
+        self.rejected(
+            campaign, "vendors must cover all five store policies exactly once"
+        )
+
+    def test_rejects_unknown_vendor_faction(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["vendors"][0]["faction"] = "missing-faction"
+        self.rejected(campaign, "vendor 0 faction is invalid")
+
+    def test_rejects_unknown_vendor_contact(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["vendors"][4]["required_contact"] = "missing-contact"
+        self.rejected(campaign, "vendor 4 required_contact is invalid")
+
+    def test_rejects_vendor_contact_from_another_faction(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["contacts"][4]["faction"] = "free-runners"
+        self.rejected(
+            campaign, "vendor 4 required_contact must share its faction"
+        )
+
     def test_rejects_unknown_vendor_stock(self) -> None:
         campaign = copy.deepcopy(self.campaign)
         campaign["vendors"][1]["ammunition"].append("missing-round")

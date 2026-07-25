@@ -145,6 +145,28 @@ static int economy_test(void)
     return EXIT_SUCCESS;
 }
 
+static int store_availability_test(void)
+{
+    char error[160];
+    chum_store_availability_report report = {0};
+    if (!game_store_availability_selftest(
+            error, sizeof error, &report)) {
+        (void)fprintf(
+            stderr, "FAIL store availability: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS store-availability stores=%d classes=%d admitted=%d "
+        "district=%d progression=%d qualification=%d contact=%d "
+        "faction=%d reputation=%d transaction=%d\n",
+        report.stores, report.classes, report.admissions,
+        report.district_rejections, report.progression_rejections,
+        report.qualification_rejections, report.contact_rejections,
+        report.faction_rejections, report.reputation_rejections,
+        report.transaction_rechecks);
+    return EXIT_SUCCESS;
+}
+
 static int contract_test(void)
 {
     char error[160];
@@ -2176,6 +2198,7 @@ static void usage(const char *program)
         "--cinematic-test FILE | --save-test DIR | --campaign-test | "
         "--economy-test | --contract-test | --infiltration-test | "
         "--special-test | --matrix-test | --dialogue-test | "
+        "--store-availability-test | "
         "--save-boundary-test | --failure-test | --archetype-route-test | "
         "--advancement-test | --world-topology-test | "
         "--inventory-ownership-test | --inventory-verbs-test | "
@@ -2193,6 +2216,9 @@ int main(int argc, char **argv)
         return campaign_test();
     if (argc == 2 && strcmp(argv[1], "--economy-test") == 0)
         return economy_test();
+    if (argc == 2 && strcmp(
+            argv[1], "--store-availability-test") == 0)
+        return store_availability_test();
     if (argc == 2 && strcmp(argv[1], "--contract-test") == 0)
         return contract_test();
     if (argc == 2 && strcmp(argv[1], "--infiltration-test") == 0)
@@ -2232,7 +2258,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.27.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.28.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

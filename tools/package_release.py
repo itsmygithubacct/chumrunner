@@ -26,6 +26,7 @@ STATIC_FILES = (
     "packaging/world-topology-policy.json",
     "packaging/inventory-ownership-policy.json",
     "packaging/inventory-verbs-policy.json",
+    "packaging/store-availability-policy.json",
     "packaging/release-provenance.json",
     "assets/audio/source-provenance.json",
     "assets/audio/core/noir/manifest.json",

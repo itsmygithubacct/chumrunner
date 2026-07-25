@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-ECO-003",
+  "availability_dimensions": [
+    "contact",
+    "faction",
+    "district",
+    "progression"
+  ],
+  "store_classes": [
+    {
+      "id": "legal-general",
+      "display_name": "LEGAL/GENERAL",
+      "vendor_id": "null-cooperative",
+      "policy": "general",
+      "district_id": "null-market",
+      "unlock_stage": 0,
+      "faction_id": "free-runners",
+      "required_contact_id": null,
+      "minimum_faction_reputation": -5,
+      "minimum_global_reputation": 0,
+      "qualification": "none",
+      "stock": {
+        "items": ["medpatch", "edge-stim"],
+        "ammunition": ["heavy-pistol-rounds"],
+        "equipment": ["mesh-coat"]
+      }
+    },
+    {
+      "id": "weapons-armor",
+      "display_name": "WEAPONS/ARMOR",
+      "vendor_id": "razor-counter",
+      "policy": "weapons",
+      "district_id": "azure-transit",
+      "unlock_stage": 1,
+      "faction_id": "tide-assembly",
+      "required_contact_id": null,
+      "minimum_faction_reputation": -3,
+      "minimum_global_reputation": 0,
+      "qualification": "none",
+      "stock": {
+        "items": ["frag-charge", "ap-ammo"],
+        "ammunition": [
+          "heavy-pistol-rounds",
+          "needle-caseless",
+          "drone-rifle-rounds"
+        ],
+        "equipment": [
+          "predator",
+          "needle-smg",
+          "drone-rifle",
+          "mesh-coat",
+          "dermal-plate"
+        ]
+      }
+    },
+    {
+      "id": "technical-deck",
+      "display_name": "TECHNICAL/DECK",
+      "vendor_id": "signal-house",
+      "policy": "technical",
+      "district_id": "kestrel-lab",
+      "unlock_stage": 2,
+      "faction_id": "signal-union",
+      "required_contact_id": null,
+      "minimum_faction_reputation": -4,
+      "minimum_global_reputation": 0,
+      "qualification": "matrix-or-security-12",
+      "stock": {
+        "items": ["ap-ammo"],
+        "ammunition": ["needle-caseless", "drone-rifle-rounds"],
+        "equipment": ["ghost-link", "control-rig", "echo-lens"]
+      }
+    },
+    {
+      "id": "magic",
+      "display_name": "MAGIC",
+      "vendor_id": "ember-exchange",
+      "policy": "magical",
+      "district_id": "brine-ward",
+      "unlock_stage": 2,
+      "faction_id": "signal-union",
+      "required_contact_id": null,
+      "minimum_faction_reputation": -3,
+      "minimum_global_reputation": 0,
+      "qualification": "magic-12",
+      "stock": {
+        "items": ["medpatch", "edge-stim"],
+        "ammunition": [],
+        "equipment": ["unaugmented"]
+      }
+    },
+    {
+      "id": "restricted-underground",
+      "display_name": "RESTRICTED/UNDERGROUND",
+      "vendor_id": "undertow-cache",
+      "policy": "restricted",
+      "district_id": "sump-gardens",
+      "unlock_stage": 4,
+      "faction_id": "sump-compact",
+      "required_contact_id": "edda-moss-contact",
+      "minimum_faction_reputation": 0,
+      "minimum_global_reputation": 4,
+      "qualification": "contact-and-reputation",
+      "stock": {
+        "items": ["frag-charge", "ap-ammo", "edge-stim"],
+        "ammunition": [
+          "heavy-pistol-rounds",
+          "needle-caseless",
+          "drone-rifle-rounds"
+        ],
+        "equipment": [
+          "dermal-plate",
+          "reflex-rig",
+          "dermal-weave",
+          "pain-buffer"
+        ]
+      }
+    }
+  ],
+  "native_test": {
+    "function": "game_store_availability_selftest",
+    "command": "--store-availability-test",
+    "make_target": "test-store-availability",
+    "stores": 5,
+    "classes": 5,
+    "admissions": 5,
+    "district_rejections": 5,
+    "progression_rejections": 4,
+    "qualification_rejections": 2,
+    "contact_rejections": 2,
+    "faction_rejections": 1,
+    "reputation_rejections": 1,
+    "transaction_rechecks": 1
+  }
+}
