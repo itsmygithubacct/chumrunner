@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-ECO-006",
+  "target_item": {
+    "id": "ap-ammo",
+    "section": "items",
+    "base_price": 22
+  },
+  "social_profiles": [
+    {
+      "id": "low-social",
+      "score": 1,
+      "discount": 0
+    },
+    {
+      "id": "high-social",
+      "score": 24,
+      "discount": 8
+    }
+  ],
+  "routes": [
+    {
+      "id": "public-retail",
+      "vendor_id": "razor-counter",
+      "store_class": "weapons",
+      "markup": 110,
+      "low_social_price": 25,
+      "high_social_price": 17,
+      "access": {
+        "district_id": "azure-transit",
+        "unlock_stage": 1,
+        "qualification": "none",
+        "required_contact_id": null,
+        "minimum_faction_reputation": -3,
+        "minimum_global_reputation": 0
+      },
+      "cost": {
+        "fulfillment_hours": 0,
+        "faction_favor_cost": 0
+      },
+      "risk": "public-cash"
+    },
+    {
+      "id": "specialist-source",
+      "vendor_id": "signal-house",
+      "store_class": "technical",
+      "markup": 105,
+      "low_social_price": 24,
+      "high_social_price": 16,
+      "access": {
+        "district_id": "kestrel-lab",
+        "unlock_stage": 2,
+        "qualification": "matrix-or-security-12",
+        "required_contact_id": null,
+        "minimum_faction_reputation": -4,
+        "minimum_global_reputation": 0
+      },
+      "cost": {
+        "fulfillment_hours": 1,
+        "faction_favor_cost": 0
+      },
+      "risk": "specialist-time"
+    },
+    {
+      "id": "underground-cache",
+      "vendor_id": "undertow-cache",
+      "store_class": "restricted",
+      "markup": 125,
+      "low_social_price": 28,
+      "high_social_price": 20,
+      "access": {
+        "district_id": "sump-gardens",
+        "unlock_stage": 4,
+        "qualification": "contact-and-reputation",
+        "required_contact_id": "edda-moss-contact",
+        "minimum_faction_reputation": 0,
+        "minimum_global_reputation": 4
+      },
+      "cost": {
+        "fulfillment_hours": 2,
+        "faction_favor_cost": 1
+      },
+      "risk": "underground-time-and-favor"
+    }
+  ],
+  "availability_dimensions": [
+    "district",
+    "progression",
+    "qualification",
+    "contact",
+    "faction",
+    "global-reputation"
+  ],
+  "acceptance": {
+    "routes": 3,
+    "purchases": 3,
+    "price_points": 3,
+    "social_discounts": 3,
+    "availability_rejections": 6,
+    "atomic_rejections": 3,
+    "fulfillment_hours": 3,
+    "faction_favors": 1,
+    "route_closures": 1,
+    "roundtrips": 3
+  },
+  "native_test": {
+    "function": "game_acquisition_route_selftest",
+    "command": "--acquisition-route-test",
+    "make_target": "test-acquisition-routes",
+    "routes": 3,
+    "purchases": 3,
+    "price_points": 3,
+    "social_discounts": 3,
+    "availability_rejections": 6,
+    "atomic_rejections": 3,
+    "fulfillment_hours": 3,
+    "faction_favors": 1,
+    "route_closures": 1,
+    "roundtrips": 3
+  }
+}

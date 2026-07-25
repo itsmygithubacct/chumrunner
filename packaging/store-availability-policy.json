@@ -19,6 +19,8 @@
       "required_contact_id": null,
       "minimum_faction_reputation": -5,
       "minimum_global_reputation": 0,
+      "fulfillment_hours": 0,
+      "faction_favor_cost": 0,
       "qualification": "none",
       "stock": {
         "items": ["medpatch", "edge-stim"],
@@ -37,6 +39,8 @@
       "required_contact_id": null,
       "minimum_faction_reputation": -3,
       "minimum_global_reputation": 0,
+      "fulfillment_hours": 0,
+      "faction_favor_cost": 0,
       "qualification": "none",
       "stock": {
         "items": ["frag-charge", "ap-ammo"],
@@ -65,6 +69,8 @@
       "required_contact_id": null,
       "minimum_faction_reputation": -4,
       "minimum_global_reputation": 0,
+      "fulfillment_hours": 1,
+      "faction_favor_cost": 0,
       "qualification": "matrix-or-security-12",
       "stock": {
         "items": ["ap-ammo"],
@@ -83,6 +89,8 @@
       "required_contact_id": null,
       "minimum_faction_reputation": -3,
       "minimum_global_reputation": 0,
+      "fulfillment_hours": 1,
+      "faction_favor_cost": 0,
       "qualification": "magic-12",
       "stock": {
         "items": ["medpatch", "edge-stim"],
@@ -101,6 +109,8 @@
       "required_contact_id": "edda-moss-contact",
       "minimum_faction_reputation": 0,
       "minimum_global_reputation": 4,
+      "fulfillment_hours": 2,
+      "faction_favor_cost": 1,
       "qualification": "contact-and-reputation",
       "stock": {
         "items": ["frag-charge", "ap-ammo", "edge-stim"],

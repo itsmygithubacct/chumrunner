@@ -161,6 +161,13 @@ does not own game data or runtime logic.
   distinct stock and access policies. Prices include each catalog's markup and
   the buyer's visible Social discount; immediate buy/sell round trips always
   lose value.
+- AP AMMO has three supplier routes with visible cost and risk differences:
+  Razor Counter is immediate public retail, Signal House spends one campaign
+  hour on specialist sourcing, and Undertow Cache spends two hours plus one
+  faction favor. District, progression, qualification, contact, faction, and
+  global-reputation gates are rechecked before purchase. A spent underground
+  favor can close the cache until trust is rebuilt, while every route applies
+  the same buyer-specific social discount before showing its final price.
 - Null Market's paid services cover stash preparation, bunk recovery, full
   clinic treatment, captured-runner recovery, deck repair, runner dismissal
   and rehiring, cyberware installation/removal, spell training, program
@@ -316,7 +323,10 @@ save/load, exhaustive save-boundary checks, three starter-driven shared-run
 routes, advancement prerequisites/caps/refunds/migration, shared-link audits,
 and 6,144 seeded economy campaigns covering three runner-payroll profiles,
 8,340 bankruptcy recoveries, broader upgrade sinks, bounded shortfalls, and
-768 strict-loss store round trips. Contract tests validate
+768 strict-loss store round trips. The acquisition replay buys AP ammunition
+through public, specialist, and underground routes, checks three price/risk
+profiles and six access failures, and canonically saves each result. Contract
+tests validate
 10,000 generated offers and then play all seven families end to end through
 world travel, encounters or Matrix routing, extraction, and terminal
 settlement. The infiltration replay covers five facility outcomes, four
@@ -435,6 +445,14 @@ campaigns stay within the locked credit bound, while zero-credit crews recover
 through solo repeatable work. `make campaign-economy-policy` checks the static
 contract; `make test-economy` runs the payroll, upgrade, anti-profit, and
 campaign soak replay.
+
+`packaging/acquisition-route-policy.json` locks AP ammunition as one shared
+target across public retail, specialist sourcing, and an underground cache.
+It records each markup, low/high-Social quote, access gate, fulfillment time,
+and faction-favor cost. `make acquisition-route-policy` checks the authored,
+runtime, UI, and packaging contract; `make test-acquisition-routes` acquires
+the item through all three routes, rejects all six availability dimensions,
+and round-trips each resulting state.
 
 `packaging/world-topology-policy.json` locks the append-only eight-district
 prefix, three interior node classes, all 20 bidirectional links, four gate

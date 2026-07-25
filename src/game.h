@@ -85,7 +85,7 @@
 #define GAME_EXPECTED_ONBOARDING_RENDER_CRC UINT32_C(0xe069b14e)
 #define GAME_EXPECTED_CHARACTER_RENDER_CRC UINT32_C(0xf3ad988b)
 #define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0xbf550ad5)
-#define GAME_EXPECTED_VENDOR_RENDER_CRC UINT32_C(0xa35f661d)
+#define GAME_EXPECTED_VENDOR_RENDER_CRC UINT32_C(0xd0447c97)
 #define GAME_EXPECTED_SERVICES_RENDER_CRC UINT32_C(0xbcfca95a)
 #define GAME_EXPECTED_TERMINAL_RENDER_CRC UINT32_C(0x57264702)
 #define GAME_EXPECTED_CINEMATIC_FIRST_CRC UINT32_C(0x4396dc4d)
@@ -749,6 +749,8 @@ typedef struct chum_vendor {
     int minimum_faction_reputation;
     int minimum_global_reputation;
     int markup;
+    int fulfillment_hours;
+    int faction_favor_cost;
     uint32_t item_mask;
     uint32_t ammo_mask;
     uint32_t equipment_mask;
@@ -942,6 +944,19 @@ typedef struct chum_store_availability_report {
     int reputation_rejections;
     int transaction_rechecks;
 } chum_store_availability_report;
+
+typedef struct chum_acquisition_route_report {
+    int routes;
+    int purchases;
+    int price_points;
+    int social_discounts;
+    int availability_rejections;
+    int atomic_rejections;
+    int fulfillment_hours;
+    int faction_favors;
+    int route_closures;
+    int roundtrips;
+} chum_acquisition_route_report;
 
 typedef struct chum_inventory_ownership_report {
     int runners;
@@ -1453,6 +1468,9 @@ game_event game_inventory_drop(game_state *game, int owner,
 bool game_equipment_preview(const game_state *game, int owner,
                             int equipment_id,
                             chum_equipment_preview *preview);
+int game_vendor_quote(const game_state *game, int vendor_id, int owner,
+                      chum_inventory_section section, int record_id,
+                      bool selling);
 game_event game_vendor_buy(game_state *game, int owner,
                            chum_inventory_section section, int record_id);
 game_event game_vendor_sell(game_state *game, int owner,
@@ -1523,6 +1541,9 @@ bool game_economy_selftest(char *error, size_t error_size,
 bool game_store_availability_selftest(
     char *error, size_t error_size,
     chum_store_availability_report *report);
+bool game_acquisition_route_selftest(
+    char *error, size_t error_size,
+    chum_acquisition_route_report *report);
 bool game_inventory_ownership_selftest(
     char *error, size_t error_size,
     chum_inventory_ownership_report *report);

@@ -1776,20 +1776,6 @@ static void draw_inventory(ki_td_soft_renderer *renderer,
             GAME_PROFILE.wall, 1);
 }
 
-static int render_vendor_price(const game_state *game,
-                               const chum_vendor *vendor,
-                               int owner, int base)
-{
-    chum_derived_stats derived;
-    int social = 0;
-    int value;
-    if (owner >= 0 && game_derive_stats(&game->crew[owner], &derived))
-        social = derived.social_score;
-    value = (base * vendor->markup + 99) / 100;
-    value -= social / 3;
-    return value < 1 ? 1 : value;
-}
-
 static void draw_vendor(ki_td_soft_renderer *renderer,
                         const ki_td_view *view,
                         const game_state *game)
@@ -1818,9 +1804,11 @@ static void draw_vendor(ki_td_soft_renderer *renderer,
     text_at(canvas, view, 18.0f, 16.0f, line, GAME_PROFILE.accent, 2);
     (void)snprintf(
         line, sizeof line,
-        "%s // %s // MARKUP %d%% // %d-%d/%d",
+        "%s // %s // M%d%% T%dH F%d // %d-%d/%d",
                    inventory_section_name(game->economy_section),
                    game_vendor_policy_name(vendor->policy), vendor->markup,
+                   vendor->fulfillment_hours,
+                   vendor->faction_favor_cost,
                    first_visible + 1, first_visible + visible, count);
     text_at(canvas, view, 18.0f, 44.0f, line, GAME_PROFILE.player, 1);
     for (index = first_visible;
@@ -1828,30 +1816,30 @@ static void draw_vendor(ki_td_soft_renderer *renderer,
         uint32_t bit = UINT32_C(1) << (unsigned int)index;
         bool stocked;
         bool selected = index == game->economy_cursor;
-        int base;
+        int price;
         const char *name;
         if (game->economy_section == CHUM_INVENTORY_ITEMS) {
             const chum_item *item = game_content_item(index);
             stocked = (vendor->item_mask & bit) != 0u;
-            base = item->price;
             name = item->name;
         } else if (game->economy_section == CHUM_INVENTORY_AMMO) {
             const chum_ammo *ammo = game_content_ammo(index);
             stocked = (vendor->ammo_mask & bit) != 0u;
-            base = ammo->price;
             name = ammo->name;
         } else {
             const chum_equipment *equipment =
                 game_content_equipment(index);
             stocked = (vendor->equipment_mask & bit) != 0u;
-            base = equipment->price;
             name = equipment->name;
         }
+        price = stocked ?
+            game_vendor_quote(
+                game, game->vendor_id, owner,
+                game->economy_section, index, false) : 0;
         (void)snprintf(line, sizeof line, "%c %-22s %s%4d",
                        selected ? '>' : ' ', name,
                        stocked ? "C " : "LOCK ",
-                       stocked ? render_vendor_price(
-                           game, vendor, owner, base) : 0);
+                       price);
         text_at(
             canvas, view, 18.0f,
             61.0f + (float)(index - first_visible) * 13.0f,
@@ -1882,8 +1870,8 @@ static void draw_vendor(ki_td_soft_renderer *renderer,
     } else {
         (void)snprintf(
             line, sizeof line,
-            "PRICES INCLUDE POLICY MARKUP AND %s'S SOCIAL DISCOUNT.",
-            game_crew_name(owner));
+            "SOCIAL DISCOUNT APPLIED // ROUTE %dH / F%d BEFORE BUY.",
+            vendor->fulfillment_hours, vendor->faction_favor_cost);
     }
     text_at(canvas, view, 18.0f, 177.0f, line, GAME_PROFILE.player, 1);
     if (game->economy_section == CHUM_INVENTORY_EQUIPMENT) {
@@ -1905,8 +1893,11 @@ static void draw_vendor(ki_td_soft_renderer *renderer,
     text_at(canvas, view, 18.0f, 202.0f,
             "A/D BUYER W/S SELECT X TYPE ENTER/B BUY Z SELL",
             GAME_PROFILE.text, 1);
-    text_at(canvas, view, 18.0f, 215.0f,
-            "PURCHASES RESPECT STOCK, CREDIT, OWNERSHIP, AND CAPACITY.",
+    (void)snprintf(
+        line, sizeof line,
+        "ROUTE %dH F%d // COSTS APPLY ONLY AFTER A VALID BUY.",
+        vendor->fulfillment_hours, vendor->faction_favor_cost);
+    text_at(canvas, view, 18.0f, 215.0f, line,
             GAME_PROFILE.wall, 1);
 }
 

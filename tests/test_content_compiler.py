@@ -286,6 +286,7 @@ class CampaignCompilerTests(unittest.TestCase):
     def test_rejects_incomplete_vendor_policy_coverage(self) -> None:
         campaign = copy.deepcopy(self.campaign)
         campaign["vendors"][4]["policy"] = "general"
+        campaign["vendors"][4]["faction_favor_cost"] = 0
         self.rejected(
             campaign, "vendors must cover all five store policies exactly once"
         )
@@ -312,6 +313,30 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign["vendors"][1]["ammunition"].append("missing-round")
         self.rejected(
             campaign, "vendor 1 ammunition stock has an invalid reference"
+        )
+
+    def test_rejects_invalid_vendor_fulfillment_time(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["vendors"][2]["fulfillment_hours"] = 9
+        self.rejected(
+            campaign,
+            "vendor 2 fulfillment_hours must be an integer from 0 to 8",
+        )
+
+    def test_rejects_free_restricted_vendor_favor(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["vendors"][4]["faction_favor_cost"] = 0
+        self.rejected(
+            campaign,
+            "vendor 4 restricted policy requires a faction favor cost",
+        )
+
+    def test_rejects_public_vendor_favor_cost(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["vendors"][1]["faction_favor_cost"] = 1
+        self.rejected(
+            campaign,
+            "vendor 1 non-restricted policy cannot spend faction favor",
         )
 
     def test_rejects_invalid_starter_attribute(self) -> None:

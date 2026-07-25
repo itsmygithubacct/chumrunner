@@ -214,6 +214,7 @@
     "packaging/combat-choice-policy.json",
     "packaging/recovery-economy-policy.json",
     "packaging/campaign-economy-policy.json",
+    "packaging/acquisition-route-policy.json",
     "assets/audio/source-provenance.json",
     "assets/graphics/manifest.json",
     "assets/graphics/cinematics/index.json"

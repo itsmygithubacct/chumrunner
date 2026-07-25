@@ -152,6 +152,7 @@ RECORD_SCHEMAS = {
             "id", "name", "policy", "area", "unlock_stage", "markup",
             "faction", "required_contact",
             "minimum_faction_reputation", "minimum_global_reputation",
+            "fulfillment_hours", "faction_favor_cost",
             "items", "ammunition", "equipment",
         }),
         frozenset(),
@@ -1401,6 +1402,29 @@ def validate(root: object) -> dict[str, object]:
         if vendor["policy"] == "restricted" and required_contact is None:
             fail(f"vendor {index} restricted policy requires a contact")
         check_integer(vendor.get("markup"), f"vendor {index} markup", 50, 200)
+        check_integer(
+            vendor.get("fulfillment_hours"),
+            f"vendor {index} fulfillment_hours",
+            0,
+            8,
+        )
+        favor_cost = check_integer(
+            vendor.get("faction_favor_cost"),
+            f"vendor {index} faction_favor_cost",
+            0,
+            3,
+        )
+        if vendor["policy"] == "restricted":
+            if favor_cost < 1:
+                fail(
+                    f"vendor {index} restricted policy requires "
+                    "a faction favor cost"
+                )
+        elif favor_cost != 0:
+            fail(
+                f"vendor {index} non-restricted policy cannot "
+                "spend faction favor"
+            )
         for key, references in (
                 ("items", item_by_id),
                 ("ammunition", ammo_by_id),
@@ -2070,6 +2094,8 @@ def emit(root: dict[str, object]) -> str:
             f"{vendor['unlock_stage']}, {faction_index[vendor['faction']]}, "
             f"{required_contact}, {vendor['minimum_faction_reputation']}, "
             f"{vendor['minimum_global_reputation']}, {vendor['markup']}, "
+            f"{vendor['fulfillment_hours']}, "
+            f"{vendor['faction_favor_cost']}, "
             f"UINT32_C(0x{item_mask:08x}), UINT32_C(0x{ammo_mask:08x}), "
             f"UINT32_C(0x{equipment_mask:08x})}},"
         )

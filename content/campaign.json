@@ -1751,6 +1751,8 @@
       "minimum_faction_reputation": -5,
       "minimum_global_reputation": 0,
       "markup": 100,
+      "fulfillment_hours": 0,
+      "faction_favor_cost": 0,
       "items": ["medpatch", "edge-stim"],
       "ammunition": ["heavy-pistol-rounds"],
       "equipment": ["mesh-coat"]
@@ -1766,6 +1768,8 @@
       "minimum_faction_reputation": -3,
       "minimum_global_reputation": 0,
       "markup": 110,
+      "fulfillment_hours": 0,
+      "faction_favor_cost": 0,
       "items": ["frag-charge", "ap-ammo"],
       "ammunition": ["heavy-pistol-rounds", "needle-caseless", "drone-rifle-rounds"],
       "equipment": ["predator", "needle-smg", "drone-rifle", "mesh-coat", "dermal-plate"]
@@ -1781,6 +1785,8 @@
       "minimum_faction_reputation": -4,
       "minimum_global_reputation": 0,
       "markup": 105,
+      "fulfillment_hours": 1,
+      "faction_favor_cost": 0,
       "items": ["ap-ammo"],
       "ammunition": ["needle-caseless", "drone-rifle-rounds"],
       "equipment": ["ghost-link", "control-rig", "echo-lens"]
@@ -1796,6 +1802,8 @@
       "minimum_faction_reputation": -3,
       "minimum_global_reputation": 0,
       "markup": 95,
+      "fulfillment_hours": 1,
+      "faction_favor_cost": 0,
       "items": ["medpatch", "edge-stim"],
       "ammunition": [],
       "equipment": ["unaugmented"]
@@ -1811,6 +1819,8 @@
       "minimum_faction_reputation": 0,
       "minimum_global_reputation": 4,
       "markup": 125,
+      "fulfillment_hours": 2,
+      "faction_favor_cost": 1,
       "items": ["frag-charge", "ap-ammo", "edge-stim"],
       "ammunition": ["heavy-pistol-rounds", "needle-caseless", "drone-rifle-rounds"],
       "equipment": ["dermal-plate", "reflex-rig", "dermal-weave", "pain-buffer"]

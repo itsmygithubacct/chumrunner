@@ -1427,9 +1427,9 @@ bool game_equipment_preview(const game_state *game, int owner,
         (owner < 0 || member_inventory_accessible(member));
     preview->price =
         game->mode == GAME_MODE_VENDOR && game->vendor_id >= 0 ?
-        vendor_price(
-            game, game_content_vendor(game->vendor_id), owner,
-            candidate->price, false) :
+        game_vendor_quote(
+            game, game->vendor_id, owner,
+            CHUM_INVENTORY_EQUIPMENT, equipment_id, false) :
         candidate->price;
     preview->affordable = game->credits >= preview->price;
     preview->current_power = current ? current->power : 0;
@@ -1521,6 +1521,35 @@ static bool vendor_stocked(const chum_vendor *vendor,
     if (section == CHUM_INVENTORY_AMMO)
         return (vendor->ammo_mask & bit) != 0u;
     return (vendor->equipment_mask & bit) != 0u;
+}
+
+int game_vendor_quote(const game_state *game, int vendor_id, int owner,
+                      chum_inventory_section section, int record_id,
+                      bool selling)
+{
+    const chum_vendor *vendor = game_content_vendor(vendor_id);
+    int base;
+    if (!game || !vendor || owner < 0 || owner >= CHUM_CREW_COUNT ||
+        !vendor_policy_accessible(game, vendor) ||
+        !vendor_stocked(vendor, section, record_id))
+        return 0;
+    if (section == CHUM_INVENTORY_ITEMS) {
+        const chum_item *item = game_content_item(record_id);
+        if (!item) return 0;
+        base = item->price;
+    } else if (section == CHUM_INVENTORY_AMMO) {
+        const chum_ammo *ammo = game_content_ammo(record_id);
+        if (!ammo) return 0;
+        base = ammo->price;
+    } else if (section == CHUM_INVENTORY_EQUIPMENT) {
+        const chum_equipment *equipment =
+            game_content_equipment(record_id);
+        if (!equipment) return 0;
+        base = equipment->price;
+    } else {
+        return 0;
+    }
+    return vendor_price(game, vendor, owner, base, selling);
 }
 
 game_event game_open_inventory(game_state *game)
@@ -1638,6 +1667,7 @@ game_event game_vendor_buy(game_state *game, int owner,
                            chum_inventory_section section, int record_id)
 {
     const chum_vendor *vendor;
+    bool route_closed;
     int price;
     int quantity = 1;
     if (!game || game->mode != GAME_MODE_VENDOR ||
@@ -1689,10 +1719,25 @@ game_event game_vendor_buy(game_state *game, int owner,
     else
         game->crew[owner].owned_equipment_mask |=
             equipment_bit(record_id);
+    game_advance_campaign_time(game, vendor->fulfillment_hours);
+    if (vendor->faction_favor_cost > 0) {
+        int *faction_reputation =
+            &game->faction_reputation[vendor->faction_id];
+        *faction_reputation = maximum_int(
+            -10, *faction_reputation - vendor->faction_favor_cost);
+    }
+    route_closed = !vendor_policy_accessible(game, vendor);
+    if (route_closed) {
+        game->mode = GAME_MODE_WORLD;
+        game->vendor_id = -1;
+    }
     (void)snprintf(game->message, sizeof game->message,
-                   "%s buys %d unit%s for %d credits.",
+                   "%s buys %d unit%s for C%d // route %dH F%d%s.",
                    game_crew_name(owner), quantity,
-                   quantity == 1 ? "" : "s", price);
+                   quantity == 1 ? "" : "s", price,
+                   vendor->fulfillment_hours,
+                   vendor->faction_favor_cost,
+                   route_closed ? " // CACHE CLOSED" : "");
     return GAME_EVENT_REWARD;
 }
 
@@ -10701,6 +10746,8 @@ static bool store_prepare_vendor_access(
     }
     game->faction_reputation[vendor->faction_id] =
         faction_reputation;
+    game->map_mask |=
+        UINT32_C(1) << (unsigned int)vendor->area_id;
     return economy_place_at_contact(game, vendor->area_id);
 }
 
@@ -10898,6 +10945,303 @@ bool game_store_availability_selftest(
         return fail_test(
             error, error_size,
             "store availability coverage is incomplete");
+    if (report) *report = result;
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
+bool game_acquisition_route_selftest(
+    char *error, size_t error_size,
+    chum_acquisition_route_report *report)
+{
+    static const int route_vendor_ids[3] = {1, 2, 4};
+    static const int route_low_prices[3] = {25, 24, 28};
+    static const int route_high_prices[3] = {17, 16, 20};
+    static const int route_hours[3] = {0, 1, 2};
+    static const int route_favors[3] = {0, 0, 1};
+    enum { ACQUISITION_ITEM_ID = 2 };
+    chum_acquisition_route_report result = {0};
+    game_state game;
+    game_state restored;
+    uint8_t first[GAME_SAVE_BYTES];
+    uint8_t second[GAME_SAVE_BYTES];
+    uint32_t stocked_routes = 0u;
+    int route;
+    int vendor_id;
+
+    {
+        const chum_item *target =
+            game_content_item(ACQUISITION_ITEM_ID);
+        if (!target || strcmp(target->id, "ap-ammo") != 0 ||
+            target->price != 22)
+            return fail_test(
+                error, error_size,
+                "acquisition target identity or base price differs");
+    }
+    for (vendor_id = 0; vendor_id < CHUM_VENDOR_COUNT; ++vendor_id) {
+        const chum_vendor *vendor = game_content_vendor(vendor_id);
+        if (!vendor) {
+            return fail_test(
+                error, error_size,
+                "acquisition route vendor is missing");
+        }
+        if (vendor_stocked(
+                vendor, CHUM_INVENTORY_ITEMS,
+                ACQUISITION_ITEM_ID))
+            stocked_routes |=
+                UINT32_C(1) << (unsigned int)vendor_id;
+    }
+    if (stocked_routes !=
+            ((UINT32_C(1) << 1u) |
+             (UINT32_C(1) << 2u) |
+             (UINT32_C(1) << 4u)))
+        return fail_test(
+            error, error_size,
+            "AP ammunition must retain exactly three supplier routes");
+
+    for (route = 0; route < 3; ++route) {
+        const chum_vendor *vendor;
+        int credits_before;
+        int faction_before;
+        int inventory_before;
+        int low_quote;
+        int high_quote;
+        int hour_before;
+        game_event purchase_event;
+        char validation_error[96];
+        bool valid_state;
+
+        vendor_id = route_vendor_ids[route];
+        vendor = game_content_vendor(vendor_id);
+        if (!vendor ||
+            vendor->fulfillment_hours != route_hours[route] ||
+            vendor->faction_favor_cost != route_favors[route] ||
+            !store_prepare_vendor_access(&game, vendor_id))
+            return fail_test(
+                error, error_size,
+                "authored acquisition cost profile differs");
+        game.credits = 1000;
+        game.campaign_hour = 10;
+        game.crew[0].attributes[CHUM_ATTRIBUTE_PRESENCE] = 1;
+        game.crew[0].skills[CHUM_SKILL_SOCIAL] = 0;
+        low_quote = game_vendor_quote(
+            &game, vendor_id, 0, CHUM_INVENTORY_ITEMS,
+            ACQUISITION_ITEM_ID, false);
+        game.crew[0].attributes[CHUM_ATTRIBUTE_PRESENCE] = 8;
+        game.crew[0].skills[CHUM_SKILL_SOCIAL] = 8;
+        high_quote = game_vendor_quote(
+            &game, vendor_id, 0, CHUM_INVENTORY_ITEMS,
+            ACQUISITION_ITEM_ID, false);
+        if (low_quote != route_low_prices[route] ||
+            high_quote != route_high_prices[route] ||
+            high_quote >= low_quote ||
+            low_quote - high_quote != 8)
+            return fail_test(
+                error, error_size,
+                "social acquisition quote differs");
+        result.social_discounts++;
+        result.price_points++;
+
+        game.crew[0].attributes[CHUM_ATTRIBUTE_PRESENCE] = 1;
+        game.crew[0].skills[CHUM_SKILL_SOCIAL] = 0;
+        if (game_open_vendor(&game) == GAME_EVENT_NONE ||
+            game.mode != GAME_MODE_VENDOR ||
+            game.vendor_id != vendor_id)
+            return fail_test(
+                error, error_size,
+                "valid acquisition route did not open");
+        credits_before = low_quote - 1;
+        game.credits = credits_before;
+        hour_before = game.campaign_hour;
+        faction_before =
+            game.faction_reputation[vendor->faction_id];
+        inventory_before =
+            game.crew[0].inventory[ACQUISITION_ITEM_ID];
+        if (game_vendor_buy(
+                &game, 0, CHUM_INVENTORY_ITEMS,
+                ACQUISITION_ITEM_ID) != GAME_EVENT_CONFIRM ||
+            game.credits != credits_before ||
+            game.campaign_hour != hour_before ||
+            game.faction_reputation[vendor->faction_id] !=
+                faction_before ||
+            game.crew[0].inventory[ACQUISITION_ITEM_ID] !=
+                inventory_before ||
+            game.mode != GAME_MODE_VENDOR ||
+            game.vendor_id != vendor_id)
+            return fail_test(
+                error, error_size,
+                "rejected acquisition route spent resources");
+        result.atomic_rejections++;
+
+        game.credits = 1000;
+        credits_before = game.credits;
+        hour_before = game.campaign_hour;
+        faction_before =
+            game.faction_reputation[vendor->faction_id];
+        inventory_before =
+            game.crew[0].inventory[ACQUISITION_ITEM_ID];
+        purchase_event = game_vendor_buy(
+            &game, 0, CHUM_INVENTORY_ITEMS,
+            ACQUISITION_ITEM_ID);
+        valid_state = game_validate(
+            &game, validation_error, sizeof validation_error);
+        if (purchase_event != GAME_EVENT_REWARD ||
+            game.credits != credits_before - low_quote ||
+            game.campaign_hour !=
+                hour_before + vendor->fulfillment_hours ||
+            game.faction_reputation[vendor->faction_id] !=
+                faction_before - vendor->faction_favor_cost ||
+            game.crew[0].inventory[ACQUISITION_ITEM_ID] !=
+                inventory_before + 1 ||
+            !valid_state) {
+            if (error && error_size > 0u) {
+                (void)snprintf(
+                    error, error_size,
+                    "acquisition route %d not atomic event=%d "
+                    "credits=%d/%d hour=%d/%d faction=%d/%d "
+                    "inventory=%d/%d valid=%d %.36s",
+                    route, (int)purchase_event,
+                    game.credits, credits_before - low_quote,
+                    game.campaign_hour,
+                    hour_before + vendor->fulfillment_hours,
+                    game.faction_reputation[vendor->faction_id],
+                    faction_before - vendor->faction_favor_cost,
+                    game.crew[0].inventory[ACQUISITION_ITEM_ID],
+                    inventory_before + 1,
+                    valid_state ? 1 : 0, validation_error);
+            }
+            return false;
+        }
+        if (vendor->faction_favor_cost > 0) {
+            if (game.mode != GAME_MODE_WORLD ||
+                game.vendor_id != -1)
+                return fail_test(
+                    error, error_size,
+                    "spent underground favor did not close access");
+            result.route_closures++;
+        } else if (game.mode != GAME_MODE_VENDOR ||
+                   game.vendor_id != vendor_id) {
+            return fail_test(
+                error, error_size,
+                "safe acquisition route closed unexpectedly");
+        }
+        if (game_save_encode(&game, first) != GAME_SAVE_BYTES ||
+            !game_save_decode(&restored, first, sizeof first) ||
+            game_save_encode(&restored, second) != GAME_SAVE_BYTES ||
+            memcmp(first, second, sizeof first) != 0)
+            return fail_test(
+                error, error_size,
+                "acquisition route did not round-trip canonically");
+        result.routes++;
+        result.purchases++;
+        result.fulfillment_hours += vendor->fulfillment_hours;
+        result.faction_favors += vendor->faction_favor_cost;
+        result.roundtrips++;
+    }
+
+    if (!store_prepare_vendor_access(&game, 1))
+        return fail_test(
+            error, error_size,
+            "district acquisition rejection setup failed");
+    game.area_id = 2;
+    if (game_vendor_quote(
+            &game, 1, 0, CHUM_INVENTORY_ITEMS,
+            ACQUISITION_ITEM_ID, false) != 0)
+        return fail_test(
+            error, error_size,
+            "acquisition route ignored its district");
+    result.availability_rejections++;
+
+    if (!store_prepare_vendor_access(&game, 1))
+        return fail_test(
+            error, error_size,
+            "progression acquisition rejection setup failed");
+    game.mission_stage = 0;
+    if (game_vendor_quote(
+            &game, 1, 0, CHUM_INVENTORY_ITEMS,
+            ACQUISITION_ITEM_ID, false) != 0)
+        return fail_test(
+            error, error_size,
+            "acquisition route ignored progression");
+    result.availability_rejections++;
+
+    if (!store_prepare_vendor_access(&game, 2))
+        return fail_test(
+            error, error_size,
+            "qualification acquisition rejection setup failed");
+    for (route = 0; route < CHUM_CREW_COUNT; ++route)
+        game.crew[route].hp = 0;
+    if (game_vendor_quote(
+            &game, 2, 0, CHUM_INVENTORY_ITEMS,
+            ACQUISITION_ITEM_ID, false) != 0)
+        return fail_test(
+            error, error_size,
+            "acquisition route ignored specialist qualification");
+    result.availability_rejections++;
+
+    {
+        const chum_vendor *restricted = game_content_vendor(4);
+        if (!restricted || restricted->required_contact_id < 0)
+            return fail_test(
+                error, error_size,
+                "restricted acquisition route has no contact");
+        if (!store_prepare_vendor_access(&game, 4))
+            return fail_test(
+                error, error_size,
+                "contact acquisition rejection setup failed");
+        game.contact_mask &=
+            ~(UINT32_C(1) <<
+              (unsigned int)restricted->required_contact_id);
+        if (game_vendor_quote(
+                &game, 4, 0, CHUM_INVENTORY_ITEMS,
+                ACQUISITION_ITEM_ID, false) != 0)
+            return fail_test(
+                error, error_size,
+                "acquisition route ignored contact access");
+        result.availability_rejections++;
+
+        if (!store_prepare_vendor_access(&game, 4))
+            return fail_test(
+                error, error_size,
+                "faction acquisition rejection setup failed");
+        game.faction_reputation[restricted->faction_id] =
+            restricted->minimum_faction_reputation - 1;
+        if (game_vendor_quote(
+                &game, 4, 0, CHUM_INVENTORY_ITEMS,
+                ACQUISITION_ITEM_ID, false) != 0)
+            return fail_test(
+                error, error_size,
+                "acquisition route ignored faction reputation");
+        result.availability_rejections++;
+
+        if (!store_prepare_vendor_access(&game, 4))
+            return fail_test(
+                error, error_size,
+                "global acquisition rejection setup failed");
+        game.reputation =
+            restricted->minimum_global_reputation - 1;
+        if (game_vendor_quote(
+                &game, 4, 0, CHUM_INVENTORY_ITEMS,
+                ACQUISITION_ITEM_ID, false) != 0)
+            return fail_test(
+                error, error_size,
+                "acquisition route ignored global reputation");
+        result.availability_rejections++;
+    }
+
+    if (result.routes != 3 ||
+        result.purchases != 3 ||
+        result.price_points != 3 ||
+        result.social_discounts != 3 ||
+        result.availability_rejections != 6 ||
+        result.atomic_rejections != 3 ||
+        result.fulfillment_hours != 3 ||
+        result.faction_favors != 1 ||
+        result.route_closures != 1 ||
+        result.roundtrips != 3)
+        return fail_test(
+            error, error_size,
+            "acquisition route coverage is incomplete");
     if (report) *report = result;
     if (error && error_size) error[0] = '\0';
     return true;

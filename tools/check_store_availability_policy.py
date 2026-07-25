@@ -28,6 +28,8 @@ CLASS_KEYS = {
     "required_contact_id",
     "minimum_faction_reputation",
     "minimum_global_reputation",
+    "fulfillment_hours",
+    "faction_favor_cost",
     "qualification",
     "stock",
 }
@@ -43,6 +45,8 @@ VENDOR_KEYS = {
     "minimum_faction_reputation",
     "minimum_global_reputation",
     "markup",
+    "fulfillment_hours",
+    "faction_favor_cost",
     "items",
     "ammunition",
     "equipment",
@@ -80,6 +84,8 @@ EXPECTED_CLASSES = [
         "required_contact_id": None,
         "minimum_faction_reputation": -5,
         "minimum_global_reputation": 0,
+        "fulfillment_hours": 0,
+        "faction_favor_cost": 0,
         "qualification": "none",
         "stock": {
             "items": ["medpatch", "edge-stim"],
@@ -98,6 +104,8 @@ EXPECTED_CLASSES = [
         "required_contact_id": None,
         "minimum_faction_reputation": -3,
         "minimum_global_reputation": 0,
+        "fulfillment_hours": 0,
+        "faction_favor_cost": 0,
         "qualification": "none",
         "stock": {
             "items": ["frag-charge", "ap-ammo"],
@@ -126,6 +134,8 @@ EXPECTED_CLASSES = [
         "required_contact_id": None,
         "minimum_faction_reputation": -4,
         "minimum_global_reputation": 0,
+        "fulfillment_hours": 1,
+        "faction_favor_cost": 0,
         "qualification": "matrix-or-security-12",
         "stock": {
             "items": ["ap-ammo"],
@@ -151,6 +161,8 @@ EXPECTED_CLASSES = [
         "required_contact_id": None,
         "minimum_faction_reputation": -3,
         "minimum_global_reputation": 0,
+        "fulfillment_hours": 1,
+        "faction_favor_cost": 0,
         "qualification": "magic-12",
         "stock": {
             "items": ["medpatch", "edge-stim"],
@@ -169,6 +181,8 @@ EXPECTED_CLASSES = [
         "required_contact_id": "edda-moss-contact",
         "minimum_faction_reputation": 0,
         "minimum_global_reputation": 4,
+        "fulfillment_hours": 2,
+        "faction_favor_cost": 1,
         "qualification": "contact-and-reputation",
         "stock": {
             "items": ["frag-charge", "ap-ammo", "edge-stim"],
@@ -364,6 +378,8 @@ def validate(
                 vendor["minimum_faction_reputation"],
             "minimum_global_reputation":
                 vendor["minimum_global_reputation"],
+            "fulfillment_hours": vendor["fulfillment_hours"],
+            "faction_favor_cost": vendor["faction_favor_cost"],
             "stock": {
                 "items": vendor["items"],
                 "ammunition": vendor["ammunition"],
@@ -380,6 +396,8 @@ def validate(
                 store_class["minimum_faction_reputation"],
             "minimum_global_reputation":
                 store_class["minimum_global_reputation"],
+            "fulfillment_hours": store_class["fulfillment_hours"],
+            "faction_favor_cost": store_class["faction_favor_cost"],
             "stock": store_class["stock"],
         }:
             fail(f"campaign vendor {index} differs from policy")

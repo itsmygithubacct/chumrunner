@@ -173,6 +173,28 @@ static int store_availability_test(void)
     return EXIT_SUCCESS;
 }
 
+static int acquisition_route_test(void)
+{
+    char error[160];
+    chum_acquisition_route_report report = {0};
+    if (!game_acquisition_route_selftest(
+            error, sizeof error, &report)) {
+        (void)fprintf(
+            stderr, "FAIL acquisition routes: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS acquisition-routes routes=%d purchases=%d prices=%d "
+        "social=%d rejected=%d atomic=%d hours=%d favors=%d closures=%d "
+        "roundtrips=%d\n",
+        report.routes, report.purchases, report.price_points,
+        report.social_discounts, report.availability_rejections,
+        report.atomic_rejections, report.fulfillment_hours,
+        report.faction_favors,
+        report.route_closures, report.roundtrips);
+    return EXIT_SUCCESS;
+}
+
 static int contract_test(void)
 {
     char error[160];
@@ -2477,6 +2499,7 @@ static void usage(const char *program)
         "--special-test | --matrix-test | "
         "--dialogue-test | "
         "--store-availability-test | "
+        "--acquisition-route-test | "
         "--save-boundary-test | --failure-test | --archetype-route-test | "
         "--advancement-test | --world-topology-test | --area-action-test | "
         "--loyalty-test | --roster-consequence-test | "
@@ -2499,6 +2522,9 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(
             argv[1], "--store-availability-test") == 0)
         return store_availability_test();
+    if (argc == 2 && strcmp(
+            argv[1], "--acquisition-route-test") == 0)
+        return acquisition_route_test();
     if (argc == 2 && strcmp(argv[1], "--contract-test") == 0)
         return contract_test();
     if (argc == 2 && strcmp(argv[1], "--infiltration-test") == 0)
@@ -2552,7 +2578,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.35.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.36.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);
