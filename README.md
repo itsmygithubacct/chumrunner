@@ -8,7 +8,7 @@ consequences.
 
 ## Campaign and content
 
-The included campaign follows ten complete contracts across eight connected
+The included campaign follows eleven complete contracts across eight connected
 areas: Null Market,
 Azure Transit, Kestrel Lab, flooded Relay Six in Brine Ward, the Sump Gardens
 cooperative, Cinder Steps, the Pale Quarter, and Glassbank. Each has an authored contact
@@ -40,7 +40,11 @@ outer-vault locks that begin the next act. In Glassbank, Choir Nine can spend
 allied favors to align those physical, mesh, and Wake locks, the crew can take
 every danger directly, or Field Order 71 can buy sanctioned Kestrel access at
 the cost of new leverage. The mission opens Crown Array and preserves which
-side paid for the breach.
+side paid for the breach. Inside the Array, Cipher must publish the complete
+TIDEGLASS relationship graph, destroy it while keeping signed orders, or fund
+three independent redaction passes. The selected evidence/privacy tradeoff,
+LOW TIDE's one-hour deadline, and the crew's technical support persist for the
+finale.
 
 Known brokers also source deterministic bodyguard, bounty, courier,
 enforcement, Matrix, acquisition, and extraction work. Every offer has a
@@ -252,7 +256,7 @@ migration dispatcher; direct golden fixtures cover all eleven prior versions.
 world/dialogue/matrix/tactical/crew-recoil/hostile-attack/Brine Ward/Sump
 Gardens/Cinder Steps/Pale Quarter/Glassbank/two interlude/new-game/onboarding/character-sheet render
 goldens, an actually traversed
-ten-contract/50,000-tick campaign test, migration fixtures, generated-content
+eleven-contract/50,000-tick campaign test, migration fixtures, generated-content
 freshness, deterministic cinematic and journal captures, cinematic
 trigger/replay/fallback coverage, catalog/audio validation, crash-safe
 save/load, shared-link audits, and 6,144 seeded economy campaigns covering
@@ -274,8 +278,10 @@ damage channel, round-trips v12 state, and validates 10,000 generated systems.
 The dialogue replay executes all three Pale Quarter routes, the
 Conductors-gated Azure restoration route, and Brine Ward's allied manual
 controller route, plus Glassbank's Field Order-gated Kestrel access; it checks
-visible Social, Matrix, and Security
-thresholds, payment and key-item conditions, item exchange,
+visible Social, Matrix, and Security thresholds. It also executes the
+skill-, funding-, and access-tone-gated redacted evidence route in Crown Array.
+Together these routes check
+payment and key-item conditions, item exchange,
 faction/contact/loyalty consequences, contract settlement, unavailable-route
 immutability, clue-driven contact/map unlocks, district revisits, and later
 callbacks across v11 migration and a v12 round trip.
@@ -290,7 +296,7 @@ prints a PASS/FAIL/evidence line for every requirement.
 `make profile-complete` is the final completion gate; it deliberately remains
 red while any required item is partial or missing.
 
-`packaging/compatibility-policy.json` freezes 178 ordered campaign, cinematic,
+`packaging/compatibility-policy.json` freezes 183 ordered campaign, cinematic,
 archetype, ammunition, vendor, faction, contact, clue, run-family, and key-item
 IDs, including spells, cyberware, decks, programs, files, ICE, objectives, and
 systems, and save versions 1-12,

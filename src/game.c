@@ -9681,7 +9681,7 @@ bool game_economy_selftest(char *error, size_t error_size,
     if (result.simulations != CAMPAIGNS_PER_PROFILE * 3 ||
         result.constrained_campaigns <= 0 ||
         result.constrained_campaigns >= result.simulations ||
-        result.lowest_credits < 0 || result.highest_credits > 2000)
+        result.lowest_credits < 0 || result.highest_credits > 2400)
         return fail_test(error, error_size,
                          "economy soak escaped its campaign bounds");
     if (report) *report = result;
@@ -11422,12 +11422,15 @@ bool game_dialogue_selftest(char *error, size_t error_size)
     const int repair_dialogue_id = 8;
     const int repair_prior_dialogue = 3;
     const int choir_dialogue_id = 9;
+    const int names_dialogue_id = 10;
     const int escrow_id = 5;
     const int order_id = 6;
     const int clue_id = 8;
     const int passenger_clue_id = 9;
     const int repair_clue_id = 10;
     const int choir_clue_id = 11;
+    const int names_clue_id = 12;
+    const int tones_id = 9;
     const int free_runners = CHUM_FACTION_COUNT - 1;
     const int kestrel = 1;
     const int signal_union = 2;
@@ -11438,6 +11441,8 @@ bool game_dialogue_selftest(char *error, size_t error_size)
         game_content_dialogue(repair_dialogue_id);
     const chum_dialogue *choir_dialogue =
         game_content_dialogue(choir_dialogue_id);
+    const chum_dialogue *names_dialogue =
+        game_content_dialogue(names_dialogue_id);
     const chum_dialogue_choice *publish;
     const chum_dialogue_choice *leverage;
     const chum_dialogue_choice *break_order;
@@ -11455,6 +11460,7 @@ bool game_dialogue_selftest(char *error, size_t error_size)
     game_state passenger;
     game_state repair;
     game_state choir;
+    game_state names;
     chum_contract contract_before;
     uint8_t payload[GAME_SAVE_BYTES];
     uint8_t legacy_payload[GAME_SAVE_BYTES];
@@ -11482,7 +11488,10 @@ bool game_dialogue_selftest(char *error, size_t error_size)
         repair_dialogue->area_id != 3 ||
         !choir_dialogue ||
         choir_dialogue->choice_count != 3u ||
-        choir_dialogue->area_id != 7)
+        choir_dialogue->area_id != 7 ||
+        !names_dialogue ||
+        names_dialogue->choice_count != 3u ||
+        names_dialogue->area_id != 7)
         return fail_test(
             error, error_size,
             "authored three-route dialogue fixture is missing");
@@ -11849,13 +11858,70 @@ bool game_dialogue_selftest(char *error, size_t error_size)
             error, error_size,
             "Kestrel outer-vault route failed");
 
+    game_init(&names);
+    names.mission_stage = names_dialogue_id;
+    names.area_id = names_dialogue->area_id;
+    names.player_x = game_content_area(names.area_id)->entry_x;
+    names.player_y = game_content_area(names.area_id)->entry_y;
+    names.map_mask =
+        (UINT32_C(1) << CHUM_AREA_COUNT) - UINT32_C(1);
+    names.active_crew = 1;
+    names.crew[1].attributes[CHUM_ATTRIBUTE_LOGIC] =
+        CHUM_ATTRIBUTE_MAX;
+    names.crew[1].skills[CHUM_SKILL_MATRIX] = CHUM_SKILL_MAX;
+    sync_member_derived(&names.crew[1], true);
+    names.mode = GAME_MODE_DIALOGUE;
+    names.dialogue_id = names_dialogue_id;
+    names.dialogue_cursor = 2;
+    names.credits = 80;
+    if (game_dialogue_choice_available(
+            &names, &names_dialogue->choices[2],
+            reason, sizeof reason) ||
+        strcmp(reason, "CREDITS TOO LOW") != 0)
+        return fail_test(
+            error, error_size,
+            "redacted release did not require technical funding");
+    names.credits = 100;
+    if (game_dialogue_choice_available(
+            &names, &names_dialogue->choices[2],
+            reason, sizeof reason) ||
+        strcmp(reason, "KEY ITEM MISSING") != 0)
+        return fail_test(
+            error, error_size,
+            "redacted release did not require Crown access tones");
+    names.key_item_mask |=
+        UINT32_C(1) << (unsigned int)tones_id;
+    credits_before = names.credits;
+    loyalty_before[1] = names.crew[1].loyalty;
+    if (!game_dialogue_choice_available(
+            &names, &names_dialogue->choices[2],
+            reason, sizeof reason) ||
+        game_dialogue_confirm(&names) == GAME_EVENT_NONE ||
+        game_dialogue_recorded_choice(
+            &names, names_dialogue_id) != 2 ||
+        names.credits != credits_before - 90 ||
+        names.mission_id != names_dialogue_id ||
+        names.story_contract.state != CHUM_CONTRACT_ACTIVE ||
+        names.story_contract.target_area != 7 ||
+        names.faction_reputation[signal_union] != 3 ||
+        names.contact_reputation[7] != 3 ||
+        names.crew[1].loyalty != loyalty_before[1] + 3 ||
+        (names.clue_mask &
+         (UINT32_C(1) << (unsigned int)names_clue_id)) == 0u ||
+        (names.consequence_flags &
+         (UINT32_C(1) << (unsigned int)names_dialogue_id)) != 0u)
+        return fail_test(
+            error, error_size,
+            "redacted evidence release route failed");
+
     if (!game_validate(&published, error, error_size) ||
         !game_validate(&broken, error, error_size) ||
         !game_validate(&callback, error, error_size) ||
         !game_validate(&knowledge_restored, error, error_size) ||
         !game_validate(&passenger, error, error_size) ||
         !game_validate(&repair, error, error_size) ||
-        !game_validate(&choir, error, error_size))
+        !game_validate(&choir, error, error_size) ||
+        !game_validate(&names, error, error_size))
         return false;
     if (error && error_size) error[0] = '\0';
     return true;

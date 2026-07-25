@@ -385,6 +385,13 @@
       "summary": "The opened outer vault exposes Crown Array's relationship archive and the path to its core.",
       "contact": "operator-nine",
       "unlock_area": 7
+    },
+    {
+      "id": "low-tide-hour",
+      "title": "LOW TIDE HOUR",
+      "summary": "Signed TIDEGLASS orders prove LOW TIDE will enter full operation within one hour.",
+      "contact": "operator-nine",
+      "unlock_area": 7
     }
   ],
   "run_families": [
@@ -509,6 +516,11 @@
       "id": "three-access-tones",
       "name": "THREE ACCESS TONES",
       "summary": "Physical, mesh, and Wake credentials aligned to open Crown Array's outer vault."
+    },
+    {
+      "id": "signed-operational-orders",
+      "name": "SIGNED OPERATIONAL ORDERS",
+      "summary": "Verifiable TIDEGLASS orders preserved without the vulnerable relationship graph."
     }
   ],
   "missions": [
@@ -523,7 +535,7 @@
       "cinematic_id": 1,
       "cinematic_trigger": "completion",
       "cinematic_requires_supportive": false,
-      "family": "acquisition-run",
+      "family": "matrix-run",
       "employer_contact": "mara-velle-contact",
       "faction": "free-runners",
       "matrix_system": "ledger-vault",
@@ -541,7 +553,7 @@
       "cinematic_id": 2,
       "cinematic_trigger": "completion",
       "cinematic_requires_supportive": false,
-      "family": "matrix-run",
+      "family": "acquisition-run",
       "employer_contact": "uncle-static-contact",
       "faction": "signal-union",
       "matrix_system": "transit-registry",
@@ -691,6 +703,24 @@
       "matrix_system": "outer-vault-chorus",
       "risk": 8,
       "deadline_hours": 8
+    },
+    {
+      "id": "all-our-names",
+      "name": "ALL OUR NAMES",
+      "brief": "Take TIDEGLASS's relationship graph without making it someone else's weapon.",
+      "objective": "Reach the core archive, secure signed orders, choose a release, and extract.",
+      "matrix_success": "Signed orders secured. Carry the chosen release path out of Crown Array.",
+      "target_area": 7,
+      "reward": 390,
+      "cinematic_id": 12,
+      "cinematic_trigger": "matrix",
+      "cinematic_requires_supportive": false,
+      "family": "acquisition-run",
+      "employer_contact": "operator-nine",
+      "faction": "signal-union",
+      "matrix_system": "crown-core-archive",
+      "risk": 9,
+      "deadline_hours": 6
     }
   ],
   "dialogues": [
@@ -1135,6 +1165,60 @@
           "starts_contract": true
         }
       ]
+    },
+    {
+      "id": "cipher-release-graph",
+      "speaker": "CIPHER",
+      "prompt": "Release the full graph, destroy it, or fund redacted proof.",
+      "area": 7,
+      "choices": [
+        {
+          "label": "RELEASE FULL GRAPH",
+          "result": "TIDEGLASS becomes undeniable, but vulnerable relationships become searchable.",
+          "grant_clue": "low-tide-hour",
+          "grant_contact": "operator-nine",
+          "faction": "kestrel-combine",
+          "faction_reputation": -3,
+          "contact": "operator-nine",
+          "contact_reputation": 1,
+          "loyalty_crew": 1,
+          "loyalty_delta": -2,
+          "outcome": "loud",
+          "starts_contract": true
+        },
+        {
+          "label": "DESTROY GRAPH",
+          "result": "Every relationship edge dies; signed orders preserve a narrower public case.",
+          "grant_clue": "low-tide-hour",
+          "grant_contact": "operator-nine",
+          "faction": "signal-union",
+          "faction_reputation": 1,
+          "contact": "operator-nine",
+          "contact_reputation": -1,
+          "loyalty_crew": 1,
+          "loyalty_delta": 1,
+          "outcome": "quiet",
+          "starts_contract": true
+        },
+        {
+          "label": "REDACT PROOF",
+          "result": "Three independent passes preserve proof while stripping identities and master copies.",
+          "skill": "matrix",
+          "difficulty": 12,
+          "credit_delta": -90,
+          "required_key_item": "three-access-tones",
+          "grant_clue": "low-tide-hour",
+          "grant_contact": "operator-nine",
+          "faction": "signal-union",
+          "faction_reputation": 3,
+          "contact": "operator-nine",
+          "contact_reputation": 3,
+          "loyalty_crew": 1,
+          "loyalty_delta": 3,
+          "outcome": "alternate",
+          "starts_contract": true
+        }
+      ]
     }
   ],
   "interludes": [
@@ -1327,7 +1411,8 @@
     {"id": "black-escrow", "name": "BLACK ESCROW", "owner": "free-runners", "tier": 4, "objective": "evade-security", "alert": "lockdown", "rows": ["S.CD..E", ".I#I#I.", "G..U..O", ".I#I#I.", "X..D..."]},
     {"id": "ghost-carriage-detention", "name": "GHOST CARRIAGE DETENTION", "owner": "kestrel-combine", "tier": 4, "objective": "alter-data", "alert": "lockdown", "rows": ["S.DC..E", ".I#I#I.", "G..U..O", ".I#D#I.", "X......"]},
     {"id": "swarm-telemetry", "name": "SWARM TELEMETRY", "owner": "kestrel-combine", "tier": 4, "objective": "disable-security", "alert": "alarmed", "rows": ["S.CD..E", ".I#I#I.", "G..U..O", ".I#D#I.", "X......"]},
-    {"id": "outer-vault-chorus", "name": "OUTER VAULT CHORUS", "owner": "kestrel-combine", "tier": 4, "objective": "unlock-device", "alert": "lockdown", "rows": ["S..C.DE", ".I#I#I.", "G..U..O", ".D#I#I.", "X......"]}
+    {"id": "outer-vault-chorus", "name": "OUTER VAULT CHORUS", "owner": "kestrel-combine", "tier": 4, "objective": "unlock-device", "alert": "lockdown", "rows": ["S..C.DE", ".I#I#I.", "G..U..O", ".D#I#I.", "X......"]},
+    {"id": "crown-core-archive", "name": "CROWN CORE ARCHIVE", "owner": "kestrel-combine", "tier": 4, "objective": "unlock-device", "alert": "lockdown", "rows": ["S.CD..E", ".I#I#I.", "G..U..O", ".I#D#I.", "X......"]}
   ],
   "ammunition": [
     {"id": "heavy-pistol-rounds", "name": "HEAVY PISTOL ROUNDS", "price": 12, "bundle": 10},
@@ -1444,7 +1529,8 @@
     ["..c...#...", "...c..#...", "..d...#...", "..h.o.....", "...###....", ".c..t....c", "....c....."],
     ["..c..#....", ".c...#..c.", ".....#....", "..d..o..c.", "..h###....", ".c..t...c.", ".........."],
     ["..c...#...", ".c....#..c", "...d..#...", ".c..o...c.", "..h###....", ".c..t...c.", ".........."],
-    ["..c..#....", ".c...#..c.", "..d..#....", ".c..o...c.", "..h###....", "...t..c...", ".........."]
+    ["..c..#....", ".c...#..c.", "..d..#....", ".c..o...c.", "..h###....", "...t..c...", ".........."],
+    ["..c.#.....", ".c..#...c.", "..d.#.....", ".c..o...c.", "..h###....", "...t...c..", ".........."]
   ],
   "matrix": [
     "S.CD..E",

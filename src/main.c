@@ -216,7 +216,7 @@ static int dialogue_test(void)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS dialogue story-routes=10 conditions=4 callbacks=v11-v12 "
+        "PASS dialogue story-routes=11 conditions=4 callbacks=v11-v12 "
         "districts=revisited+unlocked+vault knowledge=contact+map save=v12\n");
     return EXIT_SUCCESS;
 }
@@ -765,6 +765,7 @@ static int cinematic_test(const char *path)
     uint32_t final_hash;
     uint32_t reduced_hash;
     uint32_t choir_hash;
+    uint32_t names_hash;
     uint32_t journal_hash;
     uint32_t missing_hash;
     const chum_cinematic *cinematic;
@@ -816,7 +817,7 @@ static int cinematic_test(const char *path)
     game_init(&game);
     if (game_cinematic_start(
             &game,
-            game_content_mission(CHUM_MISSION_COUNT - 1)->cinematic_id) !=
+            game_content_mission(9)->cinematic_id) !=
             GAME_EVENT_CINEMATIC) {
         ki_td_soft_renderer_destroy(&renderer);
         return EXIT_FAILURE;
@@ -836,6 +837,33 @@ static int cinematic_test(const char *path)
     rgba = ki_td_soft_pack_rgba(&renderer);
     choir_hash = kilixstate_crc32(rgba, renderer.rgba_size);
     if (!write_scenario_render(&renderer, path, "choir")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    game_init(&game);
+    if (game_cinematic_start(
+            &game,
+            game_content_mission(CHUM_MISSION_COUNT - 1)->cinematic_id) !=
+            GAME_EVENT_CINEMATIC) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    cinematic = game_content_cinematic(game.cinematic_id);
+    if (!cinematic || strcmp(cinematic->id, "all-our-names") != 0 ||
+        cinematic->caption_count < 2u) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    game.cinematic_page = 1;
+    game.cinematic_elapsed_ticks = 60u;
+    if (!game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    names_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(&renderer, path, "names")) {
         ki_td_soft_renderer_destroy(&renderer);
         return EXIT_FAILURE;
     }
@@ -877,17 +905,20 @@ static int cinematic_test(const char *path)
         final_hash != GAME_EXPECTED_CINEMATIC_FINAL_CRC ||
         reduced_hash != GAME_EXPECTED_CINEMATIC_REDUCED_CRC ||
         choir_hash != GAME_EXPECTED_CINEMATIC_CHOIR_CRC ||
+        names_hash != GAME_EXPECTED_CINEMATIC_NAMES_CRC ||
         journal_hash != GAME_EXPECTED_CINEMATIC_JOURNAL_CRC ||
         missing_hash != GAME_EXPECTED_CINEMATIC_MISSING_CRC) {
         (void)fprintf(
             stderr,
             "FAIL cinematic hashes first=%08x/%08x final=%08x/%08x "
-            "reduced=%08x/%08x choir=%08x/%08x journal=%08x/%08x "
+            "reduced=%08x/%08x choir=%08x/%08x names=%08x/%08x "
+            "journal=%08x/%08x "
             "missing=%08x/%08x\n",
             GAME_EXPECTED_CINEMATIC_FIRST_CRC, first_hash,
             GAME_EXPECTED_CINEMATIC_FINAL_CRC, final_hash,
             GAME_EXPECTED_CINEMATIC_REDUCED_CRC, reduced_hash,
             GAME_EXPECTED_CINEMATIC_CHOIR_CRC, choir_hash,
+            GAME_EXPECTED_CINEMATIC_NAMES_CRC, names_hash,
             GAME_EXPECTED_CINEMATIC_JOURNAL_CRC, journal_hash,
             GAME_EXPECTED_CINEMATIC_MISSING_CRC, missing_hash);
         ki_td_soft_renderer_destroy(&renderer);
@@ -895,10 +926,11 @@ static int cinematic_test(const char *path)
     }
     (void)printf(
         "PASS cinematic game=%s size=%dx%d first=%08x final=%08x "
-        "reduced=%08x choir=%08x journal=%08x missing=%08x base=%s\n",
+        "reduced=%08x choir=%08x names=%08x journal=%08x "
+        "missing=%08x base=%s\n",
         GAME_PROFILE.id, renderer.width, renderer.height, first_hash,
-        final_hash, reduced_hash, choir_hash, journal_hash, missing_hash,
-        path);
+        final_hash, reduced_hash, choir_hash, names_hash, journal_hash,
+        missing_hash, path);
     ki_td_soft_renderer_destroy(&renderer);
     return EXIT_SUCCESS;
 }
@@ -1719,7 +1751,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.16.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.17.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);
