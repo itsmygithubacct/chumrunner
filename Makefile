@@ -41,7 +41,7 @@ SANITIZE_CFLAGS := -O1 -g -std=c11 -Wall -Wextra -Wpedantic \
 	-fsanitize=address,undefined -fno-omit-frame-pointer
 
 BIN := chumrunner
-SRC := src/main.c src/game.c src/contracts.c src/render.c src/audio.c \
+SRC := src/main.c src/input.c src/game.c src/contracts.c src/render.c src/audio.c \
 	src/profile.c src/content.c
 OBJ := $(patsubst src/%.c,build/%.o,$(SRC))
 
@@ -92,6 +92,8 @@ ACQUISITION_ROUTE_POLICY := packaging/acquisition-route-policy.json
 ACQUISITION_ROUTE_CHECKER := tools/check_acquisition_route_policy.py
 STASH_LIFECYCLE_POLICY := packaging/stash-lifecycle-policy.json
 STASH_LIFECYCLE_CHECKER := tools/check_stash_lifecycle_policy.py
+CONTROLLER_INPUT_POLICY := packaging/controller-input-policy.json
+CONTROLLER_INPUT_CHECKER := tools/check_controller_input_policy.py
 
 AUDIO_PROVIDER := cyberpunk
 AUDIO_STYLE_FLAG := --style
@@ -111,7 +113,7 @@ $(BIN): $(OBJ) $(KILIX_UI_LIB) $(KILIX_WORLD_LIBS) $(KILIX_TD_LIBS) \
 		$(KILIX_TD_LIBS) \
 		$(KILIX_ASSETS_LIB) $(KILIX_STORY_LIB) $(KILIX_GAME_KIT_LIB) $(LDLIBS)
 
-build/%.o: src/%.c src/game.h $(KILIX_TD_PUBLIC_HEADERS) \
+build/%.o: src/%.c src/game.h src/input.h $(KILIX_TD_PUBLIC_HEADERS) \
 	$(KILIX_ASSETS_ROOT)/include/kilix_assets.h \
 	$(KILIX_UI_ROOT)/include/kilix_ui.h \
 	$(KILIX_STORY_ROOT)/include/kilix_story.h \
@@ -133,7 +135,7 @@ $(CINEMATIC_GENERATED): $(CINEMATIC_SOURCE) $(CINEMATIC_COMPILER) | build
 build:
 	mkdir -p $@
 
-test: $(BIN) test-headless test-campaign test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-combat-choices test-recovery-economy test-special test-matrix test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-fixtures test-content test-audio \
+test: $(BIN) test-headless test-campaign test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-combat-choices test-recovery-economy test-special test-matrix test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-fixtures test-content test-audio \
 	test-graphics test-provenance test-link
 
 test-headless: $(BIN) | build
@@ -246,6 +248,12 @@ test-inventory-verbs: $(BIN)
 	$(PYTHON) $(INVENTORY_VERBS_CHECKER) \
 		$(INVENTORY_VERBS_POLICY) --project-root .
 	./$(BIN) --inventory-verbs-test
+
+test-controller-input: $(BIN)
+	$(PYTHON) $(CONTROLLER_INPUT_CHECKER) \
+		$(CONTROLLER_INPUT_POLICY) --project-root .
+	./$(BIN) --controller-input-test
+	./$(BIN) --controls-check controls.cfg
 
 test-fixtures: $(BIN)
 	./$(BIN) --fixture-test tests/fixtures
@@ -368,6 +376,10 @@ stash-lifecycle-policy:
 	$(PYTHON) $(STASH_LIFECYCLE_CHECKER) \
 		$(STASH_LIFECYCLE_POLICY) --project-root .
 
+controller-input-policy:
+	$(PYTHON) $(CONTROLLER_INPUT_CHECKER) \
+		$(CONTROLLER_INPUT_POLICY) --project-root .
+
 provenance: test-provenance
 
 audio:
@@ -412,7 +424,7 @@ release-gate:
 	$(MAKE) dist
 
 DIST_DIR := dist
-DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.37.0.tar.gz
+DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.38.0.tar.gz
 
 dist: $(BIN) test-package
 
@@ -426,8 +438,8 @@ clean:
 	$(RM) -r build $(BIN) $(DIST_DIR)
 
 
-.PHONY: all test test-headless test-campaign test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-combat-choices test-recovery-economy test-special test-matrix test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-fixtures test-content \
+.PHONY: all test test-headless test-campaign test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-combat-choices test-recovery-economy test-special test-matrix test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-fixtures test-content \
 	test-audio test-graphics test-link audio audio-check test-shared test-clang sanitize \
 	test-provenance authoring-gate profile profile-complete compatibility \
 	content-schema save-boundary-policy failure-recovery-matrix \
-	archetype-route-matrix advancement-policy world-topology-policy area-action-policy loyalty-policy roster-consequence-policy runner-loadout-policy combat-choice-policy recovery-economy-policy campaign-economy-policy inventory-ownership-policy inventory-verbs-policy store-availability-policy acquisition-route-policy stash-lifecycle-policy provenance release-gate dist test-package clean
+	archetype-route-matrix advancement-policy world-topology-policy area-action-policy loyalty-policy roster-consequence-policy runner-loadout-policy combat-choice-policy recovery-economy-policy campaign-economy-policy inventory-ownership-policy inventory-verbs-policy store-availability-policy acquisition-route-policy stash-lifecycle-policy controller-input-policy provenance release-gate dist test-package clean

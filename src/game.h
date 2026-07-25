@@ -117,6 +117,11 @@ typedef enum game_mode {
     GAME_MODE_TERMINAL = 12
 } game_mode;
 
+typedef enum game_prompt_device {
+    GAME_PROMPT_KEYBOARD = 0,
+    GAME_PROMPT_CONTROLLER = 1
+} game_prompt_device;
+
 typedef enum game_player_facing {
     GAME_PLAYER_DOWN = 0,
     GAME_PLAYER_LEFT = 1,
@@ -1332,6 +1337,8 @@ typedef struct game_state {
     int captured_hostiles;
     chum_runner_posture crew_posture[CHUM_CREW_COUNT];
 
+    game_prompt_device input_prompt_device;
+    int input_command_cursor;
     bool quit;
     char message[96];
 } game_state;
@@ -1391,6 +1398,7 @@ const char *game_contract_state_name(chum_contract_state state);
 const char *game_contract_outcome_name(chum_contract_outcome outcome);
 
 void game_init(game_state *game);
+void game_set_prompt_device(game_state *game, game_prompt_device device);
 void game_begin_new_game(game_state *game);
 game_event game_new_game_select(game_state *game, int direction);
 game_event game_roster_loss_mode_select(
@@ -1600,6 +1608,7 @@ bool game_roster_consequence_selftest(
     chum_roster_consequence_report *report);
 bool game_save_boundary_selftest(char *error, size_t error_size,
                                  chum_save_boundary_report *report);
+bool game_prepare_input_mode_fixture(game_state *game, game_mode mode);
 bool game_campaign_selftest(char *error, size_t error_size, uint32_t *hash);
 
 size_t game_save_encode(const game_state *game,

@@ -3255,6 +3255,15 @@ void game_init(game_state *game)
     set_message(game, "Find Mara in Null Market. Every choice persists.");
 }
 
+void game_set_prompt_device(game_state *game, game_prompt_device device)
+{
+    if (!game ||
+        device < GAME_PROMPT_KEYBOARD ||
+        device > GAME_PROMPT_CONTROLLER)
+        return;
+    game->input_prompt_device = device;
+}
+
 void game_begin_new_game(game_state *game)
 {
     if (!game) return;
@@ -7591,6 +7600,12 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
             valid_cyberware_mask |= equipment_bit(index);
     }
     if (!game) message = "state pointer is null";
+    if (!message &&
+        (game->input_prompt_device < GAME_PROMPT_KEYBOARD ||
+         game->input_prompt_device > GAME_PROMPT_CONTROLLER ||
+         game->input_command_cursor < 0 ||
+         game->input_command_cursor > 63))
+        message = "transient input state is invalid";
     if (!message && !game_content_validate(NULL, 0u))
         message = "compiled content is invalid";
     if (!message && (game->area_id < 0 || game->area_id >= CHUM_AREA_COUNT ||
@@ -15464,6 +15479,8 @@ static void normalize_save_boundary_transients(game_state *game)
     game->enemy_attack_damage = 0;
     game->cinematic_skip_held = 0;
     game->cinematic_skip_ticks = 0;
+    game->input_prompt_device = GAME_PROMPT_KEYBOARD;
+    game->input_command_cursor = 0;
     game->quit = false;
     (void)memset(game->message, 0, sizeof game->message);
     set_message(
@@ -15618,6 +15635,12 @@ static bool prepare_save_boundary_mode(game_state *game, game_mode mode)
     return false;
 }
 
+bool game_prepare_input_mode_fixture(game_state *game, game_mode mode)
+{
+    return mode >= GAME_MODE_WORLD && mode <= GAME_MODE_TERMINAL &&
+           prepare_save_boundary_mode(game, mode);
+}
+
 bool game_save_boundary_selftest(char *error, size_t error_size,
                                  chum_save_boundary_report *report)
 {
@@ -15725,7 +15748,7 @@ bool game_save_boundary_selftest(char *error, size_t error_size,
         result.matrix_trace_stages++;
     }
 
-    result.transient_fields = 14;
+    result.transient_fields = 16;
     if (report) *report = result;
     if (error && error_size) error[0] = '\0';
     return true;

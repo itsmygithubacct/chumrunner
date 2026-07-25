@@ -1,4 +1,5 @@
 #include "game.h"
+#include "input.h"
 
 #include "kilix_assets.h"
 #include "kilix_ui.h"
@@ -50,6 +51,12 @@ static kilix_asset_atlas game_enemy_atlas;
 static uint8_t *game_rook_motion_pixels;
 static ki_td_rgba8 game_rook_motion_cells[ROOK_MOTION_VARIANT_COUNT];
 static bool game_graphics_cache_ready;
+
+static bool controller_prompts(const game_state *game)
+{
+    return game &&
+           game->input_prompt_device == GAME_PROMPT_CONTROLLER;
+}
 
 static bool character_cell(int column, int row, ki_td_rgba8 *image)
 {
@@ -1159,6 +1166,9 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
     sr_canvas *canvas = ki_td_soft_canvas(renderer);
     kilix_ui_style style =
         game_ui_style(GAME_PROFILE.background, GAME_PROFILE.accent);
+    const char *controls = controller_prompts(game) ?
+        "D-PAD SELECT  A PICK  B BACK  LB/RB COMMAND" :
+        "W/S SELECT  ENTER PICK  ESC BACK";
     size_t index;
     (void)world_view;
     if (!dialogue) return;
@@ -1167,7 +1177,7 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
     kilix_ui_draw_dialogue(
         renderer, ui_view, (ki_td_rect){28, 38, 264, 124}, &style, NULL,
         NULL, dialogue->speaker, lines, line_count,
-        "W/S SELECT  ENTER PICK  ESC BACK");
+        controls);
     for (index = 0u; index < dialogue->choice_count; ++index) {
         const chum_dialogue_choice *choice = &dialogue->choices[index];
         char reason[24];
@@ -1264,14 +1274,26 @@ static void draw_cinematic(ki_td_soft_renderer *renderer,
     style.row_height = 16;
     style.padding = 6;
     style.panel_alpha = 0.94f;
-    if ((size_t)(game->cinematic_page + 1) < cinematic->caption_count)
-        (void)snprintf(prompt, sizeof prompt,
-                       "ENTER %d/%zu  HOLD S SKIP  M",
-                       game->cinematic_page + 1, cinematic->caption_count);
-    else
-        (void)snprintf(prompt, sizeof prompt,
-                       "ENTER CLOSE %d/%zu  HOLD S SKIP  M",
-                       game->cinematic_page + 1, cinematic->caption_count);
+    if (controller_prompts(game)) {
+        (void)snprintf(
+            prompt, sizeof prompt,
+            (size_t)(game->cinematic_page + 1) <
+                cinematic->caption_count ?
+            "A %d/%zu  LB/RB CMD  X %.24s" :
+            "A CLOSE %d/%zu  LB/RB CMD  X %.24s",
+            game->cinematic_page + 1, cinematic->caption_count,
+            game_input_command_label(game));
+    } else if ((size_t)(game->cinematic_page + 1) <
+               cinematic->caption_count) {
+        (void)snprintf(
+            prompt, sizeof prompt, "ENTER %d/%zu  HOLD S SKIP  M",
+            game->cinematic_page + 1, cinematic->caption_count);
+    } else {
+        (void)snprintf(
+            prompt, sizeof prompt,
+            "ENTER CLOSE %d/%zu  HOLD S SKIP  M",
+            game->cinematic_page + 1, cinematic->caption_count);
+    }
     kilix_ui_draw_dialogue(
         renderer, view, (ki_td_rect){8, 142, 304, 90}, &style, NULL, NULL,
         caption->speaker, caption->lines, caption->line_count, prompt);
@@ -1289,7 +1311,7 @@ static void draw_interlude(ki_td_soft_renderer *renderer,
         game_ui_style(GAME_PROFILE.background, GAME_PROFILE.accent);
     sr_canvas *canvas = ki_td_soft_canvas(renderer);
     ki_td_rgba8 image;
-    char prompt[64];
+    char prompt[96];
     if (!interlude || game->interlude_page < 0 ||
         (size_t)game->interlude_page >= interlude->page_count)
         return;
@@ -1315,11 +1337,18 @@ static void draw_interlude(ki_td_soft_renderer *renderer,
     style.row_height = 16;
     style.padding = 6;
     style.panel_alpha = 0.96f;
-    (void)snprintf(
-        prompt, sizeof prompt,
-        (size_t)(game->interlude_page + 1) < interlude->page_count ?
-        "ENTER %d/%zu  ESC SKIP" : "ENTER CONNECT %d/%zu",
-        game->interlude_page + 1, interlude->page_count);
+    if (controller_prompts(game))
+        (void)snprintf(
+            prompt, sizeof prompt,
+            "A %d/%zu  B SKIP  LB/RB CMD  X %.20s",
+            game->interlude_page + 1, interlude->page_count,
+            game_input_command_label(game));
+    else
+        (void)snprintf(
+            prompt, sizeof prompt,
+            (size_t)(game->interlude_page + 1) < interlude->page_count ?
+            "ENTER %d/%zu  ESC SKIP" : "ENTER CONNECT %d/%zu",
+            game->interlude_page + 1, interlude->page_count);
     kilix_ui_draw_dialogue(
         renderer, view, (ki_td_rect){8, 142, 304, 90}, &style, NULL, NULL,
         page->speaker, page->lines, page->line_count, prompt);
@@ -1369,9 +1398,18 @@ static void draw_journal(ki_td_soft_renderer *renderer,
                        selected->story_beat);
         text_at(canvas, view, 20.0f, 207.0f, detail, GAME_PROFILE.text, 1);
     }
-    text_at(canvas, view, 20.0f, 220.0f,
-            "UP/DOWN SELECT   ENTER REPLAY   ESC CLOSE",
-            GAME_PROFILE.accent, 1);
+    if (controller_prompts(game)) {
+        (void)snprintf(
+            detail, sizeof detail,
+            "D-PAD SELECT A REPLAY B CLOSE LB/RB CMD X %.18s",
+            game_input_command_label(game));
+        text_at(canvas, view, 20.0f, 220.0f, detail,
+                GAME_PROFILE.accent, 1);
+    } else {
+        text_at(canvas, view, 20.0f, 220.0f,
+                "UP/DOWN SELECT   ENTER REPLAY   ESC CLOSE",
+                GAME_PROFILE.accent, 1);
+    }
 }
 
 static void draw_two_lines(sr_canvas *canvas, const ki_td_view *view,
@@ -1467,9 +1505,18 @@ static void draw_new_game(ki_td_soft_renderer *renderer,
                 game_roster_loss_mode_for(game)));
         text_at(canvas, view, 22.0f, 183.0f, line,
                 GAME_PROFILE.player, 1);
-        text_at(canvas, view, 22.0f, 205.0f,
-                "LEFT/RIGHT CHOOSE  L LOSS MODE  ENTER EXPLAIN",
-                GAME_PROFILE.text, 1);
+        if (controller_prompts(game)) {
+            (void)snprintf(
+                line, sizeof line,
+                "D-PAD CHOOSE A EXPLAIN LB/RB CMD X %.24s",
+                game_input_command_label(game));
+            text_at(canvas, view, 22.0f, 205.0f, line,
+                    GAME_PROFILE.text, 1);
+        } else {
+            text_at(canvas, view, 22.0f, 205.0f,
+                    "LEFT/RIGHT CHOOSE  L LOSS MODE  ENTER EXPLAIN",
+                    GAME_PROFILE.text, 1);
+        }
     } else if (game->onboarding_page == 1) {
         text_at(canvas, view, 22.0f, 47.0f,
                 "ATTRIBUTES // EVERY POINT HAS A VISIBLE EFFECT",
@@ -1482,9 +1529,12 @@ static void draw_new_game(ki_td_soft_renderer *renderer,
         text_at(canvas, view, 22.0f, 185.0f,
                 "SKILLS ADD 2 TO THEIR FOCUSED SCORE PER RANK.",
                 GAME_PROFILE.accent, 1);
-        text_at(canvas, view, 22.0f, 205.0f,
-                "ENTER COMMON DRILL   ESC BACK",
-                GAME_PROFILE.text, 1);
+        text_at(
+            canvas, view, 22.0f, 205.0f,
+            controller_prompts(game) ?
+            "A COMMON DRILL  B BACK  LB/RB COMMAND" :
+            "ENTER COMMON DRILL   ESC BACK",
+            GAME_PROFILE.text, 1);
     } else {
         text_at(canvas, view, 22.0f, 47.0f,
                 "COMMON DRILL // THREE ROUTES, ONE OBJECTIVE",
@@ -1513,9 +1563,18 @@ static void draw_new_game(ki_td_soft_renderer *renderer,
         text_at(canvas, view, 22.0f, 164.0f,
                 "A SCORE OF 15 PASSES. YOUR SPECIALTY OPENS ITS ROUTE.",
                 GAME_PROFILE.text, 1);
-        text_at(canvas, view, 22.0f, 205.0f,
-                "PRESS 1/2/3 TO RUN ROUTE   ESC BACK",
-                GAME_PROFILE.accent, 1);
+        if (controller_prompts(game)) {
+            (void)snprintf(
+                line, sizeof line,
+                "LB/RB COMMAND X %.28s  B BACK",
+                game_input_command_label(game));
+            text_at(canvas, view, 22.0f, 205.0f, line,
+                    GAME_PROFILE.accent, 1);
+        } else {
+            text_at(canvas, view, 22.0f, 205.0f,
+                    "PRESS 1/2/3 TO RUN ROUTE   ESC BACK",
+                    GAME_PROFILE.accent, 1);
+        }
     }
     (void)snprintf(line, sizeof line, "%.70s", game->message);
     text_at(canvas, view, 22.0f, 219.0f, line, GAME_PROFILE.wall, 1);
@@ -1605,9 +1664,18 @@ static void draw_character_sheet(ki_td_soft_renderer *renderer,
                    CHUM_CYBERWARE_CAPACITY);
     text_at(canvas, view, 18.0f, 190.0f, line,
             GAME_PROFILE.player, 1);
-    text_at(canvas, view, 18.0f, 205.0f,
-            "A/D RUNNER W/S SELECT X SECTION ENTER BUY ESC CLOSE",
-            GAME_PROFILE.text, 1);
+    if (controller_prompts(game)) {
+        (void)snprintf(
+            line, sizeof line,
+            "D-PAD SELECT A BUY B CLOSE LB/RB CMD X %.22s",
+            game_input_command_label(game));
+        text_at(canvas, view, 18.0f, 205.0f, line,
+                GAME_PROFILE.text, 1);
+    } else {
+        text_at(canvas, view, 18.0f, 205.0f,
+                "A/D RUNNER W/S SELECT X SECTION ENTER BUY ESC CLOSE",
+                GAME_PROFILE.text, 1);
+    }
     text_at(canvas, view, 18.0f, 219.0f,
             "COSTS ARE SHOWN; PURCHASES ARE FINAL.",
             GAME_PROFILE.wall, 1);
@@ -1768,12 +1836,23 @@ static void draw_inventory(ki_td_soft_renderer *renderer,
             "CLINIC INSTALL" : "FIELD EQUIP");
         text_at(canvas, view, 18.0f, 189.0f, line, GAME_PROFILE.wall, 1);
     }
-    text_at(canvas, view, 18.0f, 202.0f,
-            "A/D OWNER W/S SELECT X TYPE ENTER USE/EQUIP",
-            GAME_PROFILE.text, 1);
-    text_at(canvas, view, 18.0f, 215.0f,
-            "T MOVE 1  R MOVE AMMO BUNDLE  G DROP  I/ESC CLOSE",
-            GAME_PROFILE.wall, 1);
+    if (controller_prompts(game)) {
+        text_at(canvas, view, 18.0f, 202.0f,
+                "D-PAD OWNER/SELECT  A USE/EQUIP  B CLOSE",
+                GAME_PROFILE.text, 1);
+        (void)snprintf(
+            line, sizeof line, "LB/RB COMMAND  X %.36s",
+            game_input_command_label(game));
+        text_at(canvas, view, 18.0f, 215.0f, line,
+                GAME_PROFILE.wall, 1);
+    } else {
+        text_at(canvas, view, 18.0f, 202.0f,
+                "A/D OWNER W/S SELECT X TYPE ENTER USE/EQUIP",
+                GAME_PROFILE.text, 1);
+        text_at(canvas, view, 18.0f, 215.0f,
+                "T MOVE 1  R MOVE AMMO BUNDLE  G DROP  I/ESC CLOSE",
+                GAME_PROFILE.wall, 1);
+    }
 }
 
 static void draw_vendor(ki_td_soft_renderer *renderer,
@@ -1890,9 +1969,18 @@ static void draw_vendor(ki_td_soft_renderer *renderer,
             "CLINIC INSTALL" : "FIELD EQUIP");
         text_at(canvas, view, 18.0f, 189.0f, line, GAME_PROFILE.wall, 1);
     }
-    text_at(canvas, view, 18.0f, 202.0f,
-            "A/D BUYER W/S SELECT X TYPE ENTER/B BUY Z SELL",
-            GAME_PROFILE.text, 1);
+    if (controller_prompts(game)) {
+        (void)snprintf(
+            line, sizeof line,
+            "D-PAD BUYER/SELECT A BUY B CLOSE LB/RB CMD X %.22s",
+            game_input_command_label(game));
+        text_at(canvas, view, 18.0f, 202.0f, line,
+                GAME_PROFILE.text, 1);
+    } else {
+        text_at(canvas, view, 18.0f, 202.0f,
+                "A/D BUYER W/S SELECT X TYPE ENTER/B BUY Z SELL",
+                GAME_PROFILE.text, 1);
+    }
     (void)snprintf(
         line, sizeof line,
         "ROUTE %dH F%d // COSTS APPLY ONLY AFTER A VALID BUY.",
@@ -2067,12 +2155,24 @@ static void draw_services(ki_td_soft_renderer *renderer,
         text_at(canvas, view, 18.0f, 184.0f, line,
                 GAME_PROFILE.player, 1);
     }
-    text_at(canvas, view, 18.0f, 201.0f,
-            "A/D RUNNER W/S SERVICE X/Z OPTION ENTER CONFIRM",
-            GAME_PROFILE.text, 1);
-    text_at(canvas, view, 18.0f, 215.0f,
+    if (controller_prompts(game)) {
+        text_at(canvas, view, 18.0f, 201.0f,
+                "D-PAD RUNNER/SERVICE A CONFIRM B CLOSE",
+                GAME_PROFILE.text, 1);
+        (void)snprintf(
+            line, sizeof line, "LB/RB COMMAND X %.34s",
+            game_input_command_label(game));
+        text_at(canvas, view, 18.0f, 215.0f, line,
+                GAME_PROFILE.wall, 1);
+    } else {
+        text_at(canvas, view, 18.0f, 201.0f,
+                "A/D RUNNER W/S SERVICE X/Z OPTION ENTER CONFIRM",
+                GAME_PROFILE.text, 1);
+        text_at(
+            canvas, view, 18.0f, 215.0f,
             "P/ESC CLOSE // PREPARED LOADOUTS PERSIST INTO MATRIX RUNS.",
             GAME_PROFILE.wall, 1);
+    }
 }
 
 static void draw_terminal(ki_td_soft_renderer *renderer,
@@ -2349,15 +2449,27 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
             GAME_PROFILE.player, 1);
     (void)snprintf(line, sizeof line, "%.70s", game->message);
     text_at(canvas, view, 18.0f, 190.0f, line, GAME_PROFILE.wall, 1);
-    text_at(
-        canvas, view, 18.0f, 205.0f,
-        game->terminal_section == CHUM_TERMINAL_FILES ?
-        "A/D CATEGORY W/S FILE ENTER INSPECT T MOVE G DELETE Z SELL" :
-        "A/D CATEGORY W/S RECORD ENTER ACT H HARD BID",
-        GAME_PROFILE.text, 1);
-    text_at(canvas, view, 18.0f, 219.0f,
+    if (controller_prompts(game)) {
+        text_at(canvas, view, 18.0f, 205.0f,
+                "D-PAD CATEGORY/RECORD A ACT B CLOSE",
+                GAME_PROFILE.text, 1);
+        (void)snprintf(
+            line, sizeof line, "LB/RB COMMAND X %.34s",
+            game_input_command_label(game));
+        text_at(canvas, view, 18.0f, 219.0f, line,
+                GAME_PROFILE.wall, 1);
+    } else {
+        text_at(
+            canvas, view, 18.0f, 205.0f,
+            game->terminal_section == CHUM_TERMINAL_FILES ?
+            "A/D CATEGORY W/S FILE ENTER INSPECT T MOVE G DELETE Z SELL" :
+            "A/D CATEGORY W/S RECORD ENTER ACT H HARD BID",
+            GAME_PROFILE.text, 1);
+        text_at(
+            canvas, view, 18.0f, 219.0f,
             "T/ESC CLOSE // > MARKS SELECTION // ALL STATUS HAS TEXT",
             GAME_PROFILE.wall, 1);
+    }
 }
 
 bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
@@ -2482,7 +2594,14 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
                    active->inventory[3]);
     text_at(canvas, &ui_view, 22.0f, 195.0f, mission_line,
             GAME_PROFILE.player, 1);
-    if (game->mode == GAME_MODE_WORLD)
+    if (controller_prompts(game)) {
+        (void)snprintf(
+            status, sizeof status,
+            "D-PAD MOVE/SELECT A ACT B BACK LB/RB CMD X %.24s",
+            game_input_command_label(game));
+        text_at(canvas, &ui_view, 22.0f, 212.0f, status,
+                GAME_PROFILE.text, 1);
+    } else if (game->mode == GAME_MODE_WORLD)
         text_at(canvas, &ui_view, 22.0f, 212.0f,
                 "WASD MOVE Z/X GEAR C SPELL U RELEASE F STEALTH H/G/L ROUTES",
                 GAME_PROFILE.text, 1);

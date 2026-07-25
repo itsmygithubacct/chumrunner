@@ -227,6 +227,17 @@ uses W/S to select among two or three authored routes and Enter to confirm;
 `1`/`2`/`3` choose directly. `Y` and `N` remain shortcuts for the first two
 routes.
 
+On a controller, the left stick or D-pad moves and selects, the south face
+button confirms, and the east face button cancels. The shoulder buttons cycle
+a mode-specific command strip; either remaining face button executes its
+label, including contextual actions and Save, Load, or Quit. Prompts switch to
+the last active device. Controllers can be connected or disconnected during a
+session, and disconnecting releases held input. The default dead-zone, repeat
+timing, keyboard map, and controller map are in `controls.cfg`; start with
+`./chumrunner --controls FILE` to use a complete remapped copy. The supported
+layouts and physical release checklist are in
+`docs/controller-device-matrix.md`.
+
 Inventory, supplier, and service screens use A/D to change runner or owner,
 W/S to select a row, and `X` to change inventory section. In inventory, `T`
 moves one unit, `R` moves an authored ammunition bundle, `G` drops, and Enter
@@ -267,7 +278,7 @@ program, Enter to run it, and `L` to hot-load a stored program at its displayed
 AP and trace cost. `1` runs Spoof, `2` Sleaze, and `3` Spike as shortcuts.
 Escape backs out of dialogue
 or matrix mode and withdraws from combat with the current objective and alarm
-state. F5 saves, F9 loads, and Q quits.
+state. F5 saves, F9 loads, and Ctrl+C quits.
 
 During an illustrated cinematic, Enter or Space advances the current caption
 page, holding `S` skips after a short confirmation delay, `M` toggles reduced
@@ -487,6 +498,14 @@ access rules and the unchanged v12 wire layout; `make test-stash-lifecycle`
 replays dismissal, incapacitation, capture, recovery, and permanent loss,
 proves six normal or atomic-rejection transfers, protects mission-bound data,
 migrates the v6 ownership boundary, and canonically saves every state.
+
+`packaging/controller-input-policy.json` locks 43 semantic actions, all 13
+mode walks, keyboard/controller equivalence, the command strip, hot-plug
+release, prompt switching, remapping, dead-zone behavior, repeat timing, and
+the four-layout device matrix. `make controller-input-policy` audits the
+source, shared runtime revisions, controls file, prompts, documentation, and
+release inventory; `make test-controller-input` also executes all 26 action
+walks and validates `controls.cfg`.
 
 `packaging/inventory-verbs-policy.json` locks inspect, use, equip, trade,
 single-round split, authored-bundle distribution, drop, and sell controls plus

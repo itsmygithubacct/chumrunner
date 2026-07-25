@@ -15,6 +15,8 @@ import tempfile
 STATIC_FILES = (
     "README.md",
     "LICENSE",
+    "controls.cfg",
+    "docs/controller-device-matrix.md",
     "content/campaign.json",
     "packaging/kilix-content.json",
     "packaging/full-parity-profile.json",
@@ -33,6 +35,7 @@ STATIC_FILES = (
     "packaging/campaign-economy-policy.json",
     "packaging/acquisition-route-policy.json",
     "packaging/stash-lifecycle-policy.json",
+    "packaging/controller-input-policy.json",
     "packaging/inventory-ownership-policy.json",
     "packaging/inventory-verbs-policy.json",
     "packaging/store-availability-policy.json",

@@ -183,6 +183,14 @@
       "reason": "held-input timing is reset when a payload is restored"
     },
     {
+      "field": "input_prompt_device",
+      "reason": "last-active input prompts are selected by the current session"
+    },
+    {
+      "field": "input_command_cursor",
+      "reason": "controller command-strip selection is reset when a payload is restored"
+    },
+    {
       "field": "quit",
       "reason": "process exit intent is never carried into a restored session"
     },

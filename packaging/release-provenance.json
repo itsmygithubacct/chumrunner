@@ -203,6 +203,8 @@
   ],
   "required_archive_paths": [
     "README.md",
+    "controls.cfg",
+    "docs/controller-device-matrix.md",
     "packaging/release-provenance.json",
     "packaging/save-boundary-policy.json",
     "packaging/failure-recovery-matrix.json",
@@ -216,6 +218,7 @@
     "packaging/campaign-economy-policy.json",
     "packaging/acquisition-route-policy.json",
     "packaging/stash-lifecycle-policy.json",
+    "packaging/controller-input-policy.json",
     "assets/audio/source-provenance.json",
     "assets/graphics/manifest.json",
     "assets/graphics/cinematics/index.json"

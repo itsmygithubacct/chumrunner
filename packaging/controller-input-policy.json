@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-PROD-004",
+  "platform": {
+    "backend": "linux-joystick",
+    "device_paths": [
+      "/dev/input/js0",
+      "/dev/input/js1",
+      "/dev/input/js2",
+      "/dev/input/js3"
+    ],
+    "capacity": 4,
+    "hotplug_poll": "every-input-frame"
+  },
+  "actions": [
+    "up",
+    "down",
+    "left",
+    "right",
+    "confirm",
+    "cancel",
+    "command-execute",
+    "command-previous",
+    "command-next",
+    "save",
+    "load",
+    "quit",
+    "key-x",
+    "key-z",
+    "key-c",
+    "key-u",
+    "key-t",
+    "key-r",
+    "key-g",
+    "key-v",
+    "key-p",
+    "key-m",
+    "key-f",
+    "key-h",
+    "key-l",
+    "key-b",
+    "key-j",
+    "key-k",
+    "key-e",
+    "key-y",
+    "key-n",
+    "key-q",
+    "key-i",
+    "digit-0",
+    "digit-1",
+    "digit-2",
+    "digit-3",
+    "digit-4",
+    "digit-5",
+    "digit-6",
+    "digit-7",
+    "digit-8",
+    "digit-9"
+  ],
+  "modes": [
+    {"id": "world", "value": 0},
+    {"id": "encounter", "value": 1},
+    {"id": "matrix", "value": 2},
+    {"id": "dialogue", "value": 3},
+    {"id": "cinematic", "value": 4},
+    {"id": "journal", "value": 5},
+    {"id": "interlude", "value": 6},
+    {"id": "new-game", "value": 7},
+    {"id": "character", "value": 8},
+    {"id": "inventory", "value": 9},
+    {"id": "vendor", "value": 10},
+    {"id": "services", "value": 11},
+    {"id": "terminal", "value": 12}
+  ],
+  "devices": [
+    {"id": "keyboard", "prompt_value": 0},
+    {"id": "controller", "prompt_value": 1}
+  ],
+  "controller_surface": {
+    "left": ["A0-", "A6-"],
+    "right": ["A0+", "A6+"],
+    "up": ["A1-", "A7-"],
+    "down": ["A1+", "A7+"],
+    "confirm": ["B0"],
+    "cancel": ["B1"],
+    "command_execute": ["B2", "B3"],
+    "command_previous": ["B4"],
+    "command_next": ["B5"]
+  },
+  "defaults": {
+    "config_path": "controls.cfg",
+    "config_version": 1,
+    "bindings": 59,
+    "repeat_delay_ms": 320,
+    "repeat_interval_ms": 85,
+    "dead_zone": 12000
+  },
+  "behaviors": {
+    "keyboard_navigation": "semantic-action-map",
+    "controller_navigation": "semantic-action-map",
+    "hotplug": "connect-disconnect-and-held-release",
+    "remapping": "transactional-versioned-config",
+    "prompt_switching": "last-active-device",
+    "dead_zone": "inclusive-threshold",
+    "repeat": "delay-then-fixed-interval",
+    "mode_commands": "context-command-strip"
+  },
+  "shared_runtime": {
+    "game_kit_revision": "91594b2d8f492102d94b2ee2629d3b753c48f33f",
+    "terminal_session_revision": "f24032fabb7910592d50fbf926d158b12e923a24",
+    "input_revision": "dc85958127b37a50e34d975334c3bc6c5a349c41"
+  },
+  "automated_test": {
+    "function": "game_input_mapper_selftest",
+    "command": "--controller-input-test",
+    "controls_command": "--controls-check controls.cfg",
+    "make_target": "test-controller-input",
+    "actions": 43,
+    "modes": 13,
+    "devices": 2,
+    "walks": 26,
+    "prompts": 13,
+    "hotplug_checks": 1,
+    "remap_checks": 2,
+    "dead_zone_checks": 2,
+    "repeat_checks": 1
+  },
+  "manual_matrix": {
+    "document": "docs/controller-device-matrix.md",
+    "layouts": [
+      "xbox-style-usb",
+      "playstation-style-usb",
+      "generic-dual-stick",
+      "keyboard-only-fallback"
+    ],
+    "scenarios": [
+      "launch-connected",
+      "hotplug-connect",
+      "hotplug-disconnect",
+      "navigation",
+      "confirm-cancel",
+      "command-strip",
+      "analog-dead-zone-repeat",
+      "prompt-switch-and-remap"
+    ]
+  }
+}
