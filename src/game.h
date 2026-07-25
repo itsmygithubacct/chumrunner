@@ -65,12 +65,12 @@
 
 /* Updated only after deterministic release-gate output is reviewed. */
 #define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0xad44e09b)
-#define GAME_EXPECTED_ECONOMY_CRC UINT32_C(0x5d07727f)
+#define GAME_EXPECTED_ECONOMY_CRC UINT32_C(0x0c9af8d4)
 #define GAME_EXPECTED_CONTRACT_CRC UINT32_C(0xcf5e0094)
 #define GAME_EXPECTED_RENDER_CRC UINT32_C(0xcd1b4770)
 #define GAME_EXPECTED_RECOIL_RENDER_CRC UINT32_C(0x64a534f6)
 #define GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC UINT32_C(0x7c8b727b)
-#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x4241bc41)
+#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x87bb6930)
 #define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0xd90674a8)
 #define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0x901fc846)
 #define GAME_EXPECTED_MATRIX_RENDER_CRC UINT32_C(0x5008640f)
@@ -86,7 +86,7 @@
 #define GAME_EXPECTED_CHARACTER_RENDER_CRC UINT32_C(0xf3ad988b)
 #define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0xbf550ad5)
 #define GAME_EXPECTED_VENDOR_RENDER_CRC UINT32_C(0xa35f661d)
-#define GAME_EXPECTED_SERVICES_RENDER_CRC UINT32_C(0x6b098bf5)
+#define GAME_EXPECTED_SERVICES_RENDER_CRC UINT32_C(0xbcfca95a)
 #define GAME_EXPECTED_TERMINAL_RENDER_CRC UINT32_C(0x57264702)
 #define GAME_EXPECTED_CINEMATIC_FIRST_CRC UINT32_C(0x4396dc4d)
 #define GAME_EXPECTED_CINEMATIC_FINAL_CRC UINT32_C(0x7078d9a6)
@@ -380,14 +380,17 @@ typedef enum chum_service {
     CHUM_SERVICE_CYBERWARE_INSTALL = 7,
     CHUM_SERVICE_SPELL_TRAINING = 8,
     CHUM_SERVICE_PROGRAM_LOADOUT = 9,
-    CHUM_SERVICE_COUNT = 10
+    CHUM_SERVICE_DECK_UPGRADE = 10,
+    CHUM_SERVICE_COUNT = 11
 } chum_service;
 
 enum {
     CHUM_RECOVERY_REST_COST = 20,
     CHUM_RECOVERY_REST_HOURS = 8,
     CHUM_RECOVERY_CLINIC_COST = 45,
-    CHUM_RECOVERY_WIPE_HOURS = 12
+    CHUM_RECOVERY_WIPE_HOURS = 12,
+    CHUM_RUNNER_PAYROLL_DIVISOR = 10,
+    CHUM_RUNNER_PAYROLL_MINIMUM = 5
 };
 
 typedef enum chum_contact_kind {
@@ -910,7 +913,22 @@ typedef struct chum_economy_report {
     int constrained_campaigns;
     int lowest_credits;
     int highest_credits;
+    int income_routes;
+    int expense_families;
+    int payroll_settlements;
+    int payroll_paid_runners;
+    int payroll_lapses;
+    int upgrade_sinks;
+    int anti_profit_cycles;
+    int bankruptcy_recoveries;
 } chum_economy_report;
+
+typedef struct chum_runner_payroll {
+    int due;
+    int paid;
+    int paid_runners;
+    int lapsed_runners;
+} chum_runner_payroll;
 
 typedef struct chum_store_availability_report {
     int stores;
@@ -1447,8 +1465,12 @@ int game_loyalty_change(game_state *game, int crew_index,
                         chum_loyalty_event event, int authored_delta);
 int game_runner_contract_cost(const game_state *game, int crew_index);
 int game_runner_recovery_cost(const game_state *game, int crew_index);
+int game_runner_payroll_quote(const game_state *game, int crew_index);
+bool game_settle_runner_payroll(
+    game_state *game, int gross_reward, chum_runner_payroll *payroll);
 chum_roster_loss_mode game_roster_loss_mode_for(const game_state *game);
 game_event game_service_option_move(game_state *game, int direction);
+game_event game_deck_upgrade(game_state *game, int owner, int deck_id);
 game_event game_cyberware_install(game_state *game, int owner,
                                   int equipment_id);
 game_event game_cyberware_remove(game_state *game, int owner,

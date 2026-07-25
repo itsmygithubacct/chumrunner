@@ -283,6 +283,7 @@ static void apply_generated_contract_loyalty(
 
 static int settle_contract(game_state *game, chum_contract *contract)
 {
+    chum_runner_payroll payroll = {0};
     chum_contract_state resolution;
     int employer_delta = 0;
     int contact_delta = 0;
@@ -334,6 +335,8 @@ static int settle_contract(game_state *game, chum_contract *contract)
     }
     reward = contract_clamp(reward, 0, 9999);
     game->credits = contract_clamp(game->credits + reward, 0, INT_MAX);
+    if (!game_settle_runner_payroll(game, reward, &payroll))
+        return -1;
     game->reputation = contract_maximum(0, game->reputation + global_delta);
     game->faction_reputation[contract->employer_faction_id] = contract_clamp(
         game->faction_reputation[contract->employer_faction_id] +
@@ -348,7 +351,8 @@ static int settle_contract(game_state *game, chum_contract *contract)
     if (!contract_transition(contract, CHUM_CONTRACT_SETTLED)) return -1;
     apply_generated_contract_loyalty(game, contract, resolution);
     history_push(game, contract);
-    return reward;
+    return contract_maximum(
+        0, reward - contract_minimum(reward, payroll.paid));
 }
 
 const char *game_contact_kind_name(chum_contact_kind kind)
@@ -703,10 +707,10 @@ game_event game_contract_settle(game_state *game)
     }
     game->contact_mask |= contract_bit(0);
     game->map_mask |= contract_bit(0);
-    if (reward > 0)
+    if (game->generated_contract.settled_reward > 0)
         (void)snprintf(
             game->message, sizeof game->message,
-            "Settlement closed at %d credits; reputation and leads updated.",
+            "Settlement nets %d credits after runner shares; reputation and leads updated.",
             reward);
     else
         contract_message(

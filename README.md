@@ -111,11 +111,19 @@ does not own game data or runtime logic.
   damage, repeatable-run settlement, authored dialogue, and dismissal all use
   one event policy. Trust changes runner-contract quotes, while the TRUSTED
   threshold remains part of the most stable ending route.
+- Every positive authored or repeatable settlement pays recurring runner
+  shares to active companions. The visible quote is one tenth of the
+  loyalty-adjusted contract fee, with a five-credit minimum; Rook never charges
+  the player. Routine payment preserves loyalty. If the settlement and current
+  balance cannot cover a share, remaining credits are spent and that
+  companion's contract lapses to AVAILABLE with one loyalty lost, leaving Rook
+  able to take zero-credit recovery work.
 - The character sheet explains every current derived score and upgrade cost.
   Advancement buys attributes or skills with hard caps and linked-attribute
   prerequisites. Matrix and Magic ranks are the program and spell expertise
-  paths; individual spell training and program licenses remain credit-priced
-  safehouse services. Advancement purchases are final.
+  paths; individual spell training, program licenses, and full-price
+  higher-tier cyberdeck upgrades remain credit-priced safehouse services.
+  Advancement purchases are final.
 - Exploration spans eight exterior districts and three linked interiors with
   authored collision, contacts, terminals, mission triggers, locked doors,
   infiltration cover, and explicit extraction routes.
@@ -155,12 +163,13 @@ does not own game data or runtime logic.
   lose value.
 - Null Market's paid services cover stash preparation, bunk recovery, full
   clinic treatment, captured-runner recovery, deck repair, runner dismissal
-  and rehiring, cyberware installation/removal, spell training, and outbound
-  transit. A recovery lead costs the larger of 40 credits or half the runner's
-  fee; insufficient funds spend remaining credits and up to one reputation so
-  capture cannot become a money soft lock. District entry kiosks provide paid
-  forward and return routes. If a fare cannot be paid, the kiosk preserves all
-  resources and every district retains its connected physical return route.
+  and rehiring, cyberware installation/removal, spell training, program
+  licensing, cyberdeck upgrade, and outbound transit. A recovery lead costs
+  the larger of 40 credits or half the runner's fee; insufficient funds spend
+  remaining credits and up to one reputation so capture cannot become a money
+  soft lock. District entry kiosks provide paid forward and return routes. If
+  a fare cannot be paid, the kiosk preserves all resources and every district
+  retains its connected physical return route.
 - Cyberware uses a visible six-point capacity. Installed augmentations apply
   data-defined reaction, technical, defensive, resilience, or sensory effects;
   clinic removal frees capacity but does not erase the integration strain that
@@ -212,8 +221,8 @@ W/S to select a row, and `X` to change inventory section. In inventory, `T`
 moves one unit, `R` moves an authored ammunition bundle, `G` drops, and Enter
 uses or equips. In a supplier catalog, Enter or `B` buys and `Z` sells.
 In services, `X`/`Z` changes the selected clinic augmentation, training spell,
-or program; Enter installs/removes, learns/prepares, or licenses and toggles a
-program in the active deck loadout.
+program, or cyberdeck; Enter installs/removes, learns/prepares, licenses and
+toggles a program, or buys a higher-tier deck at its full authored price.
 In the pocket terminal, A/D changes among work, completed jobs, deadlines,
 clues, contacts, maps, key items, and deck files; W/S selects a record and
 Enter advances an offer, settles an outcome, or inspects a file. In the Files
@@ -305,9 +314,9 @@ freshness, deterministic cinematic and journal captures, cinematic
 trigger/replay/fallback coverage, catalog/audio validation, crash-safe
 save/load, exhaustive save-boundary checks, three starter-driven shared-run
 routes, advancement prerequisites/caps/refunds/migration, shared-link audits,
-and 6,144
-seeded economy campaigns covering
-bounded shortfalls and anti-profit store behavior. Contract tests validate
+and 6,144 seeded economy campaigns covering three runner-payroll profiles,
+8,340 bankruptcy recoveries, broader upgrade sinks, bounded shortfalls, and
+768 strict-loss store round trips. Contract tests validate
 10,000 generated offers and then play all seven families end to end through
 world travel, encounters or Matrix routing, extraction, and terminal
 settlement. The infiltration replay covers five facility outcomes, four
@@ -417,6 +426,15 @@ credits, and campaign time carry the recovery cost. A 768-cycle soak proves
 that every crew wipe spends twelve hours while 256 zero-credit cases still
 resume playable work. `make recovery-economy-policy` checks the contract;
 `make test-recovery-economy` executes the native route and soak replay.
+
+`packaging/campaign-economy-policy.json` locks two income routes, eleven
+expense families, recurring runner shares, five upgrade sinks, and a
+full-price higher-tier cyberdeck upgrade path. Three 2,048-campaign profiles
+cover lean trusted, full professional, and full strained crews; all 6,144
+campaigns stay within the locked credit bound, while zero-credit crews recover
+through solo repeatable work. `make campaign-economy-policy` checks the static
+contract; `make test-economy` runs the payroll, upgrade, anti-profit, and
+campaign soak replay.
 
 `packaging/world-topology-policy.json` locks the append-only eight-district
 prefix, three interior node classes, all 20 bidirectional links, four gate

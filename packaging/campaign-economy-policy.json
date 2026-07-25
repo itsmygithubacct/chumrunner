@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-ECO-005",
+  "income_routes": [
+    {
+      "id": "authored-contracts",
+      "records": 12,
+      "settlement": "gross-reward-minus-active-companion-shares"
+    },
+    {
+      "id": "repeatable-contracts",
+      "records": 7,
+      "settlement": "gross-reward-minus-active-companion-shares"
+    }
+  ],
+  "expense_families": [
+    {"id": "ammunition", "resource": "credits-and-finite-rounds"},
+    {"id": "consumables", "resource": "credits-and-owned-units"},
+    {"id": "healing", "resource": "credits-time-condition"},
+    {"id": "deck-repair", "resource": "credits-and-deck-condition"},
+    {"id": "runner-hiring", "resource": "credits-loyalty-availability"},
+    {"id": "runner-payroll", "resource": "credits-per-paid-settlement"},
+    {"id": "transport", "resource": "credits-and-campaign-time"},
+    {"id": "equipment-cyberware", "resource": "credits-capacity-ownership"},
+    {"id": "spell-training", "resource": "credits-magic-prerequisite"},
+    {"id": "program-licensing", "resource": "credits-tier-memory"},
+    {"id": "cyberdeck-upgrade", "resource": "credits-and-higher-tier"}
+  ],
+  "runner_payroll": {
+    "trigger": "positive-contract-settlement",
+    "eligible": "active-companions-excluding-player",
+    "quote": "max(5, loyalty-adjusted-contract-fee / 10)",
+    "paid_result": "credits-minus-quote-loyalty-unchanged",
+    "shortfall": "credits-to-zero-contract-lapses-runner-available-loyalty-minus-one",
+    "native_settlements": 3,
+    "paid_runners": 3,
+    "lapsed_runners": 2,
+    "zero_credit_recovery": "repeatable-solo-work"
+  },
+  "upgrade_sinks": [
+    {"id": "equipment", "purchase": "vendor-authored-price"},
+    {"id": "cyberware", "purchase": "vendor-price-plus-install-service"},
+    {"id": "spell", "purchase": "authored-training-price"},
+    {"id": "program", "purchase": "authored-license-price"},
+    {"id": "cyberdeck", "purchase": "authored-full-price-no-trade-in"}
+  ],
+  "cyberdeck_upgrade": {
+    "tiers": 3,
+    "selection": "safehouse-service",
+    "direction": "higher-tier-only",
+    "price": "authored-full-price",
+    "trade_in": false,
+    "preserves": [
+      "program-library",
+      "active-programs",
+      "matrix-files"
+    ],
+    "condition": "new-deck-maximum"
+  },
+  "anti_profit": {
+    "families": [
+      "consumables",
+      "ammunition",
+      "equipment"
+    ],
+    "cycles_per_family": 256,
+    "total_cycles": 768,
+    "required_result": "strict-credit-loss"
+  },
+  "soak": {
+    "profiles": [
+      {
+        "id": "lean-trusted",
+        "runner_payroll": 8,
+        "risk": 25
+      },
+      {
+        "id": "full-professional",
+        "runner_payroll": 22,
+        "risk": 45
+      },
+      {
+        "id": "full-strained",
+        "runner_payroll": 33,
+        "risk": 65
+      }
+    ],
+    "campaigns_per_profile": 2048,
+    "campaigns": 6144,
+    "missions_per_campaign": 12,
+    "constrained_campaigns": 3194,
+    "lowest_credits": 0,
+    "highest_credits": 2033,
+    "bankruptcy_recoveries": 8340,
+    "maximum_allowed_credits": 2500,
+    "hash": "0c9af8d4"
+  },
+  "acceptance": {
+    "income_routes": 2,
+    "expense_families": 11,
+    "payroll_settlements": 3,
+    "payroll_paid_runners": 3,
+    "payroll_lapses": 2,
+    "upgrade_sinks": 5,
+    "anti_profit_cycles": 768,
+    "simulations": 6144,
+    "constrained_campaigns": 3194,
+    "bankruptcy_recoveries": 8340
+  },
+  "native_test": {
+    "function": "game_economy_selftest",
+    "command": "--economy-test",
+    "make_target": "test-economy",
+    "income_routes": 2,
+    "expense_families": 11,
+    "payroll_settlements": 3,
+    "payroll_paid_runners": 3,
+    "payroll_lapses": 2,
+    "upgrade_sinks": 5,
+    "anti_profit_cycles": 768,
+    "simulations": 6144,
+    "constrained_campaigns": 3194,
+    "bankruptcy_recoveries": 8340
+  }
+}

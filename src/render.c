@@ -1918,11 +1918,11 @@ static void draw_services(ki_td_soft_renderer *renderer,
         "STASH PREPARATION", "BUNK REST", "TRAUMA CLINIC",
         "DECK BENCH", "OUTBOUND FERRY", "INBOUND TRAM",
         "RUNNER CONTRACT", "CYBERWARE CLINIC", "SPELL TRAINING",
-        "PROGRAM LOADOUT"
+        "PROGRAM LOADOUT", "DECK UPGRADE"
     };
     static const int prices[CHUM_SERVICE_COUNT] =
         {0, CHUM_RECOVERY_REST_COST, CHUM_RECOVERY_CLINIC_COST,
-         25, 12, 8, -1, 20, -1, -1};
+         25, 12, 8, -1, 20, -1, -1, -1};
     kilix_ui_style style =
         game_ui_style(GAME_PROFILE.panel, GAME_PROFILE.accent);
     sr_canvas *canvas = ki_td_soft_canvas(renderer);
@@ -1983,6 +1983,14 @@ static void draw_services(ki_td_soft_renderer *renderer,
                  (UINT32_C(1) <<
                   (unsigned int)game->service_option)) == 0u ?
                 program->price : 0;
+        } else if (index == CHUM_SERVICE_DECK_UPGRADE) {
+            const chum_cyberdeck *current =
+                game_content_cyberdeck(member->deck_id);
+            const chum_cyberdeck *candidate =
+                game_content_cyberdeck(game->service_option);
+            price = current && candidate &&
+                    candidate->tier > current->tier ?
+                    candidate->price : 0;
         }
         (void)snprintf(line, sizeof line, "%c %-24s %s%s%d",
                        selected ? '>' : ' ', names[index],
@@ -1990,7 +1998,7 @@ static void draw_services(ki_td_soft_renderer *renderer,
                        index != CHUM_SERVICE_TRANSIT_FORWARD &&
                        index != CHUM_SERVICE_TRANSIT_BACK ? "LOCK " : "",
                        price > 0 ? "C " : "", price > 0 ? price : 0);
-        text_at(canvas, view, 18.0f, 61.0f + (float)index * 12.0f,
+        text_at(canvas, view, 18.0f, 61.0f + (float)index * 11.0f,
                 line, selected ? GAME_PROFILE.accent : GAME_PROFILE.text, 1);
     }
     if (game->service_cursor == CHUM_SERVICE_CYBERWARE_INSTALL) {
@@ -2047,6 +2055,24 @@ static void draw_services(ki_td_soft_renderer *renderer,
             (member->active_program_mask & bit) != 0u ? "UNLOAD" :
             (licensed ? "LOAD" : "LICENSE"),
             program && !licensed ? program->price : 0);
+        text_at(canvas, view, 18.0f, 184.0f, line,
+                GAME_PROFILE.player, 1);
+    } else if (game->service_cursor == CHUM_SERVICE_DECK_UPGRADE) {
+        const chum_cyberdeck *current =
+            game_content_cyberdeck(member->deck_id);
+        const chum_cyberdeck *candidate =
+            game_content_cyberdeck(game->service_option);
+        (void)snprintf(
+            line, sizeof line,
+            "%s T%d MEM%d STORE%d COND%d // %s // FULL C%d",
+            candidate ? candidate->name : "NO DECK",
+            candidate ? candidate->tier : 0,
+            candidate ? candidate->memory : 0,
+            candidate ? candidate->storage : 0,
+            candidate ? candidate->max_condition : 0,
+            current && candidate && candidate->tier > current->tier ?
+            "UPGRADE" : "SELECT HIGHER TIER",
+            candidate ? candidate->price : 0);
         text_at(canvas, view, 18.0f, 184.0f, line,
                 GAME_PROFILE.player, 1);
     }
@@ -2144,7 +2170,7 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
                 game_content_run_family((int)contract->family);
             bool selected = index == game->terminal_cursor;
             (void)snprintf(
-                line, sizeof line, "%c %-12s %-10s C%03d",
+                line, sizeof line, "%c %-12s %-10s GROSS C%03d",
                 selected ? '>' : ' ', family ? family->name : "UNKNOWN",
                 game_contract_outcome_name(contract->outcome),
                 contract->settled_reward);

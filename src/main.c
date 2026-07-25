@@ -139,9 +139,15 @@ static int economy_test(void)
     }
     (void)printf(
         "PASS economy simulations=%d constrained=%d credits=%d..%d "
-        "hash=%08x\n",
+        "income=%d expenses=%d payroll=%d/%d/%d upgrades=%d "
+        "anti-profit=%d bankruptcy-recoveries=%d hash=%08x\n",
         report.simulations, report.constrained_campaigns,
-        report.lowest_credits, report.highest_credits, report.hash);
+        report.lowest_credits, report.highest_credits,
+        report.income_routes, report.expense_families,
+        report.payroll_settlements, report.payroll_paid_runners,
+        report.payroll_lapses, report.upgrade_sinks,
+        report.anti_profit_cycles, report.bankruptcy_recoveries,
+        report.hash);
     return EXIT_SUCCESS;
 }
 
@@ -620,15 +626,15 @@ static int render_test(const char *path)
     }
 
     game_init(&game);
-    game.crew[1].hp = 23;
-    game.crew[1].deck_condition = 58;
+    game.crew[0].hp = 55;
+    game.credits = 400;
     if (game_open_services(&game) == GAME_EVENT_NONE) {
         ki_td_soft_renderer_destroy(&renderer);
         return EXIT_FAILURE;
     }
-    game.economy_owner = 1;
-    game.service_cursor = CHUM_SERVICE_PROGRAM_LOADOUT;
-    game.service_option = CHUM_PROGRAM_PURGE;
+    game.economy_owner = 0;
+    game.service_cursor = CHUM_SERVICE_DECK_UPGRADE;
+    game.service_option = 1;
     if (!game_render(&renderer, &game)) {
         ki_td_soft_renderer_destroy(&renderer);
         return EXIT_FAILURE;
@@ -2546,7 +2552,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.34.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.35.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

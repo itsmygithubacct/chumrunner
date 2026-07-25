@@ -80,6 +80,8 @@ COMBAT_CHOICE_POLICY := packaging/combat-choice-policy.json
 COMBAT_CHOICE_CHECKER := tools/check_combat_choice_policy.py
 RECOVERY_ECONOMY_POLICY := packaging/recovery-economy-policy.json
 RECOVERY_ECONOMY_CHECKER := tools/check_recovery_economy_policy.py
+CAMPAIGN_ECONOMY_POLICY := packaging/campaign-economy-policy.json
+CAMPAIGN_ECONOMY_CHECKER := tools/check_campaign_economy_policy.py
 INVENTORY_OWNERSHIP_POLICY := packaging/inventory-ownership-policy.json
 INVENTORY_OWNERSHIP_CHECKER := tools/check_inventory_ownership_policy.py
 INVENTORY_VERBS_POLICY := packaging/inventory-verbs-policy.json
@@ -142,6 +144,8 @@ test-campaign: $(BIN)
 	./$(BIN) --campaign-test
 
 test-economy: $(BIN)
+	$(PYTHON) $(CAMPAIGN_ECONOMY_CHECKER) \
+		$(CAMPAIGN_ECONOMY_POLICY) --project-root .
 	./$(BIN) --economy-test
 
 test-store-availability: $(BIN)
@@ -326,6 +330,10 @@ recovery-economy-policy:
 	$(PYTHON) $(RECOVERY_ECONOMY_CHECKER) \
 		$(RECOVERY_ECONOMY_POLICY) --project-root .
 
+campaign-economy-policy:
+	$(PYTHON) $(CAMPAIGN_ECONOMY_CHECKER) \
+		$(CAMPAIGN_ECONOMY_POLICY) --project-root .
+
 inventory-ownership-policy:
 	$(PYTHON) $(INVENTORY_OWNERSHIP_CHECKER) \
 		$(INVENTORY_OWNERSHIP_POLICY) --project-root .
@@ -382,7 +390,7 @@ release-gate:
 	$(MAKE) dist
 
 DIST_DIR := dist
-DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.34.0.tar.gz
+DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.35.0.tar.gz
 
 dist: $(BIN) test-package
 
@@ -400,4 +408,4 @@ clean:
 	test-audio test-graphics test-link audio audio-check test-shared test-clang sanitize \
 	test-provenance authoring-gate profile profile-complete compatibility \
 	content-schema save-boundary-policy failure-recovery-matrix \
-	archetype-route-matrix advancement-policy world-topology-policy area-action-policy loyalty-policy roster-consequence-policy runner-loadout-policy combat-choice-policy recovery-economy-policy inventory-ownership-policy inventory-verbs-policy store-availability-policy provenance release-gate dist test-package clean
+	archetype-route-matrix advancement-policy world-topology-policy area-action-policy loyalty-policy roster-consequence-policy runner-loadout-policy combat-choice-policy recovery-economy-policy campaign-economy-policy inventory-ownership-policy inventory-verbs-policy store-availability-policy provenance release-gate dist test-package clean

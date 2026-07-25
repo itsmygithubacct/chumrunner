@@ -393,6 +393,19 @@ int game_runner_recovery_cost(const game_state *game, int crew_index)
     return maximum_int(40, member->fee / 2);
 }
 
+int game_runner_payroll_quote(const game_state *game, int crew_index)
+{
+    int contract_cost;
+    if (!game || crew_index <= 0 || crew_index >= CHUM_CREW_COUNT ||
+        game->crew[crew_index].runner_state != CHUM_RUNNER_ACTIVE)
+        return 0;
+    contract_cost = game_runner_contract_cost(game, crew_index);
+    if (contract_cost <= 0) return 0;
+    return maximum_int(
+        CHUM_RUNNER_PAYROLL_MINIMUM,
+        contract_cost / CHUM_RUNNER_PAYROLL_DIVISOR);
+}
+
 chum_roster_loss_mode game_roster_loss_mode_for(const game_state *game)
 {
     return game &&
@@ -860,6 +873,48 @@ static bool member_on_active_roster(const chum_crew_member *member)
            (member->runner_state == CHUM_RUNNER_ACTIVE ||
             member->runner_state == CHUM_RUNNER_RECOVERING ||
             member->runner_state == CHUM_RUNNER_INCAPACITATED);
+}
+
+bool game_settle_runner_payroll(
+    game_state *game, int gross_reward, chum_runner_payroll *payroll)
+{
+    chum_runner_payroll result = {0};
+    int index;
+    if (!game || gross_reward < 0) return false;
+    if (gross_reward == 0) {
+        if (payroll) *payroll = result;
+        return true;
+    }
+    for (index = 1; index < CHUM_CREW_COUNT; ++index) {
+        chum_crew_member *member = &game->crew[index];
+        int quote = game_runner_payroll_quote(game, index);
+        if (quote <= 0) continue;
+        result.due += quote;
+        if (game->credits >= quote) {
+            game->credits -= quote;
+            result.paid += quote;
+            result.paid_runners++;
+            continue;
+        }
+        result.paid += game->credits;
+        game->credits = 0;
+        result.lapsed_runners++;
+        (void)game_loyalty_change(
+            game, index, CHUM_LOYALTY_ABANDONMENT, 0);
+        member->runner_state = CHUM_RUNNER_AVAILABLE;
+        member->availability = maximum_int(0, member->availability - 5);
+        member->recovery_runs = 0;
+        member->status = CHUM_STATUS_CLEAR;
+        member->overwatch = 0;
+        member->sustained_spell = -1;
+        member->magic_barrier = 0;
+        if (game->active_crew == index) {
+            int next = next_living_crew(game, index);
+            if (next >= 0) game->active_crew = next;
+        }
+    }
+    if (payroll) *payroll = result;
+    return true;
 }
 
 static bool member_inventory_accessible(const chum_crew_member *member)
@@ -1543,6 +1598,9 @@ game_event game_economy_move(game_state *game, int dx, int dy)
             CHUM_SERVICE_COUNT;
         if (game->service_cursor == CHUM_SERVICE_SPELL_TRAINING &&
             game->service_option >= CHUM_SPELL_COUNT)
+            game->service_option = 0;
+        if (game->service_cursor == CHUM_SERVICE_DECK_UPGRADE &&
+            game->service_option >= CHUM_CYBERDECK_COUNT)
             game->service_option = 0;
         if (game->service_cursor == CHUM_SERVICE_CYBERWARE_INSTALL) {
             const chum_equipment *equipment =
@@ -3830,7 +3888,7 @@ static void complete_mission(game_state *game)
     game->mission_phase = 0;
     game->extraction_ready = 0;
     (void)snprintf(game->message, sizeof game->message,
-                   "Extraction clean. %d credits paid; consequences persist.",
+                   "Extraction clean. %d credits remain after runner shares.",
                    reward);
     if (start_mission_cinematic(
             game, completed_mission, CHUM_STORY_TRIGGER_COMPLETION) !=
@@ -4502,6 +4560,45 @@ static game_event deck_repair_service(game_state *game, int owner)
     return GAME_EVENT_REWARD;
 }
 
+game_event game_deck_upgrade(game_state *game, int owner, int deck_id)
+{
+    chum_crew_member *member;
+    const chum_cyberdeck *current;
+    const chum_cyberdeck *candidate;
+    if (!game || game->mode != GAME_MODE_SERVICES ||
+        !safehouse_access(game) ||
+        owner < 0 || owner >= CHUM_CREW_COUNT)
+        return GAME_EVENT_NONE;
+    member = &game->crew[owner];
+    current = game_content_cyberdeck(member->deck_id);
+    candidate = game_content_cyberdeck(deck_id);
+    if (!current || !candidate) return GAME_EVENT_NONE;
+    if (!member_on_active_roster(member)) {
+        set_message(game, "Deck upgrades require a present runner.");
+        return GAME_EVENT_CONFIRM;
+    }
+    if (candidate->tier <= current->tier) {
+        set_message(game, "Select a higher-tier deck for a permanent upgrade.");
+        return GAME_EVENT_CONFIRM;
+    }
+    if (game->credits < candidate->price) {
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "%s costs %d credits; no deck trade-in is available.",
+            candidate->name, candidate->price);
+        return GAME_EVENT_CONFIRM;
+    }
+    game->credits -= candidate->price;
+    member->deck_id = deck_id;
+    member->deck_condition = candidate->max_condition;
+    (void)snprintf(
+        game->message, sizeof game->message,
+        "%s upgrades to %s for %d credits // tier %d // memory %d.",
+        game_crew_name(owner), candidate->name, candidate->price,
+        candidate->tier, candidate->memory);
+    return GAME_EVENT_REWARD;
+}
+
 static game_event transit_service(game_state *game, int direction)
 {
     const chum_area *source = current_area(game);
@@ -5026,6 +5123,12 @@ game_event game_service_option_move(game_state *game, int direction)
             CHUM_PROGRAM_COUNT;
         return GAME_EVENT_CONFIRM;
     }
+    if (game->service_cursor == CHUM_SERVICE_DECK_UPGRADE) {
+        game->service_option =
+            (game->service_option + direction + CHUM_CYBERDECK_COUNT) %
+            CHUM_CYBERDECK_COUNT;
+        return GAME_EVENT_CONFIRM;
+    }
     if (game->service_cursor != CHUM_SERVICE_CYBERWARE_INSTALL)
         return GAME_EVENT_NONE;
     count = CHUM_EQUIPMENT_COUNT;
@@ -5085,6 +5188,8 @@ game_event game_service_purchase(game_state *game, chum_service service,
         return cyberware_service(game, owner);
     if (service == CHUM_SERVICE_SPELL_TRAINING)
         return game_spell_learn(game, owner, game->service_option);
+    if (service == CHUM_SERVICE_DECK_UPGRADE)
+        return game_deck_upgrade(game, owner, game->service_option);
     return game_program_toggle(
         game, owner, (chum_program)game->service_option);
 }
@@ -7710,6 +7815,10 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
         game->service_cursor == CHUM_SERVICE_PROGRAM_LOADOUT &&
         game->service_option >= CHUM_PROGRAM_COUNT)
         message = "program-loadout selection is invalid";
+    if (!message && game->mode == GAME_MODE_SERVICES &&
+        game->service_cursor == CHUM_SERVICE_DECK_UPGRADE &&
+        game->service_option >= CHUM_CYBERDECK_COUNT)
+        message = "deck-upgrade selection is invalid";
     if (!message &&
         ((game->mode == GAME_MODE_VENDOR) != (game->vendor_id >= 0)))
         message = "vendor mode is inconsistent";
@@ -10021,7 +10130,12 @@ bool game_economy_selftest(char *error, size_t error_size,
     chum_equipment_preview preview;
     chum_shot_preview shot_preview;
     chum_economy_report result = {
-        UINT32_C(2166136261), 0, 0, INT_MAX, INT_MIN
+        .hash = UINT32_C(2166136261),
+        .lowest_credits = INT_MAX,
+        .highest_credits = INT_MIN,
+        .income_routes = 2,
+        .expense_families = 11,
+        .upgrade_sinks = 5
     };
     int vendor_id;
     int credits_before;
@@ -10151,27 +10265,54 @@ bool game_economy_selftest(char *error, size_t error_size,
         preview.load_after > CHUM_PERSONAL_CAPACITY)
         return fail_test(error, error_size,
                          "equipment purchase preview was incomplete");
-    credits_before = game.credits;
-    if (game_vendor_buy(
-            &game, 0, CHUM_INVENTORY_EQUIPMENT, 1) !=
-            GAME_EVENT_REWARD ||
-        (game.crew[0].owned_equipment_mask & equipment_bit(1)) == 0u ||
-        game_vendor_sell(
-            &game, 0, CHUM_INVENTORY_EQUIPMENT, 1) !=
-            GAME_EVENT_REWARD ||
-        game.credits >= credits_before)
-        return fail_test(error, error_size,
-                         "equipment round trip yielded profit or lost ownership");
-    credits_before = game.credits;
-    if (game_vendor_buy(
-            &game, 0, CHUM_INVENTORY_AMMO, 0) !=
-            GAME_EVENT_REWARD ||
-        game_vendor_sell(
-            &game, 0, CHUM_INVENTORY_AMMO, 0) !=
-            GAME_EVENT_REWARD ||
-        game.credits >= credits_before)
-        return fail_test(error, error_size,
-                         "ammunition round trip yielded a profit");
+    {
+        int cycle;
+        for (cycle = 0; cycle < 256; ++cycle) {
+            game.credits = 1000;
+            credits_before = game.credits;
+            if (game_vendor_buy(
+                    &game, 0, CHUM_INVENTORY_ITEMS, 1) !=
+                    GAME_EVENT_REWARD ||
+                game_vendor_sell(
+                    &game, 0, CHUM_INVENTORY_ITEMS, 1) !=
+                    GAME_EVENT_REWARD ||
+                game.credits >= credits_before)
+                return fail_test(
+                    error, error_size,
+                    "consumable round trip yielded a profit");
+            result.anti_profit_cycles++;
+
+            game.credits = 1000;
+            credits_before = game.credits;
+            if (game_vendor_buy(
+                    &game, 0, CHUM_INVENTORY_AMMO, 0) !=
+                    GAME_EVENT_REWARD ||
+                game_vendor_sell(
+                    &game, 0, CHUM_INVENTORY_AMMO, 0) !=
+                    GAME_EVENT_REWARD ||
+                game.credits >= credits_before)
+                return fail_test(
+                    error, error_size,
+                    "ammunition round trip yielded a profit");
+            result.anti_profit_cycles++;
+
+            game.credits = 1000;
+            credits_before = game.credits;
+            if (game_vendor_buy(
+                    &game, 0, CHUM_INVENTORY_EQUIPMENT, 1) !=
+                    GAME_EVENT_REWARD ||
+                (game.crew[0].owned_equipment_mask &
+                 equipment_bit(1)) == 0u ||
+                game_vendor_sell(
+                    &game, 0, CHUM_INVENTORY_EQUIPMENT, 1) !=
+                    GAME_EVENT_REWARD ||
+                game.credits >= credits_before)
+                return fail_test(
+                    error, error_size,
+                    "equipment round trip yielded profit or lost ownership");
+            result.anti_profit_cycles++;
+        }
+    }
 
     game_init(&game);
     game.credits = 1000;
@@ -10226,6 +10367,45 @@ bool game_economy_selftest(char *error, size_t error_size,
         game.credits != credits_before - 20)
         return fail_test(error, error_size,
                          "cyberware installation service failed");
+    {
+        uint32_t library_before = game.crew[0].program_library_mask;
+        uint32_t active_before = game.crew[0].active_program_mask;
+        uint32_t files_before = matrix_file_bit(6);
+        game.crew[0].matrix_file_mask = files_before;
+        credits_before = game.credits;
+        game.service_option = 0;
+        if (game_service_purchase(
+                &game, CHUM_SERVICE_DECK_UPGRADE, 0) ==
+                GAME_EVENT_NONE ||
+            game.credits != credits_before ||
+            game.crew[0].deck_id != 0)
+            return fail_test(error, error_size,
+                             "cyberdeck sidegrade mutated the runner");
+        game.service_option = 1;
+        if (game_service_purchase(
+                &game, CHUM_SERVICE_DECK_UPGRADE, 0) !=
+                GAME_EVENT_REWARD ||
+            game.crew[0].deck_id != 1 ||
+            game.crew[0].deck_condition !=
+                game_content_cyberdeck(1)->max_condition ||
+            game.crew[0].program_library_mask != library_before ||
+            game.crew[0].active_program_mask != active_before ||
+            game.crew[0].matrix_file_mask != files_before ||
+            game.credits !=
+                credits_before - game_content_cyberdeck(1)->price)
+            return fail_test(error, error_size,
+                             "cyberdeck upgrade service failed");
+    }
+    credits_before = game.credits;
+    game.service_option = 3;
+    if (game_service_purchase(
+            &game, CHUM_SERVICE_PROGRAM_LOADOUT, 0) !=
+            GAME_EVENT_REWARD ||
+        (game.crew[0].program_library_mask & program_bit(3)) == 0u ||
+        game.credits !=
+            credits_before - game_content_program(3)->price)
+        return fail_test(error, error_size,
+                         "program licensing sink failed");
     game.map_mask |= UINT32_C(1) << 1;
     credits_before = game.credits;
     if (game_service_purchase(
@@ -10247,6 +10427,109 @@ bool game_economy_selftest(char *error, size_t error_size,
         game.credits != credits_before - 8)
         return fail_test(error, error_size,
                          "transit kiosk gate or inbound route failed");
+
+    game_init(&game);
+    if (!apply_starter_archetype(&game, CHUM_ARCHETYPE_EMBER_SEER) ||
+        game_open_services(&game) == GAME_EVENT_NONE)
+        return fail_test(error, error_size,
+                         "spell-training sink setup failed");
+    game.credits = 1000;
+    game.service_option = 2;
+    credits_before = game.credits;
+    if (game_service_purchase(
+            &game, CHUM_SERVICE_SPELL_TRAINING, 0) !=
+            GAME_EVENT_REWARD ||
+        (game.crew[0].known_spell_mask & spell_bit(2)) == 0u ||
+        game.credits !=
+            credits_before - game_content_spell(2)->price)
+        return fail_test(error, error_size,
+                         "spell-training sink failed");
+
+    {
+        int gross;
+        int net;
+        int cipher_quote;
+        int patch_quote;
+
+        game_init(&game);
+        game.credits = 0;
+        cipher_quote = game_runner_payroll_quote(&game, 1);
+        patch_quote = game_runner_payroll_quote(&game, 2);
+        if (cipher_quote != 12 || patch_quote != 10 ||
+            !game_contract_begin_story(&game, 0))
+            return fail_test(error, error_size,
+                             "runner-share quote setup failed");
+        net = game_contract_complete_story(
+            &game, CHUM_OUTCOME_QUIET);
+        gross = game.story_contract.settled_reward;
+        if (gross != 154 ||
+            net != gross - cipher_quote - patch_quote ||
+            game.credits != net ||
+            game.crew[0].loyalty != 5 ||
+            game.crew[1].loyalty != 5 ||
+            game.crew[2].loyalty != 5)
+            return fail_test(error, error_size,
+                             "paid settlement missed recurring runner shares");
+        result.payroll_settlements++;
+        result.payroll_paid_runners += 2;
+
+        game_init(&game);
+        game.credits = 0;
+        game.crew[2].runner_state = CHUM_RUNNER_AVAILABLE;
+        cipher_quote = game_runner_payroll_quote(&game, 1);
+        if (!game_contract_begin_story(&game, 0))
+            return fail_test(error, error_size,
+                             "reduced-roster payroll setup failed");
+        net = game_contract_complete_story(
+            &game, CHUM_OUTCOME_QUIET);
+        gross = game.story_contract.settled_reward;
+        if (net != gross - cipher_quote ||
+            game.credits != net ||
+            game.crew[1].loyalty != 5 ||
+            game.crew[2].loyalty != 5 ||
+            game.crew[2].runner_state != CHUM_RUNNER_AVAILABLE)
+            return fail_test(error, error_size,
+                             "payroll charged an unsigned runner");
+        result.payroll_settlements++;
+        result.payroll_paid_runners++;
+
+        game_init(&game);
+        game.credits = 0;
+        game.crew[1].fee = 9999;
+        game.crew[2].fee = 9999;
+        if (!game_contract_begin_story(&game, 0) ||
+            game_contract_complete_story(
+                &game, CHUM_OUTCOME_QUIET) != 0 ||
+            game.credits != 0 ||
+            game.crew[1].runner_state != CHUM_RUNNER_AVAILABLE ||
+            game.crew[2].runner_state != CHUM_RUNNER_AVAILABLE ||
+            game.crew[1].loyalty != 4 ||
+            game.crew[2].loyalty != 4 ||
+            !game_validate(&game, NULL, 0u))
+            return fail_test(error, error_size,
+                             "unpaid runner contracts did not lapse safely");
+        result.payroll_settlements++;
+        result.payroll_lapses += 2;
+
+        game.map_mask =
+            (UINT32_C(1) << CHUM_DISTRICT_COUNT) - UINT32_C(1);
+        if (!game_contract_generate(&game, UINT32_C(0x45434f35)) ||
+            game_contract_negotiate(&game, false) ==
+                GAME_EVENT_NONE ||
+            game_contract_accept(&game) == GAME_EVENT_NONE ||
+            game_contract_activate(&game) == GAME_EVENT_NONE ||
+            game_contract_record_objective(
+                &game, game.generated_contract.objective_mask,
+                CHUM_OUTCOME_LOUD) == GAME_EVENT_NONE ||
+            game_contract_resolve(
+                &game, CHUM_CONTRACT_SUCCESS,
+                CHUM_OUTCOME_LOUD) == GAME_EVENT_NONE ||
+            game_contract_settle(&game) == GAME_EVENT_NONE ||
+            game.credits <= 0)
+            return fail_test(error, error_size,
+                             "zero-credit solo recovery work did not pay");
+        result.bankruptcy_recoveries++;
+    }
 
     {
         int profile;
@@ -10280,6 +10563,10 @@ bool game_economy_selftest(char *error, size_t error_size,
                     int recovery = 0;
                     int risk = 25 + profile * 20;
                     int reward = game_content_mission(mission_id)->reward;
+                    int payroll =
+                        profile == 0 ? 8 :
+                        (profile == 1 ? 22 : 33);
+                    bool bankrupt_before_reward;
                     if ((int)(economy_random(&random_state) %
                               UINT32_C(100)) < risk)
                         recovery += 45 *
@@ -10299,7 +10586,16 @@ bool game_economy_selftest(char *error, size_t error_size,
                     if ((economy_random(&random_state) &
                          UINT32_C(3)) == 0u)
                         reward += 25;
+                    bankrupt_before_reward = credits == 0;
                     credits += reward;
+                    if (payroll > credits) {
+                        constrained = true;
+                        credits = 0;
+                    } else {
+                        credits -= payroll;
+                    }
+                    if (bankrupt_before_reward && credits > 0)
+                        result.bankruptcy_recoveries++;
                     if (recovery > credits) {
                         constrained = true;
                         credits = 0;
@@ -10316,15 +10612,12 @@ bool game_economy_selftest(char *error, size_t error_size,
                             credits > upgrade->price + 50)
                             credits -= upgrade->price;
                     }
-                    if ((int)(economy_random(&random_state) %
-                              UINT32_C(100)) < 10 + profile * 5) {
-                        int fee = (economy_random(&random_state) &
-                                   UINT32_C(1)) != 0u ? 100 : 120;
-                        if (credits >= fee)
-                            credits -= fee;
-                        else
-                            constrained = true;
-                    }
+                    if (mission_id == 4 &&
+                        credits > game_content_cyberdeck(1)->price + 100)
+                        credits -= game_content_cyberdeck(1)->price;
+                    if (mission_id == 8 &&
+                        credits > game_content_cyberdeck(2)->price + 100)
+                        credits -= game_content_cyberdeck(2)->price;
                 }
                 result.simulations++;
                 if (constrained) result.constrained_campaigns++;
@@ -10348,10 +10641,24 @@ bool game_economy_selftest(char *error, size_t error_size,
         result.hash, (uint32_t)result.lowest_credits);
     result.hash = economy_hash_u32(
         result.hash, (uint32_t)result.highest_credits);
+    result.hash = economy_hash_u32(
+        result.hash, (uint32_t)result.bankruptcy_recoveries);
+    result.hash = economy_hash_u32(
+        result.hash, (uint32_t)result.anti_profit_cycles);
     if (result.simulations != CAMPAIGNS_PER_PROFILE * 3 ||
         result.constrained_campaigns <= 0 ||
         result.constrained_campaigns >= result.simulations ||
-        result.lowest_credits < 0 || result.highest_credits > 2500)
+        result.lowest_credits < 0 || result.highest_credits > 2500 ||
+        result.income_routes != 2 ||
+        result.expense_families != 11 ||
+        result.payroll_settlements != 3 ||
+        result.payroll_paid_runners != 3 ||
+        result.payroll_lapses != 2 ||
+        result.upgrade_sinks != 5 ||
+        result.anti_profit_cycles != 768 ||
+        result.bankruptcy_recoveries <= 1 ||
+        result.bankruptcy_recoveries >
+            result.simulations * CHUM_MISSION_COUNT + 1)
         return fail_test(error, error_size,
                          "economy soak escaped its campaign bounds");
     if (report) *report = result;
@@ -16770,14 +17077,18 @@ bool game_campaign_selftest(char *error, size_t error_size, uint32_t *hash)
             (void)snprintf(error, error_size,
                            "campaign path failed stage=%d mission=%d phase=%d "
                            "mode=%d area=%d map=%08x clues=%08x "
-                           "hp=%d/%d/%d: %.48s",
+                           "credits=%d hp=%d/%d/%d decks=%d/%d/%d: %.40s",
                            first.mission_stage, first.mission_id,
                            first.mission_phase, (int)first.mode,
                            first.area_id,
                            (unsigned int)first.map_mask,
                            (unsigned int)first.clue_mask,
+                           first.credits,
                            first.crew[0].hp,
                            first.crew[1].hp, first.crew[2].hp,
+                           first.crew[0].deck_condition,
+                           first.crew[1].deck_condition,
+                           first.crew[2].deck_condition,
                            first.message);
         return false;
     }
