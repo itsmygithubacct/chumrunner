@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-PROD-008",
+  "export": {
+    "command": "--telemetry-report FILE",
+    "schema": "packaging/local-telemetry-schema.json",
+    "document": "docs/local-telemetry.md",
+    "format": "canonical-json",
+    "encoding": "utf-8",
+    "atomic_suffix": ".tmp",
+    "deterministic": true
+  },
+  "fixed_seed": {
+    "id": "fixed-v1",
+    "run_first": 1,
+    "run_count": 10000,
+    "economy_base": "6a09e667",
+    "economy_profiles": 3,
+    "economy_per_profile": 2048,
+    "matrix_first": 1,
+    "matrix_count": 10000
+  },
+  "sections": {
+    "run_generation": [
+      "generated",
+      "families",
+      "transitions",
+      "reward_min",
+      "reward_max",
+      "fingerprint"
+    ],
+    "economy": [
+      "simulations",
+      "constrained_campaigns",
+      "credits_min",
+      "credits_max",
+      "income_routes",
+      "expense_families",
+      "payroll_settlements",
+      "payroll_paid_runners",
+      "payroll_lapses",
+      "upgrade_sinks",
+      "anti_profit_cycles",
+      "bankruptcy_recoveries",
+      "fingerprint"
+    ],
+    "combat": [
+      "categories",
+      "scenarios",
+      "comparisons",
+      "optimal_winners",
+      "positioning_checks",
+      "resource_checks",
+      "collateral_checks",
+      "capture_checks",
+      "ordinary_armor_checks"
+    ],
+    "matrix": [
+      "decks",
+      "programs",
+      "program_roles",
+      "ice_families",
+      "objectives",
+      "authored_systems",
+      "generated_systems"
+    ],
+    "build": [
+      "missions",
+      "areas",
+      "battlefields",
+      "equipment_records",
+      "spells",
+      "enemy_archetypes",
+      "matrix_systems",
+      "save_version",
+      "save_bytes",
+      "campaign_ticks",
+      "campaign_fingerprint"
+    ],
+    "failure": [
+      "cases",
+      "combat_losses",
+      "run_failures",
+      "travel_exhaustion",
+      "zero_credit_routes",
+      "roundtrips"
+    ]
+  },
+  "privacy": {
+    "local_only": true,
+    "network_access": false,
+    "personal_data": false,
+    "environment_data": false,
+    "timestamps": false,
+    "allowlisted_fields_only": true,
+    "forbidden_source_calls": [
+      "getenv(",
+      "gethostname(",
+      "getpwuid(",
+      "uname(",
+      "time(",
+      "clock_gettime(",
+      "socket(",
+      "connect(",
+      "send(",
+      "recv("
+    ],
+    "forbidden_value_patterns": [
+      "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+",
+      "/home/[A-Za-z0-9._-]+",
+      "https?://",
+      "\\b(?:[0-9]{1,3}\\.){3}[0-9]{1,3}\\b",
+      "\\b[0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5}\\b"
+    ]
+  },
+  "acceptance": {
+    "make_target": "test-local-telemetry",
+    "schema_valid": true,
+    "byte_replays": 2,
+    "expected_sha256": "643422052b71f1d26f50f499bda0fcb618977a1f427e851fef5dee71edb15334",
+    "archive_support_files": 3
+  }
+}

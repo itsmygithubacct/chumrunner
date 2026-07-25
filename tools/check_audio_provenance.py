@@ -733,7 +733,7 @@ def validate_project_wiring(root: Path, policy: dict[str, Any]) -> None:
             "test-audio-provenance:",
             "audio-provenance-policy:",
             "--archive $(DIST_ARCHIVE)",
-            "chumrunner-0.41.0.tar.gz",
+            "chumrunner-0.42.0.tar.gz",
         ),
         "audio provenance build wiring",
     )

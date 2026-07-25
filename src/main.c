@@ -2,6 +2,7 @@
 #include "accessibility.h"
 #include "audio.h"
 #include "input.h"
+#include "telemetry.h"
 
 #include <errno.h>
 #include <stdio.h>
@@ -1505,6 +1506,20 @@ static int audio_test(void)
     }
     (void)printf("PASS audio game=%s mixer=offline bank=variant assets=%zu\n",
                  GAME_PROFILE.id, loaded_cues);
+    return EXIT_SUCCESS;
+}
+
+static int telemetry_report(const char *path)
+{
+    char error[160];
+    if (!game_telemetry_export(path, error, sizeof error)) {
+        (void)fprintf(stderr, "FAIL telemetry: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS telemetry schema=%d sections=6 seed-profile=fixed-v1 "
+        "local-only=yes\n",
+        GAME_TELEMETRY_SCHEMA_VERSION);
     return EXIT_SUCCESS;
 }
 
@@ -3261,6 +3276,7 @@ static void usage(const char *program)
         "--accessibility-test FILE | --accessibility-check FILE | "
         "--accessibility FILE | "
         "--audio-state-test FILE | --audio-check FILE | --audio FILE | "
+        "--telemetry-report FILE | "
         "--fixture-test DIR | --fixture-export FILE | "
         "--audio-test | --version]\n",
         program);
@@ -3268,6 +3284,8 @@ static void usage(const char *program)
 
 int main(int argc, char **argv)
 {
+    if (argc == 3 && strcmp(argv[1], "--telemetry-report") == 0)
+        return telemetry_report(argv[2]);
     if (game_graphics_init()) (void)atexit(game_graphics_shutdown);
     if (argc == 1)
         return run_interactive(
@@ -3363,7 +3381,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.41.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.42.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

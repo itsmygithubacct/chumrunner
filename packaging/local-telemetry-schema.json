@@ -1,0 +1,411 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chumrunner:local-telemetry:1",
+  "title": "Chumrunner local telemetry report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "schema_version",
+    "game",
+    "build_version",
+    "seed_profile",
+    "privacy",
+    "run_generation",
+    "economy",
+    "combat",
+    "matrix",
+    "build",
+    "failure"
+  ],
+  "properties": {
+    "schema": {
+      "const": "chumrunner.local-telemetry"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "game": {
+      "const": "chumrunner"
+    },
+    "build_version": {
+      "const": "0.42.0"
+    },
+    "seed_profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "run_first",
+        "run_count",
+        "economy_base",
+        "economy_profiles",
+        "economy_per_profile",
+        "matrix_first",
+        "matrix_count"
+      ],
+      "properties": {
+        "id": {
+          "const": "fixed-v1"
+        },
+        "run_first": {
+          "const": 1
+        },
+        "run_count": {
+          "const": 10000
+        },
+        "economy_base": {
+          "const": "6a09e667"
+        },
+        "economy_profiles": {
+          "const": 3
+        },
+        "economy_per_profile": {
+          "const": 2048
+        },
+        "matrix_first": {
+          "const": 1
+        },
+        "matrix_count": {
+          "const": 10000
+        }
+      }
+    },
+    "privacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "local_only",
+        "network_access",
+        "personal_data",
+        "environment_data",
+        "timestamps"
+      ],
+      "properties": {
+        "local_only": {
+          "const": true
+        },
+        "network_access": {
+          "const": false
+        },
+        "personal_data": {
+          "const": false
+        },
+        "environment_data": {
+          "const": false
+        },
+        "timestamps": {
+          "const": false
+        }
+      }
+    },
+    "run_generation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "generated",
+        "families",
+        "transitions",
+        "reward_min",
+        "reward_max",
+        "fingerprint"
+      ],
+      "properties": {
+        "generated": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "families": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "transitions": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "reward_min": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reward_max": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}$"
+        }
+      }
+    },
+    "economy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "simulations",
+        "constrained_campaigns",
+        "credits_min",
+        "credits_max",
+        "income_routes",
+        "expense_families",
+        "payroll_settlements",
+        "payroll_paid_runners",
+        "payroll_lapses",
+        "upgrade_sinks",
+        "anti_profit_cycles",
+        "bankruptcy_recoveries",
+        "fingerprint"
+      ],
+      "properties": {
+        "simulations": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "constrained_campaigns": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "credits_min": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "credits_max": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "income_routes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "expense_families": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "payroll_settlements": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "payroll_paid_runners": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "payroll_lapses": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "upgrade_sinks": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "anti_profit_cycles": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "bankruptcy_recoveries": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}$"
+        }
+      }
+    },
+    "combat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "categories",
+        "scenarios",
+        "comparisons",
+        "optimal_winners",
+        "positioning_checks",
+        "resource_checks",
+        "collateral_checks",
+        "capture_checks",
+        "ordinary_armor_checks"
+      ],
+      "properties": {
+        "categories": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "scenarios": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "comparisons": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "optimal_winners": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "positioning_checks": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "resource_checks": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "collateral_checks": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "capture_checks": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ordinary_armor_checks": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "matrix": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "decks",
+        "programs",
+        "program_roles",
+        "ice_families",
+        "objectives",
+        "authored_systems",
+        "generated_systems"
+      ],
+      "properties": {
+        "decks": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "programs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "program_roles": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ice_families": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "objectives": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "authored_systems": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "generated_systems": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "build": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "missions",
+        "areas",
+        "battlefields",
+        "equipment_records",
+        "spells",
+        "enemy_archetypes",
+        "matrix_systems",
+        "save_version",
+        "save_bytes",
+        "campaign_ticks",
+        "campaign_fingerprint"
+      ],
+      "properties": {
+        "missions": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "areas": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "battlefields": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "equipment_records": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "spells": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "enemy_archetypes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "matrix_systems": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "save_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "save_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "campaign_ticks": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "campaign_fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}$"
+        }
+      }
+    },
+    "failure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cases",
+        "combat_losses",
+        "run_failures",
+        "travel_exhaustion",
+        "zero_credit_routes",
+        "roundtrips"
+      ],
+      "properties": {
+        "cases": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "combat_losses": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "run_failures": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "travel_exhaustion": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "zero_credit_routes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "roundtrips": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

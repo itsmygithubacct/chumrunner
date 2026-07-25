@@ -259,6 +259,13 @@ states crossfade to their own score beds, and facility alarms play enter/clear
 cues while smoothly ducking and restoring ambience and music. The listening
 and output-device review is in `docs/audio-state-checklist.md`.
 
+A deterministic local balance report can be written with
+`./chumrunner --telemetry-report FILE`. The export contains only fixed-seed
+aggregate run-generation, economy, combat, Matrix, build, and failure
+statistics. It reads no player session or account data, records no environment
+or timestamps, and performs no network access. The field and privacy contract
+is documented in `docs/local-telemetry.md`.
+
 Inventory, supplier, and service screens use A/D to change runner or owner,
 W/S to select a row, and `X` to change inventory section. In inventory, `T`
 moves one unit, `R` moves an authored ammunition bundle, `G` drops, and Enter
@@ -552,6 +559,16 @@ the other 66 WAVs are entirely procedural. `make test-audio-provenance`
 compares the source tree with that inventory, while `make test-package` repeats
 the comparison inside the finished archive and rejects any extra audio file.
 The public chain and addition rules are in `docs/audio-provenance.md`.
+
+`packaging/local-telemetry-schema.json` defines the closed, versioned JSON
+shape for the six aggregate report sections.
+`packaging/local-telemetry-policy.json` locks their fixed seeds, exact field
+allowlist, privacy boundary, canonical checksum, and release support files.
+`make test-local-telemetry` generates a local report, validates it, scans every
+string value for prohibited personal or network-shaped data, and compares two
+exports made under different process markers byte for byte. The companion
+`make local-telemetry-policy` target audits the static runtime, documentation,
+schema, parity, and packaging evidence.
 
 `packaging/inventory-verbs-policy.json` locks inspect, use, equip, trade,
 single-round split, authored-bundle distribution, drop, and sell controls plus
