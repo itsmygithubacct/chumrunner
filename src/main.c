@@ -339,6 +339,25 @@ static int world_topology_test(void)
     return EXIT_SUCCESS;
 }
 
+static int area_action_test(void)
+{
+    char error[160];
+    chum_area_action_report report = {0};
+    if (!game_area_action_selftest(
+            error, sizeof error, &report)) {
+        (void)fprintf(
+            stderr, "FAIL area actions: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS area-actions areas=%d actions=%d verbs=%d "
+        "action-triggers=%d step-triggers=%d fixtures=%d\n",
+        report.areas, report.actions, report.verbs,
+        report.action_triggers, report.step_triggers,
+        report.fixture_executions);
+    return EXIT_SUCCESS;
+}
+
 static int inventory_ownership_test(void)
 {
     char error[160];
@@ -2200,7 +2219,7 @@ static void usage(const char *program)
         "--special-test | --matrix-test | --dialogue-test | "
         "--store-availability-test | "
         "--save-boundary-test | --failure-test | --archetype-route-test | "
-        "--advancement-test | --world-topology-test | "
+        "--advancement-test | --world-topology-test | --area-action-test | "
         "--inventory-ownership-test | --inventory-verbs-test | "
         "--fixture-test DIR | --fixture-export FILE | "
         "--audio-test | --version]\n",
@@ -2239,6 +2258,8 @@ int main(int argc, char **argv)
         return advancement_test();
     if (argc == 2 && strcmp(argv[1], "--world-topology-test") == 0)
         return world_topology_test();
+    if (argc == 2 && strcmp(argv[1], "--area-action-test") == 0)
+        return area_action_test();
     if (argc == 2 && strcmp(
             argv[1], "--inventory-ownership-test") == 0)
         return inventory_ownership_test();
@@ -2258,7 +2279,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.28.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.29.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

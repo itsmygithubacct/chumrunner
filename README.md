@@ -73,8 +73,8 @@ objective possession remain coherent when play changes modes or the run is
 saved.
 
 `content/campaign.json` is the only authoritative source for eleven maps,
-collision tiles, battlefields, Matrix systems, cyberdecks, programs, ICE, files and
-objectives, contracts, seven run families, five
+collision tiles, area actions, battlefields, Matrix systems, cyberdecks,
+programs, ICE, files and objectives, contracts, seven run families, five
 factions, twelve contacts, clues, key items, conversations, items, ammunition,
 equipment, five vendor catalogs, three starter archetypes, enemy archetypes,
 six spell roles, cyberware capacity and effects, matrix-success text, and
@@ -86,8 +86,8 @@ coverage, ranges, cyberware metadata, spell targeting and sustaining, runtime
 spawn cells, campaign routes, cinematic policy, program compatibility, and
 Matrix topology before generating
 `build/content_generated.h`. Generated output is never checked in.
-`make content-schema` executes a locked negative corpus for all 33 campaign
-and cinematic record shapes and all 42 cross-reference families, including
+`make content-schema` executes a locked negative corpus for all 34 campaign
+and cinematic record shapes and all 45 cross-reference families, including
 mission and interlude links to the independently authored cinematic index.
 
 `kilix-content` remains the separate immutable application catalog and
@@ -370,6 +370,13 @@ classes, and zero-hour local versus one-hour district travel. `make
 world-topology-policy` checks the authored graph; `make test-world-topology`
 also traverses every node and directed link, rejects every early gate, and
 round-trips a save inside the mission instance.
+
+`packaging/area-action-policy.json` locks 78 authored actions across every
+area. The inspect, converse, use, enter, leave, and context verbs compile to
+one generic runtime dispatcher instead of embedding map positions in game
+logic. `make area-action-policy` checks marker coverage, trigger/effect
+relations, and the absence of glyph-specific action dispatch; `make
+test-area-actions` also executes one fixture for every verb.
 
 `packaging/inventory-ownership-policy.json` locks twelve-slot personal carries,
 the 96-slot safehouse stash, authored ammunition bundles, six-point cyberware

@@ -176,6 +176,8 @@ bool game_content_validate(char *error, size_t error_size)
     int objective_count = 0;
     int area_kind_counts[4] = {0, 0, 0, 0};
     size_t area_link_count = 0u;
+    size_t area_action_count = 0u;
+    uint32_t area_action_verb_mask = 0u;
     uint32_t program_role_mask = 0u;
     uint32_t ice_family_mask = 0u;
     uint32_t objective_kind_mask = 0u;
@@ -652,16 +654,115 @@ bool game_content_validate(char *error, size_t error_size)
             area->kind > CHUM_AREA_MISSION_INSTANCE ||
             area->district_id < 0 ||
             area->district_id >= CHUM_DISTRICT_COUNT ||
+            !area->actions || area->action_count == 0u ||
             !area->links || area->link_count == 0u ||
             ((area->kind == CHUM_AREA_EXTERIOR) !=
              (area->district_id == index)))
             return content_fail(error, error_size, "compiled area metadata invalid");
         area_kind_counts[(int)area->kind]++;
         area_link_count += area->link_count;
+        area_action_count += area->action_count;
         for (row = 0; row < GAME_WORLD_ROWS; ++row)
             if (!area->world[row] ||
                 strlen(area->world[row]) != GAME_WORLD_COLUMNS)
                 return content_fail(error, error_size, "compiled area dimensions invalid");
+        {
+            size_t action_index;
+            for (action_index = 0u;
+                 action_index < area->action_count; ++action_index) {
+                const chum_area_action *action =
+                    &area->actions[action_index];
+                char tile;
+                bool compatible = false;
+                if (!action->id || !action->message ||
+                    action->verb < CHUM_AREA_VERB_INSPECT ||
+                    action->verb > CHUM_AREA_VERB_CONTEXT ||
+                    action->trigger < CHUM_AREA_TRIGGER_ACTION ||
+                    action->trigger > CHUM_AREA_TRIGGER_STEP ||
+                    action->effect < CHUM_AREA_EFFECT_MESSAGE ||
+                    action->effect > CHUM_AREA_EFFECT_EXTRACTION ||
+                    action->x < 0 ||
+                    action->x >= GAME_WORLD_COLUMNS ||
+                    action->y < 0 ||
+                    action->y >= GAME_WORLD_ROWS ||
+                    action->range < 0 || action->range > 1)
+                    return content_fail(
+                        error, error_size,
+                        "compiled area action metadata invalid");
+                if (action->verb == CHUM_AREA_VERB_INSPECT)
+                    compatible =
+                        action->effect == CHUM_AREA_EFFECT_MESSAGE;
+                else if (action->verb == CHUM_AREA_VERB_CONVERSE)
+                    compatible =
+                        action->effect == CHUM_AREA_EFFECT_DIALOGUE;
+                else if (action->verb == CHUM_AREA_VERB_USE)
+                    compatible =
+                        action->effect == CHUM_AREA_EFFECT_SAFEHOUSE ||
+                        action->effect == CHUM_AREA_EFFECT_TRANSIT ||
+                        action->effect == CHUM_AREA_EFFECT_MATRIX;
+                else if (action->verb == CHUM_AREA_VERB_ENTER ||
+                         action->verb == CHUM_AREA_VERB_LEAVE)
+                    compatible =
+                        action->effect == CHUM_AREA_EFFECT_TRAVEL;
+                else if (action->verb == CHUM_AREA_VERB_CONTEXT)
+                    compatible =
+                        action->effect == CHUM_AREA_EFFECT_OBJECTIVE ||
+                        action->effect == CHUM_AREA_EFFECT_EXTRACTION;
+                if (!compatible ||
+                    action->trigger !=
+                        (action->verb <= CHUM_AREA_VERB_USE ?
+                         CHUM_AREA_TRIGGER_ACTION :
+                         CHUM_AREA_TRIGGER_STEP) ||
+                    action->range !=
+                        (action->verb == CHUM_AREA_VERB_CONVERSE ? 1 : 0))
+                    return content_fail(
+                        error, error_size,
+                        "compiled area action contract invalid");
+                if (action->effect == CHUM_AREA_EFFECT_DIALOGUE) {
+                    const chum_dialogue *dialogue =
+                        game_content_dialogue(action->target_id);
+                    if (!dialogue || dialogue->area_id != index)
+                        return content_fail(
+                            error, error_size,
+                            "compiled area dialogue action invalid");
+                } else if (action->effect == CHUM_AREA_EFFECT_TRAVEL) {
+                    if (!game_content_area(action->target_id))
+                        return content_fail(
+                            error, error_size,
+                            "compiled area travel action invalid");
+                } else if (action->target_id != -1) {
+                    return content_fail(
+                        error, error_size,
+                        "compiled area action target invalid");
+                }
+                tile = area->world[action->y][action->x];
+                if ((action->effect == CHUM_AREA_EFFECT_MESSAGE &&
+                     tile != 'c') ||
+                    (action->effect == CHUM_AREA_EFFECT_DIALOGUE &&
+                     tile != 'N') ||
+                    (action->effect == CHUM_AREA_EFFECT_SAFEHOUSE &&
+                     tile != 'P') ||
+                    (action->effect == CHUM_AREA_EFFECT_MATRIX &&
+                     tile != 'T') ||
+                    (action->effect == CHUM_AREA_EFFECT_TRAVEL &&
+                     !strchr("<>I", tile)) ||
+                    (action->effect == CHUM_AREA_EFFECT_OBJECTIVE &&
+                     tile != 'J') ||
+                    (action->effect == CHUM_AREA_EFFECT_EXTRACTION &&
+                     tile != 'E') ||
+                    (action->effect == CHUM_AREA_EFFECT_TRANSIT &&
+                     (area->kind != CHUM_AREA_EXTERIOR ||
+                      action->x != area->entry_x ||
+                      action->y != area->entry_y)) ||
+                    (action->effect == CHUM_AREA_EFFECT_SAFEHOUSE &&
+                     area->district_id != 0))
+                    return content_fail(
+                        error, error_size,
+                        "compiled area action position invalid");
+                area_action_verb_mask |=
+                    UINT32_C(1) << (unsigned int)action->verb;
+            }
+        }
         {
             size_t link_index;
             for (link_index = 0u;
@@ -708,6 +809,10 @@ bool game_content_validate(char *error, size_t error_size)
         }
     }
     if (area_link_count != (size_t)CHUM_AREA_LINK_COUNT ||
+        area_action_count != (size_t)CHUM_AREA_ACTION_COUNT ||
+        area_action_verb_mask !=
+            ((UINT32_C(1) << (CHUM_AREA_VERB_CONTEXT + 1)) -
+             UINT32_C(1)) ||
         area_kind_counts[CHUM_AREA_EXTERIOR] != CHUM_DISTRICT_COUNT ||
         area_kind_counts[CHUM_AREA_PUBLIC_INTERIOR] != 1 ||
         area_kind_counts[CHUM_AREA_RESTRICTED_INTERIOR] != 1 ||

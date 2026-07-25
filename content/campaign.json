@@ -21,6 +21,15 @@
         "#...............I.>#",
         "####################"
       ],
+      "actions": [
+        {"id": "null-market-inspect", "verb": "inspect", "trigger": "action", "effect": "message", "at": [7, 2], "range": 0, "target": null, "message": "Courier marks identify a watched shortcut through Null Market."},
+        {"id": "mara-velle-converse", "verb": "converse", "trigger": "action", "effect": "dialogue", "at": [4, 1], "range": 1, "target": "mara-velle", "message": "A contact is waiting. Press Enter to negotiate."},
+        {"id": "mara-velle-converse-2", "verb": "converse", "trigger": "action", "effect": "dialogue", "at": [9, 8], "range": 1, "target": "mara-velle", "message": "A contact is waiting. Press Enter to negotiate."},
+        {"id": "null-market-safehouse", "verb": "use", "trigger": "action", "effect": "safehouse", "at": [2, 2], "range": 0, "target": null, "message": "Safehouse services are ready. Press Enter or P."},
+        {"id": "null-market-to-azure-transit", "verb": "enter", "trigger": "step", "effect": "travel", "at": [18, 10], "range": 0, "target": "azure-transit", "message": "Enter Azure Transit."},
+        {"id": "null-market-to-mara-back-room", "verb": "enter", "trigger": "step", "effect": "travel", "at": [16, 10], "range": 0, "target": "mara-back-room", "message": "Enter Mara's back room."},
+        {"id": "null-market-objective", "verb": "context", "trigger": "step", "effect": "objective", "at": [9, 4], "range": 0, "target": null, "message": "A protected objective is within reach."}
+      ],
       "links": [
         {"at": [18, 10], "destination": "azure-transit", "arrival": [2, 10], "gate": "mapped", "gate_value": 0},
         {"at": [16, 10], "destination": "mara-back-room", "arrival": [2, 10], "gate": "open", "gate_value": 0}
@@ -46,6 +55,16 @@
         "#<................>#",
         "####################"
       ],
+      "actions": [
+        {"id": "azure-transit-inspect", "verb": "inspect", "trigger": "action", "effect": "message", "at": [11, 1], "range": 0, "target": null, "message": "A timetable glitch repeats the same unregistered passenger code."},
+        {"id": "uncle-static-converse", "verb": "converse", "trigger": "action", "effect": "dialogue", "at": [5, 1], "range": 1, "target": "uncle-static", "message": "A contact is waiting. Press Enter to negotiate."},
+        {"id": "static-passenger-loop-converse", "verb": "converse", "trigger": "action", "effect": "dialogue", "at": [5, 1], "range": 1, "target": "static-passenger-loop", "message": "A contact is waiting. Press Enter to negotiate."},
+        {"id": "azure-transit-transit", "verb": "use", "trigger": "action", "effect": "transit", "at": [2, 10], "range": 0, "target": null, "message": "Transit kiosk ready. Press Enter or P."},
+        {"id": "azure-transit-matrix-jack", "verb": "use", "trigger": "action", "effect": "matrix", "at": [14, 7], "range": 0, "target": null, "message": "A matrix jack is live. Press Enter or M."},
+        {"id": "azure-transit-to-null-market", "verb": "leave", "trigger": "step", "effect": "travel", "at": [1, 10], "range": 0, "target": "null-market", "message": "Leave for Null Market."},
+        {"id": "azure-transit-to-kestrel-lab", "verb": "enter", "trigger": "step", "effect": "travel", "at": [18, 10], "range": 0, "target": "kestrel-lab", "message": "Enter Kestrel Lab."},
+        {"id": "azure-transit-objective", "verb": "context", "trigger": "step", "effect": "objective", "at": [10, 4], "range": 0, "target": null, "message": "A protected objective is within reach."}
+      ],
       "links": [
         {"at": [1, 10], "destination": "null-market", "arrival": [17, 10], "gate": "open", "gate_value": 0},
         {"at": [18, 10], "destination": "kestrel-lab", "arrival": [2, 10], "gate": "mapped", "gate_value": 0}
@@ -70,6 +89,17 @@
         "#................I.#",
         "#<................>#",
         "####################"
+      ],
+      "actions": [
+        {"id": "kestrel-lab-inspect", "verb": "inspect", "trigger": "action", "effect": "message", "at": [8, 2], "range": 0, "target": null, "message": "Solvent frost reveals a recently forced laboratory route."},
+        {"id": "doctor-pale-converse", "verb": "converse", "trigger": "action", "effect": "dialogue", "at": [3, 1], "range": 1, "target": "doctor-pale", "message": "A contact is waiting. Press Enter to negotiate."},
+        {"id": "kestrel-lab-transit", "verb": "use", "trigger": "action", "effect": "transit", "at": [2, 10], "range": 0, "target": null, "message": "Transit kiosk ready. Press Enter or P."},
+        {"id": "kestrel-lab-matrix-jack", "verb": "use", "trigger": "action", "effect": "matrix", "at": [10, 3], "range": 0, "target": null, "message": "A matrix jack is live. Press Enter or M."},
+        {"id": "kestrel-lab-to-azure-transit", "verb": "leave", "trigger": "step", "effect": "travel", "at": [1, 10], "range": 0, "target": "azure-transit", "message": "Leave for Azure Transit."},
+        {"id": "kestrel-lab-to-brine-ward", "verb": "enter", "trigger": "step", "effect": "travel", "at": [18, 10], "range": 0, "target": "brine-ward", "message": "Enter Brine Ward."},
+        {"id": "kestrel-lab-to-kestrel-quarantine", "verb": "enter", "trigger": "step", "effect": "travel", "at": [17, 9], "range": 0, "target": "kestrel-quarantine", "message": "Enter Kestrel quarantine."},
+        {"id": "kestrel-lab-objective", "verb": "context", "trigger": "step", "effect": "objective", "at": [14, 4], "range": 0, "target": null, "message": "A protected objective is within reach."},
+        {"id": "kestrel-lab-extraction", "verb": "context", "trigger": "step", "effect": "extraction", "at": [18, 1], "range": 0, "target": null, "message": "An extraction route is marked here."}
       ],
       "links": [
         {"at": [1, 10], "destination": "azure-transit", "arrival": [17, 10], "gate": "open", "gate_value": 0},
@@ -97,6 +127,17 @@
         "#<................>#",
         "####################"
       ],
+      "actions": [
+        {"id": "brine-ward-inspect", "verb": "inspect", "trigger": "action", "effect": "message", "at": [3, 4], "range": 0, "target": null, "message": "Relay condensers hum beneath hand-painted warding knots."},
+        {"id": "nix-bell-converse", "verb": "converse", "trigger": "action", "effect": "dialogue", "at": [3, 1], "range": 1, "target": "nix-bell", "message": "A contact is waiting. Press Enter to negotiate."},
+        {"id": "patch-swarm-plan-converse", "verb": "converse", "trigger": "action", "effect": "dialogue", "at": [3, 1], "range": 1, "target": "patch-swarm-plan", "message": "A contact is waiting. Press Enter to negotiate."},
+        {"id": "brine-ward-transit", "verb": "use", "trigger": "action", "effect": "transit", "at": [2, 10], "range": 0, "target": null, "message": "Transit kiosk ready. Press Enter or P."},
+        {"id": "brine-ward-matrix-jack", "verb": "use", "trigger": "action", "effect": "matrix", "at": [16, 3], "range": 0, "target": null, "message": "A matrix jack is live. Press Enter or M."},
+        {"id": "brine-ward-to-kestrel-lab", "verb": "leave", "trigger": "step", "effect": "travel", "at": [1, 10], "range": 0, "target": "kestrel-lab", "message": "Leave for Kestrel Lab."},
+        {"id": "brine-ward-to-sump-gardens", "verb": "enter", "trigger": "step", "effect": "travel", "at": [18, 10], "range": 0, "target": "sump-gardens", "message": "Enter Sump Gardens."},
+        {"id": "brine-ward-objective", "verb": "context", "trigger": "step", "effect": "objective", "at": [3, 6], "range": 0, "target": null, "message": "A protected objective is within reach."},
+        {"id": "brine-ward-extraction", "verb": "context", "trigger": "step", "effect": "extraction", "at": [18, 9], "range": 0, "target": null, "message": "An extraction route is marked here."}
+      ],
       "links": [
         {"at": [1, 10], "destination": "kestrel-lab", "arrival": [17, 10], "gate": "open", "gate_value": 0},
         {"at": [18, 10], "destination": "sump-gardens", "arrival": [2, 10], "gate": "mapped", "gate_value": 0}
@@ -121,6 +162,16 @@
         "#.................E#",
         "#<................>#",
         "####################"
+      ],
+      "actions": [
+        {"id": "sump-gardens-inspect", "verb": "inspect", "trigger": "action", "effect": "message", "at": [15, 1], "range": 0, "target": null, "message": "Cooperative chalk marks record which pumps still answer residents."},
+        {"id": "edda-moss-converse", "verb": "converse", "trigger": "action", "effect": "dialogue", "at": [3, 1], "range": 1, "target": "edda-moss", "message": "A contact is waiting. Press Enter to negotiate."},
+        {"id": "sump-gardens-transit", "verb": "use", "trigger": "action", "effect": "transit", "at": [2, 10], "range": 0, "target": null, "message": "Transit kiosk ready. Press Enter or P."},
+        {"id": "sump-gardens-matrix-jack", "verb": "use", "trigger": "action", "effect": "matrix", "at": [12, 3], "range": 0, "target": null, "message": "A matrix jack is live. Press Enter or M."},
+        {"id": "sump-gardens-to-brine-ward", "verb": "leave", "trigger": "step", "effect": "travel", "at": [1, 10], "range": 0, "target": "brine-ward", "message": "Leave for Brine Ward."},
+        {"id": "sump-gardens-to-cinder-steps", "verb": "enter", "trigger": "step", "effect": "travel", "at": [18, 10], "range": 0, "target": "cinder-steps", "message": "Enter Cinder Steps."},
+        {"id": "sump-gardens-objective", "verb": "context", "trigger": "step", "effect": "objective", "at": [3, 6], "range": 0, "target": null, "message": "A protected objective is within reach."},
+        {"id": "sump-gardens-extraction", "verb": "context", "trigger": "step", "effect": "extraction", "at": [18, 9], "range": 0, "target": null, "message": "An extraction route is marked here."}
       ],
       "links": [
         {"at": [1, 10], "destination": "brine-ward", "arrival": [17, 10], "gate": "open", "gate_value": 0},
@@ -147,6 +198,16 @@
         "#<................>#",
         "####################"
       ],
+      "actions": [
+        {"id": "cinder-steps-inspect", "verb": "inspect", "trigger": "action", "effect": "message", "at": [13, 1], "range": 0, "target": null, "message": "Curfew notices hide a fresh smuggler's arrow beneath their seals."},
+        {"id": "finch-hunt-converse", "verb": "converse", "trigger": "action", "effect": "dialogue", "at": [3, 1], "range": 1, "target": "finch-hunt", "message": "A contact is waiting. Press Enter to negotiate."},
+        {"id": "cinder-steps-transit", "verb": "use", "trigger": "action", "effect": "transit", "at": [2, 10], "range": 0, "target": null, "message": "Transit kiosk ready. Press Enter or P."},
+        {"id": "cinder-steps-matrix-jack", "verb": "use", "trigger": "action", "effect": "matrix", "at": [15, 3], "range": 0, "target": null, "message": "A matrix jack is live. Press Enter or M."},
+        {"id": "cinder-steps-to-sump-gardens", "verb": "leave", "trigger": "step", "effect": "travel", "at": [1, 10], "range": 0, "target": "sump-gardens", "message": "Leave for Sump Gardens."},
+        {"id": "cinder-steps-to-pale-quarter", "verb": "enter", "trigger": "step", "effect": "travel", "at": [18, 10], "range": 0, "target": "pale-quarter", "message": "Enter Pale Quarter."},
+        {"id": "cinder-steps-objective", "verb": "context", "trigger": "step", "effect": "objective", "at": [3, 6], "range": 0, "target": null, "message": "A protected objective is within reach."},
+        {"id": "cinder-steps-extraction", "verb": "context", "trigger": "step", "effect": "extraction", "at": [18, 9], "range": 0, "target": null, "message": "An extraction route is marked here."}
+      ],
       "links": [
         {"at": [1, 10], "destination": "sump-gardens", "arrival": [17, 10], "gate": "open", "gate_value": 0},
         {"at": [18, 10], "destination": "pale-quarter", "arrival": [2, 10], "gate": "mapped", "gate_value": 0}
@@ -171,6 +232,16 @@
         "#.........####.....#",
         "#<................>#",
         "####################"
+      ],
+      "actions": [
+        {"id": "pale-quarter-inspect", "verb": "inspect", "trigger": "action", "effect": "message", "at": [13, 1], "range": 0, "target": null, "message": "The east stair carries medical ash and boot prints toward the upper blocks."},
+        {"id": "darrow-senn-converse", "verb": "converse", "trigger": "action", "effect": "dialogue", "at": [3, 1], "range": 1, "target": "darrow-senn", "message": "A contact is waiting. Press Enter to negotiate."},
+        {"id": "pale-quarter-transit", "verb": "use", "trigger": "action", "effect": "transit", "at": [2, 10], "range": 0, "target": null, "message": "Transit kiosk ready. Press Enter or P."},
+        {"id": "pale-quarter-matrix-jack", "verb": "use", "trigger": "action", "effect": "matrix", "at": [15, 3], "range": 0, "target": null, "message": "A matrix jack is live. Press Enter or M."},
+        {"id": "pale-quarter-to-cinder-steps", "verb": "leave", "trigger": "step", "effect": "travel", "at": [1, 10], "range": 0, "target": "cinder-steps", "message": "Leave for Cinder Steps."},
+        {"id": "pale-quarter-to-glassbank", "verb": "enter", "trigger": "step", "effect": "travel", "at": [18, 10], "range": 0, "target": "glassbank", "message": "Enter Glassbank."},
+        {"id": "pale-quarter-objective", "verb": "context", "trigger": "step", "effect": "objective", "at": [3, 6], "range": 0, "target": null, "message": "A protected objective is within reach."},
+        {"id": "pale-quarter-extraction", "verb": "context", "trigger": "step", "effect": "extraction", "at": [18, 6], "range": 0, "target": null, "message": "An extraction route is marked here."}
       ],
       "links": [
         {"at": [1, 10], "destination": "cinder-steps", "arrival": [17, 10], "gate": "open", "gate_value": 0},
@@ -197,6 +268,17 @@
         "#<.................#",
         "####################"
       ],
+      "actions": [
+        {"id": "glassbank-inspect", "verb": "inspect", "trigger": "action", "effect": "message", "at": [13, 1], "range": 0, "target": null, "message": "Vault glass reflects a service passage omitted from the public map."},
+        {"id": "choir-nine-locks-converse", "verb": "converse", "trigger": "action", "effect": "dialogue", "at": [3, 1], "range": 1, "target": "choir-nine-locks", "message": "A contact is waiting. Press Enter to negotiate."},
+        {"id": "cipher-release-graph-converse", "verb": "converse", "trigger": "action", "effect": "dialogue", "at": [3, 1], "range": 1, "target": "cipher-release-graph", "message": "A contact is waiting. Press Enter to negotiate."},
+        {"id": "voss-core-settlement-converse", "verb": "converse", "trigger": "action", "effect": "dialogue", "at": [3, 1], "range": 1, "target": "voss-core-settlement", "message": "A contact is waiting. Press Enter to negotiate."},
+        {"id": "glassbank-transit", "verb": "use", "trigger": "action", "effect": "transit", "at": [17, 10], "range": 0, "target": null, "message": "Transit kiosk ready. Press Enter or P."},
+        {"id": "glassbank-matrix-jack", "verb": "use", "trigger": "action", "effect": "matrix", "at": [15, 3], "range": 0, "target": null, "message": "A matrix jack is live. Press Enter or M."},
+        {"id": "glassbank-to-pale-quarter", "verb": "leave", "trigger": "step", "effect": "travel", "at": [1, 10], "range": 0, "target": "pale-quarter", "message": "Leave for Pale Quarter."},
+        {"id": "glassbank-objective", "verb": "context", "trigger": "step", "effect": "objective", "at": [3, 6], "range": 0, "target": null, "message": "A protected objective is within reach."},
+        {"id": "glassbank-extraction", "verb": "context", "trigger": "step", "effect": "extraction", "at": [18, 6], "range": 0, "target": null, "message": "An extraction route is marked here."}
+      ],
       "links": [
         {"at": [1, 10], "destination": "pale-quarter", "arrival": [17, 10], "gate": "open", "gate_value": 0}
       ]
@@ -220,6 +302,11 @@
         "#..................#",
         "#I.................#",
         "####################"
+      ],
+      "actions": [
+        {"id": "mara-back-room-inspect", "verb": "inspect", "trigger": "action", "effect": "message", "at": [5, 1], "range": 0, "target": null, "message": "Mara's wall map tracks favors in colored thread, never names."},
+        {"id": "mara-back-room-safehouse", "verb": "use", "trigger": "action", "effect": "safehouse", "at": [3, 2], "range": 0, "target": null, "message": "Safehouse services are ready. Press Enter or P."},
+        {"id": "mara-back-room-to-null-market", "verb": "leave", "trigger": "step", "effect": "travel", "at": [1, 10], "range": 0, "target": "null-market", "message": "Leave for Null Market."}
       ],
       "links": [
         {"at": [1, 10], "destination": "null-market", "arrival": [15, 10], "gate": "open", "gate_value": 0}
@@ -245,6 +332,12 @@
         "#I.................#",
         "####################"
       ],
+      "actions": [
+        {"id": "kestrel-quarantine-inspect", "verb": "inspect", "trigger": "action", "effect": "message", "at": [5, 1], "range": 0, "target": null, "message": "Quarantine seals have been opened, replaced, and opened again."},
+        {"id": "kestrel-quarantine-matrix-jack", "verb": "use", "trigger": "action", "effect": "matrix", "at": [9, 3], "range": 0, "target": null, "message": "A matrix jack is live. Press Enter or M."},
+        {"id": "kestrel-quarantine-to-kestrel-lab", "verb": "leave", "trigger": "step", "effect": "travel", "at": [1, 10], "range": 0, "target": "kestrel-lab", "message": "Leave for Kestrel Lab."},
+        {"id": "kestrel-quarantine-to-mercy-protocol-ward", "verb": "enter", "trigger": "step", "effect": "travel", "at": [18, 1], "range": 0, "target": "mercy-protocol-ward", "message": "Enter Mercy Protocol ward."}
+      ],
       "links": [
         {"at": [1, 10], "destination": "kestrel-lab", "arrival": [16, 9], "gate": "open", "gate_value": 0},
         {"at": [18, 1], "destination": "mercy-protocol-ward", "arrival": [2, 10], "gate": "active-mission", "gate_value": 2}
@@ -269,6 +362,13 @@
         "#..................#",
         "#I.................#",
         "####################"
+      ],
+      "actions": [
+        {"id": "mercy-protocol-ward-inspect", "verb": "inspect", "trigger": "action", "effect": "message", "at": [5, 1], "range": 0, "target": null, "message": "Mercy ward tags list patients by need instead of ownership."},
+        {"id": "mercy-protocol-ward-matrix-jack", "verb": "use", "trigger": "action", "effect": "matrix", "at": [9, 3], "range": 0, "target": null, "message": "A matrix jack is live. Press Enter or M."},
+        {"id": "mercy-protocol-ward-to-kestrel-quarantine", "verb": "leave", "trigger": "step", "effect": "travel", "at": [1, 10], "range": 0, "target": "kestrel-quarantine", "message": "Leave for Kestrel quarantine."},
+        {"id": "mercy-protocol-ward-objective", "verb": "context", "trigger": "step", "effect": "objective", "at": [11, 6], "range": 0, "target": null, "message": "A protected objective is within reach."},
+        {"id": "mercy-protocol-ward-extraction", "verb": "context", "trigger": "step", "effect": "extraction", "at": [16, 8], "range": 0, "target": null, "message": "An extraction route is marked here."}
       ],
       "links": [
         {"at": [1, 10], "destination": "kestrel-quarantine", "arrival": [17, 1], "gate": "open", "gate_value": 0}

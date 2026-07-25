@@ -25,6 +25,7 @@
 #define CHUM_DISTRICT_COUNT 8
 #define CHUM_AREA_COUNT 11
 #define CHUM_AREA_LINK_COUNT 20
+#define CHUM_AREA_ACTION_COUNT 78
 #define CHUM_MISSION_COUNT 12
 #define CHUM_DIALOGUE_COUNT 12
 #define CHUM_DIALOGUE_CHOICE_MAX 4
@@ -473,6 +474,31 @@ typedef enum chum_area_gate {
     CHUM_AREA_GATE_ACTIVE_MISSION = 3
 } chum_area_gate;
 
+typedef enum chum_area_action_verb {
+    CHUM_AREA_VERB_INSPECT = 0,
+    CHUM_AREA_VERB_CONVERSE = 1,
+    CHUM_AREA_VERB_USE = 2,
+    CHUM_AREA_VERB_ENTER = 3,
+    CHUM_AREA_VERB_LEAVE = 4,
+    CHUM_AREA_VERB_CONTEXT = 5
+} chum_area_action_verb;
+
+typedef enum chum_area_action_trigger {
+    CHUM_AREA_TRIGGER_ACTION = 0,
+    CHUM_AREA_TRIGGER_STEP = 1
+} chum_area_action_trigger;
+
+typedef enum chum_area_action_effect {
+    CHUM_AREA_EFFECT_MESSAGE = 0,
+    CHUM_AREA_EFFECT_DIALOGUE = 1,
+    CHUM_AREA_EFFECT_SAFEHOUSE = 2,
+    CHUM_AREA_EFFECT_TRANSIT = 3,
+    CHUM_AREA_EFFECT_MATRIX = 4,
+    CHUM_AREA_EFFECT_TRAVEL = 5,
+    CHUM_AREA_EFFECT_OBJECTIVE = 6,
+    CHUM_AREA_EFFECT_EXTRACTION = 7
+} chum_area_action_effect;
+
 typedef enum chum_status {
     CHUM_STATUS_CLEAR = 0,
     CHUM_STATUS_MARKED = 1,
@@ -491,6 +517,18 @@ typedef struct chum_area_link {
     int gate_value;
 } chum_area_link;
 
+typedef struct chum_area_action {
+    const char *id;
+    chum_area_action_verb verb;
+    chum_area_action_trigger trigger;
+    chum_area_action_effect effect;
+    int x;
+    int y;
+    int range;
+    int target_id;
+    const char *message;
+} chum_area_action;
+
 typedef struct chum_area {
     const char *id;
     const char *name;
@@ -499,6 +537,8 @@ typedef struct chum_area {
     int entry_y;
     chum_area_kind kind;
     int district_id;
+    const chum_area_action *actions;
+    size_t action_count;
     const chum_area_link *links;
     size_t link_count;
 } chum_area;
@@ -933,6 +973,15 @@ typedef struct chum_world_topology_report {
     int roundtrips;
 } chum_world_topology_report;
 
+typedef struct chum_area_action_report {
+    int areas;
+    int actions;
+    int verbs;
+    int action_triggers;
+    int step_triggers;
+    int fixture_executions;
+} chum_area_action_report;
+
 typedef struct game_profile {
     const char *id;
     const char *title;
@@ -1363,6 +1412,9 @@ bool game_advancement_selftest(
 bool game_world_topology_selftest(
     char *error, size_t error_size,
     chum_world_topology_report *report);
+bool game_area_action_selftest(
+    char *error, size_t error_size,
+    chum_area_action_report *report);
 bool game_save_boundary_selftest(char *error, size_t error_size,
                                  chum_save_boundary_report *report);
 bool game_campaign_selftest(char *error, size_t error_size, uint32_t *hash);

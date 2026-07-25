@@ -98,6 +98,24 @@ RELATION_CASES: tuple[RelationCase, ...] = (
         "dialogue 0 area must be an integer",
     ),
     (
+        "area-action-dialogue-target",
+        "campaign",
+        ((("areas", 0, "actions", 1, "target"), "missing-dialogue"),),
+        "area 0 action 1 dialogue target is unknown",
+    ),
+    (
+        "area-action-dialogue-area",
+        "campaign",
+        ((("areas", 0, "actions", 1, "target"), "uncle-static"),),
+        "area 0 action 1 dialogue target belongs to another area",
+    ),
+    (
+        "area-action-travel-link",
+        "campaign",
+        ((("areas", 0, "actions", 4, "target"), "kestrel-lab"),),
+        "area 0 action 4 travel target has no matching link",
+    ),
+    (
         "dialogue-required-key-item",
         "campaign",
         ((("dialogues", 0, "choices", 0, "required_key_item"),
@@ -403,6 +421,7 @@ def check_record_negative_corpus(
 
     for identifier, path in (
         ("area-link", ("areas", 0, "links", 0)),
+        ("area-action", ("areas", 0, "actions", 0)),
         ("dialogue-choice", ("dialogues", 0, "choices", 0)),
         ("interlude-page", ("interludes", 0, "pages", 0)),
     ):
@@ -555,7 +574,7 @@ def check(
         cinematic_validator,
     )
     return {
-        "campaign_records": len(campaign_validator.RECORD_SCHEMAS) + 6,
+        "campaign_records": len(campaign_validator.RECORD_SCHEMAS) + 7,
         "cinematic_records": 5,
         "record_cases": record_cases,
         "relation_cases": relation_cases,

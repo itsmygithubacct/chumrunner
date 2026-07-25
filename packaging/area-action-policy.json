@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-WORLD-002",
+  "counts": {
+    "areas": 11,
+    "actions": 78,
+    "action_triggers": 42,
+    "step_triggers": 36
+  },
+  "verbs": [
+    {
+      "id": "inspect",
+      "trigger": "action",
+      "effects": ["message"],
+      "count": 11
+    },
+    {
+      "id": "converse",
+      "trigger": "action",
+      "effects": ["dialogue"],
+      "count": 13
+    },
+    {
+      "id": "use",
+      "trigger": "action",
+      "effects": ["safehouse", "transit", "matrix"],
+      "count": 18
+    },
+    {
+      "id": "enter",
+      "trigger": "step",
+      "effects": ["travel"],
+      "count": 10
+    },
+    {
+      "id": "leave",
+      "trigger": "step",
+      "effects": ["travel"],
+      "count": 10
+    },
+    {
+      "id": "context",
+      "trigger": "step",
+      "effects": ["objective", "extraction"],
+      "count": 16
+    }
+  ],
+  "effects": [
+    {"id": "message", "count": 11},
+    {"id": "dialogue", "count": 13},
+    {"id": "safehouse", "count": 2},
+    {"id": "transit", "count": 7},
+    {"id": "matrix", "count": 9},
+    {"id": "travel", "count": 20},
+    {"id": "objective", "count": 9},
+    {"id": "extraction", "count": 7}
+  ],
+  "marker_bindings": [
+    {"tiles": "c", "effect": "message"},
+    {"tiles": "N", "effect": "dialogue"},
+    {"tiles": "P", "effect": "safehouse"},
+    {"tiles": "T", "effect": "matrix"},
+    {"tiles": "<>I", "effect": "travel"},
+    {"tiles": "J", "effect": "objective"},
+    {"tiles": "E", "effect": "extraction"}
+  ],
+  "fixture_actions": [
+    {"id": "null-market-inspect", "verb": "inspect"},
+    {"id": "mara-velle-converse", "verb": "converse"},
+    {"id": "null-market-safehouse", "verb": "use"},
+    {"id": "null-market-to-mara-back-room", "verb": "enter"},
+    {"id": "mara-back-room-to-null-market", "verb": "leave"},
+    {"id": "kestrel-lab-extraction", "verb": "context"}
+  ],
+  "native_test": {
+    "function": "game_area_action_selftest",
+    "command": "--area-action-test",
+    "make_target": "test-area-actions",
+    "areas": 11,
+    "actions": 78,
+    "verbs": 6,
+    "action_triggers": 42,
+    "step_triggers": 36,
+    "fixture_executions": 6
+  }
+}

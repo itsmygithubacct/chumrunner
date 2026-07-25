@@ -688,33 +688,48 @@ static bool find_world_tile(const game_state *game, char wanted,
     return false;
 }
 
-static bool nearby_world_tile(const game_state *game, char wanted)
+static bool area_action_available(
+    const game_state *game, const chum_area_action *action)
 {
-    int x;
-    int y;
-    if (!game) return false;
-    for (y = 0; y < GAME_WORLD_ROWS; ++y) {
-        for (x = 0; x < GAME_WORLD_COLUMNS; ++x) {
-            if (world_tile(game, x, y) != wanted) continue;
-            if ((absolute_int(x - game->player_x) +
-                 absolute_int(y - game->player_y)) <= 1)
-                return true;
-        }
-    }
-    return false;
+    if (!game || !action) return false;
+    return action->effect != CHUM_AREA_EFFECT_DIALOGUE ||
+           action->target_id == game->mission_stage;
 }
 
-static int nearby_contact(const game_state *game)
+static const chum_area_action *nearby_area_action(
+    const game_state *game, chum_area_action_trigger trigger,
+    int effect, bool require_available)
 {
-    const chum_dialogue *dialogue;
-    if (!game || game->mission_stage < 0 ||
-        game->mission_stage >= CHUM_DIALOGUE_COUNT)
-        return -1;
-    dialogue = game_content_dialogue(game->mission_stage);
-    if (!dialogue || dialogue->area_id != game->area_id ||
-        !nearby_world_tile(game, 'N'))
-        return -1;
-    return game->mission_stage;
+    const chum_area *area = current_area(game);
+    const chum_area_action *best = NULL;
+    int best_distance = INT_MAX;
+    size_t index;
+    if (!game || !area) return NULL;
+    for (index = 0u; index < area->action_count; ++index) {
+        const chum_area_action *action = &area->actions[index];
+        int distance;
+        if (action->trigger != trigger ||
+            (effect >= 0 && (int)action->effect != effect) ||
+            (require_available &&
+             !area_action_available(game, action)))
+            continue;
+        distance =
+            absolute_int(action->x - game->player_x) +
+            absolute_int(action->y - game->player_y);
+        if (distance > action->range || distance >= best_distance)
+            continue;
+        best = action;
+        best_distance = distance;
+    }
+    return best;
+}
+
+static bool nearby_area_effect(
+    const game_state *game, chum_area_action_effect effect)
+{
+    return nearby_area_action(
+               game, CHUM_AREA_TRIGGER_ACTION, (int)effect, false) !=
+           NULL;
 }
 
 static int next_living_crew(const game_state *game, int after)
@@ -1337,7 +1352,7 @@ game_event game_open_vendor(game_state *game)
 {
     int index;
     if (!game || game->mode != GAME_MODE_WORLD ||
-        !nearby_world_tile(game, 'N'))
+        !nearby_area_effect(game, CHUM_AREA_EFFECT_DIALOGUE))
         return GAME_EVENT_NONE;
     for (index = 0; index < CHUM_VENDOR_COUNT; ++index) {
         const chum_vendor *vendor = game_content_vendor(index);
@@ -2769,16 +2784,12 @@ int game_inventory_load(const game_state *game, int owner)
 
 static bool safehouse_access(const game_state *game)
 {
-    return game && current_district_id(game) == 0 &&
-           world_tile(game, game->player_x, game->player_y) == 'P';
+    return nearby_area_effect(game, CHUM_AREA_EFFECT_SAFEHOUSE);
 }
 
 static bool transit_stop_access(const game_state *game)
 {
-    const chum_area *area = current_area(game);
-    return game && area && area->kind == CHUM_AREA_EXTERIOR &&
-           game->player_x == area->entry_x &&
-           game->player_y == area->entry_y;
+    return nearby_area_effect(game, CHUM_AREA_EFFECT_TRANSIT);
 }
 
 static bool service_access(const game_state *game)
@@ -3672,6 +3683,20 @@ static const chum_area_link *area_link_at(
     return NULL;
 }
 
+static const chum_area_action *area_action_at(
+    const chum_area *area, int x, int y,
+    chum_area_action_trigger trigger)
+{
+    size_t index;
+    if (!area) return NULL;
+    for (index = 0u; index < area->action_count; ++index)
+        if (area->actions[index].x == x &&
+            area->actions[index].y == y &&
+            area->actions[index].trigger == trigger)
+            return &area->actions[index];
+    return NULL;
+}
+
 static bool area_link_allowed(
     const game_state *game, const chum_area_link *link)
 {
@@ -3807,6 +3832,168 @@ static game_event transition_area(game_state *game, int direction)
     return GAME_EVENT_CONFIRM;
 }
 
+static game_event area_extraction_action(game_state *game)
+{
+    if (!game) return GAME_EVENT_NONE;
+    if (game->extraction_ready) {
+        complete_mission(game);
+        return GAME_EVENT_REWARD;
+    }
+    if (game->generated_contract.state == CHUM_CONTRACT_ACTIVE &&
+        game_in_district(
+            game, game->generated_contract.target_area) &&
+        (game->generated_contract.objective_mask &
+         CHUM_OBJECTIVE_EXTRACT) != 0u) {
+        const chum_run_family *family =
+            game_content_run_family(
+                (int)game->generated_contract.family);
+        chum_contract_outcome outcome =
+            game->generated_contract.outcome != CHUM_OUTCOME_NONE ?
+            game->generated_contract.outcome :
+            (family && family->quiet_outcome ?
+             CHUM_OUTCOME_QUIET : CHUM_OUTCOME_LOUD);
+        (void)game_contract_record_objective(
+            game, CHUM_OBJECTIVE_EXTRACT, outcome);
+        if (game->generated_contract.completed_mask ==
+            game->generated_contract.objective_mask)
+            return game_contract_resolve(
+                game, CHUM_CONTRACT_SUCCESS, outcome);
+        return GAME_EVENT_CONFIRM;
+    }
+    set_message(
+        game, "Extraction is cold until the mission objective is secured.");
+    return GAME_EVENT_CONFIRM;
+}
+
+static game_event area_objective_action(game_state *game)
+{
+    const chum_mission *mission;
+    int district_id;
+    if (!game ||
+        !game_in_district(game, active_target_area(game)))
+        return GAME_EVENT_NONE;
+    mission = game_content_mission(game->mission_id);
+    district_id = current_district_id(game);
+    if (game->facility_area != district_id)
+        prepare_facility(game, district_id);
+    if (mission && game->mission_phase == 1)
+        game_contract_story_objective(
+            game, CHUM_OBJECTIVE_ARRIVE, CHUM_OUTCOME_NONE);
+    if (game->story_contract.state != CHUM_CONTRACT_ACTIVE &&
+        game->generated_contract.state == CHUM_CONTRACT_ACTIVE &&
+        (game->generated_contract.objective_mask &
+         CHUM_OBJECTIVE_COMBAT) == 0u) {
+        const chum_run_family *family =
+            game_content_run_family(
+                (int)game->generated_contract.family);
+        chum_contract_outcome outcome =
+            family && family->quiet_outcome ?
+            CHUM_OUTCOME_QUIET : CHUM_OUTCOME_LOUD;
+        secure_facility_objective(
+            game, CHUM_FACILITY_NEGOTIATED, outcome);
+        set_message(
+            game,
+            (game->generated_contract.objective_mask &
+             CHUM_OBJECTIVE_MATRIX) != 0u ?
+            "Target access is secured. Complete the marked Matrix objective." :
+            "Broker access holds. Carry the objective to extraction.");
+        return GAME_EVENT_REWARD;
+    }
+    if (game->facility_clearance) {
+        secure_facility_objective(
+            game, CHUM_FACILITY_NEGOTIATED, CHUM_OUTCOME_QUIET);
+        set_message(
+            game,
+            "Checkpoint clearance holds. The protected objective is secured.");
+        return GAME_EVENT_REWARD;
+    }
+    if (game->sensors_disabled) {
+        secure_facility_objective(
+            game, CHUM_FACILITY_MATRIX_ASSISTED, CHUM_OUTCOME_QUIET);
+        set_message(
+            game,
+            "Blind sensors admit the crew; the objective leaves no alarm trail.");
+        return GAME_EVENT_REWARD;
+    }
+    if (game->stealth_mode &&
+        game->facility_alert == CHUM_ALERT_UNAWARE) {
+        secure_facility_objective(
+            game, CHUM_FACILITY_UNNOTICED, CHUM_OUTCOME_QUIET);
+        set_message(
+            game,
+            "The crew crosses unseen and secures the protected objective.");
+        return GAME_EVENT_REWARD;
+    }
+    if (mission && game->mission_phase == 1)
+        game->mission_phase = 2;
+    if (game->generated_contract.state == CHUM_CONTRACT_ACTIVE) {
+        uint32_t objectives = CHUM_OBJECTIVE_ARRIVE;
+        if ((game->generated_contract.objective_mask &
+             CHUM_OBJECTIVE_PACKAGE) != 0u)
+            objectives |= CHUM_OBJECTIVE_PACKAGE;
+        (void)game_contract_record_objective(
+            game,
+            objectives & game->generated_contract.objective_mask,
+            CHUM_OUTCOME_LOUD);
+    }
+    game->encounter_origin = CHUM_ENCOUNTER_WORLD;
+    return game_begin_encounter(game);
+}
+
+static game_event execute_area_action(
+    game_state *game, const chum_area_action *action,
+    bool count_step)
+{
+    const chum_dialogue *dialogue;
+    const chum_area_link *link;
+    uint32_t bit;
+    if (!game || !action || game->mode != GAME_MODE_WORLD)
+        return GAME_EVENT_NONE;
+    switch (action->effect) {
+    case CHUM_AREA_EFFECT_MESSAGE:
+        set_message(game, action->message);
+        return GAME_EVENT_CONFIRM;
+    case CHUM_AREA_EFFECT_DIALOGUE:
+        if (action->target_id != game->mission_stage) {
+            set_message(
+                game,
+                "This fixer stays dark until the current contract chain advances.");
+            return GAME_EVENT_CONFIRM;
+        }
+        dialogue = game_content_dialogue(action->target_id);
+        if (!dialogue || dialogue->area_id != game->area_id)
+            return GAME_EVENT_NONE;
+        bit = UINT32_C(1) << (unsigned int)action->target_id;
+        if ((game->dialogue_flags & bit) != 0u) {
+            set_message(
+                game,
+                "That conversation is settled; its consequences remain.");
+            return GAME_EVENT_CONFIRM;
+        }
+        game->dialogue_id = action->target_id;
+        game->dialogue_cursor = 0;
+        game->mode = GAME_MODE_DIALOGUE;
+        set_message(game, dialogue->prompt);
+        return GAME_EVENT_CONFIRM;
+    case CHUM_AREA_EFFECT_SAFEHOUSE:
+    case CHUM_AREA_EFFECT_TRANSIT:
+        return game_open_services(game);
+    case CHUM_AREA_EFFECT_MATRIX:
+        return game_enter_matrix(game);
+    case CHUM_AREA_EFFECT_TRAVEL:
+        link = area_link_at(
+            current_area(game), action->x, action->y);
+        if (!link || link->destination_area != action->target_id)
+            return GAME_EVENT_NONE;
+        return transition_area_link(game, link, count_step);
+    case CHUM_AREA_EFFECT_OBJECTIVE:
+        return area_objective_action(game);
+    case CHUM_AREA_EFFECT_EXTRACTION:
+        return area_extraction_action(game);
+    }
+    return GAME_EVENT_NONE;
+}
+
 static game_event move_matrix(game_state *game, int dx, int dy);
 static game_event move_tactical(game_state *game, int dx, int dy);
 
@@ -3829,8 +4016,9 @@ game_event game_move(game_state *game, int dx, int dy)
     int next_x;
     int next_y;
     char tile;
-    const chum_area_link *link;
-    const chum_mission *mission;
+    const chum_area_action *step_action;
+    const chum_area_action *prompt_action;
+    game_event action_event;
     if (!game || absolute_int(dx) + absolute_int(dy) != 1)
         return GAME_EVENT_NONE;
     if (game->mode == GAME_MODE_NEW_GAME)
@@ -3887,9 +4075,12 @@ game_event game_move(game_state *game, int dx, int dy)
             set_message(game, "That route is blocked by authored collision data.");
         return GAME_EVENT_NONE;
     }
-    link = area_link_at(current_area(game), next_x, next_y);
-    if (link)
-        return transition_area_link(game, link, true);
+    step_action = area_action_at(
+        current_area(game), next_x, next_y,
+        CHUM_AREA_TRIGGER_STEP);
+    if (step_action &&
+        step_action->effect == CHUM_AREA_EFFECT_TRAVEL)
+        return execute_area_action(game, step_action, true);
     game->player_x = next_x;
     game->player_y = next_y;
     game->steps++;
@@ -3899,114 +4090,24 @@ game_event game_move(game_state *game, int dx, int dy)
         game_event observed = observe_facility_step(game, tile);
         if (observed != GAME_EVENT_NONE) return observed;
     }
-    if (tile == 'E') {
-        if (game->extraction_ready) {
-            complete_mission(game);
-            return GAME_EVENT_REWARD;
-        }
-        if (game->generated_contract.state == CHUM_CONTRACT_ACTIVE &&
-            game_in_district(
-                game, game->generated_contract.target_area) &&
-            (game->generated_contract.objective_mask &
-             CHUM_OBJECTIVE_EXTRACT) != 0u) {
-            const chum_run_family *family =
-                game_content_run_family(
-                    (int)game->generated_contract.family);
-            chum_contract_outcome outcome =
-                game->generated_contract.outcome != CHUM_OUTCOME_NONE ?
-                game->generated_contract.outcome :
-                (family && family->quiet_outcome ?
-                 CHUM_OUTCOME_QUIET : CHUM_OUTCOME_LOUD);
-            (void)game_contract_record_objective(
-                game, CHUM_OBJECTIVE_EXTRACT, outcome);
-            if (game->generated_contract.completed_mask ==
-                game->generated_contract.objective_mask)
-                return game_contract_resolve(
-                    game, CHUM_CONTRACT_SUCCESS, outcome);
-            return GAME_EVENT_CONFIRM;
-        }
-        set_message(game, "Extraction is cold until the mission objective is secured.");
-        return GAME_EVENT_CONFIRM;
+    if (step_action) {
+        action_event = execute_area_action(game, step_action, false);
+        if (action_event != GAME_EVENT_NONE) return action_event;
+        set_message(game, step_action->message);
+    } else {
+        prompt_action = nearby_area_action(
+            game, CHUM_AREA_TRIGGER_ACTION, -1, true);
+        if (!prompt_action)
+            prompt_action = nearby_area_action(
+                game, CHUM_AREA_TRIGGER_ACTION, -1, false);
+        if (prompt_action)
+            set_message(game, prompt_action->message);
+        else
+            (void)snprintf(
+                game->message, sizeof game->message,
+                "%s // step %u // heat %d%%",
+                current_area(game)->name, game->steps, game->trace);
     }
-    mission = game_content_mission(game->mission_id);
-    if (tile == 'J' &&
-        game_in_district(game, active_target_area(game))) {
-        int district_id = current_district_id(game);
-        if (game->facility_area != district_id)
-            prepare_facility(game, district_id);
-        if (mission && game->mission_phase == 1)
-            game_contract_story_objective(
-                game, CHUM_OBJECTIVE_ARRIVE, CHUM_OUTCOME_NONE);
-        if (game->story_contract.state != CHUM_CONTRACT_ACTIVE &&
-            game->generated_contract.state == CHUM_CONTRACT_ACTIVE &&
-            (game->generated_contract.objective_mask &
-             CHUM_OBJECTIVE_COMBAT) == 0u) {
-            const chum_run_family *family =
-                game_content_run_family(
-                    (int)game->generated_contract.family);
-            chum_contract_outcome outcome =
-                family && family->quiet_outcome ?
-                CHUM_OUTCOME_QUIET : CHUM_OUTCOME_LOUD;
-            secure_facility_objective(
-                game, CHUM_FACILITY_NEGOTIATED, outcome);
-            set_message(
-                game,
-                (game->generated_contract.objective_mask &
-                 CHUM_OBJECTIVE_MATRIX) != 0u ?
-                "Target access is secured. Complete the marked Matrix objective." :
-                "Broker access holds. Carry the objective to extraction.");
-            return GAME_EVENT_REWARD;
-        }
-        if (game->facility_clearance) {
-            secure_facility_objective(
-                game, CHUM_FACILITY_NEGOTIATED, CHUM_OUTCOME_QUIET);
-            set_message(
-                game,
-                "Checkpoint clearance holds. The protected objective is secured.");
-            return GAME_EVENT_REWARD;
-        }
-        if (game->sensors_disabled) {
-            secure_facility_objective(
-                game, CHUM_FACILITY_MATRIX_ASSISTED, CHUM_OUTCOME_QUIET);
-            set_message(
-                game,
-                "Blind sensors admit the crew; the objective leaves no alarm trail.");
-            return GAME_EVENT_REWARD;
-        }
-        if (game->stealth_mode &&
-            game->facility_alert == CHUM_ALERT_UNAWARE) {
-            secure_facility_objective(
-                game, CHUM_FACILITY_UNNOTICED, CHUM_OUTCOME_QUIET);
-            set_message(
-                game,
-                "The crew crosses unseen and secures the protected objective.");
-            return GAME_EVENT_REWARD;
-        }
-        if (mission && game->mission_phase == 1)
-            game->mission_phase = 2;
-        if (game->generated_contract.state == CHUM_CONTRACT_ACTIVE) {
-            uint32_t objectives = CHUM_OBJECTIVE_ARRIVE;
-            if ((game->generated_contract.objective_mask &
-                 CHUM_OBJECTIVE_PACKAGE) != 0u)
-                objectives |= CHUM_OBJECTIVE_PACKAGE;
-            (void)game_contract_record_objective(
-                game,
-                objectives & game->generated_contract.objective_mask,
-                CHUM_OUTCOME_LOUD);
-        }
-        game->encounter_origin = CHUM_ENCOUNTER_WORLD;
-        return game_begin_encounter(game);
-    }
-    if (tile == 'T')
-        set_message(game, "A matrix jack is live. Press M to enter the network.");
-    else if (tile == 'N')
-        set_message(game, "A contact is waiting. Press Enter to negotiate.");
-    else if (tile == 'c')
-        set_message(game, "Environmental cover mapped for the next engagement.");
-    else
-        (void)snprintf(game->message, sizeof game->message,
-                       "%s // step %u // heat %d%%", current_area(game)->name,
-                       game->steps, game->trace);
     if (GAME_PROFILE.encounter_stride > 0 && game->steps > 0u &&
         game->steps % (uint32_t)GAME_PROFILE.encounter_stride == 0u)
         return game_begin_encounter(game);
@@ -4079,7 +4180,7 @@ static game_event rest_at_safehouse(game_state *game)
     if (!game ||
         (game->mode != GAME_MODE_WORLD &&
          game->mode != GAME_MODE_SERVICES) ||
-        world_tile(game, game->player_x, game->player_y) != 'P')
+        !safehouse_access(game))
         return GAME_EVENT_NONE;
     for (index = 0; index < CHUM_CREW_COUNT; ++index)
         if (game->crew[index].runner_state != CHUM_RUNNER_AVAILABLE &&
@@ -5005,8 +5106,7 @@ game_event game_dialogue_choice(game_state *game, bool supportive)
 
 game_event game_action(game_state *game)
 {
-    int contact;
-    uint32_t bit;
+    const chum_area_action *action;
     if (!game) return GAME_EVENT_NONE;
     if (game->mode == GAME_MODE_NEW_GAME)
         return game_new_game_confirm(game);
@@ -5059,30 +5159,15 @@ game_event game_action(game_state *game)
     if (game->mode == GAME_MODE_MATRIX)
         return game_matrix_action(game, game->matrix_program);
     if (game->mode == GAME_MODE_DIALOGUE) return GAME_EVENT_NONE;
-    contact = nearby_contact(game);
-    if (contact < 0) {
-        if (world_tile(game, game->player_x, game->player_y) == 'P')
-            return game_open_services(game);
-        if (world_tile(game, game->player_x, game->player_y) == 'T')
-            return game_enter_matrix(game);
-        set_message(game, "No contact or usable terminal is within reach.");
-        return GAME_EVENT_CONFIRM;
-    }
-    if (game->mission_stage < CHUM_MISSION_COUNT &&
-        contact != game->mission_stage) {
-        set_message(game,
-                    "This fixer stays dark until the current contract chain advances.");
-        return GAME_EVENT_CONFIRM;
-    }
-    bit = UINT32_C(1) << (unsigned int)contact;
-    if ((game->dialogue_flags & bit) != 0u) {
-        set_message(game, "That conversation is settled; its consequences remain.");
-        return GAME_EVENT_CONFIRM;
-    }
-    game->dialogue_id = contact;
-    game->dialogue_cursor = 0;
-    game->mode = GAME_MODE_DIALOGUE;
-    set_message(game, game_content_dialogue(contact)->prompt);
+    action = nearby_area_action(
+        game, CHUM_AREA_TRIGGER_ACTION, -1, true);
+    if (action) return execute_area_action(game, action, false);
+    if (nearby_area_effect(game, CHUM_AREA_EFFECT_DIALOGUE))
+        set_message(
+            game,
+            "This fixer stays dark until the current contract chain advances.");
+    else
+        set_message(game, "No authored area action is within reach.");
     return GAME_EVENT_CONFIRM;
 }
 
@@ -6229,7 +6314,7 @@ game_event game_enter_matrix(game_state *game)
         return GAME_EVENT_CONFIRM;
     }
     if (game->mode == GAME_MODE_WORLD &&
-        world_tile(game, game->player_x, game->player_y) != 'T') {
+        !nearby_area_effect(game, CHUM_AREA_EFFECT_MATRIX)) {
         set_message(game, "A physical terminal is required to enter the Matrix.");
         return GAME_EVENT_NONE;
     }
@@ -12905,7 +12990,7 @@ static bool failure_at_safehouse(const game_state *game)
 {
     return game && game->mode == GAME_MODE_WORLD &&
            game->area_id == 0 &&
-           world_tile(game, game->player_x, game->player_y) == 'P' &&
+           safehouse_access(game) &&
            game->enemy_count == 0 && game->target_enemy == -1 &&
            crew_alive(game);
 }
@@ -14345,6 +14430,189 @@ bool game_world_topology_selftest(
         return fail_test(
             error, error_size,
             "world topology acceptance coverage is incomplete");
+    if (report) *report = result;
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
+static const chum_area_action *area_action_by_id(
+    int area_id, const char *identifier)
+{
+    const chum_area *area = game_content_area(area_id);
+    size_t index;
+    if (!area || !identifier) return NULL;
+    for (index = 0u; index < area->action_count; ++index)
+        if (strcmp(area->actions[index].id, identifier) == 0)
+            return &area->actions[index];
+    return NULL;
+}
+
+static bool place_adjacent_to_area_action(
+    game_state *game, const chum_area_action *action,
+    int *move_x, int *move_y)
+{
+    static const int directions[4][2] = {
+        {-1, 0}, {1, 0}, {0, -1}, {0, 1}
+    };
+    const chum_area *area = current_area(game);
+    int direction_index;
+    if (!game || !area || !action) return false;
+    for (direction_index = 0;
+         direction_index < 4; ++direction_index) {
+        int x = action->x + directions[direction_index][0];
+        int y = action->y + directions[direction_index][1];
+        if (!tile_walkable(game, x, y) ||
+            area_action_at(
+                area, x, y, CHUM_AREA_TRIGGER_STEP))
+            continue;
+        game->player_x = x;
+        game->player_y = y;
+        if (move_x) *move_x = action->x - x;
+        if (move_y) *move_y = action->y - y;
+        return true;
+    }
+    return false;
+}
+
+bool game_area_action_selftest(
+    char *error, size_t error_size,
+    chum_area_action_report *report)
+{
+    chum_area_action_report result = {0};
+    const chum_area_action *action;
+    const chum_area_link *link;
+    uint32_t verb_mask = 0u;
+    game_state game;
+    int area_id;
+    int move_x;
+    int move_y;
+    if (!game_content_validate(error, error_size))
+        return false;
+    for (area_id = 0; area_id < CHUM_AREA_COUNT; ++area_id) {
+        const chum_area *area = game_content_area(area_id);
+        size_t action_index;
+        if (!area)
+            return fail_test(
+                error, error_size,
+                "area-action fixture omits an area record");
+        result.areas++;
+        for (action_index = 0u;
+             action_index < area->action_count; ++action_index) {
+            action = &area->actions[action_index];
+            result.actions++;
+            verb_mask |=
+                UINT32_C(1) << (unsigned int)action->verb;
+            if (action->trigger == CHUM_AREA_TRIGGER_ACTION)
+                result.action_triggers++;
+            else if (action->trigger == CHUM_AREA_TRIGGER_STEP)
+                result.step_triggers++;
+        }
+    }
+    result.verbs = mask_count(verb_mask);
+
+    game_init(&game);
+    action = area_action_by_id(0, "null-market-inspect");
+    if (!action) return fail_test(
+        error, error_size, "inspect fixture action is missing");
+    game.player_x = action->x;
+    game.player_y = action->y;
+    if (game_action(&game) != GAME_EVENT_CONFIRM ||
+        game.mode != GAME_MODE_WORLD ||
+        strcmp(game.message, action->message) != 0)
+        return fail_test(
+            error, error_size,
+            "inspect fixture did not execute through the generic action path");
+    result.fixture_executions++;
+
+    game_init(&game);
+    action = area_action_by_id(0, "mara-velle-converse");
+    if (!action) return fail_test(
+        error, error_size, "converse fixture action is missing");
+    game.player_x = action->x;
+    game.player_y = action->y;
+    if (game_action(&game) != GAME_EVENT_CONFIRM ||
+        game.mode != GAME_MODE_DIALOGUE ||
+        game.dialogue_id != action->target_id)
+        return fail_test(
+            error, error_size,
+            "converse fixture did not execute through the generic action path");
+    result.fixture_executions++;
+
+    game_init(&game);
+    action = area_action_by_id(0, "null-market-safehouse");
+    if (!action) return fail_test(
+        error, error_size, "use fixture action is missing");
+    game.player_x = action->x;
+    game.player_y = action->y;
+    if (game_action(&game) != GAME_EVENT_CONFIRM ||
+        game.mode != GAME_MODE_SERVICES)
+        return fail_test(
+            error, error_size,
+            "use fixture did not execute through the generic action path");
+    result.fixture_executions++;
+
+    game_init(&game);
+    game.map_mask =
+        (UINT32_C(1) << CHUM_AREA_COUNT) - UINT32_C(1);
+    action = area_action_by_id(
+        0, "null-market-to-mara-back-room");
+    link = action ? area_link_at(
+        current_area(&game), action->x, action->y) : NULL;
+    if (!action || !link ||
+        !place_adjacent_to_area_link(
+            &game, link, &move_x, &move_y) ||
+        game_move(&game, move_x, move_y) != GAME_EVENT_CONFIRM ||
+        game.area_id != CHUM_PUBLIC_INTERIOR_AREA)
+        return fail_test(
+            error, error_size,
+            "enter fixture did not execute through the generic action path");
+    result.fixture_executions++;
+
+    action = area_action_by_id(
+        CHUM_PUBLIC_INTERIOR_AREA,
+        "mara-back-room-to-null-market");
+    link = action ? area_link_at(
+        current_area(&game), action->x, action->y) : NULL;
+    if (!action || !link ||
+        !place_adjacent_to_area_link(
+            &game, link, &move_x, &move_y) ||
+        game_move(&game, move_x, move_y) != GAME_EVENT_CONFIRM ||
+        game.area_id != 0)
+        return fail_test(
+            error, error_size,
+            "leave fixture did not execute through the generic action path");
+    result.fixture_executions++;
+
+    game_init(&game);
+    game.area_id = CHUM_FACILITY_BATTLEFIELD;
+    game.map_mask =
+        (UINT32_C(1) << CHUM_AREA_COUNT) - UINT32_C(1);
+    action = area_action_by_id(
+        CHUM_FACILITY_BATTLEFIELD,
+        "kestrel-lab-extraction");
+    if (!action ||
+        !place_adjacent_to_area_action(
+            &game, action, &move_x, &move_y) ||
+        game_move(&game, move_x, move_y) != GAME_EVENT_CONFIRM ||
+        game.area_id != CHUM_FACILITY_BATTLEFIELD ||
+        strcmp(
+            game.message,
+            "Extraction is cold until the mission objective is secured.") != 0)
+        return fail_test(
+            error, error_size,
+            "context fixture did not execute through the generic action path");
+    result.fixture_executions++;
+
+    if (result.areas != CHUM_AREA_COUNT ||
+        result.actions != CHUM_AREA_ACTION_COUNT ||
+        result.verbs != CHUM_AREA_VERB_CONTEXT + 1 ||
+        result.action_triggers != 42 ||
+        result.step_triggers != 36 ||
+        result.fixture_executions != 6 ||
+        !game_validate(&game, error, error_size))
+        return fail_test(
+            error, error_size,
+            "area-action acceptance coverage is incomplete");
     if (report) *report = result;
     if (error && error_size) error[0] = '\0';
     return true;

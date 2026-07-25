@@ -4,7 +4,7 @@
   "required_priorities": ["P0", "P1"],
   "requirements": [
     {"id": "CR-WORLD-001", "priority": "P0", "status": "DONE", "evidence": ["content/campaign.json", "tools/compile_game_content.py", "src/game.h", "src/game.c", "src/main.c", "src/render.c", "packaging/world-topology-policy.json", "tools/check_world_topology_policy.py", "tests/test_world_topology_policy.py", "Makefile"]},
-    {"id": "CR-WORLD-002", "priority": "P1", "status": "PARTIAL", "evidence": ["content/campaign.json", "tools/compile_game_content.py", "tests/test_content_compiler.py", "src/game.c"]},
+    {"id": "CR-WORLD-002", "priority": "P1", "status": "DONE", "evidence": ["content/campaign.json", "tools/compile_game_content.py", "tools/check_content_schema.py", "src/game.h", "src/content.c", "src/game.c", "src/main.c", "packaging/area-action-policy.json", "tools/check_area_action_policy.py", "tests/test_area_action_policy.py", "tests/test_content_compiler.py", "tests/test_content_schema.py", "Makefile"]},
     {"id": "CR-WORLD-003", "priority": "P1", "status": "DONE", "evidence": ["src/game.h", "src/game.c", "src/main.c", "src/render.c"]},
     {"id": "CR-WORLD-004", "priority": "P1", "status": "DONE", "evidence": ["src/game.h", "src/game.c", "src/main.c", "src/render.c", "Makefile"]},
     {"id": "CR-WORLD-005", "priority": "P1", "status": "DONE", "evidence": ["content/campaign.json", "src/game.c", "Makefile"]},

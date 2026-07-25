@@ -46,7 +46,38 @@ class CampaignCompilerTests(unittest.TestCase):
     def test_rejects_one_way_world_link(self) -> None:
         campaign = copy.deepcopy(self.campaign)
         campaign["areas"][8]["links"][0]["destination"] = "azure-transit"
+        campaign["areas"][8]["actions"][2]["target"] = "azure-transit"
         self.rejected(campaign, "has no return link")
+
+    def test_rejects_unexpected_area_action_field(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["areas"][0]["actions"][0]["unexpected"] = True
+        self.rejected(campaign, "unexpected=['unexpected']")
+
+    def test_rejects_invalid_area_action_verb(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["areas"][0]["actions"][0]["verb"] = "look"
+        self.rejected(campaign, "area 0 action 0 verb is invalid")
+
+    def test_rejects_unknown_area_action_dialogue(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["areas"][0]["actions"][1]["target"] = "missing-dialogue"
+        self.rejected(campaign, "dialogue target is unknown")
+
+    def test_rejects_area_action_dialogue_from_another_area(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["areas"][0]["actions"][1]["target"] = "uncle-static"
+        self.rejected(campaign, "dialogue target belongs to another area")
+
+    def test_rejects_area_action_travel_without_matching_link(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["areas"][0]["actions"][4]["target"] = "kestrel-lab"
+        self.rejected(campaign, "travel target has no matching link")
+
+    def test_rejects_uncovered_area_action_marker(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["areas"][1]["actions"].pop(4)
+        self.rejected(campaign, "T tiles and matrix actions differ")
 
     def test_rejects_mission_instance_gate_for_wrong_district(self) -> None:
         campaign = copy.deepcopy(self.campaign)
@@ -296,7 +327,7 @@ class CampaignCompilerTests(unittest.TestCase):
     def test_rejects_unreachable_physical_objective(self) -> None:
         campaign = copy.deepcopy(self.campaign)
         campaign["areas"][2]["map"][4] = campaign["areas"][2]["map"][4].replace("J", ".")
-        self.rejected(campaign, "no reachable physical objective")
+        self.rejected(campaign, "position does not match its effect")
 
     def test_rejects_unreachable_matrix_objective(self) -> None:
         campaign = copy.deepcopy(self.campaign)

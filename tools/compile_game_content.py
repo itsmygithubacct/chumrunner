@@ -35,7 +35,8 @@ ROOT_FIELDS = frozenset({
 RECORD_SCHEMAS = {
     "areas": (
         frozenset({
-            "id", "name", "kind", "district", "map", "entry", "links",
+            "id", "name", "kind", "district", "map", "entry",
+            "actions", "links",
         }),
         frozenset(),
     ),
@@ -172,6 +173,10 @@ RECORD_SCHEMAS = {
 }
 AREA_LINK_FIELDS = frozenset({
     "at", "destination", "arrival", "gate", "gate_value",
+})
+AREA_ACTION_FIELDS = frozenset({
+    "id", "verb", "trigger", "effect", "at", "range", "target",
+    "message",
 })
 DIALOGUE_CHOICE_REQUIRED_FIELDS = frozenset({
     "label", "result", "outcome", "starts_contract",
@@ -344,6 +349,13 @@ def validate(root: object) -> dict[str, object]:
         dialogue["id"]: index
         for index, dialogue in enumerate(dialogues)
     }
+    dialogue_areas = [
+        check_integer(
+            dialogue.get("area"), f"dialogue {index} area",
+            0, DISTRICT_COUNT - 1,
+        )
+        for index, dialogue in enumerate(dialogues)
+    ]
     clue_index = {
         clue["id"]: index
         for index, clue in enumerate(clues)
@@ -459,11 +471,41 @@ def validate(root: object) -> dict[str, object]:
         "mission-stage",
         "active-mission",
     }
+    area_action_verbs = {
+        "inspect",
+        "converse",
+        "use",
+        "enter",
+        "leave",
+        "context",
+    }
+    area_action_triggers = {"action", "step"}
+    area_action_effects = {
+        "message",
+        "dialogue",
+        "safehouse",
+        "transit",
+        "matrix",
+        "travel",
+        "objective",
+        "extraction",
+    }
+    verb_effects = {
+        "inspect": {"message"},
+        "converse": {"dialogue"},
+        "use": {"safehouse", "transit", "matrix"},
+        "enter": {"travel"},
+        "leave": {"travel"},
+        "context": {"objective", "extraction"},
+    }
     area_rows: list[list[str]] = []
     area_reachable: list[set[tuple[int, int]]] = []
     area_links: list[list[dict[str, object]]] = []
+    area_actions: list[list[dict[str, object]]] = []
     kind_counts = {kind: 0 for kind in area_kinds}
     directed_edges: set[tuple[int, int]] = set()
+    action_verb_coverage: set[str] = set()
+    action_dialogue_targets: set[str] = set()
     for index, area in enumerate(areas):
         if not isinstance(area, dict):
             fail(f"area {index} must be an object")
@@ -556,9 +598,182 @@ def validate(root: object) -> dict[str, object]:
         )
         if linked_positions != portal_positions:
             fail(f"area {index} portal tiles and authored links differ")
+        actions = area.get("actions")
+        if not isinstance(actions, list) or not actions:
+            fail(f"area {index} actions must be a non-empty list")
+        checked_actions: list[dict[str, object]] = []
+        action_signatures: set[
+            tuple[int, int, str, str, object]
+        ] = set()
+        action_positions: dict[str, set[tuple[int, int]]] = {
+            effect: set() for effect in area_action_effects
+        }
+        open_accessible = reachable(rows, (x, y), doors_open=True)
+        for action_index, action in enumerate(actions):
+            checked = check_object_fields(
+                action, f"area {index} action {action_index}",
+                AREA_ACTION_FIELDS,
+            )
+            identifier = checked.get("id")
+            if (not isinstance(identifier, str) or
+                    len(identifier) > 48 or
+                    CONTENT_ID.fullmatch(identifier) is None):
+                fail(
+                    f"area {index} action {action_index} requires a "
+                    "lowercase kebab-case id"
+                )
+            if identifier in ids:
+                fail(f"duplicate content id: {identifier}")
+            ids.add(identifier)
+            verb = checked.get("verb")
+            if not isinstance(verb, str) or verb not in area_action_verbs:
+                fail(f"area {index} action {action_index} verb is invalid")
+            trigger = checked.get("trigger")
+            if (not isinstance(trigger, str) or
+                    trigger not in area_action_triggers):
+                fail(
+                    f"area {index} action {action_index} trigger is invalid"
+                )
+            effect = checked.get("effect")
+            if (not isinstance(effect, str) or
+                    effect not in area_action_effects):
+                fail(f"area {index} action {action_index} effect is invalid")
+            if effect not in verb_effects[verb]:
+                fail(
+                    f"area {index} action {action_index} verb/effect "
+                    "pair is invalid"
+                )
+            expected_trigger = (
+                "action"
+                if verb in {"inspect", "converse", "use"}
+                else "step"
+            )
+            if trigger != expected_trigger:
+                fail(
+                    f"area {index} action {action_index} trigger does "
+                    "not match its verb"
+                )
+            location = checked.get("at")
+            if (not isinstance(location, list) or len(location) != 2 or
+                    not all(type(value) is int for value in location)):
+                fail(
+                    f"area {index} action {action_index} at must be [x, y]"
+                )
+            action_x, action_y = location
+            action_position = (action_x, action_y)
+            if (not (0 <= action_x < WORLD_W and
+                     0 <= action_y < WORLD_H) or
+                    action_position not in open_accessible):
+                fail(
+                    f"area {index} action {action_index} is unreachable"
+                )
+            action_range = check_integer(
+                checked.get("range"),
+                f"area {index} action {action_index} range",
+                0, 1,
+            )
+            if action_range != (1 if verb == "converse" else 0):
+                fail(
+                    f"area {index} action {action_index} range does "
+                    "not match its verb"
+                )
+            target = checked.get("target")
+            if effect == "dialogue":
+                if (not isinstance(target, str) or
+                        target not in dialogue_index):
+                    fail(
+                        f"area {index} action {action_index} dialogue "
+                        "target is unknown"
+                    )
+                if dialogue_areas[dialogue_index[target]] != index:
+                    fail(
+                        f"area {index} action {action_index} dialogue "
+                        "target belongs to another area"
+                    )
+                action_dialogue_targets.add(target)
+            elif effect == "travel":
+                if not isinstance(target, str) or target not in area_index:
+                    fail(
+                        f"area {index} action {action_index} travel "
+                        "target is unknown"
+                    )
+                matching_links = [
+                    link for link in checked_links
+                    if link["at"] == location and
+                    link["destination"] == target
+                ]
+                if len(matching_links) != 1:
+                    fail(
+                        f"area {index} action {action_index} travel "
+                        "target has no matching link"
+                    )
+            elif target is not None:
+                fail(
+                    f"area {index} action {action_index} target must "
+                    "be null"
+                )
+            check_text(
+                checked.get("message"),
+                f"area {index} action {action_index} message",
+                95,
+            )
+            tile = rows[action_y][action_x]
+            expected_tiles = {
+                "message": "c",
+                "dialogue": "N",
+                "safehouse": "P",
+                "matrix": "T",
+                "travel": "<>I",
+                "objective": "J",
+                "extraction": "E",
+            }
+            if effect in expected_tiles and tile not in expected_tiles[effect]:
+                fail(
+                    f"area {index} action {action_index} position does "
+                    "not match its effect"
+                )
+            if effect == "safehouse" and district_id != 0:
+                fail(
+                    f"area {index} action {action_index} safehouse is "
+                    "outside Null Market"
+                )
+            if effect == "transit" and (
+                    kind != "exterior" or location != entry):
+                fail(
+                    f"area {index} action {action_index} transit must "
+                    "use its exterior entry"
+                )
+            signature = (
+                action_x, action_y, trigger, effect, target
+            )
+            if signature in action_signatures:
+                fail(f"area {index} action signatures must be unique")
+            action_signatures.add(signature)
+            action_positions[effect].add(action_position)
+            action_verb_coverage.add(verb)
+            checked_actions.append(checked)
+        for marker, effect in (
+                ("N", "dialogue"),
+                ("P", "safehouse"),
+                ("T", "matrix"),
+                ("J", "objective"),
+                ("E", "extraction")):
+            if positions(rows, marker) != action_positions[effect]:
+                fail(
+                    f"area {index} {marker} tiles and {effect} "
+                    "actions differ"
+                )
+        if portal_positions != action_positions["travel"]:
+            fail(f"area {index} portal tiles and travel actions differ")
+        if len(action_positions["message"]) != 1:
+            fail(f"area {index} must expose exactly one inspect action")
+        expected_transit = 1 if kind == "exterior" and index != 0 else 0
+        if len(action_positions["transit"]) != expected_transit:
+            fail(f"area {index} transit action coverage differs")
         area_rows.append(rows)
         area_reachable.append(accessible)
         area_links.append(checked_links)
+        area_actions.append(checked_actions)
     if kind_counts != {
             "exterior": 8,
             "public-interior": 1,
@@ -568,6 +783,12 @@ def validate(root: object) -> dict[str, object]:
         fail("area kinds must cover eight districts and three interior types")
     if sum(len(links) for links in area_links) != 20:
         fail("area topology must contain exactly 20 directed links")
+    if sum(len(actions) for actions in area_actions) != 78:
+        fail("area action fixture must contain exactly 78 actions")
+    if action_verb_coverage != area_action_verbs:
+        fail("area actions must cover all six verbs")
+    if action_dialogue_targets != set(dialogue_index):
+        fail("area converse actions must cover every dialogue")
     for source_id, links in enumerate(area_links):
         for link_index, link in enumerate(links):
             destination_id = area_index[link["destination"]]
@@ -674,10 +895,7 @@ def validate(root: object) -> dict[str, object]:
             fail(f"dialogue {index} must be an object")
         check_text(dialogue.get("speaker"), f"dialogue {index} speaker", 95)
         check_text(dialogue.get("prompt"), f"dialogue {index} prompt", 64)
-        dialogue_area = check_integer(
-            dialogue.get("area"), f"dialogue {index} area",
-            0, DISTRICT_COUNT - 1
-        )
+        dialogue_area = dialogue_areas[index]
         if not positions(area_rows[dialogue_area], "N").intersection(
                 area_reachable[dialogue_area]):
             fail(f"dialogue {index} has no reachable contact")
@@ -1319,6 +1537,55 @@ def emit(root: dict[str, object]) -> str:
         "mission-stage": "CHUM_AREA_GATE_MISSION_STAGE",
         "active-mission": "CHUM_AREA_GATE_ACTIVE_MISSION",
     }
+    area_action_verb_ids = {
+        "inspect": "CHUM_AREA_VERB_INSPECT",
+        "converse": "CHUM_AREA_VERB_CONVERSE",
+        "use": "CHUM_AREA_VERB_USE",
+        "enter": "CHUM_AREA_VERB_ENTER",
+        "leave": "CHUM_AREA_VERB_LEAVE",
+        "context": "CHUM_AREA_VERB_CONTEXT",
+    }
+    area_action_trigger_ids = {
+        "action": "CHUM_AREA_TRIGGER_ACTION",
+        "step": "CHUM_AREA_TRIGGER_STEP",
+    }
+    area_action_effect_ids = {
+        "message": "CHUM_AREA_EFFECT_MESSAGE",
+        "dialogue": "CHUM_AREA_EFFECT_DIALOGUE",
+        "safehouse": "CHUM_AREA_EFFECT_SAFEHOUSE",
+        "transit": "CHUM_AREA_EFFECT_TRANSIT",
+        "matrix": "CHUM_AREA_EFFECT_MATRIX",
+        "travel": "CHUM_AREA_EFFECT_TRAVEL",
+        "objective": "CHUM_AREA_EFFECT_OBJECTIVE",
+        "extraction": "CHUM_AREA_EFFECT_EXTRACTION",
+    }
+    dialogue_index = {
+        dialogue["id"]: index
+        for index, dialogue in enumerate(root["dialogues"])
+    }
+    for index, area in enumerate(root["areas"]):
+        lines.append(
+            "static const chum_area_action "
+            f"CHUM_GENERATED_AREA_ACTIONS_{index}[] = {{"
+        )
+        for action in area["actions"]:
+            target_id = -1
+            if action["effect"] == "dialogue":
+                target_id = dialogue_index[action["target"]]
+            elif action["effect"] == "travel":
+                target_id = area_index[action["target"]]
+            lines.append(
+                "    {"
+                f"{c_string(action['id'])}, "
+                f"{area_action_verb_ids[action['verb']]}, "
+                f"{area_action_trigger_ids[action['trigger']]}, "
+                f"{area_action_effect_ids[action['effect']]}, "
+                f"{action['at'][0]}, {action['at'][1]}, "
+                f"{action['range']}, {target_id}, "
+                f"{c_string(action['message'])}"
+                "},"
+            )
+        lines.extend(["};", ""])
     for index, area in enumerate(root["areas"]):
         lines.append(
             "static const chum_area_link "
@@ -1342,6 +1609,9 @@ def emit(root: dict[str, object]) -> str:
             f"{{{rows}}}, {area['entry'][0]}, {area['entry'][1]}, "
             f"{area_kind_ids[area['kind']]}, "
             f"{area_index[area['district']]}, "
+            f"CHUM_GENERATED_AREA_ACTIONS_{index}, "
+            f"sizeof CHUM_GENERATED_AREA_ACTIONS_{index} / "
+            f"sizeof CHUM_GENERATED_AREA_ACTIONS_{index}[0], "
             f"CHUM_GENERATED_AREA_LINKS_{index}, "
             f"sizeof CHUM_GENERATED_AREA_LINKS_{index} / "
             f"sizeof CHUM_GENERATED_AREA_LINKS_{index}[0]"
@@ -1363,10 +1633,6 @@ def emit(root: dict[str, object]) -> str:
     matrix_system_index = {
         system["id"]: index
         for index, system in enumerate(root["matrix_systems"])
-    }
-    dialogue_index = {
-        dialogue["id"]: index
-        for index, dialogue in enumerate(root["dialogues"])
     }
     clue_index = {
         clue["id"]: index
