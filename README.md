@@ -401,6 +401,14 @@ persistence. `make runner-loadout-policy` checks the runtime and input wiring;
 paths, invalid ownership attempts, all eight controller shortcuts, and a
 canonical three-runner save.
 
+`packaging/combat-choice-policy.json` locks four ordinary armor scenarios in
+which close combat, firearms, area effects, and nonlethal restraint each
+become the best legal choice through positioning, ammunition, consumables,
+action points, blast exposure, or the capture objective.
+`make combat-choice-policy` checks the runtime comparison contract.
+`make test-combat-choices` executes all twelve winner-to-alternative
+comparisons plus safe and unsafe blast placements.
+
 `packaging/world-topology-policy.json` locks the append-only eight-district
 prefix, three interior node classes, all 20 bidirectional links, four gate
 classes, and zero-hour local versus one-hour district travel. `make

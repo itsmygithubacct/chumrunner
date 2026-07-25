@@ -1049,6 +1049,18 @@ typedef struct chum_runner_loadout_report {
     int roundtrips;
 } chum_runner_loadout_report;
 
+typedef struct chum_combat_choice_report {
+    int categories;
+    int scenarios;
+    int comparisons;
+    int optimal_winners;
+    int positioning_checks;
+    int resource_checks;
+    int collateral_checks;
+    int capture_checks;
+    int ordinary_armor_checks;
+} chum_combat_choice_report;
+
 typedef struct game_profile {
     const char *id;
     const char *title;
@@ -1475,6 +1487,9 @@ bool game_inventory_ownership_selftest(
 bool game_runner_loadout_selftest(
     char *error, size_t error_size,
     chum_runner_loadout_report *report);
+bool game_combat_choice_selftest(
+    char *error, size_t error_size,
+    chum_combat_choice_report *report);
 bool game_contract_selftest(char *error, size_t error_size,
                             chum_contract_report *report);
 bool game_contract_world_selftest(char *error, size_t error_size);

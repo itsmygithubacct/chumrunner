@@ -12208,6 +12208,372 @@ bool game_infiltration_selftest(char *error, size_t error_size)
     return true;
 }
 
+enum combat_choice_index {
+    COMBAT_CHOICE_CLOSE = 0,
+    COMBAT_CHOICE_FIREARM = 1,
+    COMBAT_CHOICE_AREA = 2,
+    COMBAT_CHOICE_NONLETHAL = 3,
+    COMBAT_CHOICE_COUNT = 4
+};
+
+typedef struct combat_choice_result {
+    bool legal;
+    int enemy_damage;
+    int targets_affected;
+    int captures;
+    int action_points_spent;
+    int rounds_spent;
+    int charges_spent;
+    int noise_added;
+    int friendly_damage;
+    int loyalty_lost;
+} combat_choice_result;
+
+static int combat_choice_enemy_hp(const game_state *game)
+{
+    int total = 0;
+    int index;
+    for (index = 0; index < game->enemy_count; ++index)
+        total += maximum_int(0, game->enemies[index].hp);
+    return total;
+}
+
+static int combat_choice_crew_hp(const game_state *game)
+{
+    int total = 0;
+    int index;
+    for (index = 0; index < CHUM_CREW_COUNT; ++index)
+        total += maximum_int(0, game->crew[index].hp);
+    return total;
+}
+
+static int combat_choice_loyalty(const game_state *game)
+{
+    int total = 0;
+    int index;
+    for (index = 0; index < CHUM_CREW_COUNT; ++index)
+        total += game->crew[index].loyalty;
+    return total;
+}
+
+static bool setup_combat_choice_fixture(game_state *game)
+{
+    const chum_enemy_archetype *archetype = game_content_enemy(0);
+    int index;
+    if (!game || !archetype) return false;
+    game_init(game);
+    game->facility_area = game->area_id;
+    game->facility_alert = CHUM_ALERT_UNAWARE;
+    game->facility_awareness = 0;
+    game->facility_noise = 0;
+    if (game_begin_encounter(game) != GAME_EVENT_ENCOUNTER)
+        return false;
+    game->active_crew = 0;
+    game->action_points = CHUM_MAX_ACTION_POINTS;
+    game->target_enemy = 0;
+    game->enemy_count = CHUM_ENEMY_MAX;
+    game->rng = UINT32_C(1);
+    game->crew[0].battle_x = 1;
+    game->crew[0].battle_y = 3;
+    game->crew[0].hp = game->crew[0].max_hp;
+    game->crew[0].attributes[CHUM_ATTRIBUTE_POWER] = CHUM_ATTRIBUTE_MAX;
+    game->crew[0].attributes[CHUM_ATTRIBUTE_REFLEX] = CHUM_ATTRIBUTE_MAX;
+    game->crew[0].skills[CHUM_SKILL_FIREARMS] = CHUM_SKILL_MAX;
+    game->crew[0].skills[CHUM_SKILL_CLOSE_COMBAT] = CHUM_SKILL_MAX;
+    game->crew[0].weapon_ammo[game->crew[0].weapon_id] = 3;
+    game->crew[0].inventory[1] = 0;
+    game->crew[1].battle_x = 0;
+    game->crew[1].battle_y = 0;
+    game->crew[2].battle_x = 0;
+    game->crew[2].battle_y = 6;
+    for (index = 0; index < game->enemy_count; ++index) {
+        game->enemies[index] = (chum_enemy){
+            0, archetype->hp, archetype->hp, archetype->armor,
+            CHUM_STATUS_CLEAR,
+            index == 0 ? 5 : 8,
+            index == 0 ? 3 : (index == 1 ? 1 : 5),
+            1, 3, 6, 80, 0
+        };
+    }
+    return true;
+}
+
+static bool execute_combat_choice(
+    const game_state *baseline, int choice,
+    combat_choice_result *result)
+{
+    static const chum_action actions[COMBAT_CHOICE_COUNT] = {
+        CHUM_ACTION_MELEE,
+        CHUM_ACTION_FIRE,
+        CHUM_ACTION_ITEM,
+        CHUM_ACTION_NONLETHAL
+    };
+    game_state game;
+    const chum_crew_member *actor;
+    const chum_enemy *target;
+    chum_shot_preview preview;
+    int enemy_hp_before;
+    int crew_hp_before;
+    int loyalty_before;
+    int action_points_before;
+    int rounds_before;
+    int charges_before;
+    int noise_before;
+    int captures_before;
+    int index;
+    game_event event;
+    if (result) (void)memset(result, 0, sizeof *result);
+    if (!baseline || !result || choice < COMBAT_CHOICE_CLOSE ||
+        choice >= COMBAT_CHOICE_COUNT ||
+        baseline->mode != GAME_MODE_ENCOUNTER ||
+        baseline->active_crew < 0 ||
+        baseline->active_crew >= CHUM_CREW_COUNT ||
+        baseline->target_enemy < 0 ||
+        baseline->target_enemy >= baseline->enemy_count)
+        return false;
+    game = *baseline;
+    actor = &game.crew[game.active_crew];
+    target = &game.enemies[game.target_enemy];
+    if (choice == COMBAT_CHOICE_CLOSE)
+        result->legal =
+            battle_distance(
+                actor->battle_x, actor->battle_y,
+                target->x, target->y) == 1 &&
+            game.action_points >= 1;
+    else if (choice == COMBAT_CHOICE_FIREARM)
+        result->legal =
+            game_standard_attack_preview(
+                &game, game.active_crew, game.target_enemy,
+                &preview) &&
+            preview.can_fire;
+    else if (choice == COMBAT_CHOICE_AREA)
+        result->legal =
+            actor->hp == actor->max_hp &&
+            actor->inventory[1] > 0;
+    else
+        result->legal =
+            battle_distance(
+                actor->battle_x, actor->battle_y,
+                target->x, target->y) == 1 &&
+            game.action_points >= 2;
+    if (!result->legal) return true;
+
+    enemy_hp_before = combat_choice_enemy_hp(&game);
+    crew_hp_before = combat_choice_crew_hp(&game);
+    loyalty_before = combat_choice_loyalty(&game);
+    action_points_before = game.action_points;
+    rounds_before =
+        game.crew[game.active_crew].weapon_ammo[
+            game.crew[game.active_crew].weapon_id];
+    charges_before = game.crew[game.active_crew].inventory[1];
+    noise_before = game.facility_noise;
+    captures_before = game.captured_hostiles;
+    if (choice == COMBAT_CHOICE_FIREARM &&
+        !game_standard_attack_aim(
+            &game, game.active_crew, game.target_enemy))
+        return false;
+    event = game_tactical_action(&game, actions[choice]);
+    if (event == GAME_EVENT_NONE) return false;
+
+    result->enemy_damage =
+        enemy_hp_before - combat_choice_enemy_hp(&game);
+    result->captures = game.captured_hostiles - captures_before;
+    result->action_points_spent =
+        action_points_before - game.action_points;
+    result->rounds_spent =
+        rounds_before -
+        game.crew[baseline->active_crew].weapon_ammo[
+            game.crew[baseline->active_crew].weapon_id];
+    result->charges_spent =
+        charges_before -
+        game.crew[baseline->active_crew].inventory[1];
+    result->noise_added = game.facility_noise - noise_before;
+    result->friendly_damage =
+        crew_hp_before - combat_choice_crew_hp(&game);
+    result->loyalty_lost =
+        loyalty_before - combat_choice_loyalty(&game);
+    for (index = 0; index < baseline->enemy_count; ++index)
+        if (game.enemies[index].hp < baseline->enemies[index].hp ||
+            (!baseline->enemies[index].surrendered &&
+             game.enemies[index].surrendered))
+            result->targets_affected++;
+    return true;
+}
+
+static bool execute_combat_choice_set(
+    const game_state *baseline,
+    combat_choice_result results[COMBAT_CHOICE_COUNT])
+{
+    int choice;
+    for (choice = 0; choice < COMBAT_CHOICE_COUNT; ++choice)
+        if (!execute_combat_choice(
+                baseline, choice, &results[choice]))
+            return false;
+    return true;
+}
+
+bool game_combat_choice_selftest(
+    char *error, size_t error_size,
+    chum_combat_choice_report *report)
+{
+    chum_combat_choice_report result = {0};
+    combat_choice_result choices[COMBAT_CHOICE_COUNT];
+    game_state game;
+    const chum_enemy_archetype *archetype = game_content_enemy(0);
+
+    if (!archetype || archetype->armor <= 0)
+        return fail_test(
+            error, error_size,
+            "combat-choice fixture requires ordinary armored opposition");
+    result.categories = COMBAT_CHOICE_COUNT;
+
+    if (!setup_combat_choice_fixture(&game))
+        return fail_test(
+            error, error_size,
+            "close-combat choice fixture did not start");
+    game.enemies[0].x = 2;
+    game.enemies[0].y = 3;
+    game.crew[0].weapon_ammo[game.crew[0].weapon_id] = 0;
+    game.crew[0].inventory[1] = 0;
+    if (!execute_combat_choice_set(&game, choices) ||
+        !choices[COMBAT_CHOICE_CLOSE].legal ||
+        choices[COMBAT_CHOICE_CLOSE].enemy_damage <= 0 ||
+        choices[COMBAT_CHOICE_FIREARM].legal ||
+        choices[COMBAT_CHOICE_AREA].legal ||
+        !choices[COMBAT_CHOICE_NONLETHAL].legal ||
+        choices[COMBAT_CHOICE_CLOSE].enemy_damage <=
+            choices[COMBAT_CHOICE_NONLETHAL].enemy_damage)
+        return fail_test(
+            error, error_size,
+            "adjacent empty-magazine scenario did not favor close combat");
+    result.scenarios++;
+    result.comparisons += COMBAT_CHOICE_COUNT - 1;
+    result.optimal_winners++;
+    result.positioning_checks++;
+    result.resource_checks++;
+    result.ordinary_armor_checks++;
+
+    if (!setup_combat_choice_fixture(&game))
+        return fail_test(
+            error, error_size,
+            "firearm choice fixture did not start");
+    game.enemies[0].x = 5;
+    game.enemies[0].y = 3;
+    game.crew[0].weapon_ammo[game.crew[0].weapon_id] = 1;
+    game.crew[0].inventory[1] = 0;
+    if (!execute_combat_choice_set(&game, choices) ||
+        choices[COMBAT_CHOICE_CLOSE].legal ||
+        !choices[COMBAT_CHOICE_FIREARM].legal ||
+        choices[COMBAT_CHOICE_FIREARM].enemy_damage <= 0 ||
+        choices[COMBAT_CHOICE_FIREARM].rounds_spent != 1 ||
+        choices[COMBAT_CHOICE_AREA].legal ||
+        choices[COMBAT_CHOICE_NONLETHAL].legal)
+        return fail_test(
+            error, error_size,
+            "optimal-range loaded-magazine scenario did not favor firearms");
+    result.scenarios++;
+    result.comparisons += COMBAT_CHOICE_COUNT - 1;
+    result.optimal_winners++;
+    result.positioning_checks++;
+    result.resource_checks++;
+    result.ordinary_armor_checks++;
+
+    if (!setup_combat_choice_fixture(&game))
+        return fail_test(
+            error, error_size,
+            "area-effect choice fixture did not start");
+    game.enemies[0].x = 5;
+    game.enemies[0].y = 3;
+    game.enemies[1].x = 5;
+    game.enemies[1].y = 2;
+    game.enemies[2].x = 6;
+    game.enemies[2].y = 3;
+    game.crew[0].inventory[1] = 1;
+    if (!execute_combat_choice_set(&game, choices) ||
+        choices[COMBAT_CHOICE_CLOSE].legal ||
+        !choices[COMBAT_CHOICE_FIREARM].legal ||
+        !choices[COMBAT_CHOICE_AREA].legal ||
+        choices[COMBAT_CHOICE_AREA].enemy_damage <=
+            choices[COMBAT_CHOICE_FIREARM].enemy_damage ||
+        choices[COMBAT_CHOICE_AREA].targets_affected != 3 ||
+        choices[COMBAT_CHOICE_AREA].charges_spent != 1 ||
+        choices[COMBAT_CHOICE_AREA].noise_added < 12 ||
+        choices[COMBAT_CHOICE_AREA].friendly_damage != 0 ||
+        choices[COMBAT_CHOICE_AREA].loyalty_lost != 0 ||
+        choices[COMBAT_CHOICE_NONLETHAL].legal)
+        return fail_test(
+            error, error_size,
+            "clustered-hostile scenario did not favor a clear area charge");
+    result.scenarios++;
+    result.comparisons += COMBAT_CHOICE_COUNT - 1;
+    result.optimal_winners++;
+    result.positioning_checks++;
+    result.resource_checks++;
+    result.collateral_checks++;
+    result.ordinary_armor_checks++;
+    game.crew[1].battle_x = 4;
+    game.crew[1].battle_y = 3;
+    if (!execute_combat_choice(
+            &game, COMBAT_CHOICE_AREA,
+            &choices[COMBAT_CHOICE_AREA]) ||
+        !choices[COMBAT_CHOICE_AREA].legal ||
+        choices[COMBAT_CHOICE_AREA].friendly_damage <= 0 ||
+        choices[COMBAT_CHOICE_AREA].loyalty_lost <= 0)
+        return fail_test(
+            error, error_size,
+            "area charge did not expose its friendly-harm tradeoff");
+    result.collateral_checks++;
+
+    if (!setup_combat_choice_fixture(&game))
+        return fail_test(
+            error, error_size,
+            "nonlethal choice fixture did not start");
+    game.enemies[0].x = 2;
+    game.enemies[0].y = 3;
+    game.enemies[0].morale = 39;
+    game.crew[0].inventory[1] = 1;
+    if (!execute_combat_choice_set(&game, choices) ||
+        !choices[COMBAT_CHOICE_CLOSE].legal ||
+        choices[COMBAT_CHOICE_CLOSE].enemy_damage <= 0 ||
+        choices[COMBAT_CHOICE_CLOSE].captures != 0 ||
+        !choices[COMBAT_CHOICE_FIREARM].legal ||
+        choices[COMBAT_CHOICE_FIREARM].enemy_damage <= 0 ||
+        choices[COMBAT_CHOICE_FIREARM].captures != 0 ||
+        !choices[COMBAT_CHOICE_AREA].legal ||
+        choices[COMBAT_CHOICE_AREA].enemy_damage <= 0 ||
+        choices[COMBAT_CHOICE_AREA].captures != 0 ||
+        !choices[COMBAT_CHOICE_NONLETHAL].legal ||
+        choices[COMBAT_CHOICE_NONLETHAL].captures != 1 ||
+        choices[COMBAT_CHOICE_NONLETHAL].enemy_damage != 0 ||
+        choices[COMBAT_CHOICE_NONLETHAL].action_points_spent != 2)
+        return fail_test(
+            error, error_size,
+            "capture-objective scenario did not favor nonlethal restraint");
+    result.scenarios++;
+    result.comparisons += COMBAT_CHOICE_COUNT - 1;
+    result.optimal_winners++;
+    result.positioning_checks++;
+    result.resource_checks++;
+    result.capture_checks += COMBAT_CHOICE_COUNT;
+    result.ordinary_armor_checks++;
+
+    if (result.categories != 4 ||
+        result.scenarios != 4 ||
+        result.comparisons != 12 ||
+        result.optimal_winners != 4 ||
+        result.positioning_checks != 4 ||
+        result.resource_checks != 4 ||
+        result.collateral_checks != 2 ||
+        result.capture_checks != 4 ||
+        result.ordinary_armor_checks != 4)
+        return fail_test(
+            error, error_size,
+            "combat-choice acceptance coverage is incomplete");
+    if (report) *report = result;
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
 bool game_special_selftest(char *error, size_t error_size)
 {
     game_state game;

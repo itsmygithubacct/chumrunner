@@ -28,6 +28,7 @@ STATIC_FILES = (
     "packaging/loyalty-policy.json",
     "packaging/roster-consequence-policy.json",
     "packaging/runner-loadout-policy.json",
+    "packaging/combat-choice-policy.json",
     "packaging/inventory-ownership-policy.json",
     "packaging/inventory-verbs-policy.json",
     "packaging/store-availability-policy.json",

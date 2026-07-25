@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-COMBAT-004",
+  "baseline": {
+    "enemy": "street-enforcer",
+    "armor_model": "ordinary",
+    "immunity_overrides": 0,
+    "tactical_api": "game_tactical_action",
+    "firearm_preview_api": "game_standard_attack_preview",
+    "area_item": "frag-charge"
+  },
+  "categories": [
+    {
+      "id": "close-combat",
+      "action": "CHUM_ACTION_MELEE",
+      "position": "adjacent",
+      "resource": "one-action-point",
+      "outcome": "single-target-damage"
+    },
+    {
+      "id": "firearms",
+      "action": "CHUM_ACTION_FIRE",
+      "position": "line-of-sight-range",
+      "resource": "loaded-round-and-weapon-action-points",
+      "outcome": "single-target-damage"
+    },
+    {
+      "id": "area-effects",
+      "action": "CHUM_ACTION_ITEM",
+      "position": "target-radius-one",
+      "resource": "one-frag-charge-and-noise",
+      "outcome": "total-hostile-damage"
+    },
+    {
+      "id": "nonlethal",
+      "action": "CHUM_ACTION_NONLETHAL",
+      "position": "adjacent",
+      "resource": "two-action-points",
+      "outcome": "capture"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "empty-magazine-clinch",
+      "winner": "close-combat",
+      "objective": "single-target-damage",
+      "distance": 1,
+      "hostiles": 3,
+      "loaded_rounds": 0,
+      "frag_charges": 0,
+      "action_points": 3,
+      "line_of_sight": true,
+      "ordinary_armor": true
+    },
+    {
+      "id": "clear-firing-lane",
+      "winner": "firearms",
+      "objective": "single-target-damage",
+      "distance": 4,
+      "hostiles": 3,
+      "loaded_rounds": 1,
+      "frag_charges": 0,
+      "action_points": 3,
+      "line_of_sight": true,
+      "ordinary_armor": true
+    },
+    {
+      "id": "clear-hostile-cluster",
+      "winner": "area-effects",
+      "objective": "total-hostile-damage",
+      "distance": 4,
+      "hostiles": 3,
+      "loaded_rounds": 3,
+      "frag_charges": 1,
+      "action_points": 3,
+      "line_of_sight": true,
+      "ordinary_armor": true
+    },
+    {
+      "id": "capture-window",
+      "winner": "nonlethal",
+      "objective": "capture",
+      "distance": 1,
+      "hostiles": 3,
+      "loaded_rounds": 3,
+      "frag_charges": 1,
+      "action_points": 3,
+      "line_of_sight": true,
+      "ordinary_armor": true
+    }
+  ],
+  "acceptance": {
+    "comparisons": 12,
+    "optimal_winners": 4,
+    "positioning_checks": 4,
+    "resource_checks": 4,
+    "collateral_checks": 2,
+    "capture_checks": 4,
+    "ordinary_armor_checks": 4,
+    "immunity_overrides": 0
+  },
+  "native_test": {
+    "function": "game_combat_choice_selftest",
+    "command": "--combat-choice-test",
+    "make_target": "test-combat-choices",
+    "categories": 4,
+    "scenarios": 4,
+    "comparisons": 12,
+    "optimal_winners": 4,
+    "positioning_checks": 4,
+    "resource_checks": 4,
+    "collateral_checks": 2,
+    "capture_checks": 4,
+    "ordinary_armor_checks": 4
+  }
+}
