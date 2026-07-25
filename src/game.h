@@ -845,6 +845,15 @@ typedef struct chum_failure_report {
     int roundtrips;
 } chum_failure_report;
 
+typedef struct chum_archetype_route_report {
+    int archetypes;
+    int tutorials;
+    int shared_runs;
+    int distinct_routes;
+    int starter_driven_routes;
+    int roundtrips;
+} chum_archetype_route_report;
+
 typedef struct game_profile {
     const char *id;
     const char *title;
@@ -1258,6 +1267,9 @@ bool game_matrix_selftest(char *error, size_t error_size);
 bool game_dialogue_selftest(char *error, size_t error_size);
 bool game_failure_selftest(char *error, size_t error_size,
                            chum_failure_report *report);
+bool game_archetype_route_selftest(
+    char *error, size_t error_size,
+    chum_archetype_route_report *report);
 bool game_save_boundary_selftest(char *error, size_t error_size,
                                  chum_save_boundary_report *report);
 bool game_campaign_selftest(char *error, size_t error_size, uint32_t *hash);

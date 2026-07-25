@@ -258,6 +258,25 @@ static int failure_test(void)
     return EXIT_SUCCESS;
 }
 
+static int archetype_route_test(void)
+{
+    char error[160];
+    chum_archetype_route_report report = {0};
+    if (!game_archetype_route_selftest(
+            error, sizeof error, &report)) {
+        (void)fprintf(stderr, "FAIL archetype routes: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS archetype-routes archetypes=%d tutorials=%d "
+        "shared-runs=%d distinct-routes=%d starter-driven=%d "
+        "roundtrips=%d\n",
+        report.archetypes, report.tutorials, report.shared_runs,
+        report.distinct_routes, report.starter_driven_routes,
+        report.roundtrips);
+    return EXIT_SUCCESS;
+}
+
 static bool write_scenario_render(ki_td_soft_renderer *renderer,
                                   const char *base_path,
                                   const char *scenario)
@@ -1820,7 +1839,7 @@ static void usage(const char *program)
         "--cinematic-test FILE | --save-test DIR | --campaign-test | "
         "--economy-test | --contract-test | --infiltration-test | "
         "--special-test | --matrix-test | --dialogue-test | "
-        "--save-boundary-test | --failure-test | "
+        "--save-boundary-test | --failure-test | --archetype-route-test | "
         "--fixture-test DIR | --fixture-export FILE | "
         "--audio-test | --version]\n",
         program);
@@ -1849,6 +1868,8 @@ int main(int argc, char **argv)
         return save_boundary_test();
     if (argc == 2 && strcmp(argv[1], "--failure-test") == 0)
         return failure_test();
+    if (argc == 2 && strcmp(argv[1], "--archetype-route-test") == 0)
+        return archetype_route_test();
     if (argc == 3 && strcmp(argv[1], "--render-test") == 0)
         return render_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--cinematic-test") == 0)
@@ -1862,7 +1883,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.22.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.23.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

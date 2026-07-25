@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-RUNNER-001",
+  "shared_run": {
+    "mission_id": "mercy-protocol",
+    "mission_index": 2,
+    "area_id": "kestrel-lab",
+    "terminal_state": "settled",
+    "save_version": 12
+  },
+  "routes": [
+    {
+      "archetype_id": "iron-jackal",
+      "tutorial_route": "combat",
+      "facility_route": "tactical",
+      "driver": "starter",
+      "gameplay_actions": [
+        "game_tactical_action",
+        "resolve_scripted_encounter",
+        "route_world_to"
+      ],
+      "settlement_outcome": "quiet"
+    },
+    {
+      "archetype_id": "ghost-wire",
+      "tutorial_route": "matrix",
+      "facility_route": "matrix-assisted",
+      "driver": "starter",
+      "gameplay_actions": [
+        "game_enter_matrix",
+        "complete_matrix_objective_script",
+        "route_world_to"
+      ],
+      "settlement_outcome": "quiet"
+    },
+    {
+      "archetype_id": "ember-seer",
+      "tutorial_route": "magic",
+      "facility_route": "magical",
+      "driver": "starter",
+      "gameplay_actions": [
+        "game_spell_select",
+        "game_facility_magic",
+        "route_world_to"
+      ],
+      "settlement_outcome": "quiet"
+    }
+  ],
+  "native_test": {
+    "function": "game_archetype_route_selftest",
+    "command": "--archetype-route-test",
+    "make_target": "test-archetype-routes",
+    "archetypes": 3,
+    "tutorials": 3,
+    "shared_runs": 3,
+    "distinct_routes": 3,
+    "starter_driven_routes": 3,
+    "roundtrips": 3
+  }
+}

@@ -18,7 +18,7 @@
     {"id": "CR-RUN-006", "priority": "P1", "status": "DONE", "evidence": ["content/campaign.json", "src/contracts.c", "src/game.c", "tests/fixtures/save-v7.hex"]},
     {"id": "CR-RUN-007", "priority": "P1", "status": "DONE", "evidence": ["content/campaign.json", "src/contracts.c", "src/game.c"]},
     {"id": "CR-RUN-008", "priority": "P1", "status": "DONE", "evidence": ["src/game.h", "src/contracts.c", "src/main.c", "src/render.c"]},
-    {"id": "CR-RUNNER-001", "priority": "P0", "status": "PARTIAL", "evidence": ["content/campaign.json", "src/game.c", "src/render.c"]},
+    {"id": "CR-RUNNER-001", "priority": "P0", "status": "DONE", "evidence": ["content/campaign.json", "src/game.h", "src/game.c", "src/main.c", "packaging/archetype-route-matrix.json", "tools/check_archetype_route_matrix.py", "tests/test_archetype_route_matrix.py", "Makefile"]},
     {"id": "CR-RUNNER-002", "priority": "P0", "status": "DONE", "evidence": ["content/campaign.json", "src/game.h", "src/game.c", "src/render.c"]},
     {"id": "CR-RUNNER-003", "priority": "P0", "status": "DONE", "evidence": ["content/campaign.json", "src/game.h", "src/game.c", "src/main.c", "src/render.c", "Makefile"]},
     {"id": "CR-RUNNER-004", "priority": "P0", "status": "PARTIAL", "evidence": ["src/game.h", "src/game.c", "src/render.c", "tests/fixtures/save-v5.hex"]},

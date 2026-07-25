@@ -93,7 +93,10 @@ does not own game data or runtime logic.
 - A new campaign offers three original starting builds: the combat-focused
   Iron Jackal, Matrix-focused Ghost Wire, and magic-focused Ember Seer. Each
   uses distinct attributes, skills, loadout, derived statistics, role action,
-  and route through a common onboarding drill.
+  and route through a common onboarding drill. All three also complete Mercy
+  Protocol as the same accepted story run: Iron Jackal drives the tactical
+  solution, Ghost Wire operates the Matrix solution, and Ember Seer prepares
+  the magical solution.
 - Rook, Cipher, and Patch persist six attributes, six skills, physical and
   Stun condition, Edge, advancement, loyalty, availability, fee, recovery
   state, personal equipment ownership, and battlefield positions.
@@ -277,7 +280,8 @@ goldens, an actually traversed
 twelve-contract/50,000-tick campaign test, migration fixtures, generated-content
 freshness, deterministic cinematic and journal captures, cinematic
 trigger/replay/fallback coverage, catalog/audio validation, crash-safe
-save/load, exhaustive save-boundary checks, shared-link audits, and 6,144
+save/load, exhaustive save-boundary checks, three starter-driven shared-run
+routes, shared-link audits, and 6,144
 seeded economy campaigns covering
 bounded shortfalls and anti-profit store behavior. Contract tests validate
 10,000 generated offers and then play all seven families end to end through
@@ -337,6 +341,13 @@ and travel-exhaustion cases with their credit, time, reputation, loyalty, and
 deck-condition costs. `make failure-recovery-matrix` verifies the declared
 runtime entry points and test wiring; `make test-failures` replays every case,
 all seven zero-credit return routes, and sixteen canonical save round trips.
+
+`packaging/archetype-route-matrix.json` locks the common tutorial and Mercy
+Protocol acceptance path for all three starter builds. `make
+archetype-route-matrix` verifies the authored IDs, distinct tactical, Matrix,
+and magical routes, starter ownership of each solution, extraction and
+settlement, and canonical save evidence; `make test-archetype-routes` runs the
+three native replays.
 
 The runtime uses game-kit's semantic audio buses for ten cues selected from the
 complete 64-file cyberpunk/noir bank. `make audio` remains the explicit authoring operation;

@@ -12917,6 +12917,200 @@ static bool resolve_campaign_story(game_state *game, int expected_cinematic)
            cinematic_bit(expected_cinematic)) != 0u;
 }
 
+static bool begin_archetype_story_run(
+    game_state *game, int archetype_id,
+    char *error, size_t error_size)
+{
+    const chum_area *area;
+    int selection;
+    if (!game || archetype_id < 0 ||
+        archetype_id >= CHUM_STARTER_ARCHETYPE_COUNT)
+        return fail_test(
+            error, error_size, "archetype route fixture is invalid");
+    game_begin_new_game(game);
+    for (selection = 0; selection < archetype_id; ++selection)
+        if (game_new_game_select(game, 1) == GAME_EVENT_NONE)
+            return fail_test(
+                error, error_size,
+                "archetype route selection did not advance");
+    if (game_new_game_confirm(game) == GAME_EVENT_NONE ||
+        game_new_game_confirm(game) == GAME_EVENT_NONE ||
+        game_tutorial_attempt(
+            game, (chum_tutorial_route)archetype_id) !=
+            GAME_EVENT_CINEMATIC ||
+        !resolve_campaign_story(game, 0))
+        return fail_test(
+            error, error_size,
+            "archetype route tutorial did not reach the campaign");
+
+    game->mission_stage = CHUM_FACILITY_BATTLEFIELD;
+    game->mission_flags =
+        (UINT32_C(1) << 0) | (UINT32_C(1) << 1);
+    game->key_item_mask =
+        (UINT32_C(1) << 0) | (UINT32_C(1) << 1);
+    game->contact_mask =
+        (UINT32_C(1) << CHUM_CONTACT_COUNT) - UINT32_C(1);
+    game->map_mask =
+        (UINT32_C(1) << (CHUM_FACILITY_BATTLEFIELD + 1)) -
+        UINT32_C(1);
+    game->area_id = CHUM_FACILITY_BATTLEFIELD;
+    area = game_content_area(game->area_id);
+    if (!area)
+        return fail_test(
+            error, error_size,
+            "shared story-run area is missing");
+    game->player_x = area->entry_x;
+    game->player_y = area->entry_y;
+    game->active_crew = 0;
+    if (!route_world_to(game, 'N') ||
+        game_action(game) == GAME_EVENT_NONE ||
+        game_dialogue_choice(game, true) == GAME_EVENT_NONE ||
+        game->mission_id != CHUM_FACILITY_BATTLEFIELD ||
+        game->mission_phase != 1 ||
+        game->story_contract.state != CHUM_CONTRACT_ACTIVE)
+        return fail_test(
+            error, error_size,
+            "shared story contract did not become active");
+    game->active_crew = 0;
+    return true;
+}
+
+static bool finish_archetype_story_run(
+    game_state *game, chum_facility_route expected_route,
+    chum_contract_outcome expected_outcome,
+    char *error, size_t error_size)
+{
+    const chum_mission *mission =
+        game_content_mission(CHUM_FACILITY_BATTLEFIELD);
+    uint8_t first[GAME_SAVE_BYTES];
+    uint8_t second[GAME_SAVE_BYTES];
+    game_state restored;
+    if (!game || !mission ||
+        game->facility_route != expected_route ||
+        !game->facility_objective_secured ||
+        game->mission_phase != 4 || !game->extraction_ready)
+        return fail_test(
+            error, error_size,
+            "shared story objective did not reach extraction");
+    if (!route_world_to(game, 'E') ||
+        (game->mode == GAME_MODE_CINEMATIC &&
+         !resolve_campaign_story(game, mission->cinematic_id)) ||
+        game->mission_stage != CHUM_FACILITY_BATTLEFIELD + 1 ||
+        game->mission_id != -1 ||
+        game->story_contract.state != CHUM_CONTRACT_SETTLED ||
+        game->story_contract.outcome != expected_outcome ||
+        game->story_contract.settled_reward <= 0 ||
+        game->facility_route != expected_route)
+        return fail_test(
+            error, error_size,
+            "shared story run did not extract and settle");
+    if (game_save_encode(game, first) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, first, sizeof first) ||
+        game_save_encode(&restored, second) != GAME_SAVE_BYTES ||
+        memcmp(first, second, sizeof first) != 0 ||
+        restored.starter_archetype != game->starter_archetype ||
+        restored.facility_route != expected_route ||
+        restored.story_contract.state != CHUM_CONTRACT_SETTLED ||
+        restored.story_contract.outcome != expected_outcome)
+        return fail_test(
+            error, error_size,
+            "shared story route did not round-trip canonically");
+    return true;
+}
+
+bool game_archetype_route_selftest(
+    char *error, size_t error_size,
+    chum_archetype_route_report *report)
+{
+    static const chum_facility_route expected_routes[] = {
+        CHUM_FACILITY_TACTICAL,
+        CHUM_FACILITY_MATRIX_ASSISTED,
+        CHUM_FACILITY_MAGICAL
+    };
+    static const chum_contract_outcome expected_outcomes[] = {
+        CHUM_OUTCOME_QUIET,
+        CHUM_OUTCOME_QUIET,
+        CHUM_OUTCOME_QUIET
+    };
+    chum_archetype_route_report result = {0};
+    uint32_t route_mask = 0u;
+    int archetype_id;
+    for (archetype_id = 0;
+         archetype_id < CHUM_STARTER_ARCHETYPE_COUNT;
+         ++archetype_id) {
+        bool starter_drove = false;
+        game_state game;
+        if (!begin_archetype_story_run(
+                &game, archetype_id, error, error_size))
+            return false;
+        result.archetypes++;
+        result.tutorials++;
+        if (archetype_id == CHUM_ARCHETYPE_IRON_JACKAL) {
+            int edge_before = game.crew[0].edge;
+            if (!route_world_to(&game, 'J') ||
+                game.mode != GAME_MODE_ENCOUNTER ||
+                !resolve_scripted_encounter(&game) ||
+                game.crew[0].edge >= edge_before)
+                return fail_test(
+                    error, error_size,
+                    "Iron Jackal did not drive the tactical story route");
+            starter_drove = true;
+        } else if (archetype_id == CHUM_ARCHETYPE_GHOST_WIRE) {
+            if (!route_world_to(&game, 'T') ||
+                game_enter_matrix(&game) != GAME_EVENT_MATRIX ||
+                game.matrix_operator != 0 ||
+                !complete_matrix_objective_script(&game) ||
+                game.mode != GAME_MODE_WORLD ||
+                !route_world_to(&game, 'J'))
+                return fail_test(
+                    error, error_size,
+                    "Ghost Wire did not drive the Matrix story route");
+            starter_drove = game.matrix_operator == 0;
+        } else if (archetype_id == CHUM_ARCHETYPE_EMBER_SEER) {
+            if (game_spell_select(&game, 0, 1) == GAME_EVENT_NONE ||
+                game.crew[0].active_spell != 4 ||
+                game_facility_magic(&game) != GAME_EVENT_REWARD)
+                return fail_test(
+                    error, error_size,
+                    "Ember Seer did not drive the magical story route");
+            starter_drove = game.active_crew == 0;
+        } else {
+            return fail_test(
+                error, error_size,
+                "shared story route found an unknown starter archetype");
+        }
+        if (starter_drove) result.starter_driven_routes++;
+        if (!finish_archetype_story_run(
+                &game, expected_routes[archetype_id],
+                expected_outcomes[archetype_id],
+                error, error_size))
+            return false;
+        route_mask |=
+            UINT32_C(1) <<
+            (unsigned int)expected_routes[archetype_id];
+        result.shared_runs++;
+        result.roundtrips++;
+    }
+    for (archetype_id = CHUM_FACILITY_NONE;
+         archetype_id <= CHUM_FACILITY_MAGICAL;
+         ++archetype_id)
+        if ((route_mask &
+             (UINT32_C(1) << (unsigned int)archetype_id)) != 0u)
+            result.distinct_routes++;
+    if (result.archetypes != CHUM_STARTER_ARCHETYPE_COUNT ||
+        result.tutorials != CHUM_STARTER_ARCHETYPE_COUNT ||
+        result.shared_runs != CHUM_STARTER_ARCHETYPE_COUNT ||
+        result.distinct_routes != CHUM_STARTER_ARCHETYPE_COUNT ||
+        result.starter_driven_routes != CHUM_STARTER_ARCHETYPE_COUNT ||
+        result.roundtrips != CHUM_STARTER_ARCHETYPE_COUNT)
+        return fail_test(
+            error, error_size,
+            "archetype route coverage is incomplete");
+    if (report) *report = result;
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
 static bool prepare_campaign_crew(game_state *game)
 {
     int ammo_id;
