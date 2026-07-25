@@ -608,17 +608,31 @@ static void standard_attack_recoil_offset(const game_state *game, int actor,
     float length;
     float strength;
     int elapsed;
+    int target_index;
+    bool melee;
     *offset_x = 0.0f;
     *offset_y = 0.0f;
     if (game->cinematic_reduced_motion ||
         game->standard_attack_ticks <= 0 ||
         game->standard_attack_actor != actor ||
-        actor < 0 || actor >= CHUM_CREW_COUNT ||
-        game->standard_attack_target < 0 ||
-        game->standard_attack_target >= game->enemy_count)
+        actor < 0 || actor >= CHUM_CREW_COUNT)
         return;
+    melee = game_standard_attack_melee_target(game, &target_index);
+    if (!melee) {
+        target_index = game->standard_attack_target;
+        if (target_index < 0 || target_index >= game->enemy_count)
+            return;
+    }
     elapsed = CHUM_STANDARD_ATTACK_TICKS - game->standard_attack_ticks;
-    if (elapsed < 2)
+    if (melee && elapsed < 3)
+        strength = (float)(elapsed + 1) * 0.9f;
+    else if (melee && elapsed < 7)
+        strength = 3.6f;
+    else if (melee && elapsed < 10)
+        strength = (float)(10 - elapsed) * 0.9f;
+    else if (melee)
+        return;
+    else if (elapsed < 2)
         strength = 2.2f;
     else if (elapsed < 4)
         strength = 1.2f;
@@ -629,7 +643,7 @@ static void standard_attack_recoil_offset(const game_state *game, int actor,
     else
         return;
     member = &game->crew[actor];
-    target = &game->enemies[game->standard_attack_target];
+    target = &game->enemies[target_index];
     direction_x =
         (float)(target->x - member->battle_x) * BATTLE_TILE_W;
     direction_y =
@@ -637,8 +651,8 @@ static void standard_attack_recoil_offset(const game_state *game, int actor,
     length = sqrtf(direction_x * direction_x +
                    direction_y * direction_y);
     if (length < 0.001f) return;
-    *offset_x = -direction_x / length * strength;
-    *offset_y = -direction_y / length * strength;
+    *offset_x = direction_x / length * strength * (melee ? 1.0f : -1.0f);
+    *offset_y = direction_y / length * strength * (melee ? 1.0f : -1.0f);
 }
 
 static bool rook_motion_cell(const game_state *game, ki_td_rgba8 *image)
@@ -901,16 +915,55 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
     if (!game->cinematic_reduced_motion &&
         game->standard_attack_ticks > 0 &&
         game->standard_attack_actor >= 0 &&
-        game->standard_attack_actor < CHUM_CREW_COUNT &&
-        game->standard_attack_target >= 0 &&
-        game->standard_attack_target < game->enemy_count) {
+        game->standard_attack_actor < CHUM_CREW_COUNT) {
         const chum_crew_member *attacker =
             &game->crew[game->standard_attack_actor];
-        const chum_enemy *target =
-            &game->enemies[game->standard_attack_target];
+        int target_index;
+        bool melee =
+            game_standard_attack_melee_target(game, &target_index);
+        const chum_enemy *target;
         int elapsed =
             CHUM_STANDARD_ATTACK_TICKS - game->standard_attack_ticks;
-        if (elapsed < 6) {
+        if (!melee) target_index = game->standard_attack_target;
+        target = target_index >= 0 && target_index < game->enemy_count ?
+                 &game->enemies[target_index] : NULL;
+        if (target && melee && elapsed < 10) {
+            float source_x =
+                BATTLE_X + (float)attacker->battle_x *
+                BATTLE_TILE_W + 6.0f;
+            float source_y =
+                BATTLE_Y + (float)attacker->battle_y *
+                BATTLE_TILE_H + 3.0f;
+            float direction_x =
+                (float)(target->x - attacker->battle_x) * BATTLE_TILE_W;
+            float direction_y =
+                (float)(target->y - attacker->battle_y) * BATTLE_TILE_H;
+            float length =
+                sqrtf(direction_x * direction_x +
+                      direction_y * direction_y);
+            float sweep = (float)elapsed / 9.0f;
+            if (length > 0.001f) {
+                float normal_x = direction_x / length;
+                float normal_y = direction_y / length;
+                float side_x = -normal_y;
+                float side_y = normal_x;
+                float tip_x =
+                    source_x + normal_x * 11.0f +
+                    side_x * (4.5f - sweep * 9.0f);
+                float tip_y =
+                    source_y + normal_y * 11.0f +
+                    side_y * (4.5f - sweep * 9.0f);
+                ki_td_soft_line(
+                    renderer, world_view,
+                    source_x + normal_x * 2.0f,
+                    source_y + normal_y * 2.0f,
+                    tip_x, tip_y, 2.0f,
+                    UINT32_C(0xffb14a), 0.92f);
+                ki_td_soft_fill_circle(
+                    renderer, world_view, tip_x, tip_y,
+                    1.8f, UINT32_C(0xffe0a1), 1.0f);
+            }
+        } else if (target && elapsed < 6) {
             float recoil_x;
             float recoil_y;
             float start_x =
@@ -1671,6 +1724,43 @@ static void draw_new_game(ki_td_soft_renderer *renderer,
     text_at(canvas, view, 22.0f, 219.0f, line, GAME_PROFILE.wall, 1);
 }
 
+static void format_character_preview_deltas(
+    const chum_character_upgrade_preview *preview,
+    char *line, size_t line_size)
+{
+    size_t used = 0u;
+    int stat;
+    if (!preview || !line || line_size == 0u) return;
+    line[0] = '\0';
+    for (stat = 0; stat < CHUM_DERIVED_STAT_COUNT; ++stat) {
+        int written;
+        size_t remaining;
+        if ((preview->changed_mask &
+             (UINT32_C(1) << (unsigned int)stat)) == 0u)
+            continue;
+        remaining = line_size - used;
+        written = snprintf(
+            line + used, remaining, "%s%s %d>%d",
+            used == 0u ? "EFFECT " : "  ",
+            game_derived_stat_abbreviation((chum_derived_stat)stat),
+            game_derived_stat_value(
+                &preview->before, (chum_derived_stat)stat),
+            game_derived_stat_value(
+                &preview->after, (chum_derived_stat)stat));
+        if (written < 0) {
+            line[0] = '\0';
+            return;
+        }
+        if ((size_t)written >= remaining) {
+            line[line_size - 1u] = '\0';
+            return;
+        }
+        used += (size_t)written;
+    }
+    if (used == 0u)
+        (void)snprintf(line, line_size, "EFFECT NO DERIVED CHANGE");
+}
+
 static void draw_character_sheet(ki_td_soft_renderer *renderer,
                                  const ki_td_view *view,
                                  const game_state *game)
@@ -1679,6 +1769,8 @@ static void draw_character_sheet(ki_td_soft_renderer *renderer,
     const chum_starter_archetype *archetype =
         game_content_starter_archetype(game->starter_archetype);
     chum_derived_stats derived;
+    chum_character_section section =
+        (chum_character_section)game->character_section;
     kilix_ui_style style =
         game_ui_style(GAME_PROFILE.panel, GAME_PROFILE.accent);
     sr_canvas *canvas = ki_td_soft_canvas(renderer);
@@ -1701,74 +1793,126 @@ static void draw_character_sheet(ki_td_soft_renderer *renderer,
                    member->edge, member->max_edge);
     text_at(canvas, view, 18.0f, 42.0f, line,
             GAME_PROFILE.player, 1);
-    text_at(canvas, view, 18.0f, 59.0f,
-            game->character_section ? "ATTRIBUTES" : "> ATTRIBUTES",
-            game->character_section ? GAME_PROFILE.text :
-                                      GAME_PROFILE.accent, 1);
-    text_at(canvas, view, 166.0f, 59.0f,
-            game->character_section ? "> SKILLS" : "SKILLS",
-            game->character_section ? GAME_PROFILE.accent :
-                                      GAME_PROFILE.text, 1);
-    for (index = 0; index < CHUM_ATTRIBUTE_COUNT; ++index) {
-        int cost = game_attribute_upgrade_cost(
-            member, (chum_attribute)index);
-        (void)snprintf(line, sizeof line, "%c %-9s %d  %s%d",
-                       !game->character_section &&
-                       game->character_cursor == index ? '>' : ' ',
-                       game_attribute_name((chum_attribute)index),
-                       member->attributes[index],
-                       cost < 0 ? "CAP " : "COST ",
-                       cost < 0 ? member->attributes[index] : cost);
-        text_at(canvas, view, 18.0f, 75.0f + (float)index * 16.0f,
-                line,
-                !game->character_section &&
+    text_at(
+        canvas, view, 18.0f, 59.0f,
+        section == CHUM_CHARACTER_ATTRIBUTES ?
+        "> ATTRIBUTES" : "ATTRIBUTES",
+        section == CHUM_CHARACTER_ATTRIBUTES ?
+        GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+    text_at(
+        canvas, view, 118.0f, 59.0f,
+        section == CHUM_CHARACTER_SKILLS ? "> SKILLS" : "SKILLS",
+        section == CHUM_CHARACTER_SKILLS ?
+        GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+    text_at(
+        canvas, view, 208.0f, 59.0f,
+        section == CHUM_CHARACTER_DERIVED ? "> DERIVED" : "DERIVED",
+        section == CHUM_CHARACTER_DERIVED ?
+        GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+
+    if (section == CHUM_CHARACTER_ATTRIBUTES ||
+        section == CHUM_CHARACTER_SKILLS) {
+        chum_character_upgrade_preview preview;
+        int count = section == CHUM_CHARACTER_ATTRIBUTES ?
+                    CHUM_ATTRIBUTE_COUNT : CHUM_SKILL_COUNT;
+        for (index = 0; index < count; ++index) {
+            int cost = section == CHUM_CHARACTER_ATTRIBUTES ?
+                       game_attribute_upgrade_cost(
+                           member, (chum_attribute)index) :
+                       game_skill_upgrade_cost(
+                           member, (chum_skill)index);
+            const char *name =
+                section == CHUM_CHARACTER_ATTRIBUTES ?
+                game_attribute_name((chum_attribute)index) :
+                game_skill_name((chum_skill)index);
+            int rank = section == CHUM_CHARACTER_ATTRIBUTES ?
+                       member->attributes[index] :
+                       member->skills[index];
+            if (cost < 0)
+                (void)snprintf(
+                    line, sizeof line, "%c %-14s RANK %d  LOCKED",
+                    game->character_cursor == index ? '>' : ' ',
+                    name, rank);
+            else
+                (void)snprintf(
+                    line, sizeof line,
+                    "%c %-14s RANK %d>%d  COST %d",
+                    game->character_cursor == index ? '>' : ' ',
+                    name, rank, rank + 1, cost);
+            text_at(
+                canvas, view, 18.0f,
+                75.0f + (float)index * 15.0f, line,
                 game->character_cursor == index ?
                 GAME_PROFILE.accent : GAME_PROFILE.text, 1);
-    }
-    for (index = 0; index < CHUM_SKILL_COUNT; ++index) {
-        int cost = game_skill_upgrade_cost(member, (chum_skill)index);
-        (void)snprintf(line, sizeof line, "%c %-12s %d %s%d",
-                       game->character_section &&
-                       game->character_cursor == index ? '>' : ' ',
-                       game_skill_name((chum_skill)index),
-                       member->skills[index],
-                       cost < 0 ? "LOCK " : "COST ",
-                       cost < 0 ? member->skills[index] : cost);
-        text_at(canvas, view, 166.0f, 75.0f + (float)index * 16.0f,
-                line,
-                game->character_section &&
+        }
+        if (!game_character_upgrade_preview(
+                member, section, game->character_cursor, &preview))
+            return;
+        if (preview.available)
+            (void)snprintf(
+                line, sizeof line,
+                "PREVIEW %d>%d  COST %d  %s",
+                preview.current_rank, preview.next_rank,
+                preview.cost,
+                preview.affordable ? "READY" : "INSUFFICIENT ADV");
+        else
+            (void)snprintf(
+                line, sizeof line,
+                "PREVIEW RANK %d  LOCKED BY CAP OR PREREQUISITE",
+                preview.current_rank);
+        text_at(canvas, view, 18.0f, 169.0f, line,
+                preview.available ?
+                GAME_PROFILE.player : GAME_PROFILE.wall, 1);
+        format_character_preview_deltas(
+            &preview, line, sizeof line);
+        text_at(canvas, view, 18.0f, 183.0f, line,
+                GAME_PROFILE.player, 1);
+    } else {
+        chum_derived_stat selected =
+            (chum_derived_stat)game->character_cursor;
+        for (index = 0; index < CHUM_DERIVED_STAT_COUNT; ++index) {
+            chum_derived_stat stat = (chum_derived_stat)index;
+            int column = index / 5;
+            int row = index % 5;
+            (void)snprintf(
+                line, sizeof line, "%c %-13s %3d",
+                game->character_cursor == index ? '>' : ' ',
+                game_derived_stat_name(stat),
+                game_derived_stat_value(&derived, stat));
+            text_at(
+                canvas, view, column == 0 ? 18.0f : 166.0f,
+                76.0f + (float)row * 17.0f, line,
                 game->character_cursor == index ?
                 GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+        }
+        (void)snprintf(
+            line, sizeof line, "FORMULA %s",
+            game_derived_stat_formula(selected));
+        text_at(canvas, view, 18.0f, 169.0f, line,
+                GAME_PROFILE.player, 1);
+        (void)snprintf(
+            line, sizeof line, "USE %s",
+            game_derived_stat_purpose(selected));
+        text_at(canvas, view, 18.0f, 183.0f, line,
+                GAME_PROFILE.player, 1);
     }
-    (void)snprintf(
-        line, sizeof line,
-        "DERIVED INIT %d DEF %d FIRE %d CLOSE %d MATRIX %d",
-        derived.initiative, derived.defense, derived.firearm_score,
-        derived.close_combat_score, derived.matrix_score);
-    text_at(canvas, view, 18.0f, 176.0f, line,
-            GAME_PROFILE.player, 1);
-    (void)snprintf(line, sizeof line,
-                   "SOCIAL %d SECURITY %d MAGIC %d CYBER %d/%d",
-                   derived.social_score, derived.security_score,
-                   derived.magic_score,
-                   game_cyberware_capacity_used(member),
-                   CHUM_CYBERWARE_CAPACITY);
-    text_at(canvas, view, 18.0f, 190.0f, line,
-            GAME_PROFILE.player, 1);
     if (controller_prompts(game)) {
         (void)snprintf(
             line, sizeof line,
-            "D-PAD SELECT A BUY B CLOSE LB/RB CMD X %.22s",
-            game_input_command_label(game));
-        text_at(canvas, view, 18.0f, 205.0f, line,
+            "D-PAD SELECT A %s B CLOSE X NEXT PAGE",
+            section == CHUM_CHARACTER_DERIVED ? "EXPLAIN" : "BUY");
+        text_at(canvas, view, 18.0f, 204.0f, line,
                 GAME_PROFILE.text, 1);
     } else {
-        text_at(canvas, view, 18.0f, 205.0f,
-                "A/D RUNNER W/S SELECT X SECTION ENTER BUY ESC CLOSE",
+        (void)snprintf(
+            line, sizeof line,
+            "A/D RUNNER W/S SELECT X PAGE ENTER %s ESC CLOSE",
+            section == CHUM_CHARACTER_DERIVED ? "EXPLAIN" : "BUY");
+        text_at(canvas, view, 18.0f, 204.0f, line,
                 GAME_PROFILE.text, 1);
     }
-    text_at(canvas, view, 18.0f, 219.0f,
-            "COSTS ARE SHOWN; PURCHASES ARE FINAL.",
+    (void)snprintf(line, sizeof line, "%.58s", game->message);
+    text_at(canvas, view, 18.0f, 219.0f, line,
             GAME_PROFILE.wall, 1);
 }
 
@@ -2742,7 +2886,7 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
             canvas, &ui_view, 22.0f, 212.0f,
             game->standard_aim_actor >= 0 ?
             "6 TARGET  ENTER/Z FIRE  ESC CANCEL" :
-            "1AIM 2ROLE 3CVR 4SW 5OW 6TGT 7ITEM 8RLD 9MEL 0TAKE EINT CSEL LCAST UREL",
+            "Z/9 BUTT 1AIM 2ROLE 3CVR 4SW 5OW 6TGT 7ITEM 8RLD 0TAKE EINT CSEL LCAST UREL",
             GAME_PROFILE.text, 1);
     else if (game->mode == GAME_MODE_MATRIX)
         text_at(canvas, &ui_view, 22.0f, 212.0f,

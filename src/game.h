@@ -16,12 +16,13 @@
 #define GAME_WORLD_COLUMNS 20
 #define GAME_WORLD_ROWS 12
 #define GAME_SAVE_BYTES 4096u
-#define GAME_AUDIO_CUE_COUNT 16u
+#define GAME_AUDIO_CUE_COUNT 17u
 
 #define CHUM_CREW_COUNT 3
 #define CHUM_STARTER_ARCHETYPE_COUNT 3
 #define CHUM_ATTRIBUTE_COUNT 6
 #define CHUM_SKILL_COUNT 6
+#define CHUM_DERIVED_STAT_COUNT 10
 #define CHUM_DISTRICT_COUNT 8
 #define CHUM_AREA_COUNT 11
 #define CHUM_AREA_LINK_COUNT 20
@@ -59,6 +60,7 @@
 #define CHUM_BATTLE_COLUMNS 10
 #define CHUM_BATTLE_ROWS 7
 #define CHUM_STANDARD_ATTACK_TICKS 12
+#define CHUM_MELEE_BASE_DAMAGE 5
 #define CHUM_ENEMY_ATTACK_TICKS 12
 #define CHUM_MATRIX_COLUMNS 7
 #define CHUM_MATRIX_ROWS 5
@@ -70,8 +72,9 @@
 #define GAME_EXPECTED_ECONOMY_CRC UINT32_C(0x0c9af8d4)
 #define GAME_EXPECTED_CONTRACT_CRC UINT32_C(0xcf5e0094)
 #define GAME_EXPECTED_RENDER_CRC UINT32_C(0xdb160c3b)
-#define GAME_EXPECTED_RECOIL_RENDER_CRC UINT32_C(0x4f3623a8)
-#define GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC UINT32_C(0x57186525)
+#define GAME_EXPECTED_RECOIL_RENDER_CRC UINT32_C(0x6e794964)
+#define GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC UINT32_C(0x76570fe9)
+#define GAME_EXPECTED_MELEE_RENDER_CRC UINT32_C(0x7ae6013d)
 #define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x180d38e2)
 #define GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0x482eb658)
 #define GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0xc92fe049)
@@ -89,7 +92,8 @@
 #define GAME_EXPECTED_ACT2_INTERLUDE_RENDER_CRC UINT32_C(0x1bcb55d0)
 #define GAME_EXPECTED_NEW_GAME_RENDER_CRC UINT32_C(0xa0a74866)
 #define GAME_EXPECTED_ONBOARDING_RENDER_CRC UINT32_C(0xe069b14e)
-#define GAME_EXPECTED_CHARACTER_RENDER_CRC UINT32_C(0xf3ad988b)
+#define GAME_EXPECTED_CHARACTER_RENDER_CRC UINT32_C(0x6f91f38d)
+#define GAME_EXPECTED_CHARACTER_DERIVED_RENDER_CRC UINT32_C(0x5bec58de)
 #define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0xbf550ad5)
 #define GAME_EXPECTED_VENDOR_RENDER_CRC UINT32_C(0xf0cbdf72)
 #define GAME_EXPECTED_SERVICES_RENDER_CRC UINT32_C(0x1e2927ea)
@@ -110,7 +114,7 @@
 #define GAME_EXPECTED_ACCESSIBILITY_MEDIUM_CRC UINT32_C(0x8e4c31ad)
 #define GAME_EXPECTED_ACCESSIBILITY_LARGE_CRC UINT32_C(0x7df4c0dd)
 #define GAME_EXPECTED_ACCESSIBILITY_TACTICAL_CRC UINT32_C(0xf860db6a)
-#define GAME_EXPECTED_ACCESSIBILITY_REDUCED_CRC UINT32_C(0x116aa9dd)
+#define GAME_EXPECTED_ACCESSIBILITY_REDUCED_CRC UINT32_C(0x3025c311)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -174,7 +178,9 @@ typedef enum game_event {
     GAME_EVENT_MATRIX_SUCCESS = 7,
     GAME_EVENT_TRACE = 8,
     GAME_EVENT_REWARD = 9,
-    GAME_EVENT_CINEMATIC = 10
+    GAME_EVENT_CINEMATIC = 10,
+    GAME_EVENT_MELEE = 11,
+    GAME_EVENT_MELEE_HIT = 12
 } game_event;
 
 typedef enum game_audio_cue {
@@ -193,7 +199,8 @@ typedef enum game_audio_cue {
     GAME_AUDIO_AMBIENCE_WORLD = 12,
     GAME_AUDIO_MUSIC_WORLD = 13,
     GAME_AUDIO_MUSIC_COMBAT = 14,
-    GAME_AUDIO_MUSIC_MATRIX = 15
+    GAME_AUDIO_MUSIC_MATRIX = 15,
+    GAME_AUDIO_MELEE = 16
 } game_audio_cue;
 
 typedef enum chum_role {
@@ -225,6 +232,26 @@ typedef enum chum_skill {
     CHUM_SKILL_SECURITY = 4,
     CHUM_SKILL_MAGIC = 5
 } chum_skill;
+
+typedef enum chum_character_section {
+    CHUM_CHARACTER_ATTRIBUTES = 0,
+    CHUM_CHARACTER_SKILLS = 1,
+    CHUM_CHARACTER_DERIVED = 2,
+    CHUM_CHARACTER_SECTION_COUNT = 3
+} chum_character_section;
+
+typedef enum chum_derived_stat {
+    CHUM_DERIVED_PHYSICAL_MAX = 0,
+    CHUM_DERIVED_STUN_MAX = 1,
+    CHUM_DERIVED_INITIATIVE = 2,
+    CHUM_DERIVED_DEFENSE = 3,
+    CHUM_DERIVED_FIREARMS = 4,
+    CHUM_DERIVED_CLOSE_COMBAT = 5,
+    CHUM_DERIVED_MATRIX = 6,
+    CHUM_DERIVED_SOCIAL = 7,
+    CHUM_DERIVED_SECURITY = 8,
+    CHUM_DERIVED_MAGIC = 9
+} chum_derived_stat;
 
 typedef enum chum_tutorial_route {
     CHUM_TUTORIAL_COMBAT = 0,
@@ -985,6 +1012,19 @@ typedef struct chum_derived_stats {
     int magic_score;
 } chum_derived_stats;
 
+typedef struct chum_character_upgrade_preview {
+    chum_character_section section;
+    int selection;
+    bool available;
+    bool affordable;
+    int cost;
+    int current_rank;
+    int next_rank;
+    chum_derived_stats before;
+    chum_derived_stats after;
+    uint32_t changed_mask;
+} chum_character_upgrade_preview;
+
 typedef struct chum_equipment_preview {
     bool owned;
     bool compatible;
@@ -1198,6 +1238,18 @@ typedef struct chum_advancement_report {
     int migrations;
     int roundtrips;
 } chum_advancement_report;
+
+typedef struct chum_character_sheet_report {
+    int stats;
+    int explanations;
+    int attributes;
+    int skills;
+    int previews;
+    int deltas;
+    int locks;
+    int sections;
+    int roundtrips;
+} chum_character_sheet_report;
 
 typedef struct chum_world_topology_report {
     int areas;
@@ -1564,6 +1616,16 @@ game_event game_open_character(game_state *game);
 game_event game_character_toggle_section(game_state *game);
 bool game_derive_stats(const chum_crew_member *member,
                        chum_derived_stats *derived);
+const char *game_derived_stat_name(chum_derived_stat stat);
+const char *game_derived_stat_abbreviation(chum_derived_stat stat);
+const char *game_derived_stat_formula(chum_derived_stat stat);
+const char *game_derived_stat_purpose(chum_derived_stat stat);
+int game_derived_stat_value(const chum_derived_stats *derived,
+                            chum_derived_stat stat);
+bool game_character_upgrade_preview(
+    const chum_crew_member *member,
+    chum_character_section section, int selection,
+    chum_character_upgrade_preview *preview);
 bool game_validate_build(const chum_crew_member *member,
                          char *error, size_t error_size);
 int game_attribute_upgrade_cost(const chum_crew_member *member,
@@ -1596,6 +1658,8 @@ bool game_standard_attack_aim(game_state *game, int crew_index,
 bool game_standard_attack_preview(const game_state *game, int crew_index,
                                   int enemy_index,
                                   chum_shot_preview *preview);
+bool game_standard_attack_melee_target(const game_state *game,
+                                       int *enemy_index);
 void game_standard_attack_cancel(game_state *game);
 game_event game_matrix_action(game_state *game, chum_program program);
 game_event game_enter_matrix(game_state *game);
@@ -1770,6 +1834,9 @@ bool game_archetype_route_selftest(
 bool game_advancement_selftest(
     char *error, size_t error_size,
     chum_advancement_report *report);
+bool game_character_sheet_selftest(
+    char *error, size_t error_size,
+    chum_character_sheet_report *report);
 bool game_world_topology_selftest(
     char *error, size_t error_size,
     chum_world_topology_report *report);

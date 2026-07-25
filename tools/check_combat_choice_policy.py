@@ -415,7 +415,7 @@ def validate(
     ):
         if token not in handle:
             fail(f"combat category input route is missing: {token}")
-    for token in ("ENTER/Z FIRE", "7ITEM", "9MEL", "0TAKE"):
+    for token in ("ENTER/Z FIRE", "7ITEM", "Z/9 BUTT", "0TAKE"):
         if token not in render_source:
             fail(f"rendered combat category prompt is missing: {token}")
     for token in (

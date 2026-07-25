@@ -140,7 +140,7 @@ EXPECTED_GOLDENS = [
     {
         "id": "reduced-effects",
         "size": [960, 540],
-        "crc32": "116aa9dd",
+        "crc32": "3025c311",
     },
 ]
 EXPECTED_AUTOMATED = {
@@ -360,7 +360,7 @@ def validate(
             "--accessibility-check",
             "--accessibility",
             "PASS accessibility settings=6 text-speeds=4 battle-speeds=3",
-            "0.46.0",
+            "0.47.0",
         ),
         "accessibility CLI acceptance",
     )
@@ -389,7 +389,7 @@ def validate(
             "$(ACCESSIBILITY_CHECKER)",
             "./$(BIN) --accessibility-test build/accessibility",
             "./$(BIN) --accessibility-check accessibility.cfg",
-            "chumrunner-0.46.0.tar.gz",
+            "chumrunner-0.47.0.tar.gz",
         ),
         "accessibility build wiring",
     )

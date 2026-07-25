@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-RUNNER-012",
+  "sections": [
+    {
+      "id": "attributes",
+      "rows": 6,
+      "action": "purchase",
+      "display": "rank-cost-and-derived-preview"
+    },
+    {
+      "id": "skills",
+      "rows": 6,
+      "action": "purchase",
+      "display": "rank-cost-and-derived-preview"
+    },
+    {
+      "id": "derived",
+      "rows": 10,
+      "action": "explain",
+      "display": "live-value-formula-and-purpose"
+    }
+  ],
+  "derived_stats": [
+    {
+      "id": "physical-max",
+      "label": "PHYSICAL MAX",
+      "abbreviation": "PHYS",
+      "formula": "40 + GRT*8 + POW*4 + RESILIENCE*3",
+      "purpose": "Sets maximum physical condition."
+    },
+    {
+      "id": "stun-max",
+      "label": "STUN MAX",
+      "abbreviation": "STUN",
+      "formula": "8 + WIL*2 + RESILIENCE",
+      "purpose": "Sets maximum Stun condition."
+    },
+    {
+      "id": "initiative",
+      "label": "INITIATIVE",
+      "abbreviation": "INIT",
+      "formula": "RFX*2 + LOG + REFLEX AUGMENT",
+      "purpose": "Shows readiness for turn-order planning."
+    },
+    {
+      "id": "defense",
+      "label": "DEFENSE",
+      "abbreviation": "DEF",
+      "formula": "RFX + GRT + SECURITY + REFLEX/SENSOR AUG",
+      "purpose": "Reduces incoming physical damage."
+    },
+    {
+      "id": "firearms",
+      "label": "FIREARMS",
+      "abbreviation": "FIRE",
+      "formula": "RFX + FIREARMS*2 + REFLEX AUGMENT",
+      "purpose": "Drives firearm accuracy, damage, and route checks."
+    },
+    {
+      "id": "close-combat",
+      "label": "CLOSE COMBAT",
+      "abbreviation": "CLOSE",
+      "formula": "POW + CLOSE*2 + REFLEX AUGMENT",
+      "purpose": "Drives melee damage, restraint, and route checks."
+    },
+    {
+      "id": "matrix",
+      "label": "MATRIX",
+      "abbreviation": "MATRIX",
+      "formula": "LOG + MATRIX*2 + MATRIX AUGMENT",
+      "purpose": "Drives program success, attack, and feedback."
+    },
+    {
+      "id": "social",
+      "label": "SOCIAL",
+      "abbreviation": "SOCIAL",
+      "formula": "PRE + SOCIAL*2",
+      "purpose": "Drives dialogue choices and contract leverage."
+    },
+    {
+      "id": "security",
+      "label": "SECURITY",
+      "abbreviation": "SEC",
+      "formula": "RFX + SECURITY*2 + CONTROL/SENSOR AUG",
+      "purpose": "Drives stealth, sensors, locks, and technical routes."
+    },
+    {
+      "id": "magic",
+      "label": "MAGIC",
+      "abbreviation": "MAGIC",
+      "formula": "MAX(0,WIL + MAGIC*2 - STRAIN*2 - SUSTAIN*2)",
+      "purpose": "Drives spell force and resistance; strain lowers it."
+    }
+  ],
+  "upgrade_preview": {
+    "source": "non-mutating-member-copy",
+    "covers": [
+      "attributes",
+      "skills"
+    ],
+    "shows": [
+      "rank-transition",
+      "cost",
+      "affordability",
+      "derived-deltas"
+    ],
+    "attribute_rows": 6,
+    "skill_rows": 6,
+    "purchase_parity_checks": 12,
+    "lock_checks": 2
+  },
+  "save_contract": {
+    "version": 12,
+    "bytes": 4096,
+    "persisted_fields": [
+      "character_section",
+      "character_cursor"
+    ],
+    "sections": 3,
+    "roundtrips": 3,
+    "new_wire_fields": 0
+  },
+  "native_test": {
+    "function": "game_character_sheet_selftest",
+    "command": "--character-sheet-test",
+    "make_target": "test-character-sheet",
+    "stats": 10,
+    "explanations": 10,
+    "attributes": 6,
+    "skills": 6,
+    "previews": 12,
+    "deltas": 12,
+    "locks": 2,
+    "sections": 3,
+    "roundtrips": 3
+  },
+  "render_contract": {
+    "width": 960,
+    "height": 540,
+    "attribute_crc32": "6f91f38d",
+    "derived_crc32": "5bec58de"
+  }
+}

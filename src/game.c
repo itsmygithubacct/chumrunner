@@ -119,6 +119,51 @@ static const chum_attribute SKILL_ATTRIBUTES[CHUM_SKILL_COUNT] = {
     CHUM_ATTRIBUTE_WILL
 };
 
+static const char *const DERIVED_STAT_NAMES[CHUM_DERIVED_STAT_COUNT] = {
+    "PHYSICAL MAX",
+    "STUN MAX",
+    "INITIATIVE",
+    "DEFENSE",
+    "FIREARMS",
+    "CLOSE COMBAT",
+    "MATRIX",
+    "SOCIAL",
+    "SECURITY",
+    "MAGIC"
+};
+
+static const char *const
+DERIVED_STAT_ABBREVIATIONS[CHUM_DERIVED_STAT_COUNT] = {
+    "PHYS", "STUN", "INIT", "DEF", "FIRE",
+    "CLOSE", "MATRIX", "SOCIAL", "SEC", "MAGIC"
+};
+
+static const char *const DERIVED_STAT_FORMULAS[CHUM_DERIVED_STAT_COUNT] = {
+    "40 + GRT*8 + POW*4 + RESILIENCE*3",
+    "8 + WIL*2 + RESILIENCE",
+    "RFX*2 + LOG + REFLEX AUGMENT",
+    "RFX + GRT + SECURITY + REFLEX/SENSOR AUG",
+    "RFX + FIREARMS*2 + REFLEX AUGMENT",
+    "POW + CLOSE*2 + REFLEX AUGMENT",
+    "LOG + MATRIX*2 + MATRIX AUGMENT",
+    "PRE + SOCIAL*2",
+    "RFX + SECURITY*2 + CONTROL/SENSOR AUG",
+    "MAX(0,WIL + MAGIC*2 - STRAIN*2 - SUSTAIN*2)"
+};
+
+static const char *const DERIVED_STAT_PURPOSES[CHUM_DERIVED_STAT_COUNT] = {
+    "Sets maximum physical condition.",
+    "Sets maximum Stun condition.",
+    "Shows readiness for turn-order planning.",
+    "Reduces incoming physical damage.",
+    "Drives firearm accuracy, damage, and route checks.",
+    "Drives melee damage, restraint, and route checks.",
+    "Drives program success, attack, and feedback.",
+    "Drives dialogue choices and contract leverage.",
+    "Drives stealth, sensors, locks, and technical routes.",
+    "Drives spell force and resistance; strain lowers it."
+};
+
 const char *game_crew_name(int index)
 {
     return index >= 0 && index < CHUM_CREW_COUNT ? CREW_NAMES[index] : "?";
@@ -154,6 +199,34 @@ const char *game_skill_name(chum_skill skill)
 {
     return skill >= CHUM_SKILL_FIREARMS && skill <= CHUM_SKILL_MAGIC ?
            SKILL_NAMES[(int)skill] : "?";
+}
+
+const char *game_derived_stat_name(chum_derived_stat stat)
+{
+    return stat >= CHUM_DERIVED_PHYSICAL_MAX &&
+           stat <= CHUM_DERIVED_MAGIC ?
+           DERIVED_STAT_NAMES[(int)stat] : "?";
+}
+
+const char *game_derived_stat_abbreviation(chum_derived_stat stat)
+{
+    return stat >= CHUM_DERIVED_PHYSICAL_MAX &&
+           stat <= CHUM_DERIVED_MAGIC ?
+           DERIVED_STAT_ABBREVIATIONS[(int)stat] : "?";
+}
+
+const char *game_derived_stat_formula(chum_derived_stat stat)
+{
+    return stat >= CHUM_DERIVED_PHYSICAL_MAX &&
+           stat <= CHUM_DERIVED_MAGIC ?
+           DERIVED_STAT_FORMULAS[(int)stat] : "?";
+}
+
+const char *game_derived_stat_purpose(chum_derived_stat stat)
+{
+    return stat >= CHUM_DERIVED_PHYSICAL_MAX &&
+           stat <= CHUM_DERIVED_MAGIC ?
+           DERIVED_STAT_PURPOSES[(int)stat] : "?";
 }
 
 const char *game_runner_state_name(chum_runner_state state)
@@ -347,6 +420,20 @@ static void clear_enemy_attack(game_state *game)
 void game_standard_attack_cancel(game_state *game)
 {
     clear_standard_attack(game);
+}
+
+bool game_standard_attack_melee_target(const game_state *game,
+                                       int *enemy_index)
+{
+    int decoded;
+    if (!game ||
+        game->standard_attack_target >= -1 ||
+        game->standard_attack_target < -(CHUM_ENEMY_MAX + 1))
+        return false;
+    decoded = -(game->standard_attack_target + 2);
+    if (decoded < 0 || decoded >= game->enemy_count) return false;
+    if (enemy_index) *enemy_index = decoded;
+    return true;
 }
 
 static bool fail_test(char *error, size_t error_size, const char *message)
@@ -3218,6 +3305,35 @@ bool game_derive_stats(const chum_crew_member *member,
     return true;
 }
 
+int game_derived_stat_value(const chum_derived_stats *derived,
+                            chum_derived_stat stat)
+{
+    if (!derived) return -1;
+    switch (stat) {
+    case CHUM_DERIVED_PHYSICAL_MAX:
+        return derived->physical_max;
+    case CHUM_DERIVED_STUN_MAX:
+        return derived->stun_max;
+    case CHUM_DERIVED_INITIATIVE:
+        return derived->initiative;
+    case CHUM_DERIVED_DEFENSE:
+        return derived->defense;
+    case CHUM_DERIVED_FIREARMS:
+        return derived->firearm_score;
+    case CHUM_DERIVED_CLOSE_COMBAT:
+        return derived->close_combat_score;
+    case CHUM_DERIVED_MATRIX:
+        return derived->matrix_score;
+    case CHUM_DERIVED_SOCIAL:
+        return derived->social_score;
+    case CHUM_DERIVED_SECURITY:
+        return derived->security_score;
+    case CHUM_DERIVED_MAGIC:
+        return derived->magic_score;
+    }
+    return -1;
+}
+
 bool game_validate_build(const chum_crew_member *member,
                          char *error, size_t error_size)
 {
@@ -3679,13 +3795,24 @@ game_event game_tutorial_attempt(game_state *game,
     return game_cinematic_start(game, 0);
 }
 
+static int character_section_size(int section)
+{
+    if (section == CHUM_CHARACTER_ATTRIBUTES)
+        return CHUM_ATTRIBUTE_COUNT;
+    if (section == CHUM_CHARACTER_SKILLS)
+        return CHUM_SKILL_COUNT;
+    if (section == CHUM_CHARACTER_DERIVED)
+        return CHUM_DERIVED_STAT_COUNT;
+    return 0;
+}
+
 game_event game_open_character(game_state *game)
 {
     if (!game || game->mode != GAME_MODE_WORLD)
         return GAME_EVENT_NONE;
     game->mode = GAME_MODE_CHARACTER;
     game->character_crew = game->active_crew;
-    game->character_section = 0;
+    game->character_section = CHUM_CHARACTER_ATTRIBUTES;
     game->character_cursor = 0;
     set_message(game, "Character sheet opened. Purchases are final.");
     return GAME_EVENT_CONFIRM;
@@ -3695,11 +3822,20 @@ game_event game_character_toggle_section(game_state *game)
 {
     if (!game || game->mode != GAME_MODE_CHARACTER)
         return GAME_EVENT_NONE;
-    game->character_section = game->character_section ? 0 : 1;
+    game->character_section =
+        (game->character_section + 1) % CHUM_CHARACTER_SECTION_COUNT;
     game->character_cursor = 0;
-    set_message(game, game->character_section ?
-                "Skill upgrades use linked attributes as prerequisites." :
-                "Attributes improve several derived scores at once.");
+    if (game->character_section == CHUM_CHARACTER_ATTRIBUTES)
+        set_message(
+            game, "Attributes improve several derived scores at once.");
+    else if (game->character_section == CHUM_CHARACTER_SKILLS)
+        set_message(
+            game,
+            "Skill upgrades use linked attributes as prerequisites.");
+    else
+        set_message(
+            game,
+            "Derived scores show their formula and gameplay effect.");
     return GAME_EVENT_CONFIRM;
 }
 
@@ -3726,6 +3862,62 @@ int game_skill_upgrade_cost(const chum_crew_member *member,
             member->attributes[SKILL_ATTRIBUTES[(int)skill]] + 1)
         return -1;
     return current + 1;
+}
+
+bool game_character_upgrade_preview(
+    const chum_crew_member *member,
+    chum_character_section section, int selection,
+    chum_character_upgrade_preview *preview)
+{
+    chum_character_upgrade_preview result = {0};
+    chum_crew_member upgraded;
+    int stat;
+    if (!member || !preview ||
+        (section != CHUM_CHARACTER_ATTRIBUTES &&
+         section != CHUM_CHARACTER_SKILLS) ||
+        selection < 0 ||
+        (section == CHUM_CHARACTER_ATTRIBUTES &&
+         selection >= CHUM_ATTRIBUTE_COUNT) ||
+        (section == CHUM_CHARACTER_SKILLS &&
+         selection >= CHUM_SKILL_COUNT) ||
+        !game_derive_stats(member, &result.before))
+        return false;
+    result.section = section;
+    result.selection = selection;
+    upgraded = *member;
+    if (section == CHUM_CHARACTER_ATTRIBUTES) {
+        result.current_rank = member->attributes[selection];
+        result.cost = game_attribute_upgrade_cost(
+            member, (chum_attribute)selection);
+        if (result.cost >= 0)
+            upgraded.attributes[selection]++;
+    } else {
+        result.current_rank = member->skills[selection];
+        result.cost = game_skill_upgrade_cost(
+            member, (chum_skill)selection);
+        if (result.cost >= 0)
+            upgraded.skills[selection]++;
+    }
+    result.available = result.cost >= 0;
+    result.affordable =
+        result.available && member->advancement >= result.cost;
+    result.next_rank =
+        result.current_rank + (result.available ? 1 : 0);
+    if (result.available) {
+        if (!game_derive_stats(&upgraded, &result.after))
+            return false;
+    } else {
+        result.after = result.before;
+    }
+    for (stat = 0; stat < CHUM_DERIVED_STAT_COUNT; ++stat)
+        if (game_derived_stat_value(
+                &result.before, (chum_derived_stat)stat) !=
+            game_derived_stat_value(
+                &result.after, (chum_derived_stat)stat))
+            result.changed_mask |=
+                UINT32_C(1) << (unsigned int)stat;
+    *preview = result;
+    return true;
 }
 
 bool game_advancement_refunds_allowed(void)
@@ -4769,12 +4961,12 @@ game_event game_move(game_state *game, int dx, int dy)
                     game_crew_name(game->character_crew));
             }
         } else {
+            int section_size =
+                character_section_size(game->character_section);
+            if (section_size <= 0) return GAME_EVENT_NONE;
             game->character_cursor =
-                (game->character_cursor + dy +
-                 (game->character_section ?
-                  CHUM_SKILL_COUNT : CHUM_ATTRIBUTE_COUNT)) %
-                (game->character_section ?
-                 CHUM_SKILL_COUNT : CHUM_ATTRIBUTE_COUNT);
+                (game->character_cursor + dy + section_size) %
+                section_size;
         }
         return GAME_EVENT_CONFIRM;
     }
@@ -5958,14 +6150,26 @@ game_event game_action(game_state *game)
     if (!game) return GAME_EVENT_NONE;
     if (game->mode == GAME_MODE_NEW_GAME)
         return game_new_game_confirm(game);
-    if (game->mode == GAME_MODE_CHARACTER)
-        return game->character_section ?
-               game_buy_skill(
-                   game, game->character_crew,
-                   (chum_skill)game->character_cursor) :
-               game_buy_attribute(
-                   game, game->character_crew,
-                   (chum_attribute)game->character_cursor);
+    if (game->mode == GAME_MODE_CHARACTER) {
+        if (game->character_section == CHUM_CHARACTER_ATTRIBUTES)
+            return game_buy_attribute(
+                game, game->character_crew,
+                (chum_attribute)game->character_cursor);
+        else if (game->character_section == CHUM_CHARACTER_SKILLS)
+            return game_buy_skill(
+                game, game->character_crew,
+                (chum_skill)game->character_cursor);
+        else {
+            chum_derived_stat stat =
+                (chum_derived_stat)game->character_cursor;
+            (void)snprintf(
+                game->message, sizeof game->message,
+                "%s: %s",
+                game_derived_stat_name(stat),
+                game_derived_stat_purpose(stat));
+            return GAME_EVENT_CONFIRM;
+        }
+    }
     if (game->mode == GAME_MODE_INVENTORY) {
         if (game->economy_owner < 0) return GAME_EVENT_NONE;
         if (game->economy_section == CHUM_INVENTORY_ITEMS)
@@ -6623,17 +6827,26 @@ game_event game_tactical_action(game_state *game, chum_action action)
         int distance = battle_distance(
             actor->battle_x, actor->battle_y, target->x, target->y);
         int score;
+        if (action == CHUM_ACTION_MELEE) {
+            clear_standard_attack(game);
+            game->standard_attack_ticks = CHUM_STANDARD_ATTACK_TICKS;
+            game->standard_attack_actor = game->active_crew;
+            game->standard_attack_target = -game->target_enemy - 2;
+        }
         if (distance != 1) {
             set_message(
                 game,
+                action == CHUM_ACTION_MELEE ?
+                "Pistol-butt swing falls short; move adjacent to connect." :
                 "Close actions require an adjacent active hostile.");
-            return GAME_EVENT_CONFIRM;
+            return action == CHUM_ACTION_MELEE ?
+                   GAME_EVENT_MELEE : GAME_EVENT_CONFIRM;
         }
         if (!game_derive_stats(actor, &derived))
             return GAME_EVENT_NONE;
         score = derived.close_combat_score;
-        clear_standard_attack(game);
         if (action == CHUM_ACTION_NONLETHAL) {
+            clear_standard_attack(game);
             int pressure = 12 + score;
             if (game->action_points < 2) {
                 set_message(game, "Nonlethal restraint requires two AP.");
@@ -6658,15 +6871,15 @@ game_event game_tactical_action(game_state *game, chum_action action)
             return GAME_EVENT_HIT;
         }
         facility_add_noise(game, 1);
-        damage = 5 + score + target->armor / 2;
+        damage = CHUM_MELEE_BASE_DAMAGE + score + target->armor / 2;
         if (damage_enemy(game, game->target_enemy, damage, false))
-            return GAME_EVENT_HIT;
+            return GAME_EVENT_MELEE_HIT;
         (void)snprintf(
             game->message, sizeof game->message,
-            "Close strike uses skill %d for %d raw damage at noise 1.",
+            "Pistol butt uses skill %d for %d raw damage at noise 1.",
             score, damage);
         spend_action_points(game, 1);
-        return GAME_EVENT_HIT;
+        return GAME_EVENT_MELEE_HIT;
     }
     if (action == CHUM_ACTION_AIM) {
         clear_standard_attack(game);
@@ -8322,11 +8535,11 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
     if (!message &&
         (game->character_crew < 0 ||
          game->character_crew >= CHUM_CREW_COUNT ||
-         game->character_section < 0 || game->character_section > 1 ||
+         game->character_section < CHUM_CHARACTER_ATTRIBUTES ||
+         game->character_section >= CHUM_CHARACTER_SECTION_COUNT ||
          game->character_cursor < 0 ||
          game->character_cursor >=
-            (game->character_section ?
-             CHUM_SKILL_COUNT : CHUM_ATTRIBUTE_COUNT)))
+            character_section_size(game->character_section)))
         message = "character sheet state is invalid";
     if (!message &&
         (game->economy_owner < -1 ||
@@ -8490,8 +8703,9 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
           (game->mode != GAME_MODE_ENCOUNTER ||
            game->standard_attack_actor < 0 ||
            game->standard_attack_actor >= CHUM_CREW_COUNT ||
-           game->standard_attack_target < 0 ||
-           game->standard_attack_target >= game->enemy_count))))
+           (game->standard_attack_target >= 0 ?
+            game->standard_attack_target >= game->enemy_count :
+            !game_standard_attack_melee_target(game, NULL))))))
         message = "standard attack presentation is invalid";
     if (!message &&
         (game->enemy_attack_ticks < 0 ||
@@ -13296,16 +13510,30 @@ bool game_infiltration_selftest(char *error, size_t error_size)
         return fail_test(
             error, error_size,
             "range bands and armor did not change the shot forecast");
+    game.action_points = 3;
+    hp_before = game.enemies[0].hp;
+    if (game_tactical_action(&game, CHUM_ACTION_MELEE) !=
+            GAME_EVENT_MELEE ||
+        game.enemies[0].hp != hp_before ||
+        game.standard_attack_ticks != CHUM_STANDARD_ATTACK_TICKS ||
+        !game_standard_attack_melee_target(&game, NULL))
+        return fail_test(
+            error, error_size,
+            "out-of-range pistol-butt input did not animate harmlessly");
+    game_standard_attack_cancel(&game);
     game.enemies[0].x = 2;
     game.enemies[0].y = 1;
     game.enemies[0].armor = 2;
     game.action_points = 3;
     hp_before = game.enemies[0].hp;
-    if (game_tactical_action(&game, CHUM_ACTION_MELEE) == GAME_EVENT_NONE ||
-        game.enemies[0].hp >= hp_before)
+    if (game_tactical_action(&game, CHUM_ACTION_MELEE) !=
+            GAME_EVENT_MELEE_HIT ||
+        game.enemies[0].hp >= hp_before ||
+        game.standard_attack_ticks != CHUM_STANDARD_ATTACK_TICKS ||
+        !game_standard_attack_melee_target(&game, NULL))
         return fail_test(
             error, error_size,
-            "close combat did not create an adjacent positioning choice");
+            "pistol butt did not create an adjacent positioning choice");
     game.action_points = 3;
     game.target_enemy = 0;
     game.enemies[0].morale = 1;
@@ -16931,6 +17159,288 @@ bool game_advancement_selftest(
         return fail_test(
             error, error_size,
             "advancement acceptance coverage is incomplete");
+    if (report) *report = result;
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
+static bool character_derived_stats_match(
+    const chum_derived_stats *first,
+    const chum_derived_stats *second)
+{
+    int stat;
+    if (!first || !second) return false;
+    for (stat = 0; stat < CHUM_DERIVED_STAT_COUNT; ++stat)
+        if (game_derived_stat_value(
+                first, (chum_derived_stat)stat) !=
+            game_derived_stat_value(
+                second, (chum_derived_stat)stat))
+            return false;
+    return true;
+}
+
+bool game_character_sheet_selftest(
+    char *error, size_t error_size,
+    chum_character_sheet_report *report)
+{
+    chum_character_sheet_report result = {0};
+    chum_crew_member baseline;
+    chum_derived_stats baseline_stats;
+    game_state game;
+    int index;
+    if (report) (void)memset(report, 0, sizeof *report);
+
+    game_init(&game);
+    baseline = game.crew[0];
+    for (index = 0; index < CHUM_ATTRIBUTE_COUNT; ++index)
+        baseline.attributes[index] = 5;
+    for (index = 0; index < CHUM_SKILL_COUNT; ++index)
+        baseline.skills[index] = 2;
+    baseline.advancement = CHUM_ADVANCEMENT_MAX;
+    sync_member_derived(&baseline, false);
+    if (!game_derive_stats(&baseline, &baseline_stats))
+        return fail_test(
+            error, error_size,
+            "character-sheet baseline derivation failed");
+
+    for (index = 0; index < CHUM_DERIVED_STAT_COUNT; ++index) {
+        chum_derived_stat stat = (chum_derived_stat)index;
+        const char *name = game_derived_stat_name(stat);
+        const char *abbreviation =
+            game_derived_stat_abbreviation(stat);
+        const char *formula = game_derived_stat_formula(stat);
+        const char *purpose = game_derived_stat_purpose(stat);
+        if (!name || !abbreviation || !formula || !purpose ||
+            name[0] == '\0' || abbreviation[0] == '\0' ||
+            formula[0] == '\0' || purpose[0] == '\0' ||
+            strcmp(name, "?") == 0 ||
+            strcmp(abbreviation, "?") == 0 ||
+            strcmp(formula, "?") == 0 ||
+            strcmp(purpose, "?") == 0 ||
+            game_derived_stat_value(&baseline_stats, stat) < 0)
+            return fail_test(
+                error, error_size,
+                "a derived statistic lacks an explanation");
+        result.stats++;
+        result.explanations++;
+    }
+
+    for (index = 0; index < CHUM_ATTRIBUTE_COUNT; ++index) {
+        chum_character_upgrade_preview preview;
+        chum_crew_member unchanged = baseline;
+        chum_derived_stats purchased;
+        game_state purchase;
+        int cost = game_attribute_upgrade_cost(
+            &baseline, (chum_attribute)index);
+        if (!game_character_upgrade_preview(
+                &baseline, CHUM_CHARACTER_ATTRIBUTES,
+                index, &preview) ||
+            memcmp(&baseline, &unchanged, sizeof baseline) != 0 ||
+            !preview.available || !preview.affordable ||
+            preview.cost != cost ||
+            preview.current_rank != baseline.attributes[index] ||
+            preview.next_rank != baseline.attributes[index] + 1 ||
+            preview.changed_mask == 0u ||
+            !character_derived_stats_match(
+                &preview.before, &baseline_stats))
+            return fail_test(
+                error, error_size,
+                "attribute preview is incomplete or mutates its source");
+        game_init(&purchase);
+        purchase.mode = GAME_MODE_CHARACTER;
+        purchase.character_crew = 0;
+        purchase.character_section = CHUM_CHARACTER_ATTRIBUTES;
+        purchase.character_cursor = index;
+        purchase.crew[0] = baseline;
+        if (game_buy_attribute(
+                &purchase, 0, (chum_attribute)index) !=
+                GAME_EVENT_REWARD ||
+            purchase.crew[0].attributes[index] !=
+                preview.next_rank ||
+            purchase.crew[0].advancement !=
+                baseline.advancement - preview.cost ||
+            !game_derive_stats(&purchase.crew[0], &purchased) ||
+            !character_derived_stats_match(
+                &preview.after, &purchased))
+            return fail_test(
+                error, error_size,
+                "attribute preview differs from its purchase");
+        result.attributes++;
+        result.previews++;
+        result.deltas++;
+    }
+
+    for (index = 0; index < CHUM_SKILL_COUNT; ++index) {
+        chum_character_upgrade_preview preview;
+        chum_crew_member unchanged = baseline;
+        chum_derived_stats purchased;
+        game_state purchase;
+        int cost = game_skill_upgrade_cost(
+            &baseline, (chum_skill)index);
+        if (!game_character_upgrade_preview(
+                &baseline, CHUM_CHARACTER_SKILLS,
+                index, &preview) ||
+            memcmp(&baseline, &unchanged, sizeof baseline) != 0 ||
+            !preview.available || !preview.affordable ||
+            preview.cost != cost ||
+            preview.current_rank != baseline.skills[index] ||
+            preview.next_rank != baseline.skills[index] + 1 ||
+            preview.changed_mask == 0u ||
+            !character_derived_stats_match(
+                &preview.before, &baseline_stats))
+            return fail_test(
+                error, error_size,
+                "skill preview is incomplete or mutates its source");
+        game_init(&purchase);
+        purchase.mode = GAME_MODE_CHARACTER;
+        purchase.character_crew = 0;
+        purchase.character_section = CHUM_CHARACTER_SKILLS;
+        purchase.character_cursor = index;
+        purchase.crew[0] = baseline;
+        if (game_buy_skill(
+                &purchase, 0, (chum_skill)index) !=
+                GAME_EVENT_REWARD ||
+            purchase.crew[0].skills[index] != preview.next_rank ||
+            purchase.crew[0].advancement !=
+                baseline.advancement - preview.cost ||
+            !game_derive_stats(&purchase.crew[0], &purchased) ||
+            !character_derived_stats_match(
+                &preview.after, &purchased))
+            return fail_test(
+                error, error_size,
+                "skill preview differs from its purchase");
+        result.skills++;
+        result.previews++;
+        result.deltas++;
+    }
+
+    {
+        chum_character_upgrade_preview preview;
+        chum_crew_member capped = baseline;
+        capped.attributes[CHUM_ATTRIBUTE_POWER] =
+            CHUM_ATTRIBUTE_MAX;
+        if (!game_character_upgrade_preview(
+                &capped, CHUM_CHARACTER_ATTRIBUTES,
+                CHUM_ATTRIBUTE_POWER, &preview) ||
+            preview.available || preview.affordable ||
+            preview.cost != -1 || preview.changed_mask != 0u ||
+            preview.current_rank != CHUM_ATTRIBUTE_MAX ||
+            preview.next_rank != CHUM_ATTRIBUTE_MAX ||
+            !character_derived_stats_match(
+                &preview.before, &preview.after))
+            return fail_test(
+                error, error_size,
+                "attribute cap preview is not atomic");
+        result.locks++;
+
+        capped = baseline;
+        capped.attributes[CHUM_ATTRIBUTE_REFLEX] = 1;
+        capped.skills[CHUM_SKILL_FIREARMS] = 2;
+        if (!game_character_upgrade_preview(
+                &capped, CHUM_CHARACTER_SKILLS,
+                CHUM_SKILL_FIREARMS, &preview) ||
+            preview.available || preview.affordable ||
+            preview.cost != -1 || preview.changed_mask != 0u ||
+            preview.current_rank != 2 || preview.next_rank != 2 ||
+            !character_derived_stats_match(
+                &preview.before, &preview.after))
+            return fail_test(
+                error, error_size,
+                "skill prerequisite preview is not atomic");
+        result.locks++;
+
+        capped = baseline;
+        capped.advancement = 0;
+        if (!game_character_upgrade_preview(
+                &capped, CHUM_CHARACTER_SKILLS,
+                CHUM_SKILL_SOCIAL, &preview) ||
+            !preview.available || preview.affordable ||
+            preview.cost < 0 || preview.changed_mask == 0u)
+            return fail_test(
+                error, error_size,
+                "preview does not distinguish cost from affordability");
+    }
+
+    game_init(&game);
+    if (game_open_character(&game) == GAME_EVENT_NONE ||
+        game.character_section != CHUM_CHARACTER_ATTRIBUTES ||
+        game.character_cursor != 0)
+        return fail_test(
+            error, error_size,
+            "character-sheet attribute page did not open");
+    result.sections++;
+    if (game_character_toggle_section(&game) == GAME_EVENT_NONE ||
+        game.character_section != CHUM_CHARACTER_SKILLS ||
+        game.character_cursor != 0)
+        return fail_test(
+            error, error_size,
+            "character-sheet skill page did not open");
+    result.sections++;
+    if (game_character_toggle_section(&game) == GAME_EVENT_NONE ||
+        game.character_section != CHUM_CHARACTER_DERIVED ||
+        game.character_cursor != 0)
+        return fail_test(
+            error, error_size,
+            "character-sheet derived page did not open");
+    result.sections++;
+    {
+        chum_crew_member unchanged = game.crew[game.character_crew];
+        game.character_cursor = CHUM_DERIVED_DEFENSE;
+        if (game_action(&game) != GAME_EVENT_CONFIRM ||
+            memcmp(
+                &unchanged, &game.crew[game.character_crew],
+                sizeof unchanged) != 0 ||
+            strstr(game.message, "DEFENSE") == NULL ||
+            strstr(game.message, "physical damage") == NULL)
+            return fail_test(
+                error, error_size,
+                "derived-stat explanation action changed the build");
+    }
+    if (game_character_toggle_section(&game) == GAME_EVENT_NONE ||
+        game.character_section != CHUM_CHARACTER_ATTRIBUTES)
+        return fail_test(
+            error, error_size,
+            "character-sheet page cycle did not wrap");
+
+    for (index = CHUM_CHARACTER_ATTRIBUTES;
+         index < CHUM_CHARACTER_SECTION_COUNT; ++index) {
+        uint8_t first[GAME_SAVE_BYTES];
+        uint8_t second[GAME_SAVE_BYTES];
+        game_state restored;
+        game_init(&game);
+        if (game_open_character(&game) == GAME_EVENT_NONE)
+            return fail_test(
+                error, error_size,
+                "character-sheet round-trip fixture did not open");
+        game.character_section = index;
+        game.character_cursor = character_section_size(index) - 1;
+        if (game_save_encode(&game, first) != GAME_SAVE_BYTES ||
+            !game_save_decode(&restored, first, sizeof first) ||
+            game_save_encode(&restored, second) != GAME_SAVE_BYTES ||
+            memcmp(first, second, sizeof first) != 0 ||
+            restored.character_section != index ||
+            restored.character_cursor !=
+                character_section_size(index) - 1)
+            return fail_test(
+                error, error_size,
+                "character-sheet page did not round-trip canonically");
+        result.roundtrips++;
+    }
+
+    if (result.stats != CHUM_DERIVED_STAT_COUNT ||
+        result.explanations != CHUM_DERIVED_STAT_COUNT ||
+        result.attributes != CHUM_ATTRIBUTE_COUNT ||
+        result.skills != CHUM_SKILL_COUNT ||
+        result.previews !=
+            CHUM_ATTRIBUTE_COUNT + CHUM_SKILL_COUNT ||
+        result.deltas !=
+            CHUM_ATTRIBUTE_COUNT + CHUM_SKILL_COUNT ||
+        result.locks != 2 ||
+        result.sections != CHUM_CHARACTER_SECTION_COUNT ||
+        result.roundtrips != CHUM_CHARACTER_SECTION_COUNT)
+        return fail_test(
+            error, error_size,
+            "character-sheet acceptance coverage is incomplete");
     if (report) *report = result;
     if (error && error_size) error[0] = '\0';
     return true;

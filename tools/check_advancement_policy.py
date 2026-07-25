@@ -317,7 +317,9 @@ def validate(
     for token in (
         "game_attribute_upgrade_cost(",
         "game_skill_upgrade_cost(",
-        "COSTS ARE SHOWN; PURCHASES ARE FINAL.",
+        "game_character_upgrade_preview(",
+        "LOCKED BY CAP OR PREREQUISITE",
+        "format_character_preview_deltas(",
     ):
         if token not in render_source:
             fail(f"character-sheet transparency is missing: {token}")

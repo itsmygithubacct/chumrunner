@@ -59,6 +59,12 @@ static void play_event(game_audio *audio, game_event event)
         game_audio_play(audio, GAME_AUDIO_REWARD);
     else if (event == GAME_EVENT_CINEMATIC)
         game_audio_play(audio, GAME_AUDIO_DIALOGUE);
+    else if (event == GAME_EVENT_MELEE)
+        game_audio_play(audio, GAME_AUDIO_MELEE);
+    else if (event == GAME_EVENT_MELEE_HIT) {
+        game_audio_play(audio, GAME_AUDIO_MELEE);
+        game_audio_play(audio, GAME_AUDIO_HIT);
+    }
 }
 
 static bool init_state_store(kilixstate_store *store, const char *base)
@@ -237,6 +243,32 @@ static int runner_ai_test(void)
         report.retreat_checks,
         report.deterministic_replays,
         report.canonical_roundtrips);
+    return EXIT_SUCCESS;
+}
+
+static int character_sheet_test(void)
+{
+    char error[192];
+    chum_character_sheet_report report = {0};
+    if (!game_character_sheet_selftest(
+            error, sizeof error, &report)) {
+        (void)fprintf(
+            stderr, "FAIL character sheet: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS character-sheet stats=%d explanations=%d "
+        "attributes=%d skills=%d previews=%d deltas=%d "
+        "locks=%d sections=%d roundtrips=%d\n",
+        report.stats,
+        report.explanations,
+        report.attributes,
+        report.skills,
+        report.previews,
+        report.deltas,
+        report.locks,
+        report.sections,
+        report.roundtrips);
     return EXIT_SUCCESS;
 }
 
@@ -674,6 +706,7 @@ static int render_test(const char *path)
     uint32_t hash;
     uint32_t recoil_hash;
     uint32_t enemy_attack_hash;
+    uint32_t melee_hash;
     uint32_t downed_hash;
     uint32_t world_hash;
     uint32_t dialogue_hash;
@@ -688,6 +721,7 @@ static int render_test(const char *path)
     uint32_t new_game_hash;
     uint32_t onboarding_hash;
     uint32_t character_hash;
+    uint32_t character_derived_hash;
     uint32_t inventory_hash;
     uint32_t vendor_hash;
     uint32_t services_hash;
@@ -1111,9 +1145,64 @@ static int render_test(const char *path)
         ki_td_soft_renderer_destroy(&renderer);
         return EXIT_FAILURE;
     }
+
+    game_init(&game);
+    if (game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    game.enemy_count = 1;
+    game.target_enemy = 0;
+    game.active_crew = 0;
+    game.action_points = 2;
+    game.crew[0].battle_x = 1;
+    game.crew[0].battle_y = 3;
+    game.enemies[0].x = 2;
+    game.enemies[0].y = 3;
+    game.enemies[0].hp = 200;
+    game.enemies[0].max_hp = 200;
+    if (game_tactical_action(&game, CHUM_ACTION_MELEE) !=
+            GAME_EVENT_MELEE_HIT ||
+        !game_standard_attack_melee_target(&game, NULL)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    game.standard_attack_ticks = CHUM_STANDARD_ATTACK_TICKS - 5;
+    if (!game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    melee_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(&renderer, path, "melee")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    game_init(&game);
+    if (game_open_character(&game) == GAME_EVENT_NONE ||
+        game_character_toggle_section(&game) == GAME_EVENT_NONE ||
+        game_character_toggle_section(&game) == GAME_EVENT_NONE) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    game.character_cursor = CHUM_DERIVED_SECURITY;
+    if (!game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    character_derived_hash =
+        kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(
+            &renderer, path, "character-derived")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
     if (hash != GAME_EXPECTED_RENDER_CRC ||
         recoil_hash != GAME_EXPECTED_RECOIL_RENDER_CRC ||
         enemy_attack_hash != GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC ||
+        melee_hash != GAME_EXPECTED_MELEE_RENDER_CRC ||
         world_hash != GAME_EXPECTED_WORLD_RENDER_CRC ||
         dialogue_hash != GAME_EXPECTED_DIALOGUE_RENDER_CRC ||
         matrix_hash != GAME_EXPECTED_MATRIX_RENDER_CRC ||
@@ -1127,6 +1216,8 @@ static int render_test(const char *path)
         new_game_hash != GAME_EXPECTED_NEW_GAME_RENDER_CRC ||
         onboarding_hash != GAME_EXPECTED_ONBOARDING_RENDER_CRC ||
         character_hash != GAME_EXPECTED_CHARACTER_RENDER_CRC ||
+        character_derived_hash !=
+            GAME_EXPECTED_CHARACTER_DERIVED_RENDER_CRC ||
         inventory_hash != GAME_EXPECTED_INVENTORY_RENDER_CRC ||
         vendor_hash != GAME_EXPECTED_VENDOR_RENDER_CRC ||
         services_hash != GAME_EXPECTED_SERVICES_RENDER_CRC ||
@@ -1135,18 +1226,21 @@ static int render_test(const char *path)
                       "FAIL render hashes game=%s tactical=%08x/%08x "
                       "recoil=%08x/%08x "
                       "enemy-attack=%08x/%08x "
+                      "melee=%08x/%08x "
                       "world=%08x/%08x dialogue=%08x/%08x matrix=%08x/%08x "
                       "brine=%08x/%08x sump=%08x/%08x cinder=%08x/%08x "
                       "pale=%08x/%08x glassbank=%08x/%08x "
                       "interlude=%08x/%08x act2=%08x/%08x "
                       "new-game=%08x/%08x onboarding=%08x/%08x "
-                      "character=%08x/%08x inventory=%08x/%08x "
+                      "character=%08x/%08x derived=%08x/%08x "
+                      "inventory=%08x/%08x "
                       "vendor=%08x/%08x services=%08x/%08x "
                       "terminal=%08x/%08x\n",
                       GAME_PROFILE.id, GAME_EXPECTED_RENDER_CRC, hash,
                       GAME_EXPECTED_RECOIL_RENDER_CRC, recoil_hash,
                       GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC,
                       enemy_attack_hash,
+                      GAME_EXPECTED_MELEE_RENDER_CRC, melee_hash,
                       GAME_EXPECTED_WORLD_RENDER_CRC, world_hash,
                       GAME_EXPECTED_DIALOGUE_RENDER_CRC, dialogue_hash,
                       GAME_EXPECTED_MATRIX_RENDER_CRC, matrix_hash,
@@ -1161,6 +1255,8 @@ static int render_test(const char *path)
                       GAME_EXPECTED_NEW_GAME_RENDER_CRC, new_game_hash,
                       GAME_EXPECTED_ONBOARDING_RENDER_CRC, onboarding_hash,
                       GAME_EXPECTED_CHARACTER_RENDER_CRC, character_hash,
+                      GAME_EXPECTED_CHARACTER_DERIVED_RENDER_CRC,
+                      character_derived_hash,
                       GAME_EXPECTED_INVENTORY_RENDER_CRC, inventory_hash,
                       GAME_EXPECTED_VENDOR_RENDER_CRC, vendor_hash,
                       GAME_EXPECTED_SERVICES_RENDER_CRC, services_hash,
@@ -1170,20 +1266,24 @@ static int render_test(const char *path)
     }
     (void)printf("PASS render game=%s size=%dx%d tactical=%08x "
                  "recoil=%08x enemy-attack=%08x downed=%08x "
+                 "melee=%08x "
                  "world=%08x dialogue=%08x matrix=%08x "
                  "brine=%08x sump=%08x cinder=%08x pale=%08x "
                  "glassbank=%08x "
                  "interlude=%08x act2=%08x new-game=%08x "
-                 "onboarding=%08x character=%08x inventory=%08x "
+                 "onboarding=%08x character=%08x derived=%08x "
+                 "inventory=%08x "
                  "vendor=%08x services=%08x terminal=%08x file=%s\n",
                  GAME_PROFILE.id, renderer.width, renderer.height, hash,
                  recoil_hash, enemy_attack_hash, downed_hash,
+                 melee_hash,
                  world_hash, dialogue_hash, matrix_hash,
                  brine_hash,
                  sump_hash, cinder_hash, pale_hash, glassbank_hash,
                  interlude_hash,
                  act2_interlude_hash, new_game_hash,
-                 onboarding_hash, character_hash, inventory_hash,
+                 onboarding_hash, character_hash,
+                 character_derived_hash, inventory_hash,
                  vendor_hash, services_hash, terminal_hash, path);
     ki_td_soft_renderer_destroy(&renderer);
     return EXIT_SUCCESS;
@@ -2114,9 +2214,14 @@ static void handle_key(const kittykb_event *event, game_state *game,
         result = game_quick_action(game, CHUM_QUICK_SPELL_RELEASE);
     else if (!repeat && game->mode == GAME_MODE_ENCOUNTER &&
              (event->key == KITTYKB_KEY_ENTER ||
-              kittykb_event_matches_key(event, ' ') ||
-              event_letter(event, 'z')))
+              kittykb_event_matches_key(event, (uint32_t)' ')))
         result = game_tactical_action(game, CHUM_ACTION_FIRE);
+    else if (!repeat && game->mode == GAME_MODE_ENCOUNTER &&
+             event_letter(event, 'z'))
+        result = game_tactical_action(
+            game,
+            game->standard_aim_actor >= 0 ?
+            CHUM_ACTION_FIRE : CHUM_ACTION_MELEE);
     else if (!repeat && (event->key == KITTYKB_KEY_ENTER ||
                          kittykb_event_matches_key(event, ' ')))
         result = game_action(game);
@@ -3378,6 +3483,7 @@ static void usage(const char *program)
         "--campaign-cadence-test | "
         "--run-resolution-test | "
         "--runner-ai-test | "
+        "--character-sheet-test | "
         "--economy-test | --contract-test | --infiltration-test | "
         "--combat-choice-test | --recovery-economy-test | "
         "--special-test | --matrix-test | "
@@ -3415,6 +3521,9 @@ int main(int argc, char **argv)
         return run_resolution_test();
     if (argc == 2 && strcmp(argv[1], "--runner-ai-test") == 0)
         return runner_ai_test();
+    if (argc == 2 &&
+        strcmp(argv[1], "--character-sheet-test") == 0)
+        return character_sheet_test();
     if (game_graphics_init()) (void)atexit(game_graphics_shutdown);
     if (argc == 1)
         return run_interactive(
@@ -3510,7 +3619,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.46.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.47.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

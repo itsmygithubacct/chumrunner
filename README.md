@@ -122,12 +122,14 @@ does not own game data or runtime logic.
   balance cannot cover a share, remaining credits are spent and that
   companion's contract lapses to AVAILABLE with one loyalty lost, leaving Rook
   able to take zero-credit recovery work.
-- The character sheet explains every current derived score and upgrade cost.
-  Advancement buys attributes or skills with hard caps and linked-attribute
-  prerequisites. Matrix and Magic ranks are the program and spell expertise
-  paths; individual spell training, program licenses, and full-price
-  higher-tier cyberdeck upgrades remain credit-priced safehouse services.
-  Advancement purchases are final.
+- The three-page character sheet shows every current derived score with its
+  formula and gameplay use. Attribute and skill rows preview rank, exact cost,
+  affordability, and every resulting derived-value change before purchase.
+  Advancement uses hard caps and linked-attribute prerequisites.
+  Matrix and Magic ranks are the program and spell expertise paths;
+  individual spell training, program licenses, and full-price higher-tier
+  cyberdeck upgrades remain credit-priced safehouse services. Advancement
+  purchases are final.
 - Exploration spans eight exterior districts and three linked interiors with
   authored collision, contacts, terminals, mission triggers, locked doors,
   infiltration cover, and explicit extraction routes.
@@ -230,8 +232,10 @@ spells and `U` releases a sustained spell.
 `Z`/`X` cycle the active operative's owned weapon/armor; cyberware changes
 require the clinic. `K` opens the character sheet and
 also makes the viewed conscious runner the active field leader; use A/D to
-change runner, W/S to select a row, `X` to switch attributes/skills, and Enter
-to buy the displayed upgrade. `J` opens the cinematic journal. Dialogue
+change runner, W/S to select a row, `X` to advance through Attributes, Skills,
+and Derived, and Enter to buy an upgrade or explain a derived statistic. The
+formulas, abbreviations, and preview states are documented in
+`docs/character-sheet.md`. `J` opens the cinematic journal. Dialogue
 uses W/S to select among two or three authored routes and Enter to confirm;
 `1`/`2`/`3` choose directly. `Y` and `N` remain shortcuts for the first two
 routes.
@@ -310,6 +314,14 @@ round-trips the existing version-12 posture fields. `make test-runner-ai`
 audits `packaging/runner-ai-policy.json`; the decision rules are documented in
 `docs/runner-ai.md`.
 
+`./chumrunner --character-sheet-test` checks all ten derived-stat
+explanations, all twelve attribute and skill previews against completed
+purchases, cap and prerequisite locks, affordability, the three-page cycle,
+and three canonical version-12 save round trips before graphics
+initialization. `make test-character-sheet` also audits the frozen contract in
+`packaging/character-sheet-policy.json`; player-facing formulas and controls
+are in `docs/character-sheet.md`.
+
 Inventory, supplier, and service screens use A/D to change runner or owner,
 W/S to select a row, and `X` to change inventory section. In inventory, `T`
 moves one unit, `R` moves an authored ammunition bundle, `G` drops, and Enter
@@ -340,7 +352,9 @@ hostile attacks expose their source, target, projectile path, hit response,
 and damage message.
 `2` uses the role action, `3` takes cover, `4` switches operative, `5`
 sets overwatch, `7` uses a context-appropriate item, and
-`9` makes an adjacent melee attack, `0` restrains a low-morale adjacent
+`Z` while not aiming, or `9`, swings the pistol butt even when the selected
+hostile is out of reach; it uses the operative's Close Combat score and deals
+damage when adjacent. `0` restrains a low-morale adjacent
 hostile, `E` interacts with a nearby terminal or objective, and `P` cycles the
 active runner's hold/follow/aggressive posture. `C` cycles learned spells,
 `L` casts the prepared spell for two AP, and `U` releases a sustained spell.
@@ -401,7 +415,7 @@ all 72 nested runner, hostile, and contract fields.
 
 `make test` runs genre contracts, enforced deterministic simulation and
 world/dialogue/matrix/tactical/crew-recoil/hostile-attack/Brine Ward/Sump
-Gardens/Cinder Steps/Pale Quarter/Glassbank/two interlude/new-game/onboarding/character-sheet render
+Gardens/Cinder Steps/Pale Quarter/Glassbank/two interlude/new-game/onboarding/character-sheet/pistol-butt render
 goldens, an actually traversed
 twelve-contract/50,000-tick campaign test, migration fixtures, generated-content
 freshness, deterministic cinematic and journal captures, cinematic
