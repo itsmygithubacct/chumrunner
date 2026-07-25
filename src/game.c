@@ -11421,11 +11421,13 @@ bool game_dialogue_selftest(char *error, size_t error_size)
     const int passenger_prior_dialogue = 1;
     const int repair_dialogue_id = 8;
     const int repair_prior_dialogue = 3;
+    const int choir_dialogue_id = 9;
     const int escrow_id = 5;
     const int order_id = 6;
     const int clue_id = 8;
     const int passenger_clue_id = 9;
     const int repair_clue_id = 10;
+    const int choir_clue_id = 11;
     const int free_runners = CHUM_FACTION_COUNT - 1;
     const int kestrel = 1;
     const int signal_union = 2;
@@ -11434,6 +11436,8 @@ bool game_dialogue_selftest(char *error, size_t error_size)
         game_content_dialogue(passenger_dialogue_id);
     const chum_dialogue *repair_dialogue =
         game_content_dialogue(repair_dialogue_id);
+    const chum_dialogue *choir_dialogue =
+        game_content_dialogue(choir_dialogue_id);
     const chum_dialogue_choice *publish;
     const chum_dialogue_choice *leverage;
     const chum_dialogue_choice *break_order;
@@ -11450,6 +11454,7 @@ bool game_dialogue_selftest(char *error, size_t error_size)
     game_state knowledge_restored;
     game_state passenger;
     game_state repair;
+    game_state choir;
     chum_contract contract_before;
     uint8_t payload[GAME_SAVE_BYTES];
     uint8_t legacy_payload[GAME_SAVE_BYTES];
@@ -11474,7 +11479,10 @@ bool game_dialogue_selftest(char *error, size_t error_size)
         passenger_dialogue->area_id != 1 ||
         !repair_dialogue ||
         repair_dialogue->choice_count != 3u ||
-        repair_dialogue->area_id != 3)
+        repair_dialogue->area_id != 3 ||
+        !choir_dialogue ||
+        choir_dialogue->choice_count != 3u ||
+        choir_dialogue->area_id != 7)
         return fail_test(
             error, error_size,
             "authored three-route dialogue fixture is missing");
@@ -11798,12 +11806,56 @@ bool game_dialogue_selftest(char *error, size_t error_size)
             error, error_size,
             "allied manual-controller route failed");
 
+    game_init(&choir);
+    choir.mission_stage = choir_dialogue_id;
+    choir.area_id = choir_dialogue->area_id;
+    choir.player_x = game_content_area(choir.area_id)->entry_x;
+    choir.player_y = game_content_area(choir.area_id)->entry_y;
+    choir.map_mask =
+        (UINT32_C(1) << CHUM_AREA_COUNT) - UINT32_C(1);
+    choir.active_crew = 1;
+    choir.mode = GAME_MODE_DIALOGUE;
+    choir.dialogue_id = choir_dialogue_id;
+    choir.dialogue_cursor = 2;
+    if (game_dialogue_choice_available(
+            &choir, &choir_dialogue->choices[2],
+            reason, sizeof reason) ||
+        strcmp(reason, "KEY ITEM MISSING") != 0)
+        return fail_test(
+            error, error_size,
+            "Kestrel vault access did not require Field Order 71");
+    choir.key_item_mask |=
+        UINT32_C(1) << (unsigned int)order_id;
+    credits_before = choir.credits;
+    loyalty_before[1] = choir.crew[1].loyalty;
+    if (!game_dialogue_choice_available(
+            &choir, &choir_dialogue->choices[2],
+            reason, sizeof reason) ||
+        game_dialogue_confirm(&choir) != GAME_EVENT_REWARD ||
+        game_dialogue_recorded_choice(
+            &choir, choir_dialogue_id) != 2 ||
+        choir.credits != credits_before + 80 ||
+        choir.mission_id != choir_dialogue_id ||
+        choir.story_contract.state != CHUM_CONTRACT_ACTIVE ||
+        choir.story_contract.target_area != 7 ||
+        choir.faction_reputation[kestrel] != 2 ||
+        choir.contact_reputation[7] != -2 ||
+        choir.crew[1].loyalty != loyalty_before[1] - 3 ||
+        (choir.clue_mask &
+         (UINT32_C(1) << (unsigned int)choir_clue_id)) == 0u ||
+        (choir.consequence_flags &
+         (UINT32_C(1) << (unsigned int)choir_dialogue_id)) == 0u)
+        return fail_test(
+            error, error_size,
+            "Kestrel outer-vault route failed");
+
     if (!game_validate(&published, error, error_size) ||
         !game_validate(&broken, error, error_size) ||
         !game_validate(&callback, error, error_size) ||
         !game_validate(&knowledge_restored, error, error_size) ||
         !game_validate(&passenger, error, error_size) ||
-        !game_validate(&repair, error, error_size))
+        !game_validate(&repair, error, error_size) ||
+        !game_validate(&choir, error, error_size))
         return false;
     if (error && error_size) error[0] = '\0';
     return true;

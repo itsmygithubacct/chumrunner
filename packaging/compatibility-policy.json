@@ -23,7 +23,8 @@
       "knife-with-a-receipt",
       "the-last-good-order",
       "no-such-passenger",
-      "the-things-we-repair"
+      "the-things-we-repair",
+      "choir-of-locks"
     ],
     "dialogues": [
       "mara-velle",
@@ -34,7 +35,8 @@
       "finch-hunt",
       "darrow-senn",
       "static-passenger-loop",
-      "patch-swarm-plan"
+      "patch-swarm-plan",
+      "choir-nine-locks"
     ],
     "interludes": [
       "low-tide-reveal",
@@ -129,7 +131,8 @@
       "witness-cartograph",
       "black-escrow",
       "ghost-carriage-detention",
-      "swarm-telemetry"
+      "swarm-telemetry",
+      "outer-vault-chorus"
     ],
     "vendors": [
       "null-cooperative",
@@ -183,7 +186,8 @@
       "operator-handshake",
       "fabricated-evacuation-order",
       "relationship-sensor-swarm",
-      "three-lock-chorus"
+      "three-lock-chorus",
+      "crown-array-open"
     ],
     "run_families": [
       "bodyguard-run",
@@ -203,7 +207,8 @@
       "escrow-provenance",
       "field-order-71",
       "passenger-identity-archive",
-      "swarm-control-core"
+      "swarm-control-core",
+      "three-access-tones"
     ],
     "cinematics": [
       "the-missed-call",
@@ -220,7 +225,8 @@
       "the-things-we-repair",
       "all-our-names",
       "no-one-is-bait",
-      "the-price-of-friends"
+      "the-price-of-friends",
+      "choir-of-locks"
     ]
   },
   "save_policy": {

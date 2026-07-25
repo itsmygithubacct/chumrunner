@@ -1161,7 +1161,7 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
     kilix_ui_draw_dialogue(
         renderer, ui_view, (ki_td_rect){28, 38, 264, 124}, &style, NULL,
         NULL, dialogue->speaker, lines, line_count,
-        "W/S SELECT  ENTER CHOOSE  ESC DEFER");
+        "W/S SELECT  ENTER PICK  ESC BACK");
     for (index = 0u; index < dialogue->choice_count; ++index) {
         const chum_dialogue_choice *choice = &dialogue->choices[index];
         char reason[24];
@@ -2462,7 +2462,7 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
                 GAME_PROFILE.text, 1);
     else
         text_at(canvas, &ui_view, 22.0f, 212.0f,
-                "W/S CHOICE  ENTER CONFIRM  1/2/3 DIRECT  ESC DEFER",
+                "W/S CHOICE ENTER CONFIRM 1-3 DIRECT ESC BACK",
                 GAME_PROFILE.text, 1);
     return ki_td_soft_pack_rgba(renderer) != NULL;
 }

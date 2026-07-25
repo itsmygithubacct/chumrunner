@@ -262,7 +262,7 @@
       "faction": "signal-union",
       "area": 2,
       "minimum_reputation": -5,
-      "run_families": ["matrix-run"]
+      "run_families": ["matrix-run", "acquisition-run"]
     },
     {
       "id": "rook-runner",
@@ -376,6 +376,13 @@
       "id": "three-lock-chorus",
       "title": "THREE-LOCK CHORUS",
       "summary": "The clean swarm controller reveals TIDEGLASS's physical, mesh, and Wake locks in Glassbank.",
+      "contact": "operator-nine",
+      "unlock_area": 7
+    },
+    {
+      "id": "crown-array-open",
+      "title": "CROWN ARRAY OPEN",
+      "summary": "The opened outer vault exposes Crown Array's relationship archive and the path to its core.",
       "contact": "operator-nine",
       "unlock_area": 7
     }
@@ -497,6 +504,11 @@
       "id": "swarm-control-core",
       "name": "SWARM CONTROL CORE",
       "summary": "Brine Ward's maintenance swarm controller with its relationship sensors isolated."
+    },
+    {
+      "id": "three-access-tones",
+      "name": "THREE ACCESS TONES",
+      "summary": "Physical, mesh, and Wake credentials aligned to open Crown Array's outer vault."
     }
   ],
   "missions": [
@@ -661,6 +673,24 @@
       "matrix_system": "swarm-telemetry",
       "risk": 7,
       "deadline_hours": 9
+    },
+    {
+      "id": "choir-of-locks",
+      "name": "CHOIR OF LOCKS",
+      "brief": "Open TIDEGLASS's outer vault through physical, mesh, and Wake security.",
+      "objective": "Acquire three access tones, choose who bears each risk, and enter Crown Array.",
+      "matrix_success": "The mesh quorum accepts all three tones. Carry the chorus through the outer vault.",
+      "target_area": 7,
+      "reward": 360,
+      "cinematic_id": 15,
+      "cinematic_trigger": "matrix",
+      "cinematic_requires_supportive": false,
+      "family": "acquisition-run",
+      "employer_contact": "operator-nine",
+      "faction": "signal-union",
+      "matrix_system": "outer-vault-chorus",
+      "risk": 8,
+      "deadline_hours": 8
     }
   ],
   "dialogues": [
@@ -1051,6 +1081,60 @@
           "starts_contract": true
         }
       ]
+    },
+    {
+      "id": "choir-nine-locks",
+      "speaker": "CHOIR NINE",
+      "prompt": "Spend allied favors, take each lock, or accept Kestrel access.",
+      "area": 7,
+      "choices": [
+        {
+          "label": "CALL IN THE CHOIR",
+          "result": "Allied voices align the locks; their districts lose those defenders for LOW TIDE.",
+          "grant_clue": "crown-array-open",
+          "grant_contact": "operator-nine",
+          "faction": "signal-union",
+          "faction_reputation": -2,
+          "contact": "operator-nine",
+          "contact_reputation": 2,
+          "loyalty_crew": 1,
+          "loyalty_delta": 2,
+          "outcome": "quiet",
+          "starts_contract": true
+        },
+        {
+          "label": "TAKE EVERY LOCK",
+          "result": "The crew carries every risk alone and keeps allied responders in their home districts.",
+          "skill": "security",
+          "difficulty": 10,
+          "grant_clue": "crown-array-open",
+          "grant_contact": "operator-nine",
+          "faction": "free-runners",
+          "faction_reputation": 2,
+          "contact": "operator-nine",
+          "contact_reputation": 1,
+          "loyalty_crew": 0,
+          "loyalty_delta": 2,
+          "outcome": "alternate",
+          "starts_contract": true
+        },
+        {
+          "label": "ACCEPT KESTREL ACCESS",
+          "result": "Field Order 71 opens a sanctioned path and gives Kestrel leverage over the breach.",
+          "credit_delta": 80,
+          "required_key_item": "field-order-71",
+          "grant_clue": "crown-array-open",
+          "grant_contact": "operator-nine",
+          "faction": "kestrel-combine",
+          "faction_reputation": 2,
+          "contact": "operator-nine",
+          "contact_reputation": -2,
+          "loyalty_crew": 1,
+          "loyalty_delta": -3,
+          "outcome": "loud",
+          "starts_contract": true
+        }
+      ]
     }
   ],
   "interludes": [
@@ -1242,7 +1326,8 @@
     {"id": "witness-cartograph", "name": "WITNESS CARTOGRAPH", "owner": "sump-compact", "tier": 2, "objective": "map-system", "alert": "suspicious", "rows": ["S..C.DE", ".I#.#..", "G..U..O", "..#I#..", "X..D..."]},
     {"id": "black-escrow", "name": "BLACK ESCROW", "owner": "free-runners", "tier": 4, "objective": "evade-security", "alert": "lockdown", "rows": ["S.CD..E", ".I#I#I.", "G..U..O", ".I#I#I.", "X..D..."]},
     {"id": "ghost-carriage-detention", "name": "GHOST CARRIAGE DETENTION", "owner": "kestrel-combine", "tier": 4, "objective": "alter-data", "alert": "lockdown", "rows": ["S.DC..E", ".I#I#I.", "G..U..O", ".I#D#I.", "X......"]},
-    {"id": "swarm-telemetry", "name": "SWARM TELEMETRY", "owner": "kestrel-combine", "tier": 4, "objective": "disable-security", "alert": "alarmed", "rows": ["S.CD..E", ".I#I#I.", "G..U..O", ".I#D#I.", "X......"]}
+    {"id": "swarm-telemetry", "name": "SWARM TELEMETRY", "owner": "kestrel-combine", "tier": 4, "objective": "disable-security", "alert": "alarmed", "rows": ["S.CD..E", ".I#I#I.", "G..U..O", ".I#D#I.", "X......"]},
+    {"id": "outer-vault-chorus", "name": "OUTER VAULT CHORUS", "owner": "kestrel-combine", "tier": 4, "objective": "unlock-device", "alert": "lockdown", "rows": ["S..C.DE", ".I#I#I.", "G..U..O", ".D#I#I.", "X......"]}
   ],
   "ammunition": [
     {"id": "heavy-pistol-rounds", "name": "HEAVY PISTOL ROUNDS", "price": 12, "bundle": 10},
@@ -1358,7 +1443,8 @@
     ["..#..c....", ".c#.....c.", "..#.......", ".c....c...", "...###....", ".c......c.", ".....c...."],
     ["..c...#...", "...c..#...", "..d...#...", "..h.o.....", "...###....", ".c..t....c", "....c....."],
     ["..c..#....", ".c...#..c.", ".....#....", "..d..o..c.", "..h###....", ".c..t...c.", ".........."],
-    ["..c...#...", ".c....#..c", "...d..#...", ".c..o...c.", "..h###....", ".c..t...c.", ".........."]
+    ["..c...#...", ".c....#..c", "...d..#...", ".c..o...c.", "..h###....", ".c..t...c.", ".........."],
+    ["..c..#....", ".c...#..c.", "..d..#....", ".c..o...c.", "..h###....", "...t..c...", ".........."]
   ],
   "matrix": [
     "S.CD..E",

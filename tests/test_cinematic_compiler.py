@@ -31,7 +31,7 @@ class CinematicCompilerTests(unittest.TestCase):
     def test_current_index_emits_runtime_paths_and_captions(self) -> None:
         checked = COMPILER.validate(self.index, SOURCE)
         generated = COMPILER.emit(checked, SOURCE)
-        self.assertIn("#define CHUM_GENERATED_CINEMATIC_COUNT 15", generated)
+        self.assertIn("#define CHUM_GENERATED_CINEMATIC_COUNT 16", generated)
         self.assertIn(
             '"assets/graphics/cinematics/00-the-missed-call.png"',
             generated,

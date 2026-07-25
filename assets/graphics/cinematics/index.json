@@ -588,6 +588,44 @@
           }
         ]
       }
+    },
+    {
+      "id": "choir-of-locks",
+      "order": 16,
+      "image": "cinematics/12-choir-of-locks.png",
+      "width": 1280,
+      "height": 720,
+      "sha256": "59c1b78abc93b341d70eeea34f270591659082a81468c200eefa34efca3ac0b4",
+      "trigger_text_id": "mission.choir-of-locks.three-locks",
+      "journal_replay_key": "cinematic.choir-of-locks",
+      "story_beat": "Rook, Cipher, and Moth align physical, mesh, and Wake access around the outer vault",
+      "alt_text": "Rook steadies an amber continuity key, Cipher works a cyan mesh lattice, and Moth faces a violet hand seal around one monumental circular vault.",
+      "skippable": true,
+      "display": {
+        "title": "CHOIR OF LOCKS",
+        "chapter": "GLASSBANK // OUTER VAULT",
+        "captions": [
+          {
+            "speaker": "ANJA",
+            "lines": [
+              "Physical continuity. Mesh quorum.",
+              "Wake-bound promise."
+            ]
+          },
+          {
+            "speaker": "CIPHER",
+            "lines": [
+              "Authorization can be stolen."
+            ]
+          },
+          {
+            "speaker": "MOTH",
+            "lines": [
+              "The consequence follows you."
+            ]
+          }
+        ]
+      }
     }
   ]
 }
