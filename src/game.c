@@ -3074,6 +3074,11 @@ int game_skill_upgrade_cost(const chum_crew_member *member,
     return current + 1;
 }
 
+bool game_advancement_refunds_allowed(void)
+{
+    return false;
+}
+
 game_event game_buy_attribute(game_state *game, int crew_index,
                               chum_attribute attribute)
 {
@@ -7864,6 +7869,7 @@ static bool decode_v2(game_state *game, const uint8_t *payload,
 static void normalize_migrated_member(chum_crew_member *member)
 {
     chum_derived_stats derived;
+    int converted_advancement;
     int physical_damage;
     if (!member || !game_derive_stats(member, &derived)) return;
     physical_damage = maximum_int(0, member->max_hp - member->hp);
@@ -7873,8 +7879,11 @@ static void normalize_migrated_member(chum_crew_member *member)
     member->max_stun = derived.stun_max;
     member->stun = 0;
     member->armor = member->attributes[CHUM_ATTRIBUTE_GRIT] / 2;
+    converted_advancement = (member->xp / 40) * 4;
+    member->xp %= 40;
     member->advancement = minimum_int(
-        CHUM_ADVANCEMENT_MAX, member->advancement + member->xp / 10);
+        CHUM_ADVANCEMENT_MAX,
+        member->advancement + converted_advancement);
     member->owned_equipment_mask |=
         equipment_bit(member->weapon_id) |
         equipment_bit(member->armor_id) |
@@ -13106,6 +13115,266 @@ bool game_archetype_route_selftest(
         return fail_test(
             error, error_size,
             "archetype route coverage is incomplete");
+    if (report) *report = result;
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
+bool game_advancement_selftest(
+    char *error, size_t error_size,
+    chum_advancement_report *report)
+{
+    chum_advancement_report result = {0};
+    chum_derived_stats before;
+    chum_derived_stats after;
+    uint8_t first[GAME_SAVE_BYTES];
+    uint8_t second[GAME_SAVE_BYTES];
+    uint8_t v5[GAME_V5_BYTES];
+    uint8_t v6[GAME_V6_BYTES];
+    game_state game;
+    game_state restored;
+    int advancement;
+    int baseline_advancement;
+    int cost;
+    int rank;
+
+    game_init(&game);
+    advancement = game.crew[0].advancement;
+    game.crew[0].xp = 83;
+    advance_member(&game.crew[0]);
+    if (game.crew[0].xp != 3 ||
+        game.crew[0].advancement != advancement + 8)
+        return fail_test(
+            error, error_size,
+            "earned advancement did not consume complete XP thresholds");
+    result.earnings = 1;
+
+    game_init(&game);
+    if (game_open_character(&game) == GAME_EVENT_NONE)
+        return fail_test(
+            error, error_size,
+            "advancement character sheet did not open");
+    game.crew[0].advancement = CHUM_ADVANCEMENT_MAX;
+    advancement = game.crew[0].advancement;
+    rank = game.crew[0].skills[CHUM_SKILL_FIREARMS];
+    if (game_skill_upgrade_cost(
+            &game.crew[0], CHUM_SKILL_FIREARMS) != -1 ||
+        game_buy_skill(
+            &game, 0, CHUM_SKILL_FIREARMS) != GAME_EVENT_CONFIRM ||
+        game.crew[0].advancement != advancement ||
+        game.crew[0].skills[CHUM_SKILL_FIREARMS] != rank)
+        return fail_test(
+            error, error_size,
+            "linked-attribute prerequisite was not atomic");
+    result.prerequisite_checks++;
+
+    rank = game.crew[0].attributes[CHUM_ATTRIBUTE_REFLEX];
+    cost = game_attribute_upgrade_cost(
+        &game.crew[0], CHUM_ATTRIBUTE_REFLEX);
+    advancement = game.crew[0].advancement;
+    if (cost != rank + 2 ||
+        !game_derive_stats(&game.crew[0], &before) ||
+        game_buy_attribute(
+            &game, 0, CHUM_ATTRIBUTE_REFLEX) != GAME_EVENT_REWARD ||
+        game.crew[0].attributes[CHUM_ATTRIBUTE_REFLEX] != rank + 1 ||
+        game.crew[0].advancement != advancement - cost ||
+        !game_derive_stats(&game.crew[0], &after) ||
+        after.initiative <= before.initiative)
+        return fail_test(
+            error, error_size,
+            "attribute cost or derived upgrade path failed");
+    result.upgrade_paths++;
+    result.purchases++;
+
+    rank = game.crew[0].skills[CHUM_SKILL_FIREARMS];
+    cost = game_skill_upgrade_cost(
+        &game.crew[0], CHUM_SKILL_FIREARMS);
+    advancement = game.crew[0].advancement;
+    if (cost != rank + 1 ||
+        !game_derive_stats(&game.crew[0], &before) ||
+        game_buy_skill(
+            &game, 0, CHUM_SKILL_FIREARMS) != GAME_EVENT_REWARD ||
+        game.crew[0].skills[CHUM_SKILL_FIREARMS] != rank + 1 ||
+        game.crew[0].advancement != advancement - cost ||
+        !game_derive_stats(&game.crew[0], &after) ||
+        after.firearm_score != before.firearm_score + 2)
+        return fail_test(
+            error, error_size,
+            "skill cost or focused upgrade path failed");
+    result.upgrade_paths++;
+    result.purchases++;
+
+    game.crew[0].attributes[CHUM_ATTRIBUTE_POWER] = CHUM_ATTRIBUTE_MAX;
+    sync_member_derived(&game.crew[0], false);
+    advancement = game.crew[0].advancement;
+    if (game_attribute_upgrade_cost(
+            &game.crew[0], CHUM_ATTRIBUTE_POWER) != -1 ||
+        game_buy_attribute(
+            &game, 0, CHUM_ATTRIBUTE_POWER) != GAME_EVENT_CONFIRM ||
+        game.crew[0].attributes[CHUM_ATTRIBUTE_POWER] !=
+            CHUM_ATTRIBUTE_MAX ||
+        game.crew[0].advancement != advancement)
+        return fail_test(
+            error, error_size,
+            "attribute hard cap did not reject atomically");
+    result.cap_checks++;
+
+    game.crew[0].attributes[CHUM_ATTRIBUTE_REFLEX] = CHUM_ATTRIBUTE_MAX;
+    game.crew[0].skills[CHUM_SKILL_FIREARMS] = CHUM_SKILL_MAX;
+    sync_member_derived(&game.crew[0], false);
+    advancement = game.crew[0].advancement;
+    if (game_skill_upgrade_cost(
+            &game.crew[0], CHUM_SKILL_FIREARMS) != -1 ||
+        game_buy_skill(
+            &game, 0, CHUM_SKILL_FIREARMS) != GAME_EVENT_CONFIRM ||
+        game.crew[0].skills[CHUM_SKILL_FIREARMS] != CHUM_SKILL_MAX ||
+        game.crew[0].advancement != advancement)
+        return fail_test(
+            error, error_size,
+            "skill hard cap did not reject atomically");
+    result.cap_checks++;
+
+    rank = game.crew[0].skills[CHUM_SKILL_FIREARMS];
+    advancement = game.crew[0].advancement;
+    if (game_advancement_refunds_allowed() ||
+        game_back(&game) == GAME_EVENT_NONE ||
+        game_open_character(&game) == GAME_EVENT_NONE ||
+        game.crew[0].skills[CHUM_SKILL_FIREARMS] != rank ||
+        game.crew[0].advancement != advancement)
+        return fail_test(
+            error, error_size,
+            "final-purchase policy did not preserve advancement state");
+    result.refund_checks = 1;
+
+    if (game_save_encode(&game, first) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, first, sizeof first) ||
+        game_save_encode(&restored, second) != GAME_SAVE_BYTES ||
+        memcmp(first, second, sizeof first) != 0 ||
+        restored.crew[0].advancement != game.crew[0].advancement ||
+        restored.crew[0].attributes[CHUM_ATTRIBUTE_REFLEX] !=
+            game.crew[0].attributes[CHUM_ATTRIBUTE_REFLEX] ||
+        restored.crew[0].skills[CHUM_SKILL_FIREARMS] !=
+            game.crew[0].skills[CHUM_SKILL_FIREARMS])
+        return fail_test(
+            error, error_size,
+            "advanced build did not round-trip canonically");
+    result.roundtrips = 1;
+
+    game_init(&game);
+    if (!apply_starter_archetype(&game, CHUM_ARCHETYPE_GHOST_WIRE) ||
+        game_open_character(&game) == GAME_EVENT_NONE)
+        return fail_test(
+            error, error_size,
+            "Matrix expertise fixture did not initialize");
+    game.crew[0].advancement = CHUM_ADVANCEMENT_MAX;
+    game.crew[0].attributes[CHUM_ATTRIBUTE_LOGIC] = 6;
+    rank = game.crew[0].skills[CHUM_SKILL_MATRIX];
+    advancement = game.crew[0].advancement;
+    if (game_skill_upgrade_cost(
+            &game.crew[0], CHUM_SKILL_MATRIX) != -1 ||
+        game_buy_skill(
+            &game, 0, CHUM_SKILL_MATRIX) != GAME_EVENT_CONFIRM ||
+        game.crew[0].skills[CHUM_SKILL_MATRIX] != rank ||
+        game.crew[0].advancement != advancement)
+        return fail_test(
+            error, error_size,
+            "Matrix expertise ignored its Logic prerequisite");
+    result.prerequisite_checks++;
+    game.crew[0].attributes[CHUM_ATTRIBUTE_LOGIC] = 7;
+    cost = game_skill_upgrade_cost(&game.crew[0], CHUM_SKILL_MATRIX);
+    if (cost != rank + 1 ||
+        !game_derive_stats(&game.crew[0], &before) ||
+        game_buy_skill(
+            &game, 0, CHUM_SKILL_MATRIX) != GAME_EVENT_REWARD ||
+        !game_derive_stats(&game.crew[0], &after) ||
+        after.matrix_score != before.matrix_score + 2)
+        return fail_test(
+            error, error_size,
+            "Matrix expertise did not improve program performance");
+    result.upgrade_paths++;
+    result.purchases++;
+
+    game_init(&game);
+    if (!apply_starter_archetype(&game, CHUM_ARCHETYPE_EMBER_SEER) ||
+        game_open_character(&game) == GAME_EVENT_NONE)
+        return fail_test(
+            error, error_size,
+            "magic expertise fixture did not initialize");
+    game.crew[0].advancement = CHUM_ADVANCEMENT_MAX;
+    game.crew[0].attributes[CHUM_ATTRIBUTE_WILL] = 6;
+    sync_member_derived(&game.crew[0], false);
+    rank = game.crew[0].skills[CHUM_SKILL_MAGIC];
+    advancement = game.crew[0].advancement;
+    if (game_skill_upgrade_cost(
+            &game.crew[0], CHUM_SKILL_MAGIC) != -1 ||
+        game_buy_skill(
+            &game, 0, CHUM_SKILL_MAGIC) != GAME_EVENT_CONFIRM ||
+        game.crew[0].skills[CHUM_SKILL_MAGIC] != rank ||
+        game.crew[0].advancement != advancement)
+        return fail_test(
+            error, error_size,
+            "magic expertise ignored its Will prerequisite");
+    result.prerequisite_checks++;
+    game.crew[0].attributes[CHUM_ATTRIBUTE_WILL] = 7;
+    sync_member_derived(&game.crew[0], false);
+    cost = game_skill_upgrade_cost(&game.crew[0], CHUM_SKILL_MAGIC);
+    if (cost != rank + 1 ||
+        !game_derive_stats(&game.crew[0], &before) ||
+        game_buy_skill(
+            &game, 0, CHUM_SKILL_MAGIC) != GAME_EVENT_REWARD ||
+        !game_derive_stats(&game.crew[0], &after) ||
+        after.magic_score != before.magic_score + 2)
+        return fail_test(
+            error, error_size,
+            "magic expertise did not improve spell performance");
+    result.upgrade_paths++;
+    result.purchases++;
+
+    game_init(&game);
+    baseline_advancement = game.crew[0].advancement;
+    game.crew[0].xp = 39;
+    if (game_save_encode(&game, first) != GAME_SAVE_BYTES)
+        return fail_test(
+            error, error_size,
+            "v5 advancement migration fixture did not encode");
+    (void)memcpy(v5, first, sizeof v5);
+    put_u32(v5 + 4u, GAME_V5_VERSION);
+    (void)memset(v5 + GAME_V5_STATE_BYTES, 0,
+                 sizeof v5 - GAME_V5_STATE_BYTES);
+    if (!game_save_decode(&restored, v5, sizeof v5) ||
+        restored.crew[0].advancement != baseline_advancement ||
+        restored.crew[0].xp != 39)
+        return fail_test(
+            error, error_size,
+            "v5 migration double-credited partial XP");
+    result.migrations++;
+
+    game_init(&game);
+    game.crew[0].advancement = 27;
+    game.crew[0].xp = 17;
+    if (game_save_encode(&game, first) != GAME_SAVE_BYTES)
+        return fail_test(
+            error, error_size,
+            "v6 advancement migration fixture did not encode");
+    (void)memcpy(v6, first, sizeof v6);
+    put_u32(v6 + 4u, GAME_V6_VERSION);
+    (void)memset(v6 + GAME_V6_STATE_BYTES, 0,
+                 sizeof v6 - GAME_V6_STATE_BYTES);
+    if (!game_save_decode(&restored, v6, sizeof v6) ||
+        restored.crew[0].advancement != 27 ||
+        restored.crew[0].xp != 17)
+        return fail_test(
+            error, error_size,
+            "v6 migration did not preserve advancement and XP");
+    result.migrations++;
+
+    if (result.earnings != 1 || result.upgrade_paths != 4 ||
+        result.purchases != 4 || result.prerequisite_checks != 3 ||
+        result.cap_checks != 2 || result.refund_checks != 1 ||
+        result.migrations != 2 || result.roundtrips != 1)
+        return fail_test(
+            error, error_size,
+            "advancement acceptance coverage is incomplete");
     if (report) *report = result;
     if (error && error_size) error[0] = '\0';
     return true;

@@ -277,6 +277,24 @@ static int archetype_route_test(void)
     return EXIT_SUCCESS;
 }
 
+static int advancement_test(void)
+{
+    char error[160];
+    chum_advancement_report report = {0};
+    if (!game_advancement_selftest(error, sizeof error, &report)) {
+        (void)fprintf(stderr, "FAIL advancement: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS advancement earnings=%d paths=%d purchases=%d "
+        "prerequisites=%d caps=%d refunds=%d migrations=%d "
+        "roundtrips=%d\n",
+        report.earnings, report.upgrade_paths, report.purchases,
+        report.prerequisite_checks, report.cap_checks,
+        report.refund_checks, report.migrations, report.roundtrips);
+    return EXIT_SUCCESS;
+}
+
 static bool write_scenario_render(ki_td_soft_renderer *renderer,
                                   const char *base_path,
                                   const char *scenario)
@@ -1840,6 +1858,7 @@ static void usage(const char *program)
         "--economy-test | --contract-test | --infiltration-test | "
         "--special-test | --matrix-test | --dialogue-test | "
         "--save-boundary-test | --failure-test | --archetype-route-test | "
+        "--advancement-test | "
         "--fixture-test DIR | --fixture-export FILE | "
         "--audio-test | --version]\n",
         program);
@@ -1870,6 +1889,8 @@ int main(int argc, char **argv)
         return failure_test();
     if (argc == 2 && strcmp(argv[1], "--archetype-route-test") == 0)
         return archetype_route_test();
+    if (argc == 2 && strcmp(argv[1], "--advancement-test") == 0)
+        return advancement_test();
     if (argc == 3 && strcmp(argv[1], "--render-test") == 0)
         return render_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--cinematic-test") == 0)
@@ -1883,7 +1904,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.23.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.24.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

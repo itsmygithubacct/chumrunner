@@ -207,6 +207,7 @@
     "packaging/save-boundary-policy.json",
     "packaging/failure-recovery-matrix.json",
     "packaging/archetype-route-matrix.json",
+    "packaging/advancement-policy.json",
     "assets/audio/source-provenance.json",
     "assets/graphics/manifest.json",
     "assets/graphics/cinematics/index.json"

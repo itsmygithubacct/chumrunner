@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-RUNNER-004",
+  "currency": {
+    "id": "advancement",
+    "xp_threshold": 40,
+    "award": 4,
+    "cap": 99
+  },
+  "upgrade_paths": [
+    {
+      "id": "attributes",
+      "kind": "attribute",
+      "cost": "current-rank-plus-2",
+      "cap": 8,
+      "prerequisite": "rank-below-cap",
+      "effect": "derived-stat-package"
+    },
+    {
+      "id": "focused-skills",
+      "kind": "skill",
+      "cost": "next-rank",
+      "cap": 8,
+      "prerequisite": "linked-attribute-plus-1",
+      "effect": "focused-score-plus-2"
+    },
+    {
+      "id": "matrix-expertise",
+      "kind": "skill-specialization",
+      "cost": "matrix-skill-next-rank",
+      "cap": 8,
+      "prerequisite": "logic-plus-1",
+      "effect": "matrix-score-plus-2"
+    },
+    {
+      "id": "magic-expertise",
+      "kind": "skill-specialization",
+      "cost": "magic-skill-next-rank",
+      "cap": 8,
+      "prerequisite": "will-plus-1",
+      "effect": "magic-rating-plus-2"
+    }
+  ],
+  "refund_policy": {
+    "id": "final-no-refunds",
+    "allowed": false,
+    "scope": "all-advancement-purchases"
+  },
+  "save_migration": {
+    "persisted_since": 6,
+    "predecessor": 5,
+    "current_version": 12,
+    "legacy_xp_rule": "complete-thresholds-convert-remainder-persists",
+    "fixtures": [
+      "tests/fixtures/save-v5.hex",
+      "tests/fixtures/save-v6.hex"
+    ]
+  },
+  "native_test": {
+    "function": "game_advancement_selftest",
+    "command": "--advancement-test",
+    "make_target": "test-advancement",
+    "earnings": 1,
+    "upgrade_paths": 4,
+    "purchases": 4,
+    "prerequisite_checks": 3,
+    "cap_checks": 2,
+    "refund_checks": 1,
+    "migrations": 2,
+    "roundtrips": 1
+  }
+}

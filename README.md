@@ -102,7 +102,9 @@ does not own game data or runtime logic.
   state, personal equipment ownership, and battlefield positions.
 - The character sheet explains every current derived score and upgrade cost.
   Advancement buys attributes or skills with hard caps and linked-attribute
-  prerequisites; purchases are final.
+  prerequisites. Matrix and Magic ranks are the program and spell expertise
+  paths; individual spell training and program licenses remain credit-priced
+  safehouse services. Advancement purchases are final.
 - Exploration spans eight connected areas with authored collision, contacts,
   terminals, mission triggers, locked doors, infiltration cover, and explicit
   extraction routes.
@@ -281,7 +283,8 @@ twelve-contract/50,000-tick campaign test, migration fixtures, generated-content
 freshness, deterministic cinematic and journal captures, cinematic
 trigger/replay/fallback coverage, catalog/audio validation, crash-safe
 save/load, exhaustive save-boundary checks, three starter-driven shared-run
-routes, shared-link audits, and 6,144
+routes, advancement prerequisites/caps/refunds/migration, shared-link audits,
+and 6,144
 seeded economy campaigns covering
 bounded shortfalls and anti-profit store behavior. Contract tests validate
 10,000 generated offers and then play all seven families end to end through
@@ -348,6 +351,12 @@ archetype-route-matrix` verifies the authored IDs, distinct tactical, Matrix,
 and magical routes, starter ownership of each solution, extraction and
 settlement, and canonical save evidence; `make test-archetype-routes` runs the
 three native replays.
+
+`packaging/advancement-policy.json` locks earned-currency thresholds, four
+attribute/skill/expertise paths, hard caps, linked-attribute prerequisites,
+the final-purchase rule, and v5/v6 migration behavior. `make
+advancement-policy` checks that contract statically; `make test-advancement`
+also replays every purchase and canonical save path.
 
 The runtime uses game-kit's semantic audio buses for ten cues selected from the
 complete 64-file cyberpunk/noir bank. `make audio` remains the explicit authoring operation;

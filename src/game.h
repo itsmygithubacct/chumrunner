@@ -854,6 +854,17 @@ typedef struct chum_archetype_route_report {
     int roundtrips;
 } chum_archetype_route_report;
 
+typedef struct chum_advancement_report {
+    int earnings;
+    int upgrade_paths;
+    int purchases;
+    int prerequisite_checks;
+    int cap_checks;
+    int refund_checks;
+    int migrations;
+    int roundtrips;
+} chum_advancement_report;
+
 typedef struct game_profile {
     const char *id;
     const char *title;
@@ -1132,6 +1143,7 @@ int game_attribute_upgrade_cost(const chum_crew_member *member,
                                 chum_attribute attribute);
 int game_skill_upgrade_cost(const chum_crew_member *member,
                             chum_skill skill);
+bool game_advancement_refunds_allowed(void);
 game_event game_buy_attribute(game_state *game, int crew_index,
                               chum_attribute attribute);
 game_event game_buy_skill(game_state *game, int crew_index,
@@ -1270,6 +1282,9 @@ bool game_failure_selftest(char *error, size_t error_size,
 bool game_archetype_route_selftest(
     char *error, size_t error_size,
     chum_archetype_route_report *report);
+bool game_advancement_selftest(
+    char *error, size_t error_size,
+    chum_advancement_report *report);
 bool game_save_boundary_selftest(char *error, size_t error_size,
                                  chum_save_boundary_report *report);
 bool game_campaign_selftest(char *error, size_t error_size, uint32_t *hash);
