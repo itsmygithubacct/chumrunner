@@ -54,11 +54,11 @@ class CompatibilityPolicyTests(unittest.TestCase):
 
     def test_current_policy_locks_content_and_every_save_reader(self) -> None:
         report = self.validate()
-        self.assertEqual(report["content_ids"], 103)
+        self.assertEqual(report["content_ids"], 112)
         self.assertEqual(
-            report["save_versions"], [1, 2, 3, 4, 5, 6, 7, 8, 9]
+            report["save_versions"], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
         )
-        self.assertEqual(report["payload_bytes"], 2048)
+        self.assertEqual(report["payload_bytes"], 4096)
         self.assertEqual(
             report["fingerprint"],
             COMPATIBILITY.EXPECTED_POLICY_FINGERPRINT,
@@ -87,12 +87,12 @@ class CompatibilityPolicyTests(unittest.TestCase):
     def test_rejects_missing_prior_version_fixture(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             fixtures = Path(temporary)
-            for version in (1, 2, 3, 4, 5, 6, 7):
+            for version in (1, 2, 3, 4, 5, 6, 7, 8):
                 shutil.copy(
                     self.fixtures / f"save-v{version}.hex",
                     fixtures / f"save-v{version}.hex",
                 )
-            with self.assertRaisesRegex(ValueError, "version-8 fixture"):
+            with self.assertRaisesRegex(ValueError, "version-9 fixture"):
                 self.validate(fixtures=fixtures)
 
 

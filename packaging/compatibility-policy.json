@@ -52,7 +52,18 @@
       "ghost-link",
       "reflex-rig",
       "control-rig",
-      "unaugmented"
+      "unaugmented",
+      "dermal-weave",
+      "pain-buffer",
+      "echo-lens"
+    ],
+    "spells": [
+      "ember-lance",
+      "shelter-knot",
+      "stitch-light",
+      "witness-echo",
+      "hushwalk",
+      "latchwind"
     ],
     "vendors": [
       "null-cooperative",
@@ -141,10 +152,10 @@
     ]
   },
   "save_policy": {
-    "current_version": 9,
-    "payload_bytes": 2048,
-    "supported_versions": [1, 2, 3, 4, 5, 6, 7, 8, 9],
-    "fixture_versions": [1, 2, 3, 4, 5, 6, 7, 8],
+    "current_version": 10,
+    "payload_bytes": 4096,
+    "supported_versions": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    "fixture_versions": [1, 2, 3, 4, 5, 6, 7, 8, 9],
     "wire_bytes": {
       "1": 40,
       "2": 160,
@@ -154,7 +165,8 @@
       "6": 768,
       "7": 1024,
       "8": 2048,
-      "9": 2048
+      "9": 2048,
+      "10": 4096
     },
     "state_bytes": {
       "3": 436,
@@ -163,7 +175,8 @@
       "6": 748,
       "7": 1012,
       "8": 1912,
-      "9": 2008
+      "9": 2008,
+      "10": 2120
     },
     "rules": [
       "Never reinterpret bytes within a released version.",

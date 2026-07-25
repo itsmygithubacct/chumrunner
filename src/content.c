@@ -38,6 +38,12 @@ const chum_equipment *game_content_equipment(int index)
            &CHUM_GENERATED_EQUIPMENT[index] : NULL;
 }
 
+const chum_spell *game_content_spell(int index)
+{
+    return index >= 0 && index < CHUM_SPELL_COUNT ?
+           &CHUM_GENERATED_SPELLS[index] : NULL;
+}
+
 const chum_ammo *game_content_ammo(int index)
 {
     return index >= 0 && index < CHUM_AMMO_COUNT ?
@@ -138,6 +144,7 @@ bool game_content_validate(char *error, size_t error_size)
         ARRAY_COUNT(CHUM_GENERATED_INTERLUDES) != CHUM_INTERLUDE_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_ITEMS) != CHUM_ITEM_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_EQUIPMENT) != CHUM_EQUIPMENT_COUNT ||
+        ARRAY_COUNT(CHUM_GENERATED_SPELLS) != CHUM_SPELL_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_AMMO) != CHUM_AMMO_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_VENDORS) != CHUM_VENDOR_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_FACTIONS) != CHUM_FACTION_COUNT ||
@@ -199,6 +206,33 @@ bool game_content_validate(char *error, size_t error_size)
                    equipment->ammo_id != -1)
             return content_fail(error, error_size,
                                 "compiled non-weapon metadata invalid");
+        if (equipment->capacity_cost < 0 ||
+            equipment->capacity_cost > 4 ||
+            equipment->cyberware_effect < CHUM_CYBERWARE_NONE ||
+            equipment->cyberware_effect > CHUM_CYBERWARE_SENSOR ||
+            (equipment->slot != CHUM_SLOT_CYBERWARE &&
+             (equipment->capacity_cost != 0 ||
+              equipment->cyberware_effect != CHUM_CYBERWARE_NONE)) ||
+            (equipment->slot == CHUM_SLOT_CYBERWARE &&
+             ((equipment->capacity_cost == 0) !=
+              (equipment->cyberware_effect == CHUM_CYBERWARE_NONE))))
+            return content_fail(error, error_size,
+                                "compiled cyberware metadata invalid");
+    }
+    for (index = 0; index < CHUM_SPELL_COUNT; ++index) {
+        const chum_spell *spell = game_content_spell(index);
+        if (!spell || !spell->id || !spell->name ||
+            spell->role < CHUM_SPELL_OFFENSIVE ||
+            spell->role > CHUM_SPELL_MANIPULATION ||
+            spell->potency < 1 || spell->potency > 30 ||
+            spell->drain < 1 || spell->drain > 12 ||
+            spell->range < 0 || spell->range > 12 ||
+            ((spell->role == CHUM_SPELL_OFFENSIVE ||
+              spell->role == CHUM_SPELL_MANIPULATION) !=
+             (spell->range > 0)) ||
+            spell->price < 1 || spell->price > 999)
+            return content_fail(error, error_size,
+                                "compiled spell metadata invalid");
     }
     for (index = 0; index < CHUM_VENDOR_COUNT; ++index) {
         const chum_vendor *vendor = game_content_vendor(index);

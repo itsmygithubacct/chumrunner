@@ -161,7 +161,19 @@ static int infiltration_test(void)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS infiltration routes=5 origins=4 enemy-turns=1000 save=v9\n");
+        "PASS infiltration routes=5 origins=4 enemy-turns=1000 save=v10\n");
+    return EXIT_SUCCESS;
+}
+
+static int special_test(void)
+{
+    char error[160];
+    if (!game_special_selftest(error, sizeof error)) {
+        (void)fprintf(stderr, "FAIL special: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS special cyber-capacity=6 spell-roles=6 shared-routes=4 save=v10\n");
     return EXIT_SUCCESS;
 }
 
@@ -260,7 +272,7 @@ static int render_test(const char *path)
     }
     game.economy_owner = 0;
     game.economy_section = CHUM_INVENTORY_EQUIPMENT;
-    game.economy_cursor = 1;
+    game.economy_cursor = 11;
     if (!game_render(&renderer, &game)) {
         ki_td_soft_renderer_destroy(&renderer);
         return EXIT_FAILURE;
@@ -304,7 +316,8 @@ static int render_test(const char *path)
         return EXIT_FAILURE;
     }
     game.economy_owner = 1;
-    game.service_cursor = CHUM_SERVICE_CLINIC;
+    game.service_cursor = CHUM_SERVICE_CYBERWARE_INSTALL;
+    game.service_option = 5;
     if (!game_render(&renderer, &game)) {
         ki_td_soft_renderer_destroy(&renderer);
         return EXIT_FAILURE;
@@ -797,7 +810,8 @@ static int fixture_test(const char *directory)
 {
     static const char *const names[] = {
         "save-v1.hex", "save-v2.hex", "save-v3.hex", "save-v4.hex",
-        "save-v5.hex", "save-v6.hex", "save-v7.hex", "save-v8.hex"
+        "save-v5.hex", "save-v6.hex", "save-v7.hex", "save-v8.hex",
+        "save-v9.hex"
     };
     uint8_t bytes[GAME_SAVE_BYTES];
     char path[512];
@@ -852,7 +866,13 @@ static int fixture_test(const char *directory)
                              (game.map_mask & UINT32_C(1)) == 0u ||
                              game.generated_contract.state !=
                                 CHUM_CONTRACT_EMPTY)) ||
-            (index == 7u && (size != GAME_SAVE_BYTES ||
+            (index == 7u && (size != 2048u ||
+                             game.credits != 207 ||
+                             game.reputation != 4 ||
+                             game.facility_area != -1 ||
+                             game.facility_route != CHUM_FACILITY_NONE ||
+                             game.crew_posture[0] != CHUM_POSTURE_HOLD)) ||
+            (index == 8u && (size != 2048u ||
                              game.credits != 207 ||
                              game.reputation != 4 ||
                              game.facility_area != -1 ||
@@ -863,8 +883,41 @@ static int fixture_test(const char *directory)
         }
     }
     (void)printf(
-        "PASS fixtures game=%s versions=1,2,3,4,5,6,7,8 migrate-to=9\n",
+        "PASS fixtures game=%s versions=1,2,3,4,5,6,7,8,9 migrate-to=10\n",
                  GAME_PROFILE.id);
+    return EXIT_SUCCESS;
+}
+
+static int fixture_export(const char *path)
+{
+    uint8_t bytes[GAME_SAVE_BYTES];
+    game_state game;
+    FILE *stream;
+    size_t index;
+    if (!path) return EXIT_FAILURE;
+    game_init(&game);
+    game.credits = 207;
+    game.reputation = 4;
+    if (game_save_encode(&game, bytes) != GAME_SAVE_BYTES)
+        return EXIT_FAILURE;
+    stream = fopen(path, "wb");
+    if (!stream) return EXIT_FAILURE;
+    for (index = 0u; index < sizeof bytes; ++index) {
+        if (fprintf(stream, "%02x", (unsigned int)bytes[index]) < 0 ||
+            ((index + 1u) % 32u == 0u && fputc('\n', stream) == EOF)) {
+            (void)fclose(stream);
+            return EXIT_FAILURE;
+        }
+    }
+    if (sizeof bytes % 32u != 0u && fputc('\n', stream) == EOF) {
+        (void)fclose(stream);
+        return EXIT_FAILURE;
+    }
+    if (fclose(stream) != 0) return EXIT_FAILURE;
+    (void)printf(
+        "PASS fixture-export game=%s version=%u bytes=%u file=%s\n",
+        GAME_PROFILE.id, (unsigned int)bytes[4],
+        (unsigned int)GAME_SAVE_BYTES, path);
     return EXIT_SUCCESS;
 }
 
@@ -1150,6 +1203,10 @@ static void handle_key(const kittykb_event *event, game_state *game,
             result = game_economy_move(game, 0, -1);
         else if (event->key == KITTYKB_KEY_DOWN || event_letter(event, 's'))
             result = game_economy_move(game, 0, 1);
+        else if (!repeat && event_letter(event, 'x'))
+            result = game_service_option_move(game, 1);
+        else if (!repeat && event_letter(event, 'z'))
+            result = game_service_option_move(game, -1);
         else if (!repeat && (event->key == KITTYKB_KEY_ENTER ||
                              kittykb_event_matches_key(event, ' ')))
             result = game_action(game);
@@ -1255,6 +1312,15 @@ static void handle_key(const kittykb_event *event, game_state *game,
              event_letter(event, 'p'))
         result = game_tactical_action(game, CHUM_ACTION_POSTURE);
     else if (!repeat && game->mode == GAME_MODE_ENCOUNTER &&
+             event_letter(event, 'l'))
+        result = game_tactical_action(game, CHUM_ACTION_SPELL);
+    else if (!repeat && game->mode == GAME_MODE_ENCOUNTER &&
+             event_letter(event, 'c'))
+        result = game_spell_select(game, game->active_crew, 1);
+    else if (!repeat && game->mode == GAME_MODE_ENCOUNTER &&
+             event_letter(event, 'u'))
+        result = game_spell_release(game, game->active_crew);
+    else if (!repeat && game->mode == GAME_MODE_ENCOUNTER &&
              (event->key == KITTYKB_KEY_ENTER ||
               kittykb_event_matches_key(event, ' ') ||
               event_letter(event, 'z')))
@@ -1282,12 +1348,18 @@ static void handle_key(const kittykb_event *event, game_state *game,
         result = game_toggle_stealth(game);
     else if (!repeat && event_letter(event, 'h'))
         result = game_facility_negotiate(game);
+    else if (!repeat && event_letter(event, 'g'))
+        result = game_facility_technical(game);
+    else if (!repeat && event_letter(event, 'l'))
+        result = game_facility_magic(game);
+    else if (!repeat && event_letter(event, 'c'))
+        result = game_spell_select(game, game->active_crew, 1);
+    else if (!repeat && event_letter(event, 'u'))
+        result = game_spell_release(game, game->active_crew);
     else if (!repeat && event_letter(event, 'z'))
         result = game_cycle_loadout(game, CHUM_SLOT_WEAPON);
     else if (!repeat && event_letter(event, 'x'))
         result = game_cycle_loadout(game, CHUM_SLOT_ARMOR);
-    else if (!repeat && event_letter(event, 'c'))
-        result = game_cycle_loadout(game, CHUM_SLOT_CYBERWARE);
     else if (!repeat && event->key == KITTYKB_KEY_ESCAPE)
         result = game_back(game);
     else if (!repeat && event->key == KITTYKB_KEY_F5) {
@@ -1426,7 +1498,9 @@ static void usage(const char *program)
         "usage: %s [--selftest | --render-test FILE | "
         "--cinematic-test FILE | --save-test DIR | --campaign-test | "
         "--economy-test | --contract-test | --infiltration-test | "
-        "--fixture-test DIR | --audio-test | --version]\n",
+        "--special-test | "
+        "--fixture-test DIR | --fixture-export FILE | "
+        "--audio-test | --version]\n",
         program);
 }
 
@@ -1443,6 +1517,8 @@ int main(int argc, char **argv)
         return contract_test();
     if (argc == 2 && strcmp(argv[1], "--infiltration-test") == 0)
         return infiltration_test();
+    if (argc == 2 && strcmp(argv[1], "--special-test") == 0)
+        return special_test();
     if (argc == 3 && strcmp(argv[1], "--render-test") == 0)
         return render_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--cinematic-test") == 0)
@@ -1451,10 +1527,12 @@ int main(int argc, char **argv)
         return save_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--fixture-test") == 0)
         return fixture_test(argv[2]);
+    if (argc == 3 && strcmp(argv[1], "--fixture-export") == 0)
+        return fixture_export(argv[2]);
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.10.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.11.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

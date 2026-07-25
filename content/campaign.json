@@ -703,15 +703,26 @@
     {"id": "edge-stim", "name": "EDGE STIM", "kind": "consumable", "power": 2, "price": 25}
   ],
   "equipment": [
-    {"id": "predator", "name": "PREDATOR", "slot": "weapon", "power": 13, "range": 6, "optimal_range": 4, "action_cost": 1, "price": 120, "accuracy": 2, "magazine": 12, "noise": 6, "ammo": "heavy-pistol-rounds"},
-    {"id": "needle-smg", "name": "NEEDLE SMG", "slot": "weapon", "power": 10, "range": 5, "optimal_range": 3, "action_cost": 1, "price": 145, "accuracy": 1, "magazine": 24, "noise": 4, "ammo": "needle-caseless"},
-    {"id": "drone-rifle", "name": "DRONE RIFLE", "slot": "weapon", "power": 11, "range": 7, "optimal_range": 6, "action_cost": 2, "price": 170, "accuracy": 0, "magazine": 8, "noise": 7, "ammo": "drone-rifle-rounds"},
-    {"id": "mesh-coat", "name": "MESH COAT", "slot": "armor", "power": 2, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 70, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null},
-    {"id": "dermal-plate", "name": "DERMAL PLATE", "slot": "armor", "power": 3, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 110, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null},
-    {"id": "ghost-link", "name": "GHOST LINK", "slot": "cyberware", "power": 3, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 180, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null},
-    {"id": "reflex-rig", "name": "REFLEX RIG", "slot": "cyberware", "power": 4, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 240, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null},
-    {"id": "control-rig", "name": "CONTROL RIG", "slot": "cyberware", "power": 3, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 210, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null},
-    {"id": "unaugmented", "name": "UNMODIFIED", "slot": "cyberware", "power": 0, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 0, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null}
+    {"id": "predator", "name": "PREDATOR", "slot": "weapon", "power": 13, "range": 6, "optimal_range": 4, "action_cost": 1, "price": 120, "accuracy": 2, "magazine": 12, "noise": 6, "ammo": "heavy-pistol-rounds", "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "needle-smg", "name": "NEEDLE SMG", "slot": "weapon", "power": 10, "range": 5, "optimal_range": 3, "action_cost": 1, "price": 145, "accuracy": 1, "magazine": 24, "noise": 4, "ammo": "needle-caseless", "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "drone-rifle", "name": "DRONE RIFLE", "slot": "weapon", "power": 11, "range": 7, "optimal_range": 6, "action_cost": 2, "price": 170, "accuracy": 0, "magazine": 8, "noise": 7, "ammo": "drone-rifle-rounds", "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "mesh-coat", "name": "MESH COAT", "slot": "armor", "power": 2, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 70, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "dermal-plate", "name": "DERMAL PLATE", "slot": "armor", "power": 3, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 110, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "ghost-link", "name": "GHOST LINK", "slot": "cyberware", "power": 3, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 180, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "capacity_cost": 2, "cyberware_effect": "matrix"},
+    {"id": "reflex-rig", "name": "REFLEX RIG", "slot": "cyberware", "power": 4, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 240, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "capacity_cost": 3, "cyberware_effect": "reflex"},
+    {"id": "control-rig", "name": "CONTROL RIG", "slot": "cyberware", "power": 3, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 210, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "capacity_cost": 2, "cyberware_effect": "control"},
+    {"id": "unaugmented", "name": "UNMODIFIED", "slot": "cyberware", "power": 0, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 0, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "dermal-weave", "name": "DERMAL WEAVE", "slot": "cyberware", "power": 2, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 220, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "capacity_cost": 2, "cyberware_effect": "armor"},
+    {"id": "pain-buffer", "name": "PAIN BUFFER", "slot": "cyberware", "power": 3, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 200, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "capacity_cost": 2, "cyberware_effect": "resilience"},
+    {"id": "echo-lens", "name": "ECHO LENS", "slot": "cyberware", "power": 2, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 160, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "capacity_cost": 1, "cyberware_effect": "sensor"}
+  ],
+  "spells": [
+    {"id": "ember-lance", "name": "EMBER LANCE", "role": "offensive", "potency": 10, "drain": 4, "range": 6, "sustained": false, "price": 70},
+    {"id": "shelter-knot", "name": "SHELTER KNOT", "role": "defensive", "potency": 6, "drain": 3, "range": 0, "sustained": true, "price": 65},
+    {"id": "stitch-light", "name": "STITCH LIGHT", "role": "healing", "potency": 18, "drain": 4, "range": 0, "sustained": false, "price": 80},
+    {"id": "witness-echo", "name": "WITNESS ECHO", "role": "detection", "potency": 5, "drain": 2, "range": 0, "sustained": true, "price": 55},
+    {"id": "hushwalk", "name": "HUSHWALK", "role": "concealment", "potency": 6, "drain": 3, "range": 0, "sustained": true, "price": 75},
+    {"id": "latchwind", "name": "LATCHWIND", "role": "manipulation", "potency": 7, "drain": 4, "range": 4, "sustained": false, "price": 85}
   ],
   "ammunition": [
     {"id": "heavy-pistol-rounds", "name": "HEAVY PISTOL ROUNDS", "price": 12, "bundle": 10},
@@ -750,7 +761,7 @@
       "markup": 105,
       "items": ["ap-ammo"],
       "ammunition": ["needle-caseless", "drone-rifle-rounds"],
-      "equipment": ["ghost-link", "control-rig"]
+      "equipment": ["ghost-link", "control-rig", "echo-lens"]
     },
     {
       "id": "ember-exchange",
@@ -772,7 +783,7 @@
       "markup": 125,
       "items": ["frag-charge", "ap-ammo", "edge-stim"],
       "ammunition": ["heavy-pistol-rounds", "needle-caseless", "drone-rifle-rounds"],
-      "equipment": ["dermal-plate", "reflex-rig"]
+      "equipment": ["dermal-plate", "reflex-rig", "dermal-weave", "pain-buffer"]
     }
   ],
   "starter_archetypes": [

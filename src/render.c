@@ -879,6 +879,10 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
                     px, py + 5.0f, 22, 22, 0.72f);
             continue;
         }
+        if (member->sustained_spell >= 0)
+            ki_td_soft_fill_circle(
+                renderer, world_view, px, py - 2.0f, 7.5f,
+                UINT32_C(0x8f6cff), 0.34f);
         ki_td_soft_fill_circle(renderer, world_view,
             px, py - 2.0f,
             index == game->active_crew ? 4.8f : 3.5f,
@@ -1458,9 +1462,11 @@ static void draw_character_sheet(ki_td_soft_renderer *renderer,
     text_at(canvas, view, 18.0f, 176.0f, line,
             GAME_PROFILE.player, 1);
     (void)snprintf(line, sizeof line,
-                   "SOCIAL %d SECURITY %d MAGIC %d  FEE %d AVAIL %d",
+                   "SOCIAL %d SECURITY %d MAGIC %d CYBER %d/%d",
                    derived.social_score, derived.security_score,
-                   derived.magic_score, member->fee, member->availability);
+                   derived.magic_score,
+                   game_cyberware_capacity_used(member),
+                   CHUM_CYBERWARE_CAPACITY);
     text_at(canvas, view, 18.0f, 190.0f, line,
             GAME_PROFILE.player, 1);
     text_at(canvas, view, 18.0f, 205.0f,
@@ -1483,6 +1489,17 @@ static const char *inventory_section_name(chum_inventory_section section)
     return "EQUIPMENT";
 }
 
+static const char *cyberware_effect_name(chum_cyberware_effect effect)
+{
+    static const char *const names[] = {
+        "NONE", "REFLEX", "MATRIX", "CONTROL",
+        "ARMOR", "RESILIENCE", "SENSOR"
+    };
+    return effect >= CHUM_CYBERWARE_NONE &&
+           effect <= CHUM_CYBERWARE_SENSOR ?
+           names[(int)effect] : "?";
+}
+
 static bool render_equipped(const chum_crew_member *member, int equipment_id)
 {
     const chum_equipment *equipment =
@@ -1492,7 +1509,8 @@ static bool render_equipped(const chum_crew_member *member, int equipment_id)
         return member->weapon_id == equipment_id;
     if (equipment->slot == CHUM_SLOT_ARMOR)
         return member->armor_id == equipment_id;
-    return member->cyberware_id == equipment_id;
+    return (member->installed_cyberware_mask &
+            (UINT32_C(1) << (unsigned int)equipment_id)) != 0u;
 }
 
 static void draw_inventory(ki_td_soft_renderer *renderer,
@@ -1509,6 +1527,10 @@ static void draw_inventory(ki_td_soft_renderer *renderer,
         CHUM_ITEM_COUNT :
         (game->economy_section == CHUM_INVENTORY_AMMO ?
          CHUM_AMMO_COUNT : CHUM_EQUIPMENT_COUNT);
+    int visible = count < 8 ? count : 8;
+    int first_visible =
+        game->economy_cursor < visible ?
+        0 : game->economy_cursor - visible + 1;
     kilix_ui_draw_panel(renderer, view, (ki_td_rect){8, 7, 304, 226},
                         &style, NULL);
     (void)snprintf(line, sizeof line,
@@ -1518,15 +1540,17 @@ static void draw_inventory(ki_td_soft_renderer *renderer,
                    owner < 0 ? CHUM_STASH_CAPACITY : CHUM_PERSONAL_CAPACITY);
     text_at(canvas, view, 18.0f, 16.0f, line, GAME_PROFILE.accent, 2);
     (void)snprintf(line, sizeof line,
-                   "%s%s   %s%s   %s%s",
+                   "%s%s   %s%s   %s%s   %d-%d/%d",
                    game->economy_section == CHUM_INVENTORY_ITEMS ? ">" : "",
                    inventory_section_name(CHUM_INVENTORY_ITEMS),
                    game->economy_section == CHUM_INVENTORY_AMMO ? ">" : "",
                    inventory_section_name(CHUM_INVENTORY_AMMO),
                    game->economy_section == CHUM_INVENTORY_EQUIPMENT ? ">" : "",
-                   inventory_section_name(CHUM_INVENTORY_EQUIPMENT));
+                   inventory_section_name(CHUM_INVENTORY_EQUIPMENT),
+                   first_visible + 1, first_visible + visible, count);
     text_at(canvas, view, 18.0f, 44.0f, line, GAME_PROFILE.player, 1);
-    for (index = 0; index < count; ++index) {
+    for (index = first_visible;
+         index < first_visible + visible; ++index) {
         bool selected = index == game->economy_cursor;
         if (game->economy_section == CHUM_INVENTORY_ITEMS) {
             const chum_item *item = game_content_item(index);
@@ -1554,7 +1578,9 @@ static void draw_inventory(ki_td_soft_renderer *renderer,
                            equipped ? "EQUIPPED" :
                            (owned ? "OWNED" : "--"));
         }
-        text_at(canvas, view, 18.0f, 61.0f + (float)index * 13.0f,
+        text_at(
+            canvas, view, 18.0f,
+            61.0f + (float)(index - first_visible) * 13.0f,
                 line, selected ? GAME_PROFILE.accent : GAME_PROFILE.text, 1);
     }
     if (game->economy_section == CHUM_INVENTORY_EQUIPMENT) {
@@ -1563,11 +1589,19 @@ static void draw_inventory(ki_td_soft_renderer *renderer,
             game_content_equipment(game->economy_cursor);
         (void)game_equipment_preview(
             game, owner, game->economy_cursor, &preview);
-        (void)snprintf(line, sizeof line,
-                       "PWR %d RNG %d ACC %+d MAG %d NOISE %d VALUE %d",
-                       equipment->power, equipment->range,
-                       equipment->accuracy, equipment->magazine,
-                       equipment->noise, equipment->price);
+        if (equipment->slot == CHUM_SLOT_CYBERWARE)
+            (void)snprintf(
+                line, sizeof line,
+                "CYBER %s +%d // CAPACITY %d // VALUE %d",
+                cyberware_effect_name(equipment->cyberware_effect),
+                equipment->power, equipment->capacity_cost,
+                equipment->price);
+        else
+            (void)snprintf(line, sizeof line,
+                           "PWR %d RNG %d ACC %+d MAG %d NOISE %d VALUE %d",
+                           equipment->power, equipment->range,
+                           equipment->accuracy, equipment->magazine,
+                           equipment->noise, equipment->price);
     } else if (game->economy_section == CHUM_INVENTORY_AMMO) {
         const chum_ammo *ammo =
             game_content_ammo(game->economy_cursor);
@@ -1635,6 +1669,10 @@ static void draw_vendor(ki_td_soft_renderer *renderer,
         CHUM_ITEM_COUNT :
         (game->economy_section == CHUM_INVENTORY_AMMO ?
          CHUM_AMMO_COUNT : CHUM_EQUIPMENT_COUNT);
+    int visible = count < 8 ? count : 8;
+    int first_visible =
+        game->economy_cursor < visible ?
+        0 : game->economy_cursor - visible + 1;
     kilix_ui_draw_panel(renderer, view, (ki_td_rect){8, 7, 304, 226},
                         &style, NULL);
     (void)snprintf(line, sizeof line,
@@ -1642,11 +1680,15 @@ static void draw_vendor(ki_td_soft_renderer *renderer,
                    vendor->name, game_crew_name(owner), game->credits,
                    game_inventory_load(game, owner), CHUM_PERSONAL_CAPACITY);
     text_at(canvas, view, 18.0f, 16.0f, line, GAME_PROFILE.accent, 2);
-    (void)snprintf(line, sizeof line, "%s // POLICY %d // MARKUP %d%%",
+    (void)snprintf(
+        line, sizeof line,
+        "%s // POLICY %d // MARKUP %d%% // %d-%d/%d",
                    inventory_section_name(game->economy_section),
-                   (int)vendor->policy, vendor->markup);
+                   (int)vendor->policy, vendor->markup,
+                   first_visible + 1, first_visible + visible, count);
     text_at(canvas, view, 18.0f, 44.0f, line, GAME_PROFILE.player, 1);
-    for (index = 0; index < count; ++index) {
+    for (index = first_visible;
+         index < first_visible + visible; ++index) {
         uint32_t bit = UINT32_C(1) << (unsigned int)index;
         bool stocked;
         bool selected = index == game->economy_cursor;
@@ -1674,7 +1716,9 @@ static void draw_vendor(ki_td_soft_renderer *renderer,
                        stocked ? "C " : "LOCK ",
                        stocked ? render_vendor_price(
                            game, vendor, owner, base) : 0);
-        text_at(canvas, view, 18.0f, 61.0f + (float)index * 13.0f,
+        text_at(
+            canvas, view, 18.0f,
+            61.0f + (float)(index - first_visible) * 13.0f,
                 line, selected ? GAME_PROFILE.accent :
                 (stocked ? GAME_PROFILE.text : GAME_PROFILE.wall), 1);
     }
@@ -1684,14 +1728,21 @@ static void draw_vendor(ki_td_soft_renderer *renderer,
             game_content_equipment(game->economy_cursor);
         (void)game_equipment_preview(
             game, owner, game->economy_cursor, &preview);
-        (void)snprintf(
-            line, sizeof line,
-            "PWR %d(%+d) RNG %d(%+d) ACC %+d MAG %d NOISE %d",
-            equipment->power,
-            equipment->power - preview.current_power,
-            equipment->range,
-            equipment->range - preview.current_range,
-            equipment->accuracy, equipment->magazine, equipment->noise);
+        if (equipment->slot == CHUM_SLOT_CYBERWARE)
+            (void)snprintf(
+                line, sizeof line,
+                "CYBER %s +%d // CAPACITY %d // MAGIC STRAIN PERSISTS",
+                cyberware_effect_name(equipment->cyberware_effect),
+                equipment->power, equipment->capacity_cost);
+        else
+            (void)snprintf(
+                line, sizeof line,
+                "PWR %d(%+d) RNG %d(%+d) ACC %+d MAG %d NOISE %d",
+                equipment->power,
+                equipment->power - preview.current_power,
+                equipment->range,
+                equipment->range - preview.current_range,
+                equipment->accuracy, equipment->magazine, equipment->noise);
     } else {
         (void)snprintf(
             line, sizeof line,
@@ -1730,10 +1781,10 @@ static void draw_services(ki_td_soft_renderer *renderer,
     static const char *const names[CHUM_SERVICE_COUNT] = {
         "STASH PREPARATION", "BUNK REST", "TRAUMA CLINIC",
         "DECK BENCH", "OUTBOUND FERRY", "INBOUND TRAM",
-        "RUNNER CONTRACT", "CYBERWARE INSTALL"
+        "RUNNER CONTRACT", "CYBERWARE CLINIC", "SPELL TRAINING"
     };
     static const int prices[CHUM_SERVICE_COUNT] =
-        {0, 20, 45, 25, 12, 8, -1, 20};
+        {0, 20, 45, 25, 12, 8, -1, 20, -1};
     kilix_ui_style style =
         game_ui_style(GAME_PROFILE.panel, GAME_PROFILE.accent);
     sr_canvas *canvas = ki_td_soft_canvas(renderer);
@@ -1753,10 +1804,11 @@ static void draw_services(ki_td_soft_renderer *renderer,
                    game_crew_name(game->economy_owner), game->credits);
     text_at(canvas, view, 18.0f, 16.0f, line, GAME_PROFILE.accent, 2);
     (void)snprintf(line, sizeof line,
-                   "HP %d/%d STUN %d/%d EDGE %d/%d DECK %d%% // %s",
+                   "HP %d/%d STUN %d/%d CYBER %d/%d MAGIC %d // %s",
                    member->hp, member->max_hp, member->stun,
-                   member->max_stun, member->edge, member->max_edge,
-                   member->deck_condition,
+                   member->max_stun,
+                   game_cyberware_capacity_used(member),
+                   CHUM_CYBERWARE_CAPACITY, game_magic_rating(member),
                    game_runner_state_name(member->runner_state));
     text_at(canvas, view, 18.0f, 44.0f, line, GAME_PROFILE.player, 1);
     for (index = 0; index < CHUM_SERVICE_COUNT; ++index) {
@@ -1765,20 +1817,69 @@ static void draw_services(ki_td_soft_renderer *renderer,
         if (index == CHUM_SERVICE_RUNNER_CONTRACT)
             price = member->runner_state == CHUM_RUNNER_AVAILABLE ?
                     member->fee : 0;
+        else if (index == CHUM_SERVICE_CYBERWARE_INSTALL &&
+                 (member->installed_cyberware_mask &
+                  (UINT32_C(1) <<
+                   (unsigned int)game->service_option)) != 0u)
+            price = 10;
+        else if (index == CHUM_SERVICE_SPELL_TRAINING) {
+            const chum_spell *spell =
+                game_content_spell(game->service_option);
+            price = spell &&
+                (member->known_spell_mask &
+                 (UINT32_C(1) <<
+                  (unsigned int)game->service_option)) == 0u ?
+                spell->price : 0;
+        }
         (void)snprintf(line, sizeof line, "%c %-24s %s%s%d",
                        selected ? '>' : ' ', names[index],
                        !safehouse &&
                        index != CHUM_SERVICE_TRANSIT_FORWARD &&
                        index != CHUM_SERVICE_TRANSIT_BACK ? "LOCK " : "",
                        price > 0 ? "C " : "", price > 0 ? price : 0);
-        text_at(canvas, view, 18.0f, 65.0f + (float)index * 16.0f,
+        text_at(canvas, view, 18.0f, 61.0f + (float)index * 13.0f,
                 line, selected ? GAME_PROFILE.accent : GAME_PROFILE.text, 1);
     }
-    text_at(canvas, view, 18.0f, 198.0f,
-            "A/D RUNNER W/S SERVICE ENTER CONFIRM P/ESC CLOSE",
+    if (game->service_cursor == CHUM_SERVICE_CYBERWARE_INSTALL) {
+        const chum_equipment *equipment =
+            game_content_equipment(game->service_option);
+        bool installed = equipment &&
+            (member->installed_cyberware_mask &
+             (UINT32_C(1) << (unsigned int)game->service_option)) != 0u;
+        int used = game_cyberware_capacity_used(member);
+        int after = equipment ?
+            used + (installed ? -equipment->capacity_cost :
+                    equipment->capacity_cost) : used;
+        (void)snprintf(
+            line, sizeof line, "%s // %d>%d/%d %s // %s C%d",
+            equipment && equipment->slot == CHUM_SLOT_CYBERWARE ?
+            equipment->name : "SELECT OWNED CYBERWARE",
+            used, after, CHUM_CYBERWARE_CAPACITY,
+            after <= CHUM_CYBERWARE_CAPACITY ? "FITS" : "FULL",
+            installed ? "REMOVE" : "INSTALL", installed ? 10 : 20);
+        text_at(canvas, view, 18.0f, 184.0f, line,
+                GAME_PROFILE.player, 1);
+    } else if (game->service_cursor == CHUM_SERVICE_SPELL_TRAINING) {
+        const chum_spell *spell =
+            game_content_spell(game->service_option);
+        bool known = spell &&
+            (member->known_spell_mask &
+             (UINT32_C(1) << (unsigned int)game->service_option)) != 0u;
+        (void)snprintf(
+            line, sizeof line, "%s // %s P%d D%d C%d // %s",
+            spell ? spell->name : "NO SPELL",
+            spell ? game_spell_role_name(spell->role) : "?",
+            spell ? spell->potency : 0, spell ? spell->drain : 0,
+            spell ? spell->price : 0,
+            known ? "KNOWN/PREPARE" : "TRAIN");
+        text_at(canvas, view, 18.0f, 184.0f, line,
+                GAME_PROFILE.player, 1);
+    }
+    text_at(canvas, view, 18.0f, 201.0f,
+            "A/D RUNNER W/S SERVICE X/Z OPTION ENTER CONFIRM",
             GAME_PROFILE.text, 1);
-    text_at(canvas, view, 18.0f, 212.0f,
-            "FARES, RECOVERY, CONTRACTS, AND INSTALLS ARE FINAL.",
+    text_at(canvas, view, 18.0f, 215.0f,
+            "P/ESC CLOSE // INSTALLATION AND TRAINING COSTS ARE FINAL.",
             GAME_PROFILE.wall, 1);
 }
 
@@ -2159,14 +2260,14 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
             GAME_PROFILE.player, 1);
     if (game->mode == GAME_MODE_WORLD)
         text_at(canvas, &ui_view, 22.0f, 212.0f,
-                "WASD MOVE ENTER USE F STEALTH H ACCESS T TERM I PACK P SERVICE",
+                "WASD MOVE F STEALTH H SOCIAL G TECH L MAGIC C SPELL U RELEASE",
                 GAME_PROFILE.text, 1);
     else if (game->mode == GAME_MODE_ENCOUNTER)
         text_at(
             canvas, &ui_view, 22.0f, 212.0f,
             game->standard_aim_actor >= 0 ?
             "6 TARGET  ENTER/Z FIRE  ESC CANCEL" :
-            "1F 2ROLE 3CVR 4SWAP 5OW 6TGT 7ITEM 8RLD 9MELEE 0TAKE E USE P POST",
+            "1AIM 2ROLE 3CVR 4SW 5OW 6TGT 7ITEM 8RLD 9MEL 0TAKE EINT CSEL LCAST UREL",
             GAME_PROFILE.text, 1);
     else if (game->mode == GAME_MODE_MATRIX)
         text_at(canvas, &ui_view, 22.0f, 212.0f,

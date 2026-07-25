@@ -83,6 +83,32 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign["equipment"][3]["range"] = 4
         self.rejected(campaign, "non-weapon range must be zero")
 
+    def test_rejects_capacity_on_non_cyberware(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["equipment"][3]["capacity_cost"] = 1
+        self.rejected(campaign, "non-cyberware capacity/effect")
+
+    def test_rejects_cyberware_without_effect(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["equipment"][5]["cyberware_effect"] = "none"
+        self.rejected(campaign, "capacity/effect must both be active")
+
+    def test_rejects_missing_spell_role(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["spells"][1]["role"] = "offensive"
+        campaign["spells"][1]["range"] = 4
+        self.rejected(campaign, "cover all six functional roles")
+
+    def test_rejects_targeted_spell_without_range(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["spells"][0]["range"] = 0
+        self.rejected(campaign, "targeted role requires positive range")
+
+    def test_rejects_non_boolean_spell_sustain(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["spells"][3]["sustained"] = "yes"
+        self.rejected(campaign, "sustained must be a boolean")
+
     def test_rejects_invalid_ammunition_bundle(self) -> None:
         campaign = copy.deepcopy(self.campaign)
         campaign["ammunition"][1]["bundle"] = 0

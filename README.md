@@ -31,21 +31,23 @@ work use the same objective and settlement records.
 
 Restricted facilities share one persistent security model across the world,
 dialogue, Matrix, and tactical layers. A crew can cross a checkpoint
-unnoticed, negotiate clearance, disable sensors from the Matrix, fight through
-an alarmed site, or escape after a failed attempt. Detection, noise, staged
-alerts, locked doors, terminals, hazards, reinforcements, pursuit pressure,
-captured hostiles, and objective possession remain coherent when play changes
-modes or the run is saved.
+unnoticed, negotiate clearance, bypass it with Security, reshape it with
+magic, disable sensors from the Matrix, fight through an alarmed site, or
+escape after a failed attempt. Detection, noise, staged alerts, locked doors,
+terminals, hazards, reinforcements, pursuit pressure, captured hostiles, and
+objective possession remain coherent when play changes modes or the run is
+saved.
 
 `content/campaign.json` is the only authoritative source for maps, collision
 tiles, battlefields, the matrix graph, contracts, seven run families, five
 factions, twelve contacts, clues, key items, conversations, items, ammunition,
 equipment, five vendor catalogs, three starter archetypes, enemy archetypes,
-matrix-success text, and mission-to-cinematic trigger policy. The strict
+six spell roles, cyberware capacity and effects, matrix-success text, and
+mission-to-cinematic trigger policy. The strict
 game-local compiler validates IDs, dimensions, tile alphabets, references,
 prices, vendor policy, reputation thresholds, objective signatures, contact
-coverage, ranges, runtime spawn cells, campaign routes, cinematic policy, and
-matrix reachability before generating
+coverage, ranges, cyberware metadata, spell targeting and sustaining, runtime
+spawn cells, campaign routes, cinematic policy, and matrix reachability before generating
 `build/content_generated.h`. Generated output is never checked in.
 
 `kilix-content` remains the separate immutable application catalog and
@@ -97,8 +99,16 @@ does not own game data or runtime logic.
   lose value.
 - Null Market's paid services cover stash preparation, bunk recovery, full
   clinic treatment, deck repair, runner dismissal and rehiring, cyberware
-  installation, and outbound transit. District entry kiosks provide paid
-  forward and return routes.
+  installation/removal, spell training, and outbound transit. District entry
+  kiosks provide paid forward and return routes.
+- Cyberware uses a visible six-point capacity. Installed augmentations apply
+  data-defined reaction, technical, defensive, resilience, or sensory effects;
+  clinic removal frees capacity but does not erase the integration strain that
+  lowers magical potential.
+- Magic rating combines Will and Magic skill, then accounts for integrated
+  cyberware and sustaining. Six learnable spells cover armor-piercing offense,
+  barriers, healing, detection, concealment, and manipulation with visible
+  potency, resistance, Stun drain, and training price.
 - Iron Jackal's burst marks and pierces armor, Ghost Wire forks hostile
   telemetry, and Ember Seer's channel ignores armor while adding Stun drain.
   Cipher's Ghost Hack and Patch's Drone Swarm retain their team roles.
@@ -117,7 +127,9 @@ terminal, `T` for the pocket terminal, `I` for carried inventory or the
 safehouse stash, `V` beside a contact for its supplier catalog, `P` for
 safehouse services or a district entry transit kiosk, `M` to jack in, `F` to
 toggle stealth near a restricted facility, `H` to negotiate checkpoint
-clearance, and `B` to begin an optional encounter.
+clearance, `G` for a technical facility bypass, `L` for a prepared magical
+facility route, and `B` to begin an optional encounter. `C` cycles learned
+spells and `U` releases a sustained spell.
 `Z`/`X` cycle the active operative's owned weapon/armor; cyberware changes
 require the clinic. `K` opens the character sheet and
 also makes the viewed conscious runner the active field leader; use A/D to
@@ -129,6 +141,8 @@ Inventory, supplier, and service screens use A/D to change runner or owner,
 W/S to select a row, and `X` to change inventory section. In inventory, `T`
 moves one unit, `R` moves an authored ammunition bundle, `G` drops, and Enter
 uses or equips. In a supplier catalog, Enter or `B` buys and `Z` sells.
+In services, `X`/`Z` changes the selected clinic augmentation or training
+spell; Enter installs/removes or learns/prepares it.
 In the pocket terminal, A/D changes among work, completed jobs, deadlines,
 clues, contacts, maps, and key items; W/S selects a record and Enter advances
 an offer or settles an outcome. `H` makes a hard bid while an offer is being
@@ -152,7 +166,9 @@ and damage message.
 sets overwatch, `7` uses a context-appropriate item, and
 `9` makes an adjacent melee attack, `0` restrains a low-morale adjacent
 hostile, `E` interacts with a nearby terminal or objective, and `P` cycles the
-active runner's hold/follow/aggressive posture. `M` opens a combat-linked
+active runner's hold/follow/aggressive posture. `C` cycles learned spells,
+`L` casts the prepared spell for two AP, and `U` releases a sustained spell.
+`M` opens a combat-linked
 matrix run. In the matrix, use WASD/arrows to route,
 `1` for Spoof, `2` for Sleaze, and `3` for Spike. Escape backs out of dialogue
 or matrix mode and withdraws from combat with the current objective and alarm
@@ -176,7 +192,7 @@ make test
 ./chumrunner
 ```
 
-Version-9 saves are fixed-width, validated 2048-byte payloads and preserve
+Version-10 saves are fixed-width, validated 4096-byte payloads and preserve
 runner builds, physical/Stun condition, advancement, personal ownership,
 recovery state, onboarding and character-sheet state, the selected Matrix
 operator, active cinematic and interlude progress, seen scenes, journal
@@ -187,10 +203,12 @@ maps, key items, faction and contact reputation, active contract lifecycle,
 settlement history, facility awareness and alarm state, noise, stealth,
 sensors, clearance, doors, objectives, route outcome, reinforcements, pursuit,
 enemy morale and surrender, captured hostiles, and companion postures. The
-loader explicitly migrates the prior 2048-byte version-8, 1024-byte version-7,
-768-byte version-6, 512-byte version-5 through version-3, 160-byte version-2,
-and 40-byte version-1 formats through the shared bounded migration dispatcher;
-direct golden fixtures cover all eight prior versions.
+save also includes installed and historically integrated cyberware, known and
+prepared spells, a sustained spell, magical barriers, and the active clinic or
+training choice. The loader explicitly migrates the prior 2048-byte versions
+8 and 9, 1024-byte version 7, 768-byte version 6, 512-byte versions 3 through
+5, 160-byte version 2, and 40-byte version 1 through the shared bounded
+migration dispatcher; direct golden fixtures cover all nine prior versions.
 
 `make test` runs genre contracts, enforced deterministic simulation and
 world/dialogue/matrix/tactical/crew-recoil/hostile-attack/Brine Ward/Sump
@@ -207,6 +225,10 @@ settlement. The infiltration replay covers five facility outcomes, four
 combat-entry origins, three district-security profiles, deadline escape,
 hazards, terminals, reinforcements, postures, morale, nonlethal capture, and
 all six enemy roles across 1,000 seeded turns.
+The special-capability replay installs, rejects, removes, and reloads
+cyberware; exercises all six spell roles plus resistance, drain,
+unconsciousness, recovery, and sustaining; and proves combat, technical,
+social, and magical builds can complete one shared facility.
 `make release-gate` adds all shared-library suites, strict Clang warnings,
 ASan/UBSan, sound-provider auditing, a clean rebuild, and a deterministic
 self-contained archive in `dist/` with its SHA-256 file.
@@ -218,11 +240,11 @@ prints a PASS/FAIL/evidence line for every requirement.
 `make profile-complete` is the final completion gate; it deliberately remains
 red while any required item is partial or missing.
 
-`packaging/compatibility-policy.json` freezes 103 ordered campaign, cinematic,
+`packaging/compatibility-policy.json` freezes 112 ordered campaign, cinematic,
 archetype, ammunition, vendor, faction, contact, clue, run-family, and key-item
-IDs and save versions 1-9,
+IDs, including spells and cyberware, and save versions 1-10,
 including their wire sizes, production-state boundaries, migration readers,
-and eight prior-version
+and nine prior-version
 golden fixtures.
 `make compatibility` rejects accidental ID renames/removals, payload drift,
 missing migration dispatch, and missing or malformed fixtures. Intentional

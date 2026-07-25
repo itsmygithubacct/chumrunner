@@ -94,7 +94,8 @@ def validate(root: object) -> dict[str, object]:
     dialogues = require_list(root, "dialogues", 6)
     interludes = require_list(root, "interludes", 2)
     items = require_list(root, "items", 4)
-    equipment = require_list(root, "equipment", 9)
+    equipment = require_list(root, "equipment", 12)
+    spells = require_list(root, "spells", 6)
     ammunition = require_list(root, "ammunition", 3)
     vendors = require_list(root, "vendors", 5)
     factions = require_list(root, "factions", 5)
@@ -108,7 +109,7 @@ def validate(root: object) -> dict[str, object]:
     ids: set[str] = set()
     for group_name in (
             "areas", "missions", "dialogues", "interludes", "items",
-            "equipment", "ammunition", "vendors", "starter_archetypes",
+            "equipment", "spells", "ammunition", "vendors", "starter_archetypes",
             "enemies", "factions", "contacts", "clues", "run_families",
             "key_items"):
         for record in require_list(root, group_name):
@@ -368,6 +369,10 @@ def validate(root: object) -> dict[str, object]:
         check_integer(ammo.get("bundle"), f"ammunition {index} bundle", 1, 99)
         ammo_by_id[ammo["id"]] = index
     valid_slots = {"weapon", "armor", "cyberware"}
+    valid_cyberware_effects = {
+        "none", "reflex", "matrix", "control", "armor", "resilience",
+        "sensor",
+    }
     for index, item in enumerate(equipment):
         if not isinstance(item, dict) or item.get("slot") not in valid_slots:
             fail(f"equipment {index} slot is invalid")
@@ -384,6 +389,15 @@ def validate(root: object) -> dict[str, object]:
         check_integer(
             item.get("magazine"), f"equipment {index} magazine", 0, 99)
         check_integer(item.get("noise"), f"equipment {index} noise", 0, 20)
+        capacity_cost = check_integer(
+            item.get("capacity_cost"),
+            f"equipment {index} capacity_cost",
+            0,
+            4,
+        )
+        cyberware_effect = item.get("cyberware_effect")
+        if cyberware_effect not in valid_cyberware_effects:
+            fail(f"equipment {index} cyberware_effect is invalid")
         if item["slot"] == "weapon":
             check_integer(item.get("range"), f"equipment {index} range", 1, 20)
             check_integer(
@@ -415,6 +429,41 @@ def validate(root: object) -> dict[str, object]:
             if (item.get("ammo") is not None or item["accuracy"] != 0 or
                     item["magazine"] != 0 or item["noise"] != 0):
                 fail(f"equipment {index} non-weapon fields must be zero/null")
+        if item["slot"] != "cyberware":
+            if capacity_cost != 0 or cyberware_effect != "none":
+                fail(
+                    f"equipment {index} non-cyberware capacity/effect "
+                    "must be zero/none"
+                )
+        elif ((capacity_cost == 0) != (cyberware_effect == "none")):
+            fail(
+                f"equipment {index} cyberware capacity/effect must "
+                "both be active or both be absent"
+            )
+    valid_spell_roles = {
+        "offensive", "defensive", "healing", "detection", "concealment",
+        "manipulation",
+    }
+    spell_roles: set[str] = set()
+    for index, spell in enumerate(spells):
+        if not isinstance(spell, dict) or spell.get("role") not in valid_spell_roles:
+            fail(f"spell {index} role is invalid")
+        role = spell["role"]
+        spell_roles.add(role)
+        check_text(spell.get("name"), f"spell {index} name", 32)
+        check_integer(spell.get("potency"), f"spell {index} potency", 1, 30)
+        check_integer(spell.get("drain"), f"spell {index} drain", 1, 12)
+        spell_range = check_integer(
+            spell.get("range"), f"spell {index} range", 0, 12)
+        if role in {"offensive", "manipulation"} and spell_range == 0:
+            fail(f"spell {index} targeted role requires positive range")
+        if role not in {"offensive", "manipulation"} and spell_range != 0:
+            fail(f"spell {index} untargeted role requires zero range")
+        if type(spell.get("sustained")) is not bool:
+            fail(f"spell {index} sustained must be a boolean")
+        check_integer(spell.get("price"), f"spell {index} price", 1, 999)
+    if spell_roles != valid_spell_roles:
+        fail("spells must cover all six functional roles")
     equipment_by_id = {
         item["id"]: (index, item["slot"])
         for index, item in enumerate(equipment)
@@ -705,6 +754,15 @@ def emit(root: dict[str, object]) -> str:
         )
     lines.extend(["};", ""])
     slot_ids = {"weapon": "CHUM_SLOT_WEAPON", "armor": "CHUM_SLOT_ARMOR", "cyberware": "CHUM_SLOT_CYBERWARE"}
+    cyberware_effect_ids = {
+        "none": "CHUM_CYBERWARE_NONE",
+        "reflex": "CHUM_CYBERWARE_REFLEX",
+        "matrix": "CHUM_CYBERWARE_MATRIX",
+        "control": "CHUM_CYBERWARE_CONTROL",
+        "armor": "CHUM_CYBERWARE_ARMOR",
+        "resilience": "CHUM_CYBERWARE_RESILIENCE",
+        "sensor": "CHUM_CYBERWARE_SENSOR",
+    }
     ammo_index = {
         ammo["id"]: index
         for index, ammo in enumerate(root["ammunition"])
@@ -719,7 +777,28 @@ def emit(root: dict[str, object]) -> str:
             f"{slot_ids[item['slot']]}, {item['power']}, {item['range']}, "
             f"{item['optimal_range']}, {item['action_cost']}, {item['price']}, "
             f"{item['accuracy']}, {item['magazine']}, {item['noise']}, "
-            f"{linked_ammo}}},"
+            f"{linked_ammo}, {item['capacity_cost']}, "
+            f"{cyberware_effect_ids[item['cyberware_effect']]}}},"
+        )
+    lines.extend(["};", ""])
+    spell_role_ids = {
+        "offensive": "CHUM_SPELL_OFFENSIVE",
+        "defensive": "CHUM_SPELL_DEFENSIVE",
+        "healing": "CHUM_SPELL_HEALING",
+        "detection": "CHUM_SPELL_DETECTION",
+        "concealment": "CHUM_SPELL_CONCEALMENT",
+        "manipulation": "CHUM_SPELL_MANIPULATION",
+    }
+    lines.append(
+        "static const chum_spell CHUM_GENERATED_SPELLS[CHUM_SPELL_COUNT] = {"
+    )
+    for spell in root["spells"]:
+        sustained = "true" if spell["sustained"] else "false"
+        lines.append(
+            f"    {{{c_string(spell['id'])}, {c_string(spell['name'])}, "
+            f"{spell_role_ids[spell['role']]}, {spell['potency']}, "
+            f"{spell['drain']}, {spell['range']}, {sustained}, "
+            f"{spell['price']}}},"
         )
     lines.extend(["};", ""])
     equipment_index = {
@@ -817,7 +896,8 @@ def main() -> int:
         print(
             "PASS game-content schema=1 "
             f"areas={len(root['areas'])} missions={len(root['missions'])} "
-            f"archetypes={len(root['starter_archetypes'])}"
+            f"archetypes={len(root['starter_archetypes'])} "
+            f"spells={len(root['spells'])}"
         )
         return 0
     if args.check:
