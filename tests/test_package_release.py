@@ -59,27 +59,37 @@ class PackageReleaseTests(unittest.TestCase):
 
     def test_archive_is_reproducible_and_auditable(self) -> None:
         files = PACKAGE.package_files(self.root.resolve(), self.binary.resolve())
-        first = self.base / "first.tar.gz"
-        second = self.base / "second.tar.gz"
-        PACKAGE.create_archive(first, files)
-        PACKAGE.create_archive(second, files)
+        first = self.base / "chumrunner-test.tar.gz"
+        second_dir = self.base / "comparison"
+        second_dir.mkdir()
+        second = second_dir / first.name
+        prefix = PACKAGE.archive_prefix(first)
+        PACKAGE.create_archive(first, files, prefix)
+        PACKAGE.create_archive(second, files, prefix)
         self.assertEqual(first.read_bytes(), second.read_bytes())
         expected = {
-            (PACKAGE.PREFIX / relative).as_posix()
+            (prefix / relative).as_posix()
             for _, relative, _ in files
         }
         self.assertIn(
             (
-                PACKAGE.PREFIX
+                prefix
                 / "assets/graphics/cinematics/00-the-missed-call.png"
             ).as_posix(),
             expected,
         )
         self.assertIn(
-            (PACKAGE.PREFIX / "assets/graphics/cinematics/index.json").as_posix(),
+            (prefix / "assets/graphics/cinematics/index.json").as_posix(),
             expected,
         )
-        PACKAGE.audit_archive(first, expected)
+        PACKAGE.audit_archive(first, expected, prefix)
+
+    def test_archive_prefix_follows_output_version(self) -> None:
+        output = self.base / "chumrunner-0.18.0.tar.gz"
+        self.assertEqual(
+            PACKAGE.archive_prefix(output).as_posix(),
+            "chumrunner-0.18.0",
+        )
 
     def test_rejects_input_through_external_parent_symlink(self) -> None:
         outside = self.base / "outside"

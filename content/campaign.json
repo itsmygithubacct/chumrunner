@@ -392,6 +392,13 @@
       "summary": "Signed TIDEGLASS orders prove LOW TIDE will enter full operation within one hour.",
       "contact": "operator-nine",
       "unlock_area": 7
+    },
+    {
+      "id": "low-tide-live",
+      "title": "LOW TIDE LIVE",
+      "summary": "TIDEGLASS has issued simultaneous relocation, transit, clinic, and floodgate orders.",
+      "contact": "mara-velle-contact",
+      "unlock_area": 7
     }
   ],
   "run_families": [
@@ -521,6 +528,11 @@
       "id": "signed-operational-orders",
       "name": "SIGNED OPERATIONAL ORDERS",
       "summary": "Verifiable TIDEGLASS orders preserved without the vulnerable relationship graph."
+    },
+    {
+      "id": "crown-settlement-key",
+      "name": "CROWN SETTLEMENT KEY",
+      "summary": "The final distributed record of TIDEGLASS's shutdown, transfer, or sale."
     }
   ],
   "missions": [
@@ -721,6 +733,24 @@
       "matrix_system": "crown-core-archive",
       "risk": 9,
       "deadline_hours": 6
+    },
+    {
+      "id": "chumrunner",
+      "name": "CHUMRUNNER",
+      "brief": "Break LOW TIDE, settle TIDEGLASS, and bring the crew home.",
+      "objective": "Coordinate district routes, reach the Crown core, choose its fate, and extract.",
+      "matrix_success": "LOW TIDE dispatch is disabled. Reach the roof before Ghost Carriage passes.",
+      "target_area": 7,
+      "reward": 420,
+      "cinematic_id": 8,
+      "cinematic_trigger": "completion",
+      "cinematic_requires_supportive": false,
+      "family": "extraction-run",
+      "employer_contact": "mara-velle-contact",
+      "faction": "free-runners",
+      "matrix_system": "tideglass-core",
+      "risk": 10,
+      "deadline_hours": 1
     }
   ],
   "dialogues": [
@@ -1219,6 +1249,74 @@
           "starts_contract": true
         }
       ]
+    },
+    {
+      "id": "voss-core-settlement",
+      "speaker": "SERA VOSS",
+      "prompt": "Destroy, rebuild, transfer, or sell the TIDEGLASS core.",
+      "area": 7,
+      "choices": [
+        {
+          "label": "DESTROY THE CORE",
+          "result": "TIDEGLASS ends; prepared districts must carry every gate, train, and clinic.",
+          "grant_clue": "low-tide-live",
+          "grant_contact": "mara-velle-contact",
+          "faction": "free-runners",
+          "faction_reputation": 3,
+          "contact": "mara-velle-contact",
+          "contact_reputation": 2,
+          "loyalty_crew": 0,
+          "loyalty_delta": 2,
+          "outcome": "alternate",
+          "starts_contract": true
+        },
+        {
+          "label": "REBUILD OPT-IN",
+          "result": "Storm forecasting survives without identities, relationship data, or a master key.",
+          "skill": "security",
+          "difficulty": 11,
+          "required_key_item": "signed-operational-orders",
+          "grant_clue": "low-tide-live",
+          "grant_contact": "mara-velle-contact",
+          "faction": "signal-union",
+          "faction_reputation": 3,
+          "contact": "operator-nine",
+          "contact_reputation": 3,
+          "loyalty_crew": 1,
+          "loyalty_delta": 3,
+          "outcome": "quiet",
+          "starts_contract": true
+        },
+        {
+          "label": "TRANSFER PUBLIC KEYS",
+          "result": "Civic auditors inherit a smaller model, distributed keys, and a public shutdown.",
+          "grant_clue": "low-tide-live",
+          "grant_contact": "mara-velle-contact",
+          "faction": "tide-assembly",
+          "faction_reputation": 2,
+          "contact": "operator-nine",
+          "contact_reputation": 1,
+          "loyalty_crew": 1,
+          "loyalty_delta": 1,
+          "outcome": "quiet",
+          "starts_contract": true
+        },
+        {
+          "label": "TAKE KESTREL DEAL",
+          "result": "Kestrel pays the crew, delays LOW TIDE, and keeps every relationship lever.",
+          "credit_delta": 500,
+          "grant_clue": "low-tide-live",
+          "grant_contact": "mara-velle-contact",
+          "faction": "kestrel-combine",
+          "faction_reputation": 5,
+          "contact": "operator-nine",
+          "contact_reputation": -5,
+          "loyalty_crew": 0,
+          "loyalty_delta": -5,
+          "outcome": "loud",
+          "starts_contract": true
+        }
+      ]
     }
   ],
   "interludes": [
@@ -1412,7 +1510,8 @@
     {"id": "ghost-carriage-detention", "name": "GHOST CARRIAGE DETENTION", "owner": "kestrel-combine", "tier": 4, "objective": "alter-data", "alert": "lockdown", "rows": ["S.DC..E", ".I#I#I.", "G..U..O", ".I#D#I.", "X......"]},
     {"id": "swarm-telemetry", "name": "SWARM TELEMETRY", "owner": "kestrel-combine", "tier": 4, "objective": "disable-security", "alert": "alarmed", "rows": ["S.CD..E", ".I#I#I.", "G..U..O", ".I#D#I.", "X......"]},
     {"id": "outer-vault-chorus", "name": "OUTER VAULT CHORUS", "owner": "kestrel-combine", "tier": 4, "objective": "unlock-device", "alert": "lockdown", "rows": ["S..C.DE", ".I#I#I.", "G..U..O", ".D#I#I.", "X......"]},
-    {"id": "crown-core-archive", "name": "CROWN CORE ARCHIVE", "owner": "kestrel-combine", "tier": 4, "objective": "unlock-device", "alert": "lockdown", "rows": ["S.CD..E", ".I#I#I.", "G..U..O", ".I#D#I.", "X......"]}
+    {"id": "crown-core-archive", "name": "CROWN CORE ARCHIVE", "owner": "kestrel-combine", "tier": 4, "objective": "unlock-device", "alert": "lockdown", "rows": ["S.CD..E", ".I#I#I.", "G..U..O", ".I#D#I.", "X......"]},
+    {"id": "tideglass-core", "name": "TIDEGLASS CORE", "owner": "kestrel-combine", "tier": 4, "objective": "operate-device", "alert": "lockdown", "rows": ["S..C.DE", ".I#I#I.", "G..U..O", ".D#I#I.", "X......"]}
   ],
   "ammunition": [
     {"id": "heavy-pistol-rounds", "name": "HEAVY PISTOL ROUNDS", "price": 12, "bundle": 10},
@@ -1530,7 +1629,8 @@
     ["..c..#....", ".c...#..c.", ".....#....", "..d..o..c.", "..h###....", ".c..t...c.", ".........."],
     ["..c...#...", ".c....#..c", "...d..#...", ".c..o...c.", "..h###....", ".c..t...c.", ".........."],
     ["..c..#....", ".c...#..c.", "..d..#....", ".c..o...c.", "..h###....", "...t..c...", ".........."],
-    ["..c.#.....", ".c..#...c.", "..d.#.....", ".c..o...c.", "..h###....", "...t...c..", ".........."]
+    ["..c.#.....", ".c..#...c.", "..d.#.....", ".c..o...c.", "..h###....", "...t...c..", ".........."],
+    ["..c..#....", ".c...#..c.", "..d..#....", ".c..o...c.", "..h###....", "..ct......", ".........."]
   ],
   "matrix": [
     "S.CD..E",

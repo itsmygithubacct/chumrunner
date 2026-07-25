@@ -8,7 +8,7 @@ consequences.
 
 ## Campaign and content
 
-The included campaign follows eleven complete contracts across eight connected
+The included campaign follows twelve complete contracts across eight connected
 areas: Null Market,
 Azure Transit, Kestrel Lab, flooded Relay Six in Brine Ward, the Sump Gardens
 cooperative, Cinder Steps, the Pale Quarter, and Glassbank. Each has an authored contact
@@ -44,7 +44,11 @@ side paid for the breach. Inside the Array, Cipher must publish the complete
 TIDEGLASS relationship graph, destroy it while keeping signed orders, or fund
 three independent redaction passes. The selected evidence/privacy tradeoff,
 LOW TIDE's one-hour deadline, and the crew's technical support persist for the
-finale.
+finale. The last run returns to Glassbank to settle the live TIDEGLASS core:
+destroy it, rebuild an opt-in civic service, transfer its public keys, or take
+Kestrel's immunity deal. Those choices and the crew's accumulated loyalty
+select one of four illustrated epilogues after extraction: Breakwater, Glass
+Harbor, No One Is Bait, or The Price of Friends.
 
 Known brokers also source deterministic bodyguard, bounty, courier,
 enforcement, Matrix, acquisition, and extraction work. Every offer has a
@@ -256,7 +260,7 @@ migration dispatcher; direct golden fixtures cover all eleven prior versions.
 world/dialogue/matrix/tactical/crew-recoil/hostile-attack/Brine Ward/Sump
 Gardens/Cinder Steps/Pale Quarter/Glassbank/two interlude/new-game/onboarding/character-sheet render
 goldens, an actually traversed
-eleven-contract/50,000-tick campaign test, migration fixtures, generated-content
+twelve-contract/50,000-tick campaign test, migration fixtures, generated-content
 freshness, deterministic cinematic and journal captures, cinematic
 trigger/replay/fallback coverage, catalog/audio validation, crash-safe
 save/load, shared-link audits, and 6,144 seeded economy campaigns covering
@@ -280,6 +284,9 @@ Conductors-gated Azure restoration route, and Brine Ward's allied manual
 controller route, plus Glassbank's Field Order-gated Kestrel access; it checks
 visible Social, Matrix, and Security thresholds. It also executes the
 skill-, funding-, and access-tone-gated redacted evidence route in Crown Array.
+The finale replay covers all four TIDEGLASS settlements and proves that each
+route reaches its intended epilogue, including the loyalty- and prior-choice
+gates on the hopeful ending.
 Together these routes check
 payment and key-item conditions, item exchange,
 faction/contact/loyalty consequences, contract settlement, unavailable-route
@@ -296,7 +303,7 @@ prints a PASS/FAIL/evidence line for every requirement.
 `make profile-complete` is the final completion gate; it deliberately remains
 red while any required item is partial or missing.
 
-`packaging/compatibility-policy.json` freezes 183 ordered campaign, cinematic,
+`packaging/compatibility-policy.json` freezes 190 ordered campaign, cinematic,
 archetype, ammunition, vendor, faction, contact, clue, run-family, and key-item
 IDs, including spells, cyberware, decks, programs, files, ICE, objectives, and
 systems, and save versions 1-12,
@@ -318,7 +325,7 @@ provenance.
 environment tiles, inventory/effects, dialogue portraits, interface components,
 and four encounter backdrops. Generated masters remain under `source/`;
 chroma-cleaned, grid-exact runtime sheets live under `atlases/`. Each backdrop
-is also exported as a 320x180 PNG and load-ready P6 PPM. Sixteen illustrated
+is also exported as a 320x180 PNG and load-ready P6 PPM. Eighteen illustrated
 1280x720 story plates and their stable scene index live under `cinematics/`.
 
 The runtime resolves the versioned graphics manifest with `kilix-assets`, then

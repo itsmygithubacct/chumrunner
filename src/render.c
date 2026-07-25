@@ -2462,7 +2462,7 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
                 GAME_PROFILE.text, 1);
     else
         text_at(canvas, &ui_view, 22.0f, 212.0f,
-                "W/S CHOICE ENTER CONFIRM 1-3 DIRECT ESC BACK",
+                "W/S CHOICE ENTER CONFIRM 1-4 DIRECT ESC BACK",
                 GAME_PROFILE.text, 1);
     return ki_td_soft_pack_rgba(renderer) != NULL;
 }

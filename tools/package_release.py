@@ -12,7 +12,6 @@ import tarfile
 import tempfile
 
 
-PREFIX = PurePosixPath("chumrunner-0.11.0")
 STATIC_FILES = (
     "README.md",
     "LICENSE",
@@ -50,6 +49,17 @@ LICENSE_FILES = (
 )
 
 
+def archive_prefix(output: Path) -> PurePosixPath:
+    suffix = ".tar.gz"
+    if not output.name.endswith(suffix):
+        raise ValueError("release archive name must end in .tar.gz")
+    name = output.name[:-len(suffix)]
+    prefix = PurePosixPath(name)
+    if not name or len(prefix.parts) != 1 or prefix.name != name:
+        raise ValueError("release archive name does not define a safe prefix")
+    return prefix
+
+
 def package_files(root: Path, binary: Path) -> list[tuple[Path, PurePosixPath, int]]:
     files = [(binary, PurePosixPath("chumrunner"), 0o755)]
     files.extend((root / name, PurePosixPath(name), 0o644) for name in STATIC_FILES)
@@ -85,7 +95,11 @@ def package_files(root: Path, binary: Path) -> list[tuple[Path, PurePosixPath, i
     return sorted(files, key=lambda item: item[1].as_posix())
 
 
-def create_archive(output: Path, files: list[tuple[Path, PurePosixPath, int]]) -> None:
+def create_archive(
+    output: Path,
+    files: list[tuple[Path, PurePosixPath, int]],
+    prefix: PurePosixPath,
+) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
     temporary = output.with_suffix(output.suffix + ".tmp")
     with temporary.open("wb") as raw:
@@ -93,7 +107,7 @@ def create_archive(output: Path, files: list[tuple[Path, PurePosixPath, int]]) -
             with tarfile.open(fileobj=compressed, mode="w", format=tarfile.PAX_FORMAT) as archive:
                 for source, relative, mode in files:
                     data = source.read_bytes()
-                    info = tarfile.TarInfo((PREFIX / relative).as_posix())
+                    info = tarfile.TarInfo((prefix / relative).as_posix())
                     info.size = len(data)
                     info.mode = mode
                     info.uid = 0
@@ -105,7 +119,11 @@ def create_archive(output: Path, files: list[tuple[Path, PurePosixPath, int]]) -
     temporary.replace(output)
 
 
-def audit_archive(output: Path, expected: set[str]) -> None:
+def audit_archive(
+    output: Path,
+    expected: set[str],
+    prefix: PurePosixPath,
+) -> None:
     with tarfile.open(output, mode="r:gz") as archive:
         members = archive.getmembers()
         names = {member.name for member in members}
@@ -119,7 +137,7 @@ def audit_archive(output: Path, expected: set[str]) -> None:
             missing = sorted(expected - names)
             extra = sorted(names - expected)
             raise ValueError(f"release inventory mismatch missing={missing} extra={extra}")
-        executable = archive.getmember((PREFIX / "chumrunner").as_posix())
+        executable = archive.getmember((prefix / "chumrunner").as_posix())
         if executable.mode & 0o111 == 0:
             raise ValueError("packaged game binary is not executable")
 
@@ -132,15 +150,16 @@ def main() -> int:
     args = parser.parse_args()
     root = args.source_root.resolve()
     binary = args.binary.resolve()
+    prefix = archive_prefix(args.output)
     files = package_files(root, binary)
-    expected = {(PREFIX / relative).as_posix() for _, relative, _ in files}
-    create_archive(args.output, files)
-    audit_archive(args.output, expected)
+    expected = {(prefix / relative).as_posix() for _, relative, _ in files}
+    create_archive(args.output, files, prefix)
+    audit_archive(args.output, expected, prefix)
     archive_bytes = args.output.read_bytes()
     with tempfile.TemporaryDirectory(prefix="chumrunner-repro-",
                                      dir=args.output.parent) as directory:
         comparison = Path(directory) / args.output.name
-        create_archive(comparison, files)
+        create_archive(comparison, files, prefix)
         if comparison.read_bytes() != archive_bytes:
             raise ValueError("release archive is not byte-for-byte reproducible")
     digest = hashlib.sha256(archive_bytes).hexdigest()

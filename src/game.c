@@ -49,6 +49,11 @@
 #define CHUM_AWARENESS_LOCKDOWN 90
 #define CHUM_UNAUGMENTED_EQUIPMENT 8
 #define CHUM_MATRIX_CORE_ACCESS UINT32_C(0x80000000)
+#define CHUM_CINEMATIC_EXTRACTION 8
+#define CHUM_CINEMATIC_NO_ONE_IS_BAIT 13
+#define CHUM_CINEMATIC_PRICE_OF_FRIENDS 14
+#define CHUM_CINEMATIC_BREAKWATER 16
+#define CHUM_CINEMATIC_GLASS_HARBOR 17
 
 static uint32_t cinematic_bit(int cinematic_id);
 static uint32_t equipment_bit(int equipment_id);
@@ -3157,6 +3162,43 @@ static int pending_interlude_after_cinematic(const game_state *game,
     return -1;
 }
 
+static int finale_ending_cinematic(const game_state *game)
+{
+    int choice;
+    bool high_trust;
+    if (!game || game->mission_stage != CHUM_MISSION_COUNT ||
+        (game->mission_flags &
+         (UINT32_C(1) << (CHUM_MISSION_COUNT - 1))) == 0u)
+        return -1;
+    choice = game_dialogue_recorded_choice(
+        game, CHUM_DIALOGUE_COUNT - 1);
+    if (choice == 0) return CHUM_CINEMATIC_BREAKWATER;
+    if (choice == 2) return CHUM_CINEMATIC_GLASS_HARBOR;
+    if (choice == 3) return CHUM_CINEMATIC_PRICE_OF_FRIENDS;
+    if (choice != 1) return -1;
+    high_trust =
+        game->crew[0].loyalty >= 7 &&
+        game->crew[1].loyalty >= 7 &&
+        game->crew[2].loyalty >= 7;
+    return high_trust &&
+           game_dialogue_recorded_choice(game, 10) == 2 ?
+           CHUM_CINEMATIC_NO_ONE_IS_BAIT :
+           CHUM_CINEMATIC_GLASS_HARBOR;
+}
+
+static game_event start_pending_finale_ending(game_state *game,
+                                              int finished_cinematic)
+{
+    int ending_id;
+    if (!game || finished_cinematic != CHUM_CINEMATIC_EXTRACTION)
+        return GAME_EVENT_NONE;
+    ending_id = finale_ending_cinematic(game);
+    if (ending_id < 0 ||
+        (game->cinematic_seen_mask & cinematic_bit(ending_id)) != 0u)
+        return GAME_EVENT_NONE;
+    return game_cinematic_start(game, ending_id);
+}
+
 static game_event start_interlude(game_state *game, int interlude_id)
 {
     const chum_interlude *interlude =
@@ -3199,6 +3241,10 @@ static game_event finish_cinematic(game_state *game, bool skipped)
         pending_interlude_after_cinematic(game, finished_id) : -1;
     if (interlude_id >= 0)
         return start_interlude(game, interlude_id);
+    if (destination == GAME_MODE_WORLD &&
+        start_pending_finale_ending(game, finished_id) ==
+            GAME_EVENT_CINEMATIC)
+        return GAME_EVENT_CINEMATIC;
     return GAME_EVENT_CONFIRM;
 }
 
@@ -3534,6 +3580,9 @@ static void complete_mission(game_state *game)
             game, mission->cinematic_id);
         if (interlude_id >= 0)
             (void)start_interlude(game, interlude_id);
+        else
+            (void)start_pending_finale_ending(
+                game, mission->cinematic_id);
     }
 }
 
@@ -4549,6 +4598,17 @@ int game_dialogue_recorded_choice(const game_state *game, int dialogue_id)
         return -1;
     shift = (unsigned int)dialogue_id * 2u;
     encoded = (game->dialogue_choice_history >> shift) & UINT32_C(3);
+    /*
+     * The finale is the only four-route dialogue. Its loud fourth route uses
+     * the existing dialogue/consequence flags while the first three retain
+     * the stable two-bit history encoding used by v12 saves.
+     */
+    if (dialogue_id == CHUM_DIALOGUE_COUNT - 1 && encoded == 0u &&
+        (game->dialogue_flags &
+         (UINT32_C(1) << (unsigned int)dialogue_id)) != 0u &&
+        (game->consequence_flags &
+         (UINT32_C(1) << (unsigned int)dialogue_id)) != 0u)
+        return 3;
     return encoded == 0u ? -1 : (int)encoded - 1;
 }
 
@@ -4557,6 +4617,10 @@ static void record_dialogue_choice(game_state *game, int dialogue_id,
 {
     unsigned int shift = (unsigned int)dialogue_id * 2u;
     uint32_t mask = UINT32_C(3) << shift;
+    if (dialogue_id == CHUM_DIALOGUE_COUNT - 1 && choice_index == 3) {
+        game->dialogue_choice_history &= ~mask;
+        return;
+    }
     game->dialogue_choice_history =
         (game->dialogue_choice_history & ~mask) |
         ((uint32_t)(choice_index + 1) << shift);
@@ -9681,7 +9745,7 @@ bool game_economy_selftest(char *error, size_t error_size,
     if (result.simulations != CAMPAIGNS_PER_PROFILE * 3 ||
         result.constrained_campaigns <= 0 ||
         result.constrained_campaigns >= result.simulations ||
-        result.lowest_credits < 0 || result.highest_credits > 2400)
+        result.lowest_credits < 0 || result.highest_credits > 2500)
         return fail_test(error, error_size,
                          "economy soak escaped its campaign bounds");
     if (report) *report = result;
@@ -11423,6 +11487,7 @@ bool game_dialogue_selftest(char *error, size_t error_size)
     const int repair_prior_dialogue = 3;
     const int choir_dialogue_id = 9;
     const int names_dialogue_id = 10;
+    const int finale_dialogue_id = 11;
     const int escrow_id = 5;
     const int order_id = 6;
     const int clue_id = 8;
@@ -11430,6 +11495,7 @@ bool game_dialogue_selftest(char *error, size_t error_size)
     const int repair_clue_id = 10;
     const int choir_clue_id = 11;
     const int names_clue_id = 12;
+    const int finale_clue_id = 13;
     const int tones_id = 9;
     const int free_runners = CHUM_FACTION_COUNT - 1;
     const int kestrel = 1;
@@ -11443,6 +11509,8 @@ bool game_dialogue_selftest(char *error, size_t error_size)
         game_content_dialogue(choir_dialogue_id);
     const chum_dialogue *names_dialogue =
         game_content_dialogue(names_dialogue_id);
+    const chum_dialogue *finale_dialogue =
+        game_content_dialogue(finale_dialogue_id);
     const chum_dialogue_choice *publish;
     const chum_dialogue_choice *leverage;
     const chum_dialogue_choice *break_order;
@@ -11461,6 +11529,9 @@ bool game_dialogue_selftest(char *error, size_t error_size)
     game_state repair;
     game_state choir;
     game_state names;
+    game_state sold;
+    game_state sold_restored;
+    game_state ending;
     chum_contract contract_before;
     uint8_t payload[GAME_SAVE_BYTES];
     uint8_t legacy_payload[GAME_SAVE_BYTES];
@@ -11491,7 +11562,10 @@ bool game_dialogue_selftest(char *error, size_t error_size)
         choir_dialogue->area_id != 7 ||
         !names_dialogue ||
         names_dialogue->choice_count != 3u ||
-        names_dialogue->area_id != 7)
+        names_dialogue->area_id != 7 ||
+        !finale_dialogue ||
+        finale_dialogue->choice_count != 4u ||
+        finale_dialogue->area_id != 7)
         return fail_test(
             error, error_size,
             "authored three-route dialogue fixture is missing");
@@ -11914,6 +11988,86 @@ bool game_dialogue_selftest(char *error, size_t error_size)
             error, error_size,
             "redacted evidence release route failed");
 
+    game_init(&sold);
+    sold.mission_stage = finale_dialogue_id;
+    sold.area_id = finale_dialogue->area_id;
+    sold.player_x = game_content_area(sold.area_id)->entry_x;
+    sold.player_y = game_content_area(sold.area_id)->entry_y;
+    sold.map_mask =
+        (UINT32_C(1) << CHUM_AREA_COUNT) - UINT32_C(1);
+    sold.mode = GAME_MODE_DIALOGUE;
+    sold.dialogue_id = finale_dialogue_id;
+    sold.dialogue_cursor = 3;
+    credits_before = sold.credits;
+    loyalty_before[0] = sold.crew[0].loyalty;
+    if (!game_dialogue_choice_available(
+            &sold, &finale_dialogue->choices[3],
+            reason, sizeof reason) ||
+        game_dialogue_confirm(&sold) != GAME_EVENT_REWARD ||
+        game_dialogue_recorded_choice(
+            &sold, finale_dialogue_id) != 3 ||
+        sold.credits != credits_before + 500 ||
+        sold.mission_id != finale_dialogue_id ||
+        sold.story_contract.state != CHUM_CONTRACT_ACTIVE ||
+        sold.story_contract.target_area != 7 ||
+        sold.faction_reputation[kestrel] != 5 ||
+        sold.contact_reputation[7] != -5 ||
+        sold.crew[0].loyalty !=
+            maximum_int(0, loyalty_before[0] - 5) ||
+        (sold.clue_mask &
+         (UINT32_C(1) << (unsigned int)finale_clue_id)) == 0u ||
+        (sold.dialogue_flags &
+         (UINT32_C(1) << (unsigned int)finale_dialogue_id)) == 0u ||
+        (sold.consequence_flags &
+         (UINT32_C(1) << (unsigned int)finale_dialogue_id)) == 0u ||
+        game_save_encode(&sold, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&sold_restored, payload, sizeof payload) ||
+        game_dialogue_recorded_choice(
+            &sold_restored, finale_dialogue_id) != 3)
+        return fail_test(
+            error, error_size,
+            "fourth finale route or its save encoding failed");
+    sold_restored.mission_stage = CHUM_MISSION_COUNT;
+    sold_restored.mission_flags |=
+        UINT32_C(1) << (CHUM_MISSION_COUNT - 1);
+    if (finale_ending_cinematic(&sold_restored) !=
+            CHUM_CINEMATIC_PRICE_OF_FRIENDS)
+        return fail_test(
+            error, error_size,
+            "Kestrel settlement did not select its ending");
+
+    game_init(&ending);
+    ending.mission_stage = CHUM_MISSION_COUNT;
+    ending.mission_flags |=
+        UINT32_C(1) << (CHUM_MISSION_COUNT - 1);
+    ending.crew[0].loyalty = 7;
+    ending.crew[1].loyalty = 7;
+    ending.crew[2].loyalty = 7;
+    record_dialogue_choice(&ending, names_dialogue_id, 2);
+    record_dialogue_choice(&ending, finale_dialogue_id, 1);
+    if (finale_ending_cinematic(&ending) !=
+            CHUM_CINEMATIC_NO_ONE_IS_BAIT)
+        return fail_test(
+            error, error_size,
+            "redacted high-trust settlement did not select hopeful ending");
+    ending.crew[2].loyalty = 6;
+    if (finale_ending_cinematic(&ending) !=
+            CHUM_CINEMATIC_GLASS_HARBOR)
+        return fail_test(
+            error, error_size,
+            "low-trust rebuild did not select audited ending");
+    record_dialogue_choice(&ending, finale_dialogue_id, 0);
+    if (finale_ending_cinematic(&ending) != CHUM_CINEMATIC_BREAKWATER)
+        return fail_test(
+            error, error_size,
+            "core destruction did not select Breakwater ending");
+    record_dialogue_choice(&ending, finale_dialogue_id, 2);
+    if (finale_ending_cinematic(&ending) !=
+            CHUM_CINEMATIC_GLASS_HARBOR)
+        return fail_test(
+            error, error_size,
+            "public transfer did not select Glass Harbor ending");
+
     if (!game_validate(&published, error, error_size) ||
         !game_validate(&broken, error, error_size) ||
         !game_validate(&callback, error, error_size) ||
@@ -11921,7 +12075,8 @@ bool game_dialogue_selftest(char *error, size_t error_size)
         !game_validate(&passenger, error, error_size) ||
         !game_validate(&repair, error, error_size) ||
         !game_validate(&choir, error, error_size) ||
-        !game_validate(&names, error, error_size))
+        !game_validate(&names, error, error_size) ||
+        !game_validate(&sold, error, error_size))
         return false;
     if (error && error_size) error[0] = '\0';
     return true;

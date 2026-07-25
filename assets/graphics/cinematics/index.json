@@ -539,7 +539,7 @@
           {
             "speaker": "NARRATOR",
             "lines": [
-              "By morning, Rook has restored every letter."
+              "By morning, every name is restored."
             ]
           }
         ]
@@ -622,6 +622,97 @@
             "speaker": "MOTH",
             "lines": [
               "The consequence follows you."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "breakwater",
+      "order": 17,
+      "image": "cinematics/15-breakwater.png",
+      "width": 1280,
+      "height": 720,
+      "sha256": "5b6643b6eb64115d8cee83db30443dc7c307f69695c5e13a87b1211460131092",
+      "trigger_text_id": "ending.breakwater.manual-continuity",
+      "journal_replay_key": "cinematic.breakwater",
+      "story_beat": "residents hold floodgates and local rail service by hand after the predictive core shuts down",
+      "alt_text": "In heavy rain, three residents turn a huge floodgate wheel while a local tram moves under hand signals and clinic volunteers carry medicine across a catwalk.",
+      "skippable": true,
+      "display": {
+        "title": "BREAKWATER",
+        "chapter": "TIDELOCK // MANUAL CONTINUITY",
+        "captions": [
+          {
+            "speaker": "SYSTEM",
+            "lines": [
+              "PREDICTIVE CORE UNAVAILABLE",
+              "MANUAL CONTINUITY REQUIRED"
+            ]
+          },
+          {
+            "speaker": "PATCH",
+            "lines": [
+              "Ugly systems everywhere."
+            ]
+          },
+          {
+            "speaker": "CIPHER",
+            "lines": [
+              "Local systems."
+            ]
+          },
+          {
+            "speaker": "NARRATOR",
+            "lines": [
+              "Freedom is not absolution.",
+              "The crew stays for the work."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "glass-harbor",
+      "order": 18,
+      "image": "cinematics/16-glass-harbor.png",
+      "width": 1280,
+      "height": 720,
+      "sha256": "86a46abefc854e331520a760924cbd6d082f7234832c8241397c63e6b38f7caa",
+      "trigger_text_id": "ending.glass-harbor.public-audit",
+      "journal_replay_key": "cinematic.glass-harbor",
+      "story_beat": "distributed public audit keys surround a smaller consent-based storm model",
+      "alt_text": "Cipher, Anja, and three civic auditors stand at separate key stations around a small cyan storm model in an opened Crown Array laboratory.",
+      "skippable": true,
+      "display": {
+        "title": "GLASS HARBOR",
+        "chapter": "CROWN ARRAY // PUBLIC AUDIT",
+        "captions": [
+          {
+            "speaker": "SYSTEM",
+            "lines": [
+              "TIDEGLASS AUTHORITY TRANSFERRED",
+              "PERSONAL RETENTION: ZERO"
+            ]
+          },
+          {
+            "speaker": "CIPHER",
+            "lines": [
+              "Audit keys distributed.",
+              "No one of us has the master key."
+            ]
+          },
+          {
+            "speaker": "ANJA",
+            "lines": [
+              "And a shutdown anyone can verify."
+            ]
+          },
+          {
+            "speaker": "NARRATOR",
+            "lines": [
+              "The model predicts storms.",
+              "It does not predict friends."
             ]
           }
         ]

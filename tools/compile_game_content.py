@@ -90,8 +90,8 @@ def validate(root: object) -> dict[str, object]:
             root.get("schema_version") != 1):
         fail("campaign schema_version must be 1")
     areas = require_list(root, "areas", 8)
-    missions = require_list(root, "missions", 11)
-    dialogues = require_list(root, "dialogues", 11)
+    missions = require_list(root, "missions", 12)
+    dialogues = require_list(root, "dialogues", 12)
     interludes = require_list(root, "interludes", 2)
     items = require_list(root, "items", 4)
     equipment = require_list(root, "equipment", 12)
@@ -101,17 +101,17 @@ def validate(root: object) -> dict[str, object]:
     matrix_files = require_list(root, "matrix_files", 8)
     matrix_ice = require_list(root, "matrix_ice", 5)
     matrix_objectives = require_list(root, "matrix_objectives", 8)
-    matrix_systems = require_list(root, "matrix_systems", 12)
+    matrix_systems = require_list(root, "matrix_systems", 13)
     ammunition = require_list(root, "ammunition", 3)
     vendors = require_list(root, "vendors", 5)
     factions = require_list(root, "factions", 5)
     contacts = require_list(root, "contacts", 12)
-    clues = require_list(root, "clues", 13)
+    clues = require_list(root, "clues", 14)
     run_families = require_list(root, "run_families", 7)
-    key_items = require_list(root, "key_items", 11)
+    key_items = require_list(root, "key_items", 12)
     starter_archetypes = require_list(root, "starter_archetypes", 3)
     enemies = require_list(root, "enemies", 6)
-    battlefields = require_list(root, "battlefields", 11)
+    battlefields = require_list(root, "battlefields", 12)
     ids: set[str] = set()
     for group_name in (
             "areas", "missions", "dialogues", "interludes", "items",
@@ -353,8 +353,8 @@ def validate(root: object) -> dict[str, object]:
                 area_reachable[dialogue_area]):
             fail(f"dialogue {index} has no reachable contact")
         choices = dialogue.get("choices")
-        if not isinstance(choices, list) or not 2 <= len(choices) <= 3:
-            fail(f"dialogue {index} choices must contain 2-3 entries")
+        if not isinstance(choices, list) or not 2 <= len(choices) <= 4:
+            fail(f"dialogue {index} choices must contain 2-4 entries")
         dialogue_has_three_routes |= len(choices) == 3
         unconditional = False
         for choice_index, choice in enumerate(choices):

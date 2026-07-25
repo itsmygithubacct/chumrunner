@@ -216,8 +216,9 @@ static int dialogue_test(void)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS dialogue story-routes=11 conditions=4 callbacks=v11-v12 "
-        "districts=revisited+unlocked+vault knowledge=contact+map save=v12\n");
+        "PASS dialogue story-routes=12 finale-routes=4 conditions=4 "
+        "callbacks=v11-v12 districts=revisited+unlocked+vault "
+        "knowledge=contact+map save=v12\n");
     return EXIT_SUCCESS;
 }
 
@@ -231,6 +232,32 @@ static bool write_scenario_render(ki_td_soft_renderer *renderer,
     written = snprintf(path, sizeof path, "%s.%s.ppm", base_path, scenario);
     if (written < 0 || (size_t)written >= sizeof path) return false;
     return sr_write_ppm(ki_td_soft_canvas(renderer), path);
+}
+
+static bool capture_indexed_cinematic(
+    ki_td_soft_renderer *renderer, const char *base_path,
+    int cinematic_id, const char *expected_id, int page,
+    const char *scenario, uint32_t *hash)
+{
+    game_state game;
+    const chum_cinematic *cinematic;
+    uint8_t *rgba;
+    if (!renderer || !base_path || !expected_id || !scenario || !hash)
+        return false;
+    game_init(&game);
+    if (game_cinematic_start(&game, cinematic_id) !=
+            GAME_EVENT_CINEMATIC)
+        return false;
+    cinematic = game_content_cinematic(game.cinematic_id);
+    if (!cinematic || strcmp(cinematic->id, expected_id) != 0 ||
+        page < 0 || (size_t)page >= cinematic->caption_count)
+        return false;
+    game.cinematic_page = page;
+    game.cinematic_elapsed_ticks = 60u;
+    if (!game_render(renderer, &game)) return false;
+    rgba = ki_td_soft_pack_rgba(renderer);
+    *hash = kilixstate_crc32(rgba, renderer->rgba_size);
+    return write_scenario_render(renderer, base_path, scenario);
 }
 
 static int render_test(const char *path)
@@ -403,7 +430,7 @@ static int render_test(const char *path)
     game.player_y = game_content_area(game.area_id)->entry_y;
     game.mission_stage = CHUM_MISSION_COUNT - 1;
     game.mode = GAME_MODE_DIALOGUE;
-    game.dialogue_cursor = 2;
+    game.dialogue_cursor = 3;
     (void)snprintf(
         game.message, sizeof game.message, "%s",
         game_content_dialogue(game.dialogue_id)->prompt);
@@ -766,6 +793,11 @@ static int cinematic_test(const char *path)
     uint32_t reduced_hash;
     uint32_t choir_hash;
     uint32_t names_hash;
+    uint32_t extraction_hash;
+    uint32_t hopeful_hash;
+    uint32_t price_hash;
+    uint32_t breakwater_hash;
+    uint32_t glass_harbor_hash;
     uint32_t journal_hash;
     uint32_t missing_hash;
     const chum_cinematic *cinematic;
@@ -844,7 +876,7 @@ static int cinematic_test(const char *path)
     game_init(&game);
     if (game_cinematic_start(
             &game,
-            game_content_mission(CHUM_MISSION_COUNT - 1)->cinematic_id) !=
+            game_content_mission(10)->cinematic_id) !=
             GAME_EVENT_CINEMATIC) {
         ki_td_soft_renderer_destroy(&renderer);
         return EXIT_FAILURE;
@@ -864,6 +896,25 @@ static int cinematic_test(const char *path)
     rgba = ki_td_soft_pack_rgba(&renderer);
     names_hash = kilixstate_crc32(rgba, renderer.rgba_size);
     if (!write_scenario_render(&renderer, path, "names")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    if (!capture_indexed_cinematic(
+            &renderer, path, 8, "chumrunner-extraction", 1,
+            "extraction", &extraction_hash) ||
+        !capture_indexed_cinematic(
+            &renderer, path, 13, "no-one-is-bait", 3,
+            "hopeful", &hopeful_hash) ||
+        !capture_indexed_cinematic(
+            &renderer, path, 14, "the-price-of-friends", 3,
+            "price", &price_hash) ||
+        !capture_indexed_cinematic(
+            &renderer, path, 16, "breakwater", 3,
+            "breakwater", &breakwater_hash) ||
+        !capture_indexed_cinematic(
+            &renderer, path, 17, "glass-harbor", 3,
+            "glass-harbor", &glass_harbor_hash)) {
         ki_td_soft_renderer_destroy(&renderer);
         return EXIT_FAILURE;
     }
@@ -906,12 +957,19 @@ static int cinematic_test(const char *path)
         reduced_hash != GAME_EXPECTED_CINEMATIC_REDUCED_CRC ||
         choir_hash != GAME_EXPECTED_CINEMATIC_CHOIR_CRC ||
         names_hash != GAME_EXPECTED_CINEMATIC_NAMES_CRC ||
+        extraction_hash != GAME_EXPECTED_CINEMATIC_EXTRACTION_CRC ||
+        hopeful_hash != GAME_EXPECTED_CINEMATIC_HOPEFUL_CRC ||
+        price_hash != GAME_EXPECTED_CINEMATIC_PRICE_CRC ||
+        breakwater_hash != GAME_EXPECTED_CINEMATIC_BREAKWATER_CRC ||
+        glass_harbor_hash != GAME_EXPECTED_CINEMATIC_GLASS_HARBOR_CRC ||
         journal_hash != GAME_EXPECTED_CINEMATIC_JOURNAL_CRC ||
         missing_hash != GAME_EXPECTED_CINEMATIC_MISSING_CRC) {
         (void)fprintf(
             stderr,
             "FAIL cinematic hashes first=%08x/%08x final=%08x/%08x "
             "reduced=%08x/%08x choir=%08x/%08x names=%08x/%08x "
+            "extraction=%08x/%08x hopeful=%08x/%08x price=%08x/%08x "
+            "breakwater=%08x/%08x glass-harbor=%08x/%08x "
             "journal=%08x/%08x "
             "missing=%08x/%08x\n",
             GAME_EXPECTED_CINEMATIC_FIRST_CRC, first_hash,
@@ -919,6 +977,12 @@ static int cinematic_test(const char *path)
             GAME_EXPECTED_CINEMATIC_REDUCED_CRC, reduced_hash,
             GAME_EXPECTED_CINEMATIC_CHOIR_CRC, choir_hash,
             GAME_EXPECTED_CINEMATIC_NAMES_CRC, names_hash,
+            GAME_EXPECTED_CINEMATIC_EXTRACTION_CRC, extraction_hash,
+            GAME_EXPECTED_CINEMATIC_HOPEFUL_CRC, hopeful_hash,
+            GAME_EXPECTED_CINEMATIC_PRICE_CRC, price_hash,
+            GAME_EXPECTED_CINEMATIC_BREAKWATER_CRC, breakwater_hash,
+            GAME_EXPECTED_CINEMATIC_GLASS_HARBOR_CRC,
+            glass_harbor_hash,
             GAME_EXPECTED_CINEMATIC_JOURNAL_CRC, journal_hash,
             GAME_EXPECTED_CINEMATIC_MISSING_CRC, missing_hash);
         ki_td_soft_renderer_destroy(&renderer);
@@ -927,10 +991,13 @@ static int cinematic_test(const char *path)
     (void)printf(
         "PASS cinematic game=%s size=%dx%d first=%08x final=%08x "
         "reduced=%08x choir=%08x names=%08x journal=%08x "
+        "extraction=%08x hopeful=%08x price=%08x "
+        "breakwater=%08x glass-harbor=%08x "
         "missing=%08x base=%s\n",
         GAME_PROFILE.id, renderer.width, renderer.height, first_hash,
         final_hash, reduced_hash, choir_hash, names_hash, journal_hash,
-        missing_hash, path);
+        extraction_hash, hopeful_hash, price_hash, breakwater_hash,
+        glass_harbor_hash, missing_hash, path);
     ki_td_soft_renderer_destroy(&renderer);
     return EXIT_SUCCESS;
 }
@@ -1467,6 +1534,9 @@ static void handle_key(const kittykb_event *event, game_state *game,
              kittykb_event_matches_key(event, '3'))
         result = game_dialogue_choose(game, 2);
     else if (!repeat && game->mode == GAME_MODE_DIALOGUE &&
+             kittykb_event_matches_key(event, '4'))
+        result = game_dialogue_choose(game, 3);
+    else if (!repeat && game->mode == GAME_MODE_DIALOGUE &&
              event_letter(event, 'y'))
         result = game_dialogue_choice(game, true);
     else if (!repeat && game->mode == GAME_MODE_DIALOGUE &&
@@ -1751,7 +1821,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.17.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.18.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

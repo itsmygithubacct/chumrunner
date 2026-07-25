@@ -25,7 +25,8 @@
       "no-such-passenger",
       "the-things-we-repair",
       "choir-of-locks",
-      "all-our-names"
+      "all-our-names",
+      "chumrunner"
     ],
     "dialogues": [
       "mara-velle",
@@ -38,7 +39,8 @@
       "static-passenger-loop",
       "patch-swarm-plan",
       "choir-nine-locks",
-      "cipher-release-graph"
+      "cipher-release-graph",
+      "voss-core-settlement"
     ],
     "interludes": [
       "low-tide-reveal",
@@ -135,7 +137,8 @@
       "ghost-carriage-detention",
       "swarm-telemetry",
       "outer-vault-chorus",
-      "crown-core-archive"
+      "crown-core-archive",
+      "tideglass-core"
     ],
     "vendors": [
       "null-cooperative",
@@ -191,7 +194,8 @@
       "relationship-sensor-swarm",
       "three-lock-chorus",
       "crown-array-open",
-      "low-tide-hour"
+      "low-tide-hour",
+      "low-tide-live"
     ],
     "run_families": [
       "bodyguard-run",
@@ -213,7 +217,8 @@
       "passenger-identity-archive",
       "swarm-control-core",
       "three-access-tones",
-      "signed-operational-orders"
+      "signed-operational-orders",
+      "crown-settlement-key"
     ],
     "cinematics": [
       "the-missed-call",
@@ -231,7 +236,9 @@
       "all-our-names",
       "no-one-is-bait",
       "the-price-of-friends",
-      "choir-of-locks"
+      "choir-of-locks",
+      "breakwater",
+      "glass-harbor"
     ]
   },
   "save_policy": {
