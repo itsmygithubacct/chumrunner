@@ -520,6 +520,79 @@ bool game_content_validate(char *error, size_t error_size)
             return content_fail(error, error_size,
                                 "compiled enemy metadata invalid");
     }
+    for (index = 0; index < CHUM_DIALOGUE_COUNT; ++index) {
+        const chum_dialogue *dialogue = game_content_dialogue(index);
+        const chum_mission *mission = game_content_mission(index);
+        const chum_run_family *mission_family =
+            mission ? game_content_run_family((int)mission->family) : NULL;
+        size_t choice_index;
+        if (!dialogue || !mission_family ||
+            !dialogue->id || !dialogue->speaker ||
+            !dialogue->prompt || strlen(dialogue->prompt) > 64u ||
+            !dialogue->choices ||
+            dialogue->choice_count < 2u ||
+            dialogue->choice_count > CHUM_DIALOGUE_CHOICE_MAX)
+            return content_fail(error, error_size,
+                                "compiled dialogue metadata invalid");
+        for (choice_index = 0u;
+             choice_index < dialogue->choice_count; ++choice_index) {
+            const chum_dialogue_choice *choice =
+                &dialogue->choices[choice_index];
+            if (!choice->label || !choice->result ||
+                choice->skill < -1 || choice->skill >= CHUM_SKILL_COUNT ||
+                choice->difficulty < 0 || choice->difficulty > 30 ||
+                ((choice->skill < 0) != (choice->difficulty == 0)) ||
+                choice->credit_delta < -999 ||
+                choice->credit_delta > 999 ||
+                (choice->required_key_item >= 0 &&
+                 !game_content_key_item(choice->required_key_item)) ||
+                (choice->consume_key_item &&
+                 choice->required_key_item < 0) ||
+                (choice->grant_key_item >= 0 &&
+                 !game_content_key_item(choice->grant_key_item)) ||
+                (choice->grant_clue >= 0 &&
+                 !game_content_clue(choice->grant_clue)) ||
+                (choice->grant_contact >= 0 &&
+                 !game_content_contact(choice->grant_contact)) ||
+                choice->required_dialogue >= index ||
+                (choice->required_dialogue >= 0 &&
+                 (!game_content_dialogue(choice->required_dialogue) ||
+                  choice->required_choice < 0 ||
+                  (size_t)choice->required_choice >=
+                      game_content_dialogue(
+                          choice->required_dialogue)->choice_count)) ||
+                (choice->required_dialogue < 0 &&
+                 choice->required_choice != -1) ||
+                (choice->faction_id >= 0 &&
+                 !game_content_faction(choice->faction_id)) ||
+                choice->faction_reputation < -5 ||
+                choice->faction_reputation > 5 ||
+                ((choice->faction_id < 0) !=
+                 (choice->faction_reputation == 0)) ||
+                (choice->contact_id >= 0 &&
+                 !game_content_contact(choice->contact_id)) ||
+                choice->contact_reputation < -5 ||
+                choice->contact_reputation > 5 ||
+                ((choice->contact_id < 0) !=
+                 (choice->contact_reputation == 0)) ||
+                choice->loyalty_crew < -1 ||
+                choice->loyalty_crew >= CHUM_CREW_COUNT ||
+                choice->loyalty_delta < -5 ||
+                choice->loyalty_delta > 5 ||
+                ((choice->loyalty_crew < 0) !=
+                 (choice->loyalty_delta == 0)) ||
+                (choice->outcome != CHUM_OUTCOME_QUIET &&
+                 choice->outcome != CHUM_OUTCOME_LOUD &&
+                 choice->outcome != CHUM_OUTCOME_ALTERNATE) ||
+                (choice->outcome == CHUM_OUTCOME_QUIET &&
+                 !mission_family->quiet_outcome) ||
+                (choice->outcome == CHUM_OUTCOME_ALTERNATE &&
+                 !mission_family->alternate_outcome))
+                return content_fail(
+                    error, error_size,
+                    "compiled dialogue choice metadata invalid");
+        }
+    }
     for (index = 0; index < CHUM_INTERLUDE_COUNT; ++index) {
         const chum_interlude *interlude = game_content_interlude(index);
         size_t page;

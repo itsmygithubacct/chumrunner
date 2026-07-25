@@ -5,7 +5,8 @@
 #include <string.h>
 
 #define GAME_SAVE_MAGIC UINT32_C(0x4d554843)
-#define GAME_SAVE_VERSION UINT32_C(11)
+#define GAME_SAVE_VERSION UINT32_C(12)
+#define GAME_V11_VERSION UINT32_C(11)
 #define GAME_V10_VERSION UINT32_C(10)
 #define GAME_V9_VERSION UINT32_C(9)
 #define GAME_V8_VERSION UINT32_C(8)
@@ -29,6 +30,7 @@
 #define GAME_V9_STATE_BYTES 2008u
 #define GAME_V10_STATE_BYTES 2120u
 #define GAME_V11_STATE_BYTES 2376u
+#define GAME_V12_STATE_BYTES 2384u
 #define GAME_V2_BYTES 160u
 #define GAME_V2_VERSION UINT32_C(2)
 #define GAME_LEGACY_MAGIC UINT32_C(0x3147524b)
@@ -62,6 +64,7 @@ static void normalize_migrated_contracts(game_state *game);
 static void normalize_migrated_infiltration(game_state *game);
 static void normalize_migrated_specials(game_state *game);
 static void normalize_migrated_matrix(game_state *game);
+static void normalize_migrated_dialogue_choices(game_state *game);
 static bool add_stun(game_state *game, int target_index, int amount);
 static bool member_conscious(const chum_crew_member *member);
 static game_event rest_at_safehouse(game_state *game);
@@ -301,7 +304,7 @@ static int active_target_area(const game_state *game)
 
 static int district_security(const game_state *game, int area_id)
 {
-    static const int base_security[CHUM_AREA_COUNT] = {1, 2, 4, 3, 2, 4};
+    static const int base_security[CHUM_AREA_COUNT] = {1, 2, 4, 3, 2, 4, 5};
     int security;
     int faction_id;
     if (!game || area_id < 0 || area_id >= CHUM_AREA_COUNT) return 1;
@@ -3458,6 +3461,7 @@ static void complete_mission(game_state *game)
 {
     const chum_mission *mission = game_content_mission(game->mission_id);
     int completed_mission = game->mission_id;
+    int recorded_choice;
     int index;
     int reward;
     chum_contract_outcome outcome;
@@ -3468,11 +3472,20 @@ static void complete_mission(game_state *game)
     if (game->story_contract.state != CHUM_CONTRACT_ACTIVE)
         (void)game_contract_begin_story(game, game->mission_id);
     game->story_contract.offered_reward = reward;
-    outcome =
-        (game->consequence_flags &
-         (UINT32_C(1) << (unsigned int)game->mission_id)) != 0u ||
-        !game_content_run_family((int)mission->family)->quiet_outcome ?
-        CHUM_OUTCOME_LOUD : CHUM_OUTCOME_QUIET;
+    recorded_choice =
+        game_dialogue_recorded_choice(game, game->mission_id);
+    if (recorded_choice >= 0 &&
+        (size_t)recorded_choice <
+            game_content_dialogue(game->mission_id)->choice_count)
+        outcome =
+            game_content_dialogue(game->mission_id)->
+                choices[recorded_choice].outcome;
+    else
+        outcome =
+            (game->consequence_flags &
+             (UINT32_C(1) << (unsigned int)game->mission_id)) != 0u ||
+            !game_content_run_family((int)mission->family)->quiet_outcome ?
+            CHUM_OUTCOME_LOUD : CHUM_OUTCOME_QUIET;
     reward = game_contract_complete_story(game, outcome);
     if (reward < 0) {
         reward = mission->reward;
@@ -3480,6 +3493,10 @@ static void complete_mission(game_state *game)
         game->reputation += 2;
     }
     game->mission_flags |= UINT32_C(1) << (unsigned int)game->mission_id;
+    if (completed_mission >= 0 &&
+        completed_mission < CHUM_KEY_ITEM_COUNT)
+        game->key_item_mask |=
+            UINT32_C(1) << (unsigned int)completed_mission;
     game->mission_stage++;
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
         if (game->crew[index].runner_state == CHUM_RUNNER_AVAILABLE)
@@ -3818,13 +3835,6 @@ static game_event move_tactical(game_state *game, int dx, int dy)
                    next_x, next_y, game->cover ? " in cover" : "");
     spend_action_points(game, 1);
     return GAME_EVENT_CONFIRM;
-}
-
-static uint32_t story_bit_index(uint32_t mask)
-{
-    uint32_t index = 0u;
-    while (index < 32u && (mask & (UINT32_C(1) << index)) == 0u) ++index;
-    return index;
 }
 
 static game_event rest_at_safehouse(game_state *game)
@@ -4516,103 +4526,229 @@ game_event game_service_purchase(game_state *game, chum_service service,
         game, owner, (chum_program)game->service_option);
 }
 
-game_event game_dialogue_choice(game_state *game, bool supportive)
+int game_dialogue_recorded_choice(const game_state *game, int dialogue_id)
+{
+    uint32_t encoded;
+    unsigned int shift;
+    if (!game || dialogue_id < 0 || dialogue_id >= CHUM_DIALOGUE_COUNT)
+        return -1;
+    shift = (unsigned int)dialogue_id * 2u;
+    encoded = (game->dialogue_choice_history >> shift) & UINT32_C(3);
+    return encoded == 0u ? -1 : (int)encoded - 1;
+}
+
+static void record_dialogue_choice(game_state *game, int dialogue_id,
+                                   int choice_index)
+{
+    unsigned int shift = (unsigned int)dialogue_id * 2u;
+    uint32_t mask = UINT32_C(3) << shift;
+    game->dialogue_choice_history =
+        (game->dialogue_choice_history & ~mask) |
+        ((uint32_t)(choice_index + 1) << shift);
+}
+
+int game_dialogue_choice_score(const game_state *game,
+                               const chum_dialogue_choice *choice)
+{
+    chum_derived_stats derived;
+    if (!game || !choice || choice->skill < 0 ||
+        choice->skill >= CHUM_SKILL_COUNT ||
+        !game_derive_stats(&game->crew[game->active_crew], &derived))
+        return 0;
+    if (choice->skill == CHUM_SKILL_FIREARMS)
+        return derived.firearm_score;
+    if (choice->skill == CHUM_SKILL_CLOSE_COMBAT)
+        return derived.close_combat_score;
+    if (choice->skill == CHUM_SKILL_MATRIX)
+        return derived.matrix_score;
+    if (choice->skill == CHUM_SKILL_SOCIAL)
+        return derived.social_score;
+    if (choice->skill == CHUM_SKILL_SECURITY)
+        return derived.security_score;
+    return derived.magic_score;
+}
+
+bool game_dialogue_choice_available(const game_state *game,
+                                    const chum_dialogue_choice *choice,
+                                    char *reason, size_t reason_size)
+{
+    const char *message = "READY";
+    if (!game || !choice) {
+        message = "INVALID";
+    } else if (choice->skill >= 0 &&
+               game_dialogue_choice_score(game, choice) <
+                   choice->difficulty) {
+        message = "SKILL TOO LOW";
+    } else if (choice->credit_delta < 0 &&
+               game->credits < -choice->credit_delta) {
+        message = "CREDITS TOO LOW";
+    } else if (choice->required_key_item >= 0 &&
+               (game->key_item_mask &
+                (UINT32_C(1) <<
+                 (unsigned int)choice->required_key_item)) == 0u) {
+        message = "KEY ITEM MISSING";
+    } else if (choice->required_dialogue >= 0 &&
+               game_dialogue_recorded_choice(
+                   game, choice->required_dialogue) !=
+                   choice->required_choice) {
+        message = "PRIOR CHOICE LOCKED";
+    }
+    if (reason && reason_size)
+        (void)snprintf(reason, reason_size, "%s", message);
+    return strcmp(message, "READY") == 0;
+}
+
+game_event game_dialogue_select(game_state *game, int direction)
 {
     const chum_dialogue *dialogue;
-    chum_crew_member *member;
-    chum_derived_stats social_stats;
+    const chum_dialogue_choice *choice;
+    char reason[32];
+    if (!game || game->mode != GAME_MODE_DIALOGUE ||
+        !(dialogue = game_content_dialogue(game->dialogue_id)) ||
+        dialogue->choice_count == 0u)
+        return GAME_EVENT_NONE;
+    game->dialogue_cursor =
+        (game->dialogue_cursor + direction +
+         (int)dialogue->choice_count) % (int)dialogue->choice_count;
+    choice = &dialogue->choices[game->dialogue_cursor];
+    (void)game_dialogue_choice_available(
+        game, choice, reason, sizeof reason);
+    (void)snprintf(game->message, sizeof game->message,
+                   "%s // %s", choice->label, reason);
+    return GAME_EVENT_CONFIRM;
+}
+
+game_event game_dialogue_choose(game_state *game, int choice_index)
+{
+    const chum_dialogue *dialogue;
+    const chum_dialogue_choice *choice;
+    const chum_clue *clue;
     kilix_story_action actions[4];
     kilix_story_state story;
+    game_state snapshot;
     uint64_t flags[2];
     int32_t loyalty;
     size_t action_count = 0u;
-    bool grant_refusal_credit = false;
+    int dialogue_id;
+    int area;
     if (!game || game->mode != GAME_MODE_DIALOGUE ||
         game->dialogue_id < 0 || game->dialogue_id >= CHUM_DIALOGUE_COUNT)
         return GAME_EVENT_NONE;
-    dialogue = game_content_dialogue(game->dialogue_id);
-    if (!dialogue) return GAME_EVENT_NONE;
-    member = &game->crew[dialogue->loyalty_crew];
+    dialogue_id = game->dialogue_id;
+    dialogue = game_content_dialogue(dialogue_id);
+    if (!dialogue || choice_index < 0 ||
+        (size_t)choice_index >= dialogue->choice_count)
+        return GAME_EVENT_NONE;
+    choice = &dialogue->choices[choice_index];
+    if (!game_dialogue_choice_available(game, choice, NULL, 0u)) {
+        char reason[32];
+        (void)game_dialogue_choice_available(
+            game, choice, reason, sizeof reason);
+        (void)snprintf(game->message, sizeof game->message,
+                       "%s unavailable: %s.", choice->label, reason);
+        return GAME_EVENT_CONFIRM;
+    }
+    snapshot = *game;
+
     flags[0] = (uint64_t)game->dialogue_flags |
                (uint64_t)game->contact_mask << 32;
     flags[1] = game->consequence_flags;
-    loyalty = member->loyalty;
+    loyalty = choice->loyalty_crew >= 0 ?
+        game->crew[choice->loyalty_crew].loyalty : 0;
     if (kilix_story_state_bind(&story, flags, 2u, &loyalty, 1u) !=
         KILIX_STORY_OK)
         return GAME_EVENT_NONE;
     actions[action_count++] = (kilix_story_action){
-        KILIX_STORY_ACTION_SET_FLAG, (uint32_t)game->dialogue_id, 0
+        KILIX_STORY_ACTION_SET_FLAG, (uint32_t)dialogue_id, 0
     };
-    actions[action_count++] = (kilix_story_action){
-        KILIX_STORY_ACTION_SET_FLAG,
-        UINT32_C(32) + (uint32_t)game->dialogue_id, 0
-    };
-    if (supportive) {
-        int social_bonus =
-            game_derive_stats(&game->crew[game->active_crew], &social_stats) ?
-            social_stats.social_score / 8 : 0;
-        loyalty = minimum_int(CHUM_MAX_LOYALTY,
-                              member->loyalty + dialogue->loyalty_gain +
-                              social_bonus);
-        set_message(game, dialogue->accept);
-    } else {
-        loyalty = maximum_int(0, member->loyalty - 2);
-        if (dialogue->consequence_bit != 0u) {
-            actions[action_count++] = (kilix_story_action){
-                KILIX_STORY_ACTION_SET_FLAG,
-                UINT32_C(64) + story_bit_index(dialogue->consequence_bit), 0
-            };
-        }
-        grant_refusal_credit = true;
-        set_message(game, dialogue->refuse);
+    if (choice->grant_contact >= 0)
+        actions[action_count++] = (kilix_story_action){
+            KILIX_STORY_ACTION_SET_FLAG,
+            UINT32_C(32) + (uint32_t)choice->grant_contact, 0
+        };
+    if (choice->outcome == CHUM_OUTCOME_LOUD)
+        actions[action_count++] = (kilix_story_action){
+            KILIX_STORY_ACTION_SET_FLAG,
+            UINT32_C(64) + (uint32_t)dialogue_id, 0
+        };
+    if (choice->loyalty_crew >= 0) {
+        loyalty = clamp_int(
+            loyalty + choice->loyalty_delta, 0, CHUM_MAX_LOYALTY);
+        actions[action_count++] = (kilix_story_action){
+            KILIX_STORY_ACTION_SET_COUNTER, 0u, loyalty
+        };
     }
-    actions[action_count++] = (kilix_story_action){
-        KILIX_STORY_ACTION_SET_COUNTER, 0u, loyalty
-    };
     if (kilix_story_apply_actions(&story, actions, action_count) !=
         KILIX_STORY_OK)
         return GAME_EVENT_NONE;
     game->dialogue_flags = (uint32_t)flags[0];
     game->contact_mask = (uint32_t)(flags[0] >> 32);
     game->consequence_flags = (uint32_t)flags[1];
-    member->loyalty = loyalty;
-    {
-        const chum_clue *clue = game_content_clue(game->dialogue_id);
-        const chum_contact *contact =
-            game_content_contact(game->dialogue_id);
-        int area;
-        game->contact_reputation[game->dialogue_id] =
-            minimum_int(
-                10, maximum_int(
-                    -10, game->contact_reputation[game->dialogue_id] +
-                    (supportive ? 1 : -1)));
-        if (contact)
-            game->faction_reputation[contact->faction_id] =
-                minimum_int(
-                    10, maximum_int(
-                        -10,
-                        game->faction_reputation[contact->faction_id] +
-                        (supportive ? 1 : -1)));
-        if (clue) {
-            game->clue_mask |= UINT32_C(1) <<
-                (unsigned int)game->dialogue_id;
-            game->contact_mask |= UINT32_C(1) <<
-                (unsigned int)clue->contact_id;
-            for (area = 0; area <= clue->unlock_area; ++area)
-                game->map_mask |= UINT32_C(1) << (unsigned int)area;
-        }
+    if (choice->loyalty_crew >= 0)
+        game->crew[choice->loyalty_crew].loyalty = loyalty;
+    record_dialogue_choice(game, dialogue_id, choice_index);
+
+    game->credits += choice->credit_delta;
+    if (choice->consume_key_item)
+        game->key_item_mask &=
+            ~(UINT32_C(1) <<
+              (unsigned int)choice->required_key_item);
+    if (choice->grant_key_item >= 0)
+        game->key_item_mask |=
+            UINT32_C(1) << (unsigned int)choice->grant_key_item;
+    if (choice->faction_id >= 0)
+        game->faction_reputation[choice->faction_id] =
+            clamp_int(
+                game->faction_reputation[choice->faction_id] +
+                    choice->faction_reputation,
+                -10, 10);
+    if (choice->contact_id >= 0)
+        game->contact_reputation[choice->contact_id] =
+            clamp_int(
+                game->contact_reputation[choice->contact_id] +
+                    choice->contact_reputation,
+                -10, 10);
+    clue = game_content_clue(choice->grant_clue);
+    if (clue) {
+        game->clue_mask |=
+            UINT32_C(1) << (unsigned int)choice->grant_clue;
+        game->contact_mask |=
+            UINT32_C(1) << (unsigned int)clue->contact_id;
+        for (area = 0; area <= clue->unlock_area; ++area)
+            game->map_mask |= UINT32_C(1) << (unsigned int)area;
     }
-    if (grant_refusal_credit) game->credits += 20;
-    if (game->mission_id < 0 && game->mission_stage < CHUM_MISSION_COUNT) {
-        game->mission_id = game->mission_stage;
+
+    if (choice->starts_contract && game->mission_id < 0 &&
+        game->mission_stage < CHUM_MISSION_COUNT) {
+        int mission_id = game->mission_stage;
+        if (!game_contract_begin_story(game, mission_id)) {
+            *game = snapshot;
+            set_message(
+                game, "The contract could not be opened. Terms remain active.");
+            return GAME_EVENT_CONFIRM;
+        }
+        game->mission_id = mission_id;
         game->mission_phase = 1;
-        (void)game_contract_begin_story(game, game->mission_id);
         prepare_facility(
             game, game_content_mission(game->mission_id)->target_area);
     }
+    set_message(game, choice->result);
     game->dialogue_id = -1;
+    game->dialogue_cursor = 0;
     game->mode = GAME_MODE_WORLD;
-    return supportive ? GAME_EVENT_CONFIRM : GAME_EVENT_REWARD;
+    return choice->credit_delta > 0 ?
+           GAME_EVENT_REWARD : GAME_EVENT_CONFIRM;
+}
+
+game_event game_dialogue_confirm(game_state *game)
+{
+    return game ? game_dialogue_choose(game, game->dialogue_cursor) :
+           GAME_EVENT_NONE;
+}
+
+game_event game_dialogue_choice(game_state *game, bool supportive)
+{
+    return game_dialogue_choose(game, supportive ? 0 : 1);
 }
 
 game_event game_action(game_state *game)
@@ -4692,6 +4828,7 @@ game_event game_action(game_state *game)
         return GAME_EVENT_CONFIRM;
     }
     game->dialogue_id = contact;
+    game->dialogue_cursor = 0;
     game->mode = GAME_MODE_DIALOGUE;
     set_message(game, game_content_dialogue(contact)->prompt);
     return GAME_EVENT_CONFIRM;
@@ -6423,6 +6560,7 @@ game_event game_back(game_state *game)
     }
     if (game->mode == GAME_MODE_DIALOGUE) {
         game->dialogue_id = -1;
+        game->dialogue_cursor = 0;
         game->mode = GAME_MODE_WORLD;
         set_message(game, "Conversation deferred; no choice was recorded.");
         return GAME_EVENT_CONFIRM;
@@ -6651,6 +6789,29 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
     if (!message && (game->dialogue_id < -1 ||
                      game->dialogue_id >= CHUM_DIALOGUE_COUNT))
         message = "dialogue state is invalid";
+    if (!message &&
+        (game->dialogue_cursor < 0 ||
+         game->dialogue_cursor >= CHUM_DIALOGUE_CHOICE_MAX ||
+         (game->mode != GAME_MODE_DIALOGUE &&
+          game->dialogue_cursor != 0) ||
+         (game->mode == GAME_MODE_DIALOGUE &&
+          (size_t)game->dialogue_cursor >=
+              game_content_dialogue(game->dialogue_id)->choice_count) ||
+         (game->dialogue_choice_history &
+          ~((UINT32_C(1) << (CHUM_DIALOGUE_COUNT * 2)) -
+            UINT32_C(1))) != 0u))
+        message = "dialogue choice state is invalid";
+    for (index = 0; !message && index < CHUM_DIALOGUE_COUNT; ++index) {
+        int recorded = game_dialogue_recorded_choice(game, index);
+        bool settled =
+            (game->dialogue_flags &
+             (UINT32_C(1) << (unsigned int)index)) != 0u;
+        if ((recorded >= 0) != settled ||
+            (recorded >= 0 &&
+             (size_t)recorded >=
+                 game_content_dialogue(index)->choice_count))
+            message = "dialogue choice history is inconsistent";
+    }
     for (index = 0; !message && index < CHUM_ITEM_COUNT; ++index)
         if (game->inventory[index] < 0 || game->inventory[index] > 99)
             message = "inventory quantity is invalid";
@@ -7462,8 +7623,10 @@ size_t game_save_encode(const game_state *game,
     write_u32(payload, &offset, game->matrix_mapped_high);
     write_int(payload, &offset, (int)game->matrix_trace_stage);
     WRITE_STATE_INT(matrix_trace_consequence);
+    write_u32(payload, &offset, game->dialogue_choice_history);
+    WRITE_STATE_INT(dialogue_cursor);
 #undef WRITE_STATE_INT
-    return offset == GAME_V11_STATE_BYTES ? GAME_SAVE_BYTES : 0u;
+    return offset == GAME_V12_STATE_BYTES ? GAME_SAVE_BYTES : 0u;
 }
 
 static bool decode_legacy(game_state *game, const uint8_t *payload,
@@ -7845,6 +8008,28 @@ static void normalize_migrated_matrix(game_state *game)
     }
 }
 
+static void normalize_migrated_dialogue_choices(game_state *game)
+{
+    int index;
+    if (!game) return;
+    game->dialogue_cursor = 0;
+    game->dialogue_choice_history = 0u;
+    for (index = 0; index < CHUM_DIALOGUE_COUNT; ++index) {
+        const chum_dialogue *dialogue = game_content_dialogue(index);
+        int choice_index;
+        if ((game->dialogue_flags &
+             (UINT32_C(1) << (unsigned int)index)) == 0u ||
+            !dialogue || dialogue->choice_count == 0u)
+            continue;
+        choice_index =
+            (game->consequence_flags &
+             (UINT32_C(1) << (unsigned int)index)) != 0u ? 1 : 0;
+        if ((size_t)choice_index >= dialogue->choice_count)
+            choice_index = 0;
+        record_dialogue_choice(game, index, choice_index);
+    }
+}
+
 static bool decode_production(game_state *game, const uint8_t *payload,
                               size_t payload_size, uint32_t version,
                               bool has_cinematics,
@@ -7854,7 +8039,8 @@ static bool decode_production(game_state *game, const uint8_t *payload,
                               bool has_contract_state,
                               bool has_infiltration_state,
                               bool has_special_state,
-                              bool has_matrix_state)
+                              bool has_matrix_state,
+                              bool has_dialogue_choice_state)
 {
     game_state restored;
     size_t wire_size =
@@ -8205,6 +8391,15 @@ static bool decode_production(game_state *game, const uint8_t *payload,
     } else {
         normalize_migrated_matrix(&restored);
     }
+    if (has_dialogue_choice_state) {
+        if (!read_u32(payload, payload_size, &offset,
+                      &restored.dialogue_choice_history) ||
+            !READ_STATE_INT(dialogue_cursor) ||
+            offset != GAME_V12_STATE_BYTES)
+            return false;
+    } else {
+        normalize_migrated_dialogue_choices(&restored);
+    }
 #undef READ_STATE_INT
     while (offset < wire_size) {
         if (!read_u32(payload, payload_size, &offset, &unused) || unused != 0u)
@@ -8213,7 +8408,9 @@ static bool decode_production(game_state *game, const uint8_t *payload,
     restored.quit = false;
     set_message(
         &restored,
-        has_matrix_state ?
+        has_dialogue_choice_state ?
+        "Version-12 authored choices and campaign callbacks restored." :
+        (has_matrix_state ?
         "Version-11 decks, programs, files, and Matrix state restored." :
         (has_special_state ?
         "Version-10 save migrated with prepared Matrix loadouts." :
@@ -8229,7 +8426,7 @@ static bool decode_production(game_state *game, const uint8_t *payload,
         "Version-5 campaign migrated with deterministic runner builds." :
         (has_cinematics ?
          "Version-4 campaign migrated with story transitions enabled." :
-         "Version-3 campaign migrated with an empty cinematic journal."))))))));
+         "Version-3 campaign migrated with an empty cinematic journal.")))))))));
     if (!game_validate(&restored, NULL, 0u)) return false;
     *game = restored;
     return true;
@@ -8240,7 +8437,7 @@ static bool decode_v3(game_state *game, const uint8_t *payload,
 {
     return decode_production(
         game, payload, payload_size, GAME_V3_VERSION,
-        false, false, false, false, false, false, false, false);
+        false, false, false, false, false, false, false, false, false);
 }
 
 static bool decode_v4(game_state *game, const uint8_t *payload,
@@ -8249,7 +8446,7 @@ static bool decode_v4(game_state *game, const uint8_t *payload,
     int index;
         if (!decode_production(
             game, payload, payload_size, GAME_V4_VERSION,
-            true, false, false, false, false, false, false, false))
+            true, false, false, false, false, false, false, false, false))
         return false;
     if (game->mode == GAME_MODE_WORLD) {
         for (index = 0; index < CHUM_INTERLUDE_COUNT; ++index) {
@@ -8279,7 +8476,7 @@ static bool decode_v5(game_state *game, const uint8_t *payload,
 {
     return decode_production(
         game, payload, payload_size, GAME_V5_VERSION,
-        true, true, false, false, false, false, false, false);
+        true, true, false, false, false, false, false, false, false);
 }
 
 static bool decode_v6(game_state *game, const uint8_t *payload,
@@ -8287,7 +8484,7 @@ static bool decode_v6(game_state *game, const uint8_t *payload,
 {
     return decode_production(
         game, payload, payload_size, GAME_V6_VERSION,
-        true, true, true, false, false, false, false, false);
+        true, true, true, false, false, false, false, false, false);
 }
 
 static bool decode_v7(game_state *game, const uint8_t *payload,
@@ -8295,7 +8492,7 @@ static bool decode_v7(game_state *game, const uint8_t *payload,
 {
     return decode_production(
         game, payload, payload_size, GAME_V7_VERSION,
-        true, true, true, true, false, false, false, false);
+        true, true, true, true, false, false, false, false, false);
 }
 
 static bool decode_v8(game_state *game, const uint8_t *payload,
@@ -8303,7 +8500,7 @@ static bool decode_v8(game_state *game, const uint8_t *payload,
 {
     return decode_production(
         game, payload, payload_size, GAME_V8_VERSION,
-        true, true, true, true, true, false, false, false);
+        true, true, true, true, true, false, false, false, false);
 }
 
 static bool decode_v9(game_state *game, const uint8_t *payload,
@@ -8311,7 +8508,7 @@ static bool decode_v9(game_state *game, const uint8_t *payload,
 {
     return decode_production(
         game, payload, payload_size, GAME_V9_VERSION,
-        true, true, true, true, true, true, false, false);
+        true, true, true, true, true, true, false, false, false);
 }
 
 static bool decode_v10(game_state *game, const uint8_t *payload,
@@ -8319,15 +8516,23 @@ static bool decode_v10(game_state *game, const uint8_t *payload,
 {
     return decode_production(
         game, payload, payload_size, GAME_V10_VERSION,
-        true, true, true, true, true, true, true, false);
+        true, true, true, true, true, true, true, false, false);
 }
 
 static bool decode_v11(game_state *game, const uint8_t *payload,
                        size_t payload_size)
 {
     return decode_production(
+        game, payload, payload_size, GAME_V11_VERSION,
+        true, true, true, true, true, true, true, true, false);
+}
+
+static bool decode_v12(game_state *game, const uint8_t *payload,
+                       size_t payload_size)
+{
+    return decode_production(
         game, payload, payload_size, GAME_SAVE_VERSION,
-        true, true, true, true, true, true, true, true);
+        true, true, true, true, true, true, true, true, true);
 }
 
 typedef struct save_decode_context {
@@ -8419,6 +8624,13 @@ static bool migrate_v11(kilixstate_reader *reader, void *context)
         decode_v11(decode->game, decode->payload, decode->payload_size));
 }
 
+static bool migrate_v12(kilixstate_reader *reader, void *context)
+{
+    save_decode_context *decode = context;
+    return finish_migration(reader,
+        decode_v12(decode->game, decode->payload, decode->payload_size));
+}
+
 bool game_save_decode(game_state *game, const uint8_t *payload,
                       size_t payload_size)
 {
@@ -8433,7 +8645,8 @@ bool game_save_decode(game_state *game, const uint8_t *payload,
         {GAME_V8_VERSION, GAME_V8_BYTES - 4u, false, migrate_v8},
         {GAME_V9_VERSION, GAME_V9_BYTES - 4u, false, migrate_v9},
         {GAME_V10_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v10},
-        {GAME_SAVE_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v11}
+        {GAME_V11_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v11},
+        {GAME_SAVE_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v12}
     };
     save_decode_context context = {game, payload, payload_size};
     if (!game || !payload || payload_size < 8u) return false;
@@ -8500,6 +8713,7 @@ bool game_genre_selftest(char *error, size_t error_size)
     game_state game;
     game_state restored;
     uint8_t payload[GAME_SAVE_BYTES];
+    uint8_t v11[GAME_SAVE_BYTES];
     uint8_t v10[GAME_SAVE_BYTES];
     uint8_t v6[GAME_V6_BYTES];
     uint8_t v5[GAME_V5_BYTES];
@@ -8730,6 +8944,7 @@ bool game_genre_selftest(char *error, size_t error_size)
     if (game_dialogue_choice(&game, true) == GAME_EVENT_NONE ||
         game.mission_id != 0 || game.mission_phase != 1 ||
         game.crew[CHUM_ROLE_DECKER].loyalty <= loyalty ||
+        game_dialogue_recorded_choice(&game, 0) != 0 ||
         (game.clue_mask & UINT32_C(1)) == 0u ||
         (game.contact_mask & (UINT32_C(1) << 1)) == 0u ||
         (game.map_mask & (UINT32_C(1) << 2)) == 0u ||
@@ -8740,6 +8955,7 @@ bool game_genre_selftest(char *error, size_t error_size)
         (restored.clue_mask & UINT32_C(1)) == 0u ||
         (restored.contact_mask & (UINT32_C(1) << 1)) == 0u ||
         (restored.map_mask & (UINT32_C(1) << 2)) == 0u ||
+        game_dialogue_recorded_choice(&restored, 0) != 0 ||
         !game_contact_available(&restored, 1))
         return fail_test(
             error, error_size,
@@ -8926,7 +9142,17 @@ bool game_genre_selftest(char *error, size_t error_size)
         restored.crew[1].program_library_mask !=
             game.crew[1].program_library_mask ||
         restored.matrix_system_id != game.matrix_system_id)
-        return fail_test(error, error_size, "v11 save round-trip failed");
+        return fail_test(error, error_size, "v12 save round-trip failed");
+    (void)memcpy(v11, payload, sizeof v11);
+    put_u32(v11 + 4u, GAME_V11_VERSION);
+    (void)memset(v11 + GAME_V11_STATE_BYTES, 0,
+                 GAME_SAVE_BYTES - GAME_V11_STATE_BYTES);
+    if (!game_save_decode(&restored, v11, sizeof v11) ||
+        restored.crew[CHUM_ROLE_DECKER].deck_id !=
+            game.crew[CHUM_ROLE_DECKER].deck_id ||
+        restored.matrix_system_id != game.matrix_system_id ||
+        restored.dialogue_choice_history != 0u)
+        return fail_test(error, error_size, "v11 migration failed");
     (void)memcpy(v10, payload, sizeof v10);
     put_u32(v10 + 4u, GAME_V10_VERSION);
     (void)memset(v10 + GAME_V10_STATE_BYTES, 0,
@@ -11109,7 +11335,7 @@ bool game_matrix_selftest(char *error, size_t error_size)
             GAME_EVENT_NONE ||
         game_matrix_file_acquire(
             &game, game.matrix_operator, 6) != GAME_EVENT_REWARD)
-        return fail_test(error, error_size, "v11 Matrix save fixture failed");
+        return fail_test(error, error_size, "v12 Matrix save fixture failed");
     game.matrix_mapped_high |= CHUM_MATRIX_CORE_ACCESS;
     game.crew[game.matrix_operator].
         program_cooldown[CHUM_PROGRAM_SPOOF] = 2;
@@ -11126,8 +11352,326 @@ bool game_matrix_selftest(char *error, size_t error_size)
         memcmp(first, second, sizeof first) != 0)
         return fail_test(
             error, error_size,
-            "v11 Matrix state did not round-trip canonically");
+            "v12 Matrix state did not round-trip canonically");
 
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
+static bool prepare_dialogue_test_fixture(
+    game_state *game, bool high_social, bool has_callback, bool has_escrow)
+{
+    const chum_area *area;
+    if (!game) return false;
+    game_init(game);
+    game->mission_stage = CHUM_MISSION_COUNT - 1;
+    game->area_id = CHUM_AREA_COUNT - 1;
+    area = game_content_area(game->area_id);
+    if (!area) return false;
+    game->player_x = area->entry_x;
+    game->player_y = area->entry_y;
+    game->map_mask =
+        UINT32_C(1) |
+        (UINT32_C(1) << (unsigned int)game->area_id);
+    game->mode = GAME_MODE_DIALOGUE;
+    game->dialogue_id = CHUM_DIALOGUE_COUNT - 1;
+    game->dialogue_cursor = 0;
+    game->crew[game->active_crew].skills[CHUM_SKILL_SOCIAL] =
+        high_social ?
+        minimum_int(
+            CHUM_SKILL_MAX,
+            game->crew[game->active_crew].
+                attributes[CHUM_ATTRIBUTE_PRESENCE] + 1) : 0;
+    if (has_escrow)
+        game->key_item_mask |=
+            UINT32_C(1) << (unsigned int)(CHUM_KEY_ITEM_COUNT - 2);
+    if (has_callback) {
+        int prior_dialogue = CHUM_DIALOGUE_COUNT - 2;
+        game->dialogue_flags |=
+            UINT32_C(1) << (unsigned int)prior_dialogue;
+        record_dialogue_choice(game, prior_dialogue, 0);
+    }
+    return game_validate(game, NULL, 0u);
+}
+
+bool game_dialogue_selftest(char *error, size_t error_size)
+{
+    const int dialogue_id = CHUM_DIALOGUE_COUNT - 1;
+    const int prior_dialogue = CHUM_DIALOGUE_COUNT - 2;
+    const int escrow_id = CHUM_KEY_ITEM_COUNT - 2;
+    const int order_id = CHUM_KEY_ITEM_COUNT - 1;
+    const int clue_id = CHUM_CLUE_COUNT - 1;
+    const int free_runners = CHUM_FACTION_COUNT - 1;
+    const int kestrel = 1;
+    const chum_dialogue *dialogue = game_content_dialogue(dialogue_id);
+    const chum_dialogue_choice *publish;
+    const chum_dialogue_choice *leverage;
+    const chum_dialogue_choice *break_order;
+    chum_dialogue_choice paid_fixture;
+    game_state low;
+    game_state gated;
+    game_state published;
+    game_state broken;
+    game_state conflict;
+    game_state legacy;
+    game_state migrated;
+    game_state callback;
+    game_state knowledge;
+    game_state knowledge_restored;
+    chum_contract contract_before;
+    uint8_t payload[GAME_SAVE_BYTES];
+    uint8_t legacy_payload[GAME_SAVE_BYTES];
+    char reason[32];
+    int faction_before[CHUM_FACTION_COUNT];
+    int contact_before[CHUM_CONTACT_COUNT];
+    int loyalty_before[CHUM_CREW_COUNT];
+    int credits_before;
+    int publish_score;
+    uint32_t dialogue_flags_before;
+    uint32_t consequence_flags_before;
+    uint32_t choice_history_before;
+    uint32_t clue_mask_before;
+    uint32_t contact_mask_before;
+    uint32_t key_item_mask_before;
+    uint32_t contract_serial_before;
+    int index;
+
+    if (!dialogue || dialogue->choice_count != 3u)
+        return fail_test(
+            error, error_size,
+            "authored three-route dialogue fixture is missing");
+    publish = &dialogue->choices[0];
+    leverage = &dialogue->choices[1];
+    break_order = &dialogue->choices[2];
+
+    if (!prepare_dialogue_test_fixture(&low, false, false, true))
+        return fail_test(error, error_size,
+                         "low-social dialogue fixture is invalid");
+    publish_score = game_dialogue_choice_score(&low, publish);
+    if (publish_score >= publish->difficulty ||
+        game_dialogue_choice_available(
+            &low, publish, reason, sizeof reason) ||
+        strcmp(reason, "SKILL TOO LOW") != 0 ||
+        game_dialogue_select(&low, 0) == GAME_EVENT_NONE ||
+        strstr(low.message, "SKILL TOO LOW") == NULL)
+        return fail_test(
+            error, error_size,
+            "social gate did not expose score and readable failure");
+
+    credits_before = low.credits;
+    dialogue_flags_before = low.dialogue_flags;
+    consequence_flags_before = low.consequence_flags;
+    choice_history_before = low.dialogue_choice_history;
+    clue_mask_before = low.clue_mask;
+    contact_mask_before = low.contact_mask;
+    key_item_mask_before = low.key_item_mask;
+    contract_serial_before = low.contract_serial;
+    contract_before = low.story_contract;
+    (void)memcpy(faction_before, low.faction_reputation,
+                 sizeof faction_before);
+    (void)memcpy(contact_before, low.contact_reputation,
+                 sizeof contact_before);
+    for (index = 0; index < CHUM_CREW_COUNT; ++index)
+        loyalty_before[index] = low.crew[index].loyalty;
+    if (game_dialogue_choose(&low, 0) != GAME_EVENT_CONFIRM ||
+        low.credits != credits_before ||
+        low.dialogue_flags != dialogue_flags_before ||
+        low.consequence_flags != consequence_flags_before ||
+        low.dialogue_choice_history != choice_history_before ||
+        low.clue_mask != clue_mask_before ||
+        low.contact_mask != contact_mask_before ||
+        low.key_item_mask != key_item_mask_before ||
+        low.contract_serial != contract_serial_before ||
+        memcmp(&low.story_contract, &contract_before,
+               sizeof contract_before) != 0 ||
+        memcmp(low.faction_reputation, faction_before,
+               sizeof faction_before) != 0 ||
+        memcmp(low.contact_reputation, contact_before,
+               sizeof contact_before) != 0)
+        return fail_test(
+            error, error_size,
+            "unavailable dialogue route mutated campaign state");
+    for (index = 0; index < CHUM_CREW_COUNT; ++index)
+        if (low.crew[index].loyalty != loyalty_before[index])
+            return fail_test(
+                error, error_size,
+                "unavailable dialogue route mutated loyalty");
+
+    if (!prepare_dialogue_test_fixture(&gated, true, false, false) ||
+        game_dialogue_choice_available(
+            &gated, publish, reason, sizeof reason) ||
+        strcmp(reason, "KEY ITEM MISSING") != 0)
+        return fail_test(error, error_size,
+                         "key-item dialogue condition did not gate");
+    gated.key_item_mask |=
+        UINT32_C(1) << (unsigned int)escrow_id;
+    if (game_dialogue_choice_available(
+            &gated, leverage, reason, sizeof reason) ||
+        strcmp(reason, "PRIOR CHOICE LOCKED") != 0)
+        return fail_test(error, error_size,
+                         "prior-choice callback did not gate");
+    paid_fixture = *break_order;
+    paid_fixture.credit_delta = -100;
+    if (game_dialogue_choice_available(
+            &gated, &paid_fixture, reason, sizeof reason) ||
+        strcmp(reason, "CREDITS TOO LOW") != 0)
+        return fail_test(error, error_size,
+                         "payment affordability condition did not gate");
+
+    if (!prepare_dialogue_test_fixture(
+            &published, true, false, true))
+        return fail_test(error, error_size,
+                         "publish-route fixture is invalid");
+    credits_before = published.credits;
+    loyalty_before[0] = published.crew[0].loyalty;
+    if (!game_dialogue_choice_available(
+            &published, publish, reason, sizeof reason) ||
+        game_dialogue_choice_score(&published, publish) <= publish_score ||
+        game_dialogue_choose(&published, 0) == GAME_EVENT_NONE ||
+        game_dialogue_recorded_choice(&published, dialogue_id) != 0 ||
+        published.mission_id != dialogue_id ||
+        published.mission_phase != 1 ||
+        published.story_contract.state != CHUM_CONTRACT_ACTIVE ||
+        published.story_contract.target_area != CHUM_AREA_COUNT - 1 ||
+        published.credits != credits_before ||
+        (published.key_item_mask &
+         (UINT32_C(1) << (unsigned int)escrow_id)) != 0u ||
+        (published.key_item_mask &
+         (UINT32_C(1) << (unsigned int)order_id)) == 0u ||
+        (published.clue_mask &
+         (UINT32_C(1) << (unsigned int)clue_id)) == 0u ||
+        published.faction_reputation[free_runners] != 2 ||
+        published.contact_reputation[0] != 1 ||
+        published.crew[0].loyalty != loyalty_before[0] + 3 ||
+        (published.consequence_flags &
+         (UINT32_C(1) << (unsigned int)dialogue_id)) != 0u ||
+        game_contract_complete_story(
+            &published, publish->outcome) < 0 ||
+        published.story_contract.state != CHUM_CONTRACT_SETTLED ||
+        published.story_contract.outcome != CHUM_OUTCOME_ALTERNATE)
+        return fail_test(
+            error, error_size,
+            "social/item/contact/contract dialogue route failed");
+
+    if (!prepare_dialogue_test_fixture(&broken, false, false, false) ||
+        !game_dialogue_choice_available(
+            &broken, break_order, reason, sizeof reason))
+        return fail_test(error, error_size,
+                         "unconditional dialogue route is unavailable");
+    loyalty_before[0] = broken.crew[0].loyalty;
+    if (game_dialogue_choose(&broken, 2) == GAME_EVENT_NONE ||
+        game_dialogue_recorded_choice(&broken, dialogue_id) != 2 ||
+        broken.faction_reputation[kestrel] != -2 ||
+        broken.crew[0].loyalty != loyalty_before[0] + 1 ||
+        (broken.consequence_flags &
+         (UINT32_C(1) << (unsigned int)dialogue_id)) == 0u ||
+        game_contract_complete_story(
+            &broken, break_order->outcome) < 0 ||
+        broken.story_contract.outcome != CHUM_OUTCOME_LOUD)
+        return fail_test(error, error_size,
+                         "unconditional consequence route failed");
+
+    if (!prepare_dialogue_test_fixture(
+            &conflict, false, false, false) ||
+        !game_contract_begin_story(&conflict, 0) ||
+        game_save_encode(&conflict, payload) != GAME_SAVE_BYTES ||
+        game_dialogue_choose(&conflict, 2) != GAME_EVENT_CONFIRM ||
+        game_save_encode(&conflict, legacy_payload) != GAME_SAVE_BYTES ||
+        memcmp(payload, legacy_payload, sizeof payload) != 0 ||
+        conflict.mode != GAME_MODE_DIALOGUE ||
+        conflict.dialogue_id != dialogue_id)
+        return fail_test(
+            error, error_size,
+            "contract conflict did not roll dialogue effects back");
+
+    game_init(&legacy);
+    legacy.mission_stage = dialogue_id;
+    legacy.dialogue_flags |=
+        UINT32_C(1) << (unsigned int)prior_dialogue;
+    record_dialogue_choice(&legacy, prior_dialogue, 0);
+    legacy.cinematic_seen_mask = UINT32_C(1);
+    legacy.map_mask =
+        (UINT32_C(1) << CHUM_AREA_COUNT) - UINT32_C(1);
+    if (game_save_encode(&legacy, legacy_payload) != GAME_SAVE_BYTES)
+        return fail_test(error, error_size,
+                         "callback migration fixture did not encode");
+    put_u32(legacy_payload + 4u, GAME_V11_VERSION);
+    (void)memset(
+        legacy_payload + GAME_V11_STATE_BYTES, 0,
+        GAME_SAVE_BYTES - GAME_V11_STATE_BYTES);
+    if (!game_save_decode(
+            &migrated, legacy_payload, sizeof legacy_payload) ||
+        game_dialogue_recorded_choice(&migrated, prior_dialogue) != 0 ||
+        game_open_terminal(&migrated) == GAME_EVENT_NONE ||
+        game_back(&migrated) == GAME_EVENT_NONE ||
+        game_open_journal(&migrated) == GAME_EVENT_NONE ||
+        game_back(&migrated) == GAME_EVENT_NONE)
+        return fail_test(
+            error, error_size,
+            "legacy choice callback did not survive mode transitions");
+    game_advance_campaign_time(&migrated, 3);
+    if (game_save_encode(&migrated, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&callback, payload, sizeof payload) ||
+        game_dialogue_recorded_choice(&callback, prior_dialogue) != 0)
+        return fail_test(
+            error, error_size,
+            "migrated choice callback did not survive v12 round trip");
+    callback.area_id = CHUM_AREA_COUNT - 1;
+    callback.player_x =
+        game_content_area(callback.area_id)->entry_x;
+    callback.player_y =
+        game_content_area(callback.area_id)->entry_y;
+    callback.map_mask |=
+        UINT32_C(1) << (unsigned int)callback.area_id;
+    callback.key_item_mask |=
+        UINT32_C(1) << (unsigned int)escrow_id;
+    callback.mode = GAME_MODE_DIALOGUE;
+    callback.dialogue_id = dialogue_id;
+    callback.dialogue_cursor = 1;
+    credits_before = callback.credits;
+    loyalty_before[0] = callback.crew[0].loyalty;
+    if (!game_dialogue_choice_available(
+            &callback, leverage, reason, sizeof reason) ||
+        game_dialogue_confirm(&callback) != GAME_EVENT_REWARD ||
+        game_dialogue_recorded_choice(&callback, dialogue_id) != 1 ||
+        callback.credits != credits_before + 25 ||
+        callback.faction_reputation[kestrel] != 1 ||
+        callback.crew[0].loyalty != loyalty_before[0] - 2 ||
+        (callback.key_item_mask &
+         (UINT32_C(1) << (unsigned int)escrow_id)) == 0u ||
+        (callback.key_item_mask &
+         (UINT32_C(1) << (unsigned int)order_id)) == 0u ||
+        (callback.consequence_flags &
+         (UINT32_C(1) << (unsigned int)dialogue_id)) != 0u ||
+        game_contract_complete_story(
+            &callback, leverage->outcome) < 0 ||
+        callback.story_contract.outcome != CHUM_OUTCOME_QUIET)
+        return fail_test(
+            error, error_size,
+            "payment/callback dialogue route failed after migration");
+
+    game_init(&knowledge);
+    knowledge.player_x = 4;
+    knowledge.player_y = 1;
+    if (game_action(&knowledge) == GAME_EVENT_NONE ||
+        knowledge.mode != GAME_MODE_DIALOGUE ||
+        game_dialogue_choose(&knowledge, 0) == GAME_EVENT_NONE ||
+        game_save_encode(&knowledge, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(
+            &knowledge_restored, payload, sizeof payload) ||
+        (knowledge_restored.clue_mask & UINT32_C(1)) == 0u ||
+        (knowledge_restored.contact_mask & UINT32_C(2)) == 0u ||
+        (knowledge_restored.map_mask & UINT32_C(4)) == 0u ||
+        !game_contact_available(&knowledge_restored, 1))
+        return fail_test(
+            error, error_size,
+            "clue did not persist its contact and destination unlocks");
+
+    if (!game_validate(&published, error, error_size) ||
+        !game_validate(&broken, error, error_size) ||
+        !game_validate(&callback, error, error_size) ||
+        !game_validate(&knowledge_restored, error, error_size))
+        return false;
     if (error && error_size) error[0] = '\0';
     return true;
 }

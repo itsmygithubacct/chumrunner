@@ -152,27 +152,73 @@ static bool contract_record_valid(const chum_contract *contract)
            contract_outcome_supported(contract, contract->outcome);
 }
 
+static bool story_contract_matches_mission(
+    const chum_contract *contract, int mission_id)
+{
+    return contract && mission_id >= 0 &&
+           mission_id < CHUM_MISSION_COUNT &&
+           contract->source == CHUM_CONTRACT_STORY &&
+           contract->seed ==
+               (UINT32_C(0x53544f52) ^ (uint32_t)(mission_id + 1));
+}
+
 bool game_contract_valid(const chum_contract *contract)
 {
     return contract_record_valid(contract);
 }
 
-static int known_area_count(const game_state *game)
+static bool area_supports_objectives(
+    int area_id, uint32_t objective_mask)
+{
+    const chum_area *area = game_content_area(area_id);
+    bool has_job = false;
+    bool has_terminal = false;
+    bool has_exit = false;
+    int row;
+    if (!area) return false;
+    for (row = 0; row < GAME_WORLD_ROWS; ++row) {
+        const char *tiles = area->world[row];
+        if (!tiles) return false;
+        has_job |= strchr(tiles, 'J') != NULL;
+        has_terminal |= strchr(tiles, 'T') != NULL;
+        has_exit |= strchr(tiles, 'E') != NULL ||
+                    strchr(tiles, '<') != NULL ||
+                    strchr(tiles, '>') != NULL;
+    }
+    if ((objective_mask & CHUM_OBJECTIVE_MATRIX) != 0u &&
+        !has_terminal)
+        return false;
+    if ((objective_mask &
+         (CHUM_OBJECTIVE_COMBAT | CHUM_OBJECTIVE_PACKAGE |
+          CHUM_OBJECTIVE_PROTECT)) != 0u && !has_job)
+        return false;
+    if ((objective_mask & CHUM_OBJECTIVE_EXTRACT) != 0u && !has_exit)
+        return false;
+    return true;
+}
+
+static int known_area_count(
+    const game_state *game, uint32_t objective_mask)
 {
     int area;
     int count = 0;
     if (!game) return 0;
     for (area = 0; area < CHUM_AREA_COUNT; ++area)
-        if ((game->map_mask & contract_bit(area)) != 0u) count++;
+        if ((game->map_mask & contract_bit(area)) != 0u &&
+            area_supports_objectives(area, objective_mask))
+            count++;
     return count;
 }
 
-static int known_area_at(const game_state *game, int ordinal)
+static int known_area_at(
+    const game_state *game, uint32_t objective_mask, int ordinal)
 {
     int area;
     if (!game || ordinal < 0) return -1;
     for (area = 0; area < CHUM_AREA_COUNT; ++area) {
-        if ((game->map_mask & contract_bit(area)) == 0u) continue;
+        if ((game->map_mask & contract_bit(area)) == 0u ||
+            !area_supports_objectives(area, objective_mask))
+            continue;
         if (ordinal-- == 0) return area;
     }
     return -1;
@@ -367,10 +413,11 @@ bool game_contract_generate(game_state *game, uint32_t seed)
     if (!employer) return false;
     generated.employer_faction_id = employer->faction_id;
     faction = game_content_faction(generated.employer_faction_id);
-    area_count = known_area_count(game);
+    area_count = known_area_count(game, family->objective_mask);
     if (!faction || area_count < 1) return false;
     generated.target_area = known_area_at(
-        game, (int)(contract_random(&random_state) % (uint32_t)area_count));
+        game, family->objective_mask,
+        (int)(contract_random(&random_state) % (uint32_t)area_count));
     if (generated.target_area < 0) return false;
     generated.target_contact_id = contact_in_area(
         generated.target_area, contract_random(&random_state));
@@ -422,9 +469,9 @@ bool game_contract_begin_story(game_state *game, int mission_id)
     const chum_run_family *family;
     chum_contract contract;
     if (!game || !mission) return false;
-    if (game->story_contract.state == CHUM_CONTRACT_ACTIVE &&
-        game->mission_id == mission_id)
-        return true;
+    if (game->story_contract.state == CHUM_CONTRACT_ACTIVE)
+        return story_contract_matches_mission(
+            &game->story_contract, mission_id);
     family = game_content_run_family((int)mission->family);
     if (!family) return false;
     (void)memset(&contract, 0, sizeof contract);

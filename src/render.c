@@ -416,6 +416,8 @@ static void draw_backdrop(ki_td_soft_renderer *renderer,
         backdrop = game_cinematics[5];
     else if (game->area_id == 5)
         backdrop = game_cinematics[6];
+    else if (game->area_id == 6)
+        backdrop = game_cinematics[7];
     else
         backdrop = NULL;
     if (!kilix_asset_image_is_valid(backdrop) ||
@@ -1110,23 +1112,83 @@ static void draw_matrix(ki_td_soft_renderer *renderer,
             GAME_PROFILE.text, 1);
 }
 
+static size_t wrap_dialogue_prompt(
+    const char *prompt, char wrapped[2][33], const char *lines[2])
+{
+    size_t length;
+    size_t minimum_split;
+    size_t split;
+    size_t second;
+    if (!prompt || !wrapped || !lines) return 0u;
+    length = strlen(prompt);
+    if (length <= 32u) {
+        (void)snprintf(wrapped[0], sizeof wrapped[0], "%s", prompt);
+        lines[0] = wrapped[0];
+        return 1u;
+    }
+    minimum_split = length > 32u ? length - 32u : 0u;
+    split = 32u;
+    while (split > minimum_split && prompt[split] != ' ') split--;
+    if (split == minimum_split && prompt[split] != ' ') split = 32u;
+    (void)memcpy(wrapped[0], prompt, split);
+    wrapped[0][split] = '\0';
+    second = split;
+    while (prompt[second] == ' ') second++;
+    (void)snprintf(
+        wrapped[1], sizeof wrapped[1], "%.32s", prompt + second);
+    lines[0] = wrapped[0];
+    lines[1] = wrapped[1];
+    return 2u;
+}
+
 static void draw_dialogue(ki_td_soft_renderer *renderer,
                           const ki_td_view *world_view,
                           const ki_td_view *ui_view,
                           const game_state *game)
 {
     const chum_dialogue *dialogue = game_content_dialogue(game->dialogue_id);
-    const char *lines[1];
+    char wrapped[2][33];
+    const char *lines[2];
+    size_t line_count;
+    sr_canvas *canvas = ki_td_soft_canvas(renderer);
     kilix_ui_style style =
         game_ui_style(GAME_PROFILE.background, GAME_PROFILE.accent);
+    size_t index;
     (void)world_view;
     if (!dialogue) return;
-    style.row_height = 22;
-    lines[0] = dialogue->prompt;
+    style.row_height = 14;
+    line_count = wrap_dialogue_prompt(dialogue->prompt, wrapped, lines);
     kilix_ui_draw_dialogue(
-        renderer, ui_view, (ki_td_rect){28, 54, 264, 90}, &style, NULL,
-        NULL, dialogue->speaker, lines, 1u,
-        "[Y] SUPPORTIVE   [N] PRAGMATIC");
+        renderer, ui_view, (ki_td_rect){28, 38, 264, 124}, &style, NULL,
+        NULL, dialogue->speaker, lines, line_count,
+        "W/S SELECT  ENTER CHOOSE  ESC DEFER");
+    for (index = 0u; index < dialogue->choice_count; ++index) {
+        const chum_dialogue_choice *choice = &dialogue->choices[index];
+        char reason[24];
+        char label[80];
+        bool selected = (int)index == game->dialogue_cursor;
+        bool available = game_dialogue_choice_available(
+            game, choice, reason, sizeof reason);
+        if (choice->skill >= 0)
+            (void)snprintf(
+                label, sizeof label, "%c%d %-20.20s %s %d/%d",
+                selected ? '>' : ' ', (int)index + 1, choice->label,
+                game_skill_name((chum_skill)choice->skill),
+                game_dialogue_choice_score(game, choice),
+                choice->difficulty);
+        else
+            (void)snprintf(
+                label, sizeof label, "%c%d %-20.20s %s",
+                selected ? '>' : ' ', (int)index + 1, choice->label,
+                reason);
+        text_at(
+            canvas, ui_view, 36.0f, 88.0f + (float)index * 13.0f,
+            label,
+            selected ? (available ? GAME_PROFILE.accent :
+                                    GAME_PROFILE.hazard) :
+                       (available ? GAME_PROFILE.text : GAME_PROFILE.wall),
+            1);
+    }
 }
 
 static void draw_cinematic(ki_td_soft_renderer *renderer,
@@ -2399,7 +2461,7 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
                 GAME_PROFILE.text, 1);
     else
         text_at(canvas, &ui_view, 22.0f, 212.0f,
-                "Y SUPPORTIVE  N PRAGMATIC  ESC DEFER",
+                "W/S CHOICE  ENTER CONFIRM  1/2/3 DIRECT  ESC DEFER",
                 GAME_PROFILE.text, 1);
     return ki_td_soft_pack_rgba(renderer) != NULL;
 }

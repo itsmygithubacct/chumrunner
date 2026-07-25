@@ -10,7 +10,8 @@
       "kestrel-lab",
       "brine-ward",
       "sump-gardens",
-      "cinder-steps"
+      "cinder-steps",
+      "pale-quarter"
     ],
     "missions": [
       "glass-ledger",
@@ -18,7 +19,8 @@
       "mercy-protocol",
       "dead-letters-live-wires",
       "sump-votes-at-midnight",
-      "knife-with-a-receipt"
+      "knife-with-a-receipt",
+      "the-last-good-order"
     ],
     "dialogues": [
       "mara-velle",
@@ -26,7 +28,8 @@
       "doctor-pale",
       "nix-bell",
       "edda-moss",
-      "finch-hunt"
+      "finch-hunt",
+      "darrow-senn"
     ],
     "interludes": [
       "low-tide-reveal",
@@ -170,7 +173,8 @@
       "escrow-teeth",
       "last-good-order",
       "razor-credit",
-      "operator-handshake"
+      "operator-handshake",
+      "fabricated-evacuation-order"
     ],
     "run_families": [
       "bodyguard-run",
@@ -187,7 +191,8 @@
       "witness-token",
       "message-spool",
       "vote-ledger",
-      "escrow-provenance"
+      "escrow-provenance",
+      "field-order-71"
     ],
     "cinematics": [
       "the-missed-call",
@@ -208,10 +213,10 @@
     ]
   },
   "save_policy": {
-    "current_version": 11,
+    "current_version": 12,
     "payload_bytes": 4096,
-    "supported_versions": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
-    "fixture_versions": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    "supported_versions": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+    "fixture_versions": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
     "wire_bytes": {
       "1": 40,
       "2": 160,
@@ -223,7 +228,8 @@
       "8": 2048,
       "9": 2048,
       "10": 4096,
-      "11": 4096
+      "11": 4096,
+      "12": 4096
     },
     "state_bytes": {
       "3": 436,
@@ -234,7 +240,8 @@
       "8": 1912,
       "9": 2008,
       "10": 2120,
-      "11": 2376
+      "11": 2376,
+      "12": 2384
     },
     "rules": [
       "Never reinterpret bytes within a released version.",

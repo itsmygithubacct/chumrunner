@@ -89,9 +89,9 @@ def validate(root: object) -> dict[str, object]:
     if (not isinstance(root, dict) or type(root.get("schema_version")) is not int or
             root.get("schema_version") != 1):
         fail("campaign schema_version must be 1")
-    areas = require_list(root, "areas", 6)
-    missions = require_list(root, "missions", 6)
-    dialogues = require_list(root, "dialogues", 6)
+    areas = require_list(root, "areas", 7)
+    missions = require_list(root, "missions", 7)
+    dialogues = require_list(root, "dialogues", 7)
     interludes = require_list(root, "interludes", 2)
     items = require_list(root, "items", 4)
     equipment = require_list(root, "equipment", 12)
@@ -106,12 +106,12 @@ def validate(root: object) -> dict[str, object]:
     vendors = require_list(root, "vendors", 5)
     factions = require_list(root, "factions", 5)
     contacts = require_list(root, "contacts", 12)
-    clues = require_list(root, "clues", 8)
+    clues = require_list(root, "clues", 9)
     run_families = require_list(root, "run_families", 7)
-    key_items = require_list(root, "key_items", 6)
+    key_items = require_list(root, "key_items", 7)
     starter_archetypes = require_list(root, "starter_archetypes", 3)
     enemies = require_list(root, "enemies", 6)
-    battlefields = require_list(root, "battlefields", 6)
+    battlefields = require_list(root, "battlefields", 7)
     ids: set[str] = set()
     for group_name in (
             "areas", "missions", "dialogues", "interludes", "items",
@@ -144,6 +144,18 @@ def validate(root: object) -> dict[str, object]:
     matrix_system_index = {
         system["id"]: index
         for index, system in enumerate(matrix_systems)
+    }
+    dialogue_index = {
+        dialogue["id"]: index
+        for index, dialogue in enumerate(dialogues)
+    }
+    clue_index = {
+        clue["id"]: index
+        for index, clue in enumerate(clues)
+    }
+    key_item_index = {
+        key_item["id"]: index
+        for index, key_item in enumerate(key_items)
     }
     objective_names = {
         "arrive", "combat", "matrix", "package", "protect", "extract"
@@ -322,19 +334,143 @@ def validate(root: object) -> dict[str, object]:
         if not any(extraction_tiles.intersection(reachable(rows, terminal, doors_open=True))
                    for terminal in terminals):
             fail(f"mission {index} extraction route is unreachable")
+    dialogue_features: set[str] = set()
+    dialogue_has_three_routes = False
+    valid_dialogue_skills = {
+        "firearms", "close-combat", "matrix", "social", "security", "magic"
+    }
+    valid_dialogue_outcomes = {"quiet", "loud", "alternate"}
     for index, dialogue in enumerate(dialogues):
         if not isinstance(dialogue, dict):
             fail(f"dialogue {index} must be an object")
-        for key in ("speaker", "prompt", "accept", "refuse"):
-            check_text(dialogue.get(key), f"dialogue {index} {key}", 95)
-        if (type(dialogue.get("loyalty_crew")) is not int or
-                dialogue["loyalty_crew"] not in range(3)):
-            fail(f"dialogue {index} loyalty_crew is invalid")
-        check_integer(dialogue.get("loyalty_gain"),
-                      f"dialogue {index} loyalty_gain", 1, 5)
-        if (type(dialogue.get("consequence_bit")) is not int or
-                dialogue["consequence_bit"] not in range(32)):
-            fail(f"dialogue {index} consequence_bit is invalid")
+        check_text(dialogue.get("speaker"), f"dialogue {index} speaker", 95)
+        check_text(dialogue.get("prompt"), f"dialogue {index} prompt", 64)
+        choices = dialogue.get("choices")
+        if not isinstance(choices, list) or not 2 <= len(choices) <= 3:
+            fail(f"dialogue {index} choices must contain 2-3 entries")
+        dialogue_has_three_routes |= len(choices) == 3
+        unconditional = False
+        for choice_index, choice in enumerate(choices):
+            label = f"dialogue {index} choice {choice_index}"
+            if not isinstance(choice, dict):
+                fail(f"{label} must be an object")
+            check_text(choice.get("label"), f"{label} label", 32)
+            check_text(choice.get("result"), f"{label} result", 95)
+            skill = choice.get("skill")
+            if skill is not None and skill not in valid_dialogue_skills:
+                fail(f"{label} skill is invalid")
+            difficulty = check_integer(
+                choice.get("difficulty", 0), f"{label} difficulty", 0, 30
+            )
+            if (skill is None) != (difficulty == 0):
+                fail(f"{label} skill and difficulty must both be active")
+            if skill is not None:
+                dialogue_features.add("skill")
+            credit_delta = check_integer(
+                choice.get("credit_delta", 0),
+                f"{label} credit_delta", -999, 999
+            )
+            if credit_delta != 0:
+                dialogue_features.add("payment")
+            required_key_item = choice.get("required_key_item")
+            if (required_key_item is not None and
+                    required_key_item not in key_item_index):
+                fail(f"{label} required_key_item is unknown")
+            consume_key_item = choice.get("consume_key_item", False)
+            if type(consume_key_item) is not bool:
+                fail(f"{label} consume_key_item must be a boolean")
+            if consume_key_item and required_key_item is None:
+                fail(f"{label} cannot consume an unspecified key item")
+            grant_key_item = choice.get("grant_key_item")
+            if grant_key_item is not None and grant_key_item not in key_item_index:
+                fail(f"{label} grant_key_item is unknown")
+            if consume_key_item or grant_key_item is not None:
+                dialogue_features.add("item")
+            grant_clue = choice.get("grant_clue")
+            if grant_clue is not None and grant_clue not in clue_index:
+                fail(f"{label} grant_clue is unknown")
+            grant_contact = choice.get("grant_contact")
+            if grant_contact is not None and grant_contact not in contact_index:
+                fail(f"{label} grant_contact is unknown")
+            if grant_contact is not None:
+                dialogue_features.add("contact")
+            required_dialogue = choice.get("requires_dialogue")
+            required_choice = check_integer(
+                choice.get("requires_choice", -1),
+                f"{label} requires_choice", -1, 2
+            )
+            if required_dialogue is None:
+                if required_choice != -1:
+                    fail(f"{label} requires_choice needs requires_dialogue")
+            else:
+                if (required_dialogue not in dialogue_index or
+                        dialogue_index[required_dialogue] >= index):
+                    fail(f"{label} requires_dialogue must reference an earlier dialogue")
+                target_choices = dialogues[
+                    dialogue_index[required_dialogue]
+                ].get("choices")
+                if (not isinstance(target_choices, list) or
+                        required_choice not in range(len(target_choices))):
+                    fail(f"{label} requires_choice is invalid")
+                dialogue_features.add("callback")
+            faction = choice.get("faction")
+            faction_delta = check_integer(
+                choice.get("faction_reputation", 0),
+                f"{label} faction_reputation", -5, 5
+            )
+            if (faction is None) != (faction_delta == 0):
+                fail(f"{label} faction and reputation must both be active")
+            if faction is not None and faction not in faction_index:
+                fail(f"{label} faction is unknown")
+            contact = choice.get("contact")
+            contact_delta = check_integer(
+                choice.get("contact_reputation", 0),
+                f"{label} contact_reputation", -5, 5
+            )
+            if (contact is None) != (contact_delta == 0):
+                fail(f"{label} contact and reputation must both be active")
+            if contact is not None and contact not in contact_index:
+                fail(f"{label} contact is unknown")
+            loyalty_crew = check_integer(
+                choice.get("loyalty_crew", -1),
+                f"{label} loyalty_crew", -1, 2
+            )
+            loyalty_delta = check_integer(
+                choice.get("loyalty_delta", 0),
+                f"{label} loyalty_delta", -5, 5
+            )
+            if (loyalty_crew == -1) != (loyalty_delta == 0):
+                fail(f"{label} loyalty crew and delta must both be active")
+            if choice.get("outcome") not in valid_dialogue_outcomes:
+                fail(f"{label} outcome is invalid")
+            mission_family = run_families[
+                family_index[missions[index]["family"]]
+            ]
+            if (choice["outcome"] == "quiet" and
+                    not mission_family["quiet_outcome"]):
+                fail(f"{label} quiet outcome is unsupported by its mission family")
+            if (choice["outcome"] == "alternate" and
+                    not mission_family["alternate_outcome"]):
+                fail(
+                    f"{label} alternate outcome is unsupported by its "
+                    "mission family"
+                )
+            if type(choice.get("starts_contract")) is not bool:
+                fail(f"{label} starts_contract must be a boolean")
+            if choice["starts_contract"]:
+                dialogue_features.add("contract")
+            if (skill is None and credit_delta >= 0 and
+                    required_key_item is None and required_dialogue is None):
+                unconditional = True
+        if not unconditional:
+            fail(f"dialogue {index} has no unconditional affordable route")
+    required_dialogue_features = {
+        "skill", "payment", "item", "contact", "callback", "contract"
+    }
+    if not dialogue_has_three_routes:
+        fail("dialogues must include at least one three-route choice")
+    if not required_dialogue_features.issubset(dialogue_features):
+        fail("dialogues do not cover every choice condition/effect family")
     interlude_triggers: set[int] = set()
     for index, interlude in enumerate(interludes):
         if not isinstance(interlude, dict):
@@ -817,6 +953,18 @@ def emit(root: dict[str, object]) -> str:
         system["id"]: index
         for index, system in enumerate(root["matrix_systems"])
     }
+    dialogue_index = {
+        dialogue["id"]: index
+        for index, dialogue in enumerate(root["dialogues"])
+    }
+    clue_index = {
+        clue["id"]: index
+        for index, clue in enumerate(root["clues"])
+    }
+    key_item_index = {
+        key_item["id"]: index
+        for index, key_item in enumerate(root["key_items"])
+    }
     lines.append(
         "static const chum_faction "
         "CHUM_GENERATED_FACTIONS[CHUM_FACTION_COUNT] = {"
@@ -920,9 +1068,80 @@ def emit(root: dict[str, object]) -> str:
             f"{mission['deadline_hours']}}},"
         )
     lines.extend(["};", ""])
+    skill_ids = {
+        None: -1,
+        "firearms": 0,
+        "close-combat": 1,
+        "matrix": 2,
+        "social": 3,
+        "security": 4,
+        "magic": 5,
+    }
+    outcome_ids = {
+        "quiet": "CHUM_OUTCOME_QUIET",
+        "loud": "CHUM_OUTCOME_LOUD",
+        "alternate": "CHUM_OUTCOME_ALTERNATE",
+    }
+    for dialogue_id, dialogue in enumerate(root["dialogues"]):
+        lines.append(
+            "static const chum_dialogue_choice "
+            f"CHUM_GENERATED_DIALOGUE_{dialogue_id}_CHOICES[] = {{"
+        )
+        for choice in dialogue["choices"]:
+            required_key_item = (
+                key_item_index[choice["required_key_item"]]
+                if choice.get("required_key_item") is not None else -1
+            )
+            grant_key_item = (
+                key_item_index[choice["grant_key_item"]]
+                if choice.get("grant_key_item") is not None else -1
+            )
+            grant_clue = (
+                clue_index[choice["grant_clue"]]
+                if choice.get("grant_clue") is not None else -1
+            )
+            grant_contact = (
+                contact_index[choice["grant_contact"]]
+                if choice.get("grant_contact") is not None else -1
+            )
+            required_dialogue = (
+                dialogue_index[choice["requires_dialogue"]]
+                if choice.get("requires_dialogue") is not None else -1
+            )
+            faction_id = (
+                faction_index[choice["faction"]]
+                if choice.get("faction") is not None else -1
+            )
+            contact_id = (
+                contact_index[choice["contact"]]
+                if choice.get("contact") is not None else -1
+            )
+            lines.append(
+                f"    {{{c_string(choice['label'])}, "
+                f"{c_string(choice['result'])}, "
+                f"{skill_ids[choice.get('skill')]}, "
+                f"{choice.get('difficulty', 0)}, "
+                f"{choice.get('credit_delta', 0)}, {required_key_item}, "
+                f"{'true' if choice.get('consume_key_item', False) else 'false'}, "
+                f"{grant_key_item}, {grant_clue}, {grant_contact}, "
+                f"{required_dialogue}, {choice.get('requires_choice', -1)}, "
+                f"{faction_id}, {choice.get('faction_reputation', 0)}, "
+                f"{contact_id}, {choice.get('contact_reputation', 0)}, "
+                f"{choice.get('loyalty_crew', -1)}, "
+                f"{choice.get('loyalty_delta', 0)}, "
+                f"{outcome_ids[choice['outcome']]}, "
+                f"{'true' if choice['starts_contract'] else 'false'}}},"
+            )
+        lines.extend(["};", ""])
     lines.append("static const chum_dialogue CHUM_GENERATED_DIALOGUES[CHUM_DIALOGUE_COUNT] = {")
-    for dialogue in root["dialogues"]:
-        lines.append(f"    {{{c_string(dialogue['id'])}, {c_string(dialogue['speaker'])}, {c_string(dialogue['prompt'])}, {c_string(dialogue['accept'])}, {c_string(dialogue['refuse'])}, {dialogue['loyalty_crew']}, {dialogue['loyalty_gain']}, UINT32_C(1) << {dialogue['consequence_bit']}}},")
+    for dialogue_id, dialogue in enumerate(root["dialogues"]):
+        lines.append(
+            f"    {{{c_string(dialogue['id'])}, "
+            f"{c_string(dialogue['speaker'])}, "
+            f"{c_string(dialogue['prompt'])}, "
+            f"CHUM_GENERATED_DIALOGUE_{dialogue_id}_CHOICES, "
+            f"{len(dialogue['choices'])}u}},"
+        )
     lines.extend(["};", ""])
     for index, interlude in enumerate(root["interludes"]):
         lines.append(

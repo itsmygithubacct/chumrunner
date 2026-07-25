@@ -8,18 +8,23 @@ consequences.
 
 ## Campaign and content
 
-The included campaign follows six complete contracts across Null Market,
+The included campaign follows seven complete contracts across Null Market,
 Azure Transit, Kestrel Lab, flooded Relay Six in Brine Ward, the Sump Gardens
-cooperative, and Cinder Steps. Each has an authored contact conversation,
-mission site, battlefield, matrix objective, reward, advancement, and
-extraction state. The Act I break reveals LOW TIDE and connects directly to
-Voss's safehouse call before three playable Act II jobs. In Sump Gardens,
+cooperative, Cinder Steps, and the Pale Quarter. Each has an authored contact
+conversation, mission site, battlefield, matrix objective, reward,
+advancement, and extraction state. The Act I break reveals LOW TIDE and
+connects directly to Voss's safehouse call before three playable Act II jobs.
+In Sump Gardens,
 protecting the threatened vote unlocks its illustrated outcome; evacuating the
 meeting records Kestrel's receiver without showing a contradictory victory
 scene. Cinder Steps makes the crew choose how Finch's witness package survives
-the curfew, then closes Act II with Voss offering to make the pursuit stop.
-Supportive choices build crew loyalty; pragmatic choices pay immediately and
-alter contract payouts. Failure and withdrawal also leave campaign flags
+the curfew, then closes Act II with Voss offering to make the pursuit stop. The
+first Act III job carries both Finch's archive and Rook's sealed record into
+the Pale Quarter, where Field Order 71 can be published, used to leverage its
+commander, or broken in a direct confrontation. Choices can test a visible
+skill score, require or exchange key items, pay immediately, depend on an
+earlier decision, change faction/contact standing and loyalty, and start the
+shared contract lifecycle. Failure and withdrawal also leave campaign flags
 instead of silently resetting the run.
 
 Known brokers also source deterministic bodyguard, bounty, courier,
@@ -38,8 +43,8 @@ terminals, hazards, reinforcements, pursuit pressure, captured hostiles, and
 objective possession remain coherent when play changes modes or the run is
 saved.
 
-`content/campaign.json` is the only authoritative source for maps, collision
-tiles, battlefields, Matrix systems, cyberdecks, programs, ICE, files and
+`content/campaign.json` is the only authoritative source for seven maps,
+collision tiles, battlefields, Matrix systems, cyberdecks, programs, ICE, files and
 objectives, contracts, seven run families, five
 factions, twelve contacts, clues, key items, conversations, items, ammunition,
 equipment, five vendor catalogs, three starter archetypes, enemy archetypes,
@@ -68,7 +73,7 @@ does not own game data or runtime logic.
 - The character sheet explains every current derived score and upgrade cost.
   Advancement buys attributes or skills with hard caps and linked-attribute
   prerequisites; purchases are final.
-- Exploration spans six connected areas with authored collision, contacts,
+- Exploration spans seven connected areas with authored collision, contacts,
   terminals, mission triggers, locked doors, infiltration cover, and explicit
   extraction routes.
 - Encounters use a 10x7 grid, three AP, movement collision, range, line of
@@ -141,7 +146,9 @@ require the clinic. `K` opens the character sheet and
 also makes the viewed conscious runner the active field leader; use A/D to
 change runner, W/S to select a row, `X` to switch attributes/skills, and Enter
 to buy the displayed upgrade. `J` opens the cinematic journal. Dialogue
-uses `Y` for a supportive choice and `N` for a pragmatic choice.
+uses W/S to select among two or three authored routes and Enter to confirm;
+`1`/`2`/`3` choose directly. `Y` and `N` remain shortcuts for the first two
+routes.
 
 Inventory, supplier, and service screens use A/D to change runner or owner,
 W/S to select a row, and `X` to change inventory section. In inventory, `T`
@@ -203,7 +210,7 @@ make test
 ./chumrunner
 ```
 
-Version-11 saves are fixed-width, validated 4096-byte payloads and preserve
+Version-12 saves are fixed-width, validated 4096-byte payloads and preserve
 runner builds, physical/Stun condition, advancement, personal ownership,
 recovery state, onboarding and character-sheet state, the selected Matrix
 operator, active cinematic and interlude progress, seen scenes, journal
@@ -218,17 +225,19 @@ save also includes cyberdeck identity, active and licensed programs, refresh
 timers, stored Matrix files, persona and shield condition, authored/generated
 system parameters, mapped topology, trace stage and source consequences,
 installed and historically integrated cyberware, known and prepared spells, a
-sustained spell, magical barriers, and the active clinic or training choice.
-The loader explicitly migrates version 10's 4096-byte payload and the prior 2048-byte versions
+sustained spell, magical barriers, the active clinic or training choice,
+authored dialogue selection, and a stable two-bit choice history for later
+callbacks. The loader explicitly migrates version 11's 4096-byte payload,
+version 10's 4096-byte payload, and the prior 2048-byte versions
 8 and 9, 1024-byte version 7, 768-byte version 6, 512-byte versions 3 through
 5, 160-byte version 2, and 40-byte version 1 through the shared bounded
-migration dispatcher; direct golden fixtures cover all ten prior versions.
+migration dispatcher; direct golden fixtures cover all eleven prior versions.
 
 `make test` runs genre contracts, enforced deterministic simulation and
 world/dialogue/matrix/tactical/crew-recoil/hostile-attack/Brine Ward/Sump
-Gardens/Cinder Steps/two interlude/new-game/onboarding/character-sheet render
+Gardens/Cinder Steps/Pale Quarter/two interlude/new-game/onboarding/character-sheet render
 goldens, an actually traversed
-six-contract/50,000-tick campaign test, migration fixtures, generated-content
+seven-contract/50,000-tick campaign test, migration fixtures, generated-content
 freshness, deterministic cinematic and journal captures, cinematic
 trigger/replay/fallback coverage, catalog/audio validation, crash-safe
 save/load, shared-link audits, and 6,144 seeded economy campaigns covering
@@ -246,7 +255,12 @@ social, and magical builds can complete one shared facility.
 The Matrix replay compares all three decks, runs twelve programs and five ICE
 families, completes all eight authored and generated objective families,
 checks file and trace lifecycles plus two-way facility links, routes every
-damage channel, round-trips v11 state, and validates 10,000 generated systems.
+damage channel, round-trips v12 state, and validates 10,000 generated systems.
+The dialogue replay executes all three Pale Quarter routes, checks visible
+Social thresholds, payment and key-item conditions, item exchange,
+faction/contact/loyalty consequences, contract settlement, unavailable-route
+immutability, clue-driven contact/map unlocks, and a later callback across
+v11 migration and a v12 round trip.
 `make release-gate` adds all shared-library suites, strict Clang warnings,
 ASan/UBSan, sound-provider auditing, a clean rebuild, and a deterministic
 self-contained archive in `dist/` with its SHA-256 file.
@@ -258,12 +272,12 @@ prints a PASS/FAIL/evidence line for every requirement.
 `make profile-complete` is the final completion gate; it deliberately remains
 red while any required item is partial or missing.
 
-`packaging/compatibility-policy.json` freezes 156 ordered campaign, cinematic,
+`packaging/compatibility-policy.json` freezes 161 ordered campaign, cinematic,
 archetype, ammunition, vendor, faction, contact, clue, run-family, and key-item
 IDs, including spells, cyberware, decks, programs, files, ICE, objectives, and
-systems, and save versions 1-11,
+systems, and save versions 1-12,
 including their wire sizes, production-state boundaries, migration readers,
-and ten prior-version
+and eleven prior-version
 golden fixtures.
 `make compatibility` rejects accidental ID renames/removals, payload drift,
 missing migration dispatch, and missing or malformed fixtures. Intentional
@@ -285,7 +299,7 @@ is also exported as a 320x180 PNG and load-ready P6 PPM. Fifteen illustrated
 
 The runtime resolves the versioned graphics manifest with `kilix-assets`, then
 loads and caches the four PNG backdrops, crew and enemy character atlases, and
-the story plates. Brine Ward, Sump Gardens, and Cinder Steps reuse their
+the story plates. Brine Ward, Sump Gardens, Cinder Steps, and the Pale Quarter reuse their
 authored story plates beneath the gameplay overlay, while both act breaks use
 the safehouse plate. The native
 cinematic player adds authored caption pages, subtle camera motion, reduced

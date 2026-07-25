@@ -41,7 +41,7 @@ class CampaignCompilerTests(unittest.TestCase):
     def test_rejects_incomplete_campaign_scale(self) -> None:
         campaign = copy.deepcopy(self.campaign)
         campaign["missions"].pop()
-        self.rejected(campaign, "missions must be a list with 6 entries")
+        self.rejected(campaign, "missions must be a list with 7 entries")
 
     def test_rejects_duplicate_content_ids(self) -> None:
         campaign = copy.deepcopy(self.campaign)
@@ -55,8 +55,56 @@ class CampaignCompilerTests(unittest.TestCase):
 
     def test_rejects_invalid_dialogue_effect(self) -> None:
         campaign = copy.deepcopy(self.campaign)
-        campaign["dialogues"][0]["loyalty_gain"] = 100
-        self.rejected(campaign, "loyalty_gain must be an integer")
+        campaign["dialogues"][0]["choices"][0]["loyalty_delta"] = 100
+        self.rejected(campaign, "loyalty_delta must be an integer")
+
+    def test_rejects_incomplete_dialogue_skill_gate(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["dialogues"][0]["choices"][0]["skill"] = "social"
+        campaign["dialogues"][0]["choices"][0]["difficulty"] = 0
+        self.rejected(campaign, "skill and difficulty must both be active")
+
+    def test_rejects_unknown_dialogue_contact(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["dialogues"][0]["choices"][0]["grant_contact"] = "missing"
+        self.rejected(campaign, "grant_contact is unknown")
+
+    def test_rejects_forward_dialogue_callback(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        choice = campaign["dialogues"][0]["choices"][0]
+        choice["requires_dialogue"] = campaign["dialogues"][1]["id"]
+        choice["requires_choice"] = 0
+        self.rejected(
+            campaign,
+            "requires_dialogue must reference an earlier dialogue",
+        )
+
+    def test_rejects_invalid_prior_choice_callback(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        choice = campaign["dialogues"][-1]["choices"][1]
+        choice["requires_choice"] = 2
+        self.rejected(campaign, "requires_choice is invalid")
+
+    def test_rejects_dialogue_without_fallback_route(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        for choice in campaign["dialogues"][0]["choices"]:
+            choice["required_key_item"] = campaign["key_items"][0]["id"]
+        self.rejected(campaign, "has no unconditional affordable route")
+
+    def test_rejects_unsupported_dialogue_outcome(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["dialogues"][5]["choices"][0]["outcome"] = "quiet"
+        self.rejected(
+            campaign,
+            "quiet outcome is unsupported by its mission family",
+        )
+
+    def test_rejects_item_consumption_without_requirement(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        choice = campaign["dialogues"][0]["choices"][0]
+        choice.pop("required_key_item", None)
+        choice["consume_key_item"] = True
+        self.rejected(campaign, "cannot consume an unspecified key item")
 
     def test_rejects_boolean_numeric_field(self) -> None:
         campaign = copy.deepcopy(self.campaign)
@@ -173,8 +221,9 @@ class CampaignCompilerTests(unittest.TestCase):
 
     def test_rejects_missing_facility_feature(self) -> None:
         campaign = copy.deepcopy(self.campaign)
-        campaign["battlefields"][2] = [
-            row.replace("d", ".") for row in campaign["battlefields"][2]
+        campaign["battlefields"] = [
+            [row.replace("d", ".") for row in battlefield]
+            for battlefield in campaign["battlefields"]
         ]
         self.rejected(campaign, "missing ['d']")
 

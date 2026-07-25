@@ -111,6 +111,25 @@
         "#..####.~~~~..###..#",
         "#.....c.~~~~.......#",
         "#.................E#",
+        "#<................>#",
+        "####################"
+      ]
+    },
+    {
+      "id": "pale-quarter",
+      "name": "PALE QUARTER // EAST STAIR",
+      "entry": [2, 10],
+      "map": [
+        "####################",
+        "#..N....#....c.....#",
+        "#..###..#..#####...#",
+        "#......c#......T...#",
+        "#..~~~~.#..c.......#",
+        "#..~~~~D#####.###..#",
+        "#..J.......c......E#",
+        "#..####....#..###..#",
+        "#.....c....#.......#",
+        "#.........####.....#",
         "#<.................#",
         "####################"
       ]
@@ -304,7 +323,7 @@
       "title": "LAST GOOD ORDER",
       "summary": "Finch's archive leaves a live lead in the Whisper Ledger.",
       "contact": "whisper-ledger",
-      "unlock_area": 5
+      "unlock_area": 6
     },
     {
       "id": "razor-credit",
@@ -319,6 +338,13 @@
       "summary": "A rotating handshake identifies Operator Nine as a Matrix-work source.",
       "contact": "operator-nine",
       "unlock_area": 2
+    },
+    {
+      "id": "fabricated-evacuation-order",
+      "title": "FABRICATED ORDER",
+      "summary": "Field Order 71 links Kestrel's false evacuation to the Pale Quarter clearance.",
+      "contact": "mara-velle-contact",
+      "unlock_area": 6
     }
   ],
   "run_families": [
@@ -359,7 +385,7 @@
       "base_reward": 70,
       "base_risk": 3,
       "objectives": ["arrive", "combat", "package"],
-      "quiet_outcome": false,
+      "quiet_outcome": true,
       "alternate_outcome": true
     },
     {
@@ -423,6 +449,11 @@
       "id": "escrow-provenance",
       "name": "ESCROW PROVENANCE",
       "summary": "Finch's signed record of the contracts he sold."
+    },
+    {
+      "id": "field-order-71",
+      "name": "FIELD ORDER 71",
+      "summary": "Rook's sealed service record paired with Kestrel's current illegal order."
     }
   ],
   "missions": [
@@ -533,68 +564,296 @@
       "matrix_system": "black-escrow",
       "risk": 5,
       "deadline_hours": 14
+    },
+    {
+      "id": "the-last-good-order",
+      "name": "THE LAST GOOD ORDER",
+      "brief": "Stop Darrow Senn's unit from clearing a LOW TIDE block in the Pale Quarter.",
+      "objective": "Protect residents, break the eviction order, settle Rook's record, and extract.",
+      "matrix_success": "The fabricated order is signed and open. Secure Field Order 71 and extract.",
+      "target_area": 6,
+      "reward": 270,
+      "cinematic_id": 7,
+      "cinematic_trigger": "matrix",
+      "cinematic_requires_supportive": false,
+      "family": "enforcement-run",
+      "employer_contact": "mara-velle-contact",
+      "faction": "free-runners",
+      "matrix_system": "gatehouse-control",
+      "risk": 6,
+      "deadline_hours": 12
     }
   ],
   "dialogues": [
     {
       "id": "mara-velle",
       "speaker": "MARA VELLE",
-      "prompt": "Clean plan or loud insurance? Y: clean / N: paid backup",
-      "accept": "Mara trusts the crew with a quiet route and a clean conscience.",
-      "refuse": "Mara fronts hazard pay; the neighborhood remembers the bargain.",
-      "loyalty_crew": 1,
-      "loyalty_gain": 2,
-      "consequence_bit": 0
+      "prompt": "The ledger can stay quiet, or Mara can buy loud insurance.",
+      "choices": [
+        {
+          "label": "QUIET PLAN",
+          "result": "Mara trusts the crew with a quiet route and a clean conscience.",
+          "grant_clue": "payroll-ghost",
+          "grant_contact": "uncle-static-contact",
+          "faction": "free-runners",
+          "faction_reputation": 1,
+          "contact": "mara-velle-contact",
+          "contact_reputation": 1,
+          "loyalty_crew": 1,
+          "loyalty_delta": 2,
+          "outcome": "quiet",
+          "starts_contract": true
+        },
+        {
+          "label": "PAID BACKUP",
+          "result": "Mara fronts hazard pay; the neighborhood remembers the bargain.",
+          "credit_delta": 20,
+          "grant_clue": "payroll-ghost",
+          "grant_contact": "uncle-static-contact",
+          "faction": "free-runners",
+          "faction_reputation": -1,
+          "contact": "mara-velle-contact",
+          "contact_reputation": -1,
+          "loyalty_crew": 1,
+          "loyalty_delta": -2,
+          "outcome": "loud",
+          "starts_contract": true
+        }
+      ]
     },
     {
       "id": "uncle-static",
       "speaker": "UNCLE STATIC",
-      "prompt": "Share the transit intel? Y: share / N: hoard it",
-      "accept": "Static opens a maintenance route and Cipher approves.",
-      "refuse": "The data sells well, but Cipher clocks the betrayal.",
-      "loyalty_crew": 1,
-      "loyalty_gain": 2,
-      "consequence_bit": 1
+      "prompt": "The passenger index can warn its subjects or buy leverage.",
+      "choices": [
+        {
+          "label": "SHARE INDEX",
+          "result": "Static opens a maintenance route and Cipher approves.",
+          "grant_clue": "passenger-zero",
+          "grant_contact": "doctor-pale-contact",
+          "faction": "signal-union",
+          "faction_reputation": 1,
+          "contact": "uncle-static-contact",
+          "contact_reputation": 1,
+          "loyalty_crew": 1,
+          "loyalty_delta": 2,
+          "outcome": "quiet",
+          "starts_contract": true
+        },
+        {
+          "label": "HOARD INDEX",
+          "result": "The data sells well, but Cipher clocks the betrayal.",
+          "credit_delta": 20,
+          "grant_clue": "passenger-zero",
+          "grant_contact": "doctor-pale-contact",
+          "faction": "signal-union",
+          "faction_reputation": -1,
+          "contact": "uncle-static-contact",
+          "contact_reputation": -1,
+          "loyalty_crew": 1,
+          "loyalty_delta": -2,
+          "outcome": "loud",
+          "starts_contract": true
+        }
+      ]
     },
     {
       "id": "doctor-pale",
       "speaker": "DOCTOR PALE",
-      "prompt": "Protect the witness? Y: promise / N: no guarantees",
-      "accept": "The doctor marks a safe extraction path for the witness.",
-      "refuse": "A corporate bounty appears; Patch does not celebrate.",
-      "loyalty_crew": 2,
-      "loyalty_gain": 3,
-      "consequence_bit": 2
+      "prompt": "Anja moves only after the crew defines protection.",
+      "choices": [
+        {
+          "label": "PROMISE COVER",
+          "result": "The doctor marks a safe extraction path for the witness.",
+          "grant_clue": "relay-debt",
+          "grant_contact": "nix-bell-contact",
+          "faction": "tide-assembly",
+          "faction_reputation": 1,
+          "contact": "doctor-pale-contact",
+          "contact_reputation": 1,
+          "loyalty_crew": 2,
+          "loyalty_delta": 3,
+          "outcome": "quiet",
+          "starts_contract": true
+        },
+        {
+          "label": "NO GUARANTEES",
+          "result": "A corporate bounty appears; Patch does not celebrate.",
+          "credit_delta": 20,
+          "grant_clue": "relay-debt",
+          "grant_contact": "nix-bell-contact",
+          "faction": "tide-assembly",
+          "faction_reputation": -1,
+          "contact": "doctor-pale-contact",
+          "contact_reputation": -1,
+          "loyalty_crew": 2,
+          "loyalty_delta": -2,
+          "outcome": "loud",
+          "starts_contract": true
+        }
+      ]
     },
     {
       "id": "nix-bell",
       "speaker": "NIX BELL",
-      "prompt": "Route the spool? Y: redact for recipients / N: release it now",
-      "accept": "Cipher commits to a recipient-safe release; the relay families keep their privacy.",
-      "refuse": "The archive goes public at once; exposed addresses become a lasting consequence.",
-      "loyalty_crew": 1,
-      "loyalty_gain": 3,
-      "consequence_bit": 3
+      "prompt": "Relay Six holds proof and private addresses in one spool.",
+      "choices": [
+        {
+          "label": "REDACT FOR RECIPIENTS",
+          "result": "Cipher builds a recipient-safe release; relay families keep their privacy.",
+          "grant_clue": "borrowed-panic",
+          "grant_contact": "edda-moss-contact",
+          "faction": "signal-union",
+          "faction_reputation": 1,
+          "contact": "nix-bell-contact",
+          "contact_reputation": 1,
+          "loyalty_crew": 1,
+          "loyalty_delta": 3,
+          "outcome": "quiet",
+          "starts_contract": true
+        },
+        {
+          "label": "RELEASE IT NOW",
+          "result": "The archive goes public; exposed addresses become a lasting consequence.",
+          "credit_delta": 20,
+          "grant_clue": "borrowed-panic",
+          "grant_contact": "edda-moss-contact",
+          "faction": "signal-union",
+          "faction_reputation": -1,
+          "contact": "nix-bell-contact",
+          "contact_reputation": -1,
+          "loyalty_crew": 1,
+          "loyalty_delta": -2,
+          "outcome": "loud",
+          "starts_contract": true
+        }
+      ]
     },
     {
       "id": "edda-moss",
       "speaker": "EDDA MOSS",
-      "prompt": "Keep the vote open? Y: protect it / N: evacuate the meeting",
-      "accept": "Rook secures the room without taking the choice away from its residents.",
-      "refuse": "The meeting evacuates safely; Kestrel installs an emergency receiver.",
-      "loyalty_crew": 0,
-      "loyalty_gain": 3,
-      "consequence_bit": 4
+      "prompt": "The cooperative can hold its vote or evacuate before midnight.",
+      "choices": [
+        {
+          "label": "PROTECT THE VOTE",
+          "result": "Rook secures the room without taking the choice from its residents.",
+          "grant_clue": "escrow-teeth",
+          "grant_contact": "morrow-finch-contact",
+          "faction": "sump-compact",
+          "faction_reputation": 1,
+          "contact": "edda-moss-contact",
+          "contact_reputation": 1,
+          "loyalty_crew": 0,
+          "loyalty_delta": 3,
+          "outcome": "quiet",
+          "starts_contract": true
+        },
+        {
+          "label": "EVACUATE MEETING",
+          "result": "The room clears safely; Kestrel installs an emergency receiver.",
+          "credit_delta": 20,
+          "grant_clue": "escrow-teeth",
+          "grant_contact": "morrow-finch-contact",
+          "faction": "sump-compact",
+          "faction_reputation": -1,
+          "contact": "edda-moss-contact",
+          "contact_reputation": -1,
+          "loyalty_crew": 0,
+          "loyalty_delta": -2,
+          "outcome": "loud",
+          "starts_contract": true
+        }
+      ]
     },
     {
       "id": "finch-hunt",
       "speaker": "MARA VELLE",
-      "prompt": "Protect Finch as a witness? Y: guard him / N: hand him to clients",
-      "accept": "Rook places Finch under Pale Network protection as a cooperating witness.",
-      "refuse": "Finch goes to harmed clients; his testimony and survival become uncertain.",
-      "loyalty_crew": 0,
-      "loyalty_gain": 3,
-      "consequence_bit": 5
+      "prompt": "Finch can testify safely or face the clients he harmed.",
+      "choices": [
+        {
+          "label": "PROTECT FINCH",
+          "result": "Rook places Finch under Pale Network protection as a cooperating witness.",
+          "grant_clue": "last-good-order",
+          "grant_contact": "whisper-ledger",
+          "faction": "free-runners",
+          "faction_reputation": 1,
+          "contact": "morrow-finch-contact",
+          "contact_reputation": 1,
+          "loyalty_crew": 0,
+          "loyalty_delta": 3,
+          "outcome": "alternate",
+          "starts_contract": true
+        },
+        {
+          "label": "CLIENT JUSTICE",
+          "result": "Finch goes to harmed clients; his testimony and survival become uncertain.",
+          "credit_delta": 20,
+          "grant_clue": "last-good-order",
+          "grant_contact": "whisper-ledger",
+          "faction": "free-runners",
+          "faction_reputation": -1,
+          "contact": "morrow-finch-contact",
+          "contact_reputation": -1,
+          "loyalty_crew": 0,
+          "loyalty_delta": -2,
+          "outcome": "loud",
+          "starts_contract": true
+        }
+      ]
+    },
+    {
+      "id": "darrow-senn",
+      "speaker": "DARROW SENN",
+      "prompt": "Expose Field Order 71, coerce Senn, or burn it with his unit.",
+      "choices": [
+        {
+          "label": "PUBLISH BOTH ORDERS",
+          "result": "The residents see Rook's delay and Kestrel's lie; several officers stand down.",
+          "skill": "social",
+          "difficulty": 7,
+          "required_key_item": "escrow-provenance",
+          "consume_key_item": true,
+          "grant_key_item": "field-order-71",
+          "grant_clue": "fabricated-evacuation-order",
+          "grant_contact": "mara-velle-contact",
+          "faction": "free-runners",
+          "faction_reputation": 2,
+          "contact": "mara-velle-contact",
+          "contact_reputation": 1,
+          "loyalty_crew": 0,
+          "loyalty_delta": 3,
+          "outcome": "alternate",
+          "starts_contract": true
+        },
+        {
+          "label": "LEVERAGE SENN",
+          "result": "Senn clears the block quietly; Rook knows the old record remains a weapon.",
+          "credit_delta": 25,
+          "required_key_item": "escrow-provenance",
+          "grant_key_item": "field-order-71",
+          "grant_clue": "fabricated-evacuation-order",
+          "requires_dialogue": "finch-hunt",
+          "requires_choice": 0,
+          "faction": "kestrel-combine",
+          "faction_reputation": 1,
+          "loyalty_crew": 0,
+          "loyalty_delta": -2,
+          "outcome": "quiet",
+          "starts_contract": true
+        },
+        {
+          "label": "BREAK THE ORDER",
+          "result": "The unit breaks and both records burn; later patrols arrive ready for a fight.",
+          "grant_key_item": "field-order-71",
+          "grant_clue": "fabricated-evacuation-order",
+          "faction": "kestrel-combine",
+          "faction_reputation": -2,
+          "loyalty_crew": 0,
+          "loyalty_delta": 1,
+          "outcome": "loud",
+          "starts_contract": true
+        }
+      ]
     }
   ],
   "interludes": [
@@ -897,7 +1156,8 @@
     ["..#...hc..", "..#..t.d..", ".....#....", ".c...#o.c.", ".....#....", "..c.......", ".........."],
     ["..c....#..", "...#...#..", "...#......", ".c.......#", "....c.#...", "......#c..", ".........."],
     ["..c..#....", ".c...#..c.", ".....#....", ".c.......c", "..###.....", ".c....#...", "....c....."],
-    ["..#..c....", ".c#.....c.", "..#.......", ".c....c...", "...###....", ".c......c.", ".....c...."]
+    ["..#..c....", ".c#.....c.", "..#.......", ".c....c...", "...###....", ".c......c.", ".....c...."],
+    ["..c...#...", "...c..#...", "..d...#...", "..h.o.....", "...###....", ".c..t....c", "....c....."]
   ],
   "matrix": [
     "S.CD..E",

@@ -179,7 +179,7 @@ static int infiltration_test(void)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS infiltration routes=5 origins=4 enemy-turns=1000 save=v11\n");
+        "PASS infiltration routes=5 origins=4 enemy-turns=1000 save=v12\n");
     return EXIT_SUCCESS;
 }
 
@@ -191,7 +191,7 @@ static int special_test(void)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS special cyber-capacity=6 spell-roles=6 shared-routes=4 save=v11\n");
+        "PASS special cyber-capacity=6 spell-roles=6 shared-routes=4 save=v12\n");
     return EXIT_SUCCESS;
 }
 
@@ -204,7 +204,20 @@ static int matrix_test(void)
     }
     (void)printf(
         "PASS matrix decks=3 programs=12 roles=5 ice=5 objectives=8 "
-        "generated=10000 save=v11\n");
+        "generated=10000 save=v12\n");
+    return EXIT_SUCCESS;
+}
+
+static int dialogue_test(void)
+{
+    char error[160];
+    if (!game_dialogue_selftest(error, sizeof error)) {
+        (void)fprintf(stderr, "FAIL dialogue: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS dialogue routes=3 conditions=4 callbacks=v11-v12 "
+        "knowledge=contact+map save=v12\n");
     return EXIT_SUCCESS;
 }
 
@@ -235,6 +248,7 @@ static int render_test(const char *path)
     uint32_t brine_hash;
     uint32_t sump_hash;
     uint32_t cinder_hash;
+    uint32_t pale_hash;
     uint32_t interlude_hash;
     uint32_t act2_interlude_hash;
     uint32_t new_game_hash;
@@ -381,9 +395,13 @@ static int render_test(const char *path)
     }
 
     game_init(&game);
-    game.player_x = 4;
-    game.player_y = 1;
-    (void)game_action(&game);
+    game.area_id = CHUM_AREA_COUNT - 1;
+    game.player_x = game_content_area(game.area_id)->entry_x;
+    game.player_y = game_content_area(game.area_id)->entry_y;
+    game.mission_stage = CHUM_MISSION_COUNT - 1;
+    game.mode = GAME_MODE_DIALOGUE;
+    game.dialogue_id = CHUM_DIALOGUE_COUNT - 1;
+    game.dialogue_cursor = 2;
     if (!game_render(&renderer, &game)) {
         ki_td_soft_renderer_destroy(&renderer);
         return EXIT_FAILURE;
@@ -472,6 +490,26 @@ static int render_test(const char *path)
     rgba = ki_td_soft_pack_rgba(&renderer);
     cinder_hash = kilixstate_crc32(rgba, renderer.rgba_size);
     if (!write_scenario_render(&renderer, path, "cinder")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    game_init(&game);
+    game.area_id = 6;
+    game.player_x = 2;
+    game.player_y = 10;
+    game.mission_stage = 6;
+    game.mission_id = 6;
+    game.mission_phase = 1;
+    (void)snprintf(game.message, sizeof game.message,
+                   "Field Order 71 waits behind the Pale Quarter gate.");
+    if (!game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    pale_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(&renderer, path, "pale")) {
         ki_td_soft_renderer_destroy(&renderer);
         return EXIT_FAILURE;
     }
@@ -626,6 +664,7 @@ static int render_test(const char *path)
         brine_hash != GAME_EXPECTED_BRINE_RENDER_CRC ||
         sump_hash != GAME_EXPECTED_SUMP_RENDER_CRC ||
         cinder_hash != GAME_EXPECTED_CINDER_RENDER_CRC ||
+        pale_hash != GAME_EXPECTED_PALE_RENDER_CRC ||
         interlude_hash != GAME_EXPECTED_INTERLUDE_RENDER_CRC ||
         act2_interlude_hash != GAME_EXPECTED_ACT2_INTERLUDE_RENDER_CRC ||
         new_game_hash != GAME_EXPECTED_NEW_GAME_RENDER_CRC ||
@@ -641,6 +680,7 @@ static int render_test(const char *path)
                       "enemy-attack=%08x/%08x "
                       "world=%08x/%08x dialogue=%08x/%08x matrix=%08x/%08x "
                       "brine=%08x/%08x sump=%08x/%08x cinder=%08x/%08x "
+                      "pale=%08x/%08x "
                       "interlude=%08x/%08x act2=%08x/%08x "
                       "new-game=%08x/%08x onboarding=%08x/%08x "
                       "character=%08x/%08x inventory=%08x/%08x "
@@ -656,6 +696,7 @@ static int render_test(const char *path)
                       GAME_EXPECTED_BRINE_RENDER_CRC, brine_hash,
                       GAME_EXPECTED_SUMP_RENDER_CRC, sump_hash,
                       GAME_EXPECTED_CINDER_RENDER_CRC, cinder_hash,
+                      GAME_EXPECTED_PALE_RENDER_CRC, pale_hash,
                       GAME_EXPECTED_INTERLUDE_RENDER_CRC, interlude_hash,
                       GAME_EXPECTED_ACT2_INTERLUDE_RENDER_CRC,
                       act2_interlude_hash,
@@ -672,7 +713,7 @@ static int render_test(const char *path)
     (void)printf("PASS render game=%s size=%dx%d tactical=%08x "
                  "recoil=%08x enemy-attack=%08x downed=%08x "
                  "world=%08x dialogue=%08x matrix=%08x "
-                 "brine=%08x sump=%08x cinder=%08x "
+                 "brine=%08x sump=%08x cinder=%08x pale=%08x "
                  "interlude=%08x act2=%08x new-game=%08x "
                  "onboarding=%08x character=%08x inventory=%08x "
                  "vendor=%08x services=%08x terminal=%08x file=%s\n",
@@ -680,7 +721,7 @@ static int render_test(const char *path)
                  recoil_hash, enemy_attack_hash, downed_hash,
                  world_hash, dialogue_hash, matrix_hash,
                  brine_hash,
-                 sump_hash, cinder_hash, interlude_hash,
+                 sump_hash, cinder_hash, pale_hash, interlude_hash,
                  act2_interlude_hash, new_game_hash,
                  onboarding_hash, character_hash, inventory_hash,
                  vendor_hash, services_hash, terminal_hash, path);
@@ -844,7 +885,7 @@ static int fixture_test(const char *directory)
     static const char *const names[] = {
         "save-v1.hex", "save-v2.hex", "save-v3.hex", "save-v4.hex",
         "save-v5.hex", "save-v6.hex", "save-v7.hex", "save-v8.hex",
-        "save-v9.hex", "save-v10.hex"
+        "save-v9.hex", "save-v10.hex", "save-v11.hex"
     };
     uint8_t bytes[GAME_SAVE_BYTES];
     char path[512];
@@ -914,13 +955,17 @@ static int fixture_test(const char *directory)
             (index == 9u && (size != GAME_SAVE_BYTES ||
                              game.crew[CHUM_ROLE_DECKER].deck_id != 2 ||
                              game.crew[CHUM_ROLE_DECKER].
-                                active_program_mask == 0u))) {
+                                active_program_mask == 0u)) ||
+            (index == 10u && (size != GAME_SAVE_BYTES ||
+                              game.credits != 207 ||
+                              game.reputation != 4 ||
+                              game.dialogue_choice_history != 0u))) {
             (void)fprintf(stderr, "FAIL fixture values: %s\n", path);
             return EXIT_FAILURE;
         }
     }
     (void)printf(
-        "PASS fixtures game=%s versions=1,2,3,4,5,6,7,8,9,10 migrate-to=11\n",
+        "PASS fixtures game=%s versions=1,2,3,4,5,6,7,8,9,10,11 migrate-to=12\n",
                  GAME_PROFILE.id);
     return EXIT_SUCCESS;
 }
@@ -1312,7 +1357,26 @@ static void handle_key(const kittykb_event *event, game_state *game,
         return;
     }
     if (!repeat && game->mode == GAME_MODE_DIALOGUE &&
-        event_letter(event, 'y'))
+        (event->key == KITTYKB_KEY_UP || event_letter(event, 'w')))
+        result = game_dialogue_select(game, -1);
+    else if (!repeat && game->mode == GAME_MODE_DIALOGUE &&
+             (event->key == KITTYKB_KEY_DOWN || event_letter(event, 's')))
+        result = game_dialogue_select(game, 1);
+    else if (!repeat && game->mode == GAME_MODE_DIALOGUE &&
+             (event->key == KITTYKB_KEY_ENTER ||
+              kittykb_event_matches_key(event, ' ')))
+        result = game_dialogue_confirm(game);
+    else if (!repeat && game->mode == GAME_MODE_DIALOGUE &&
+             kittykb_event_matches_key(event, '1'))
+        result = game_dialogue_choose(game, 0);
+    else if (!repeat && game->mode == GAME_MODE_DIALOGUE &&
+             kittykb_event_matches_key(event, '2'))
+        result = game_dialogue_choose(game, 1);
+    else if (!repeat && game->mode == GAME_MODE_DIALOGUE &&
+             kittykb_event_matches_key(event, '3'))
+        result = game_dialogue_choose(game, 2);
+    else if (!repeat && game->mode == GAME_MODE_DIALOGUE &&
+             event_letter(event, 'y'))
         result = game_dialogue_choice(game, true);
     else if (!repeat && game->mode == GAME_MODE_DIALOGUE &&
              event_letter(event, 'n'))
@@ -1558,7 +1622,7 @@ static void usage(const char *program)
         "usage: %s [--selftest | --render-test FILE | "
         "--cinematic-test FILE | --save-test DIR | --campaign-test | "
         "--economy-test | --contract-test | --infiltration-test | "
-        "--special-test | --matrix-test | "
+        "--special-test | --matrix-test | --dialogue-test | "
         "--fixture-test DIR | --fixture-export FILE | "
         "--audio-test | --version]\n",
         program);
@@ -1581,6 +1645,8 @@ int main(int argc, char **argv)
         return special_test();
     if (argc == 2 && strcmp(argv[1], "--matrix-test") == 0)
         return matrix_test();
+    if (argc == 2 && strcmp(argv[1], "--dialogue-test") == 0)
+        return dialogue_test();
     if (argc == 3 && strcmp(argv[1], "--render-test") == 0)
         return render_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--cinematic-test") == 0)
@@ -1594,7 +1660,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.12.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.13.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

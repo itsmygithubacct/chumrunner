@@ -22,9 +22,10 @@
 #define CHUM_STARTER_ARCHETYPE_COUNT 3
 #define CHUM_ATTRIBUTE_COUNT 6
 #define CHUM_SKILL_COUNT 6
-#define CHUM_AREA_COUNT 6
-#define CHUM_MISSION_COUNT 6
-#define CHUM_DIALOGUE_COUNT 6
+#define CHUM_AREA_COUNT 7
+#define CHUM_MISSION_COUNT 7
+#define CHUM_DIALOGUE_COUNT 7
+#define CHUM_DIALOGUE_CHOICE_MAX 3
 #define CHUM_INTERLUDE_COUNT 2
 #define CHUM_ITEM_COUNT 4
 #define CHUM_EQUIPMENT_COUNT 12
@@ -39,9 +40,9 @@
 #define CHUM_VENDOR_COUNT 5
 #define CHUM_FACTION_COUNT 5
 #define CHUM_CONTACT_COUNT 12
-#define CHUM_CLUE_COUNT 8
+#define CHUM_CLUE_COUNT 9
 #define CHUM_RUN_FAMILY_COUNT 7
-#define CHUM_KEY_ITEM_COUNT 6
+#define CHUM_KEY_ITEM_COUNT 7
 #define CHUM_CONTRACT_HISTORY_COUNT 8
 #define CHUM_PERSONAL_CAPACITY 12
 #define CHUM_STASH_CAPACITY 96
@@ -49,7 +50,7 @@
 #define CHUM_ENEMY_ARCHETYPE_COUNT 6
 #define CHUM_ENEMY_VISUAL_COUNT 4
 #define CHUM_ENEMY_MAX 3
-#define CHUM_BATTLEFIELD_COUNT 6
+#define CHUM_BATTLEFIELD_COUNT 7
 #define CHUM_BATTLE_COLUMNS 10
 #define CHUM_BATTLE_ROWS 7
 #define CHUM_STANDARD_ATTACK_TICKS 12
@@ -60,19 +61,20 @@
 #define CHUM_CINEMATIC_CAPTION_LINES 2
 
 /* Updated only after deterministic release-gate output is reviewed. */
-#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0xddbcd0d2)
-#define GAME_EXPECTED_ECONOMY_CRC UINT32_C(0x03127cf0)
-#define GAME_EXPECTED_CONTRACT_CRC UINT32_C(0xd9663aab)
+#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0xa64b8f88)
+#define GAME_EXPECTED_ECONOMY_CRC UINT32_C(0xeae12829)
+#define GAME_EXPECTED_CONTRACT_CRC UINT32_C(0xd82f46db)
 #define GAME_EXPECTED_RENDER_CRC UINT32_C(0x2681fce7)
 #define GAME_EXPECTED_RECOIL_RENDER_CRC UINT32_C(0x8f3f8f61)
 #define GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC UINT32_C(0x9711c9ec)
-#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x45268e6a)
+#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x43d2e7d7)
 #define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0x4d87b911)
-#define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0xe44b2da7)
+#define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0xd4c0d306)
 #define GAME_EXPECTED_MATRIX_RENDER_CRC UINT32_C(0x5008640f)
 #define GAME_EXPECTED_BRINE_RENDER_CRC UINT32_C(0x8f6587ad)
 #define GAME_EXPECTED_SUMP_RENDER_CRC UINT32_C(0xf6f0f5f8)
-#define GAME_EXPECTED_CINDER_RENDER_CRC UINT32_C(0xa5e598aa)
+#define GAME_EXPECTED_CINDER_RENDER_CRC UINT32_C(0xb6826600)
+#define GAME_EXPECTED_PALE_RENDER_CRC UINT32_C(0x2956a2dc)
 #define GAME_EXPECTED_INTERLUDE_RENDER_CRC UINT32_C(0xaa6cc460)
 #define GAME_EXPECTED_ACT2_INTERLUDE_RENDER_CRC UINT32_C(0x1bcb55d0)
 #define GAME_EXPECTED_NEW_GAME_RENDER_CRC UINT32_C(0xc8054857)
@@ -482,15 +484,35 @@ typedef struct chum_mission {
     int deadline_hours;
 } chum_mission;
 
+typedef struct chum_dialogue_choice {
+    const char *label;
+    const char *result;
+    int skill;
+    int difficulty;
+    int credit_delta;
+    int required_key_item;
+    bool consume_key_item;
+    int grant_key_item;
+    int grant_clue;
+    int grant_contact;
+    int required_dialogue;
+    int required_choice;
+    int faction_id;
+    int faction_reputation;
+    int contact_id;
+    int contact_reputation;
+    int loyalty_crew;
+    int loyalty_delta;
+    chum_contract_outcome outcome;
+    bool starts_contract;
+} chum_dialogue_choice;
+
 typedef struct chum_dialogue {
     const char *id;
     const char *speaker;
     const char *prompt;
-    const char *accept;
-    const char *refuse;
-    int loyalty_crew;
-    int loyalty_gain;
-    uint32_t consequence_bit;
+    const chum_dialogue_choice *choices;
+    size_t choice_count;
 } chum_dialogue;
 
 typedef struct chum_item {
@@ -895,6 +917,8 @@ typedef struct game_state {
     uint32_t dialogue_flags;
     uint32_t consequence_flags;
     int dialogue_id;
+    int dialogue_cursor;
+    uint32_t dialogue_choice_history;
     /* Group-stash consumables retain the original field for migration. */
     int inventory[CHUM_ITEM_COUNT];
     int stash_ammo[CHUM_AMMO_COUNT];
@@ -1080,6 +1104,15 @@ void game_update(game_state *game);
 game_event game_move(game_state *game, int dx, int dy);
 game_event game_action(game_state *game);
 game_event game_dialogue_choice(game_state *game, bool supportive);
+game_event game_dialogue_select(game_state *game, int direction);
+game_event game_dialogue_confirm(game_state *game);
+game_event game_dialogue_choose(game_state *game, int choice_index);
+int game_dialogue_recorded_choice(const game_state *game, int dialogue_id);
+int game_dialogue_choice_score(const game_state *game,
+                               const chum_dialogue_choice *choice);
+bool game_dialogue_choice_available(const game_state *game,
+                                    const chum_dialogue_choice *choice,
+                                    char *reason, size_t reason_size);
 game_event game_tactical_action(game_state *game, chum_action action);
 int game_standard_attack_raw_damage(game_state *game, int crew_index);
 bool game_standard_attack_aim(game_state *game, int crew_index,
@@ -1195,6 +1228,7 @@ bool game_contract_world_selftest(char *error, size_t error_size);
 bool game_infiltration_selftest(char *error, size_t error_size);
 bool game_special_selftest(char *error, size_t error_size);
 bool game_matrix_selftest(char *error, size_t error_size);
+bool game_dialogue_selftest(char *error, size_t error_size);
 bool game_campaign_selftest(char *error, size_t error_size, uint32_t *hash);
 
 size_t game_save_encode(const game_state *game,
