@@ -60,6 +60,8 @@ PROVENANCE_POLICY := packaging/release-provenance.json
 PROVENANCE_CHECKER := tools/check_release_provenance.py
 SAVE_BOUNDARY_POLICY := packaging/save-boundary-policy.json
 SAVE_BOUNDARY_CHECKER := tools/check_save_boundary_policy.py
+FAILURE_MATRIX := packaging/failure-recovery-matrix.json
+FAILURE_MATRIX_CHECKER := tools/check_failure_recovery_matrix.py
 
 AUDIO_PROVIDER := cyberpunk
 AUDIO_STYLE_FLAG := --style
@@ -101,7 +103,7 @@ $(CINEMATIC_GENERATED): $(CINEMATIC_SOURCE) $(CINEMATIC_COMPILER) | build
 build:
 	mkdir -p $@
 
-test: $(BIN) test-headless test-campaign test-economy test-contracts test-infiltration test-special test-matrix test-dialogue test-save-boundaries test-fixtures test-content test-audio \
+test: $(BIN) test-headless test-campaign test-economy test-contracts test-infiltration test-special test-matrix test-dialogue test-save-boundaries test-failures test-fixtures test-content test-audio \
 	test-graphics test-provenance test-link
 
 test-headless: $(BIN) | build
@@ -137,6 +139,11 @@ test-save-boundaries: $(BIN)
 	$(PYTHON) $(SAVE_BOUNDARY_CHECKER) $(SAVE_BOUNDARY_POLICY) \
 		--project-root .
 	./$(BIN) --save-boundary-test
+
+test-failures: $(BIN)
+	$(PYTHON) $(FAILURE_MATRIX_CHECKER) $(FAILURE_MATRIX) \
+		--project-root .
+	./$(BIN) --failure-test
 
 test-fixtures: $(BIN)
 	./$(BIN) --fixture-test tests/fixtures
@@ -195,6 +202,10 @@ save-boundary-policy:
 	$(PYTHON) $(SAVE_BOUNDARY_CHECKER) $(SAVE_BOUNDARY_POLICY) \
 		--project-root .
 
+failure-recovery-matrix:
+	$(PYTHON) $(FAILURE_MATRIX_CHECKER) $(FAILURE_MATRIX) \
+		--project-root .
+
 provenance: test-provenance
 
 audio:
@@ -239,7 +250,7 @@ release-gate:
 	$(MAKE) dist
 
 DIST_DIR := dist
-DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.21.0.tar.gz
+DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.22.0.tar.gz
 
 dist: $(BIN) test-package
 
@@ -253,7 +264,7 @@ clean:
 	$(RM) -r build $(BIN) $(DIST_DIR)
 
 
-.PHONY: all test test-headless test-campaign test-economy test-contracts test-infiltration test-special test-matrix test-dialogue test-save-boundaries test-fixtures test-content \
+.PHONY: all test test-headless test-campaign test-economy test-contracts test-infiltration test-special test-matrix test-dialogue test-save-boundaries test-failures test-fixtures test-content \
 	test-audio test-graphics test-link audio audio-check test-shared test-clang sanitize \
 	test-provenance authoring-gate profile profile-complete compatibility \
-	content-schema save-boundary-policy provenance release-gate dist test-package clean
+	content-schema save-boundary-policy failure-recovery-matrix provenance release-gate dist test-package clean

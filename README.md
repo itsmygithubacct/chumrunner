@@ -123,6 +123,8 @@ does not own game data or runtime logic.
   state. Withdrawal charges pursuit costs, carries incapacitated runners into
   recovery, and preserves alarms and secured objectives; a crew wipe returns
   the team to a defined safehouse recovery with the failed route recorded.
+  Enemy damage, battlefield hazards, spell drain, channeling, facility magic,
+  and Matrix dumpshock all share that total-loss recovery boundary.
 - Every runner has a bounded personal inventory, equipped loadout, compatible
   reserve ammunition, and persistent magazines. The Null Market safehouse
   keeps a separate 96-slot group stash; items, ammunition splits or full
@@ -134,7 +136,9 @@ does not own game data or runtime logic.
 - Null Market's paid services cover stash preparation, bunk recovery, full
   clinic treatment, deck repair, runner dismissal and rehiring, cyberware
   installation/removal, spell training, and outbound transit. District entry
-  kiosks provide paid forward and return routes.
+  kiosks provide paid forward and return routes. If a fare cannot be paid, the
+  kiosk preserves all resources and every district retains its connected
+  physical return route.
 - Cyberware uses a visible six-point capacity. Installed augmentations apply
   data-defined reaction, technical, defensive, resilience, or sensory effects;
   clinic removal frees capacity but does not erase the integration strain that
@@ -327,6 +331,12 @@ golden fixtures.
 `make compatibility` rejects accidental ID renames/removals, payload drift,
 missing migration dispatch, and missing or malformed fixtures. Intentional
 compatibility changes require updating both the policy and its locked identity.
+
+`packaging/failure-recovery-matrix.json` locks ten combat-loss, run-failure,
+and travel-exhaustion cases with their credit, time, reputation, loyalty, and
+deck-condition costs. `make failure-recovery-matrix` verifies the declared
+runtime entry points and test wiring; `make test-failures` replays every case,
+all seven zero-credit return routes, and sixteen canonical save round trips.
 
 The runtime uses game-kit's semantic audio buses for ten cues selected from the
 complete 64-file cyberpunk/noir bank. `make audio` remains the explicit authoring operation;

@@ -72,6 +72,8 @@ static void normalize_migrated_matrix(game_state *game);
 static void normalize_migrated_dialogue_choices(game_state *game);
 static bool add_stun(game_state *game, int target_index, int amount);
 static bool member_conscious(const chum_crew_member *member);
+static bool crew_alive(const game_state *game);
+static void restore_crew_after_failure(game_state *game);
 static game_event rest_at_safehouse(game_state *game);
 static game_event start_mission_cinematic(
     game_state *game, int mission_id, chum_story_trigger trigger);
@@ -576,6 +578,13 @@ game_event game_facility_magic(game_state *game)
     if (add_stun(game, game->active_crew, drain)) {
         game->facility_awareness = CHUM_AWARENESS_ALARMED;
         refresh_facility_alert(game);
+        if (!crew_alive(game)) {
+            restore_crew_after_failure(game);
+            set_message(
+                game,
+                "The ward's drain drops the crew. They wake at the safehouse.");
+            return GAME_EVENT_HIT;
+        }
         return trigger_facility_encounter(
             game, CHUM_ENCOUNTER_MAGICAL,
             "The spell takes the caster down; security converges on the flare.");
@@ -1598,6 +1607,8 @@ static void secure_facility_objective(
 
 static void restore_crew_after_failure(game_state *game)
 {
+    const chum_area *safehouse;
+    bool failed_facility = facility_active(game);
     int index;
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
         chum_crew_member *member = &game->crew[index];
@@ -1612,17 +1623,22 @@ static void restore_crew_after_failure(game_state *game)
         member->runner_state = CHUM_RUNNER_ACTIVE;
         member->recovery_runs = 0;
     }
+    game->area_id = 0;
+    safehouse = game_content_area(game->area_id);
+    game->player_x = safehouse ? safehouse->entry_x : 2;
+    game->player_y = safehouse ? safehouse->entry_y : 2;
     game->active_crew = 0;
     game->mode = GAME_MODE_WORLD;
     game->action_points = CHUM_MAX_ACTION_POINTS;
     game->enemy_count = 0;
+    game->target_enemy = -1;
     game->cover = 0;
     game->enemy_disabled_turns = 0;
     clear_standard_attack(game);
     clear_enemy_attack(game);
     if (game->mission_phase == 2) game->mission_phase = 1;
     game->mission_flags |= UINT32_C(1) << 30;
-    if (facility_active(game)) {
+    if (failed_facility) {
         game->facility_route = CHUM_FACILITY_FAILED;
         game->facility_alert = CHUM_ALERT_LOCKDOWN;
         game->facility_awareness = 100;
@@ -2464,6 +2480,13 @@ game_event game_spell_cast(game_state *game, int crew_index)
     drain = spell_drain(member, spell);
     incapacitated = add_stun(game, crew_index, drain);
     facility_add_noise(game, maximum_int(1, spell->drain - 1));
+    if (incapacitated && !crew_alive(game)) {
+        restore_crew_after_failure(game);
+        set_message(
+            game,
+            "Spell drain drops the last runner. The crew wakes at the safehouse.");
+        return GAME_EVENT_ATTACK;
+    }
     if (spell->sustained && !incapacitated) {
         member->sustained_spell = member->active_spell;
         member->magic_barrier = 0;
@@ -5636,6 +5659,13 @@ game_event game_tactical_action(game_state *game, chum_action action)
                 damage = 5 + derived.magic_score;
                 facility_add_noise(game, 2);
                 (void)add_stun(game, game->active_crew, 3);
+                if (!crew_alive(game)) {
+                    restore_crew_after_failure(game);
+                    set_message(
+                        game,
+                        "Channeling drops the last runner. The crew wakes at the safehouse.");
+                    return GAME_EVENT_ATTACK;
+                }
                 if (damage_enemy(game, game->target_enemy, damage, true))
                     return GAME_EVENT_HIT;
                 target->status = CHUM_STATUS_SUPPRESSED;
@@ -5895,6 +5925,13 @@ game_event game_matrix_disconnect(game_state *game, bool forced)
             member_conscious(operator) ?
             "Forced dumpshock routes damage to persona, deck, and Stun." :
             "Forced dumpshock incapacitates the Matrix operator.");
+        if (!crew_alive(game)) {
+            restore_crew_after_failure(game);
+            set_message(
+                game,
+                "Dumpshock drops the last runner. The crew wakes at the safehouse.");
+            return GAME_EVENT_TRACE;
+        }
         matrix_apply_physical_trace(game, true);
         return GAME_EVENT_TRACE;
     }
@@ -12078,6 +12115,503 @@ bool game_dialogue_selftest(char *error, size_t error_size)
         !game_validate(&names, error, error_size) ||
         !game_validate(&sold, error, error_size))
         return false;
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
+static bool fail_failure_test(char *error, size_t error_size,
+                              const char *case_id, const char *reason)
+{
+    if (error && error_size)
+        (void)snprintf(
+            error, error_size, "%s: %s",
+            case_id ? case_id : "unknown", reason ? reason : "failed");
+    return false;
+}
+
+static bool failure_round_trip(const game_state *game, const char *case_id,
+                               char *error, size_t error_size)
+{
+    game_state restored;
+    uint8_t first[GAME_SAVE_BYTES];
+    uint8_t second[GAME_SAVE_BYTES];
+    char validation[128];
+    if (!game ||
+        !game_validate(game, validation, sizeof validation))
+        return fail_failure_test(
+            error, error_size, case_id,
+            game ? validation : "state pointer is null");
+    if (game_save_encode(game, first) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, first, sizeof first) ||
+        !game_validate(&restored, validation, sizeof validation))
+        return fail_failure_test(
+            error, error_size, case_id,
+            "terminal recovery state did not round-trip");
+    if (game_save_encode(&restored, second) != GAME_SAVE_BYTES ||
+        memcmp(first, second, sizeof first) != 0)
+        return fail_failure_test(
+            error, error_size, case_id,
+            "terminal recovery payload was not canonical");
+    return true;
+}
+
+static void failure_down_member(chum_crew_member *member)
+{
+    if (!member) return;
+    member->hp = 0;
+    member->stun = member->max_stun;
+    member->status = CHUM_STATUS_CLEAR;
+    member->sustained_spell = -1;
+    member->magic_barrier = 0;
+    member->overwatch = 0;
+    member->runner_state = CHUM_RUNNER_INCAPACITATED;
+    member->recovery_runs = 0;
+}
+
+static bool failure_at_safehouse(const game_state *game)
+{
+    return game && game->mode == GAME_MODE_WORLD &&
+           game->area_id == 0 &&
+           world_tile(game, game->player_x, game->player_y) == 'P' &&
+           game->enemy_count == 0 && game->target_enemy == -1 &&
+           crew_alive(game);
+}
+
+static bool prepare_failure_contract(game_state *game, uint32_t seed)
+{
+    if (!game) return false;
+    game_init(game);
+    game->contact_mask =
+        (UINT32_C(1) << CHUM_CONTACT_COUNT) - UINT32_C(1);
+    game->map_mask =
+        (UINT32_C(1) << CHUM_AREA_COUNT) - UINT32_C(1);
+    game->credits = 100;
+    game->reputation = 5;
+    return game_contract_generate(game, seed) &&
+           game_contract_negotiate(game, false) != GAME_EVENT_NONE &&
+           game_contract_accept(game) != GAME_EVENT_NONE &&
+           game_contract_activate(game) != GAME_EVENT_NONE;
+}
+
+static bool generate_recovery_contract(game_state *game,
+                                       uint32_t first_seed)
+{
+    uint32_t offset;
+    for (offset = 0u; offset < UINT32_C(1024); ++offset)
+        if (game_contract_generate(game, first_seed + offset))
+            return true;
+    return false;
+}
+
+bool game_failure_selftest(char *error, size_t error_size,
+                           chum_failure_report *report)
+{
+    chum_failure_report result = {0};
+    game_state game;
+    int credits;
+    int hour;
+    int reputation;
+    int index;
+
+    {
+        const char *case_id = "enemy-crew-wipe";
+        game_init(&game);
+        game.map_mask |= UINT32_C(1) << 1u;
+        game.area_id = 1;
+        game.player_x = game_content_area(1)->entry_x;
+        game.player_y = game_content_area(1)->entry_y;
+        game.reputation = 5;
+        if (game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER)
+            return fail_failure_test(
+                error, error_size, case_id, "encounter did not start");
+        failure_down_member(&game.crew[1]);
+        failure_down_member(&game.crew[2]);
+        game.active_crew = 0;
+        game.crew[0].hp = 1;
+        game.crew[0].stun = 0;
+        game.enemy_count = 1;
+        game.target_enemy = 0;
+        game.enemies[0].x = 2;
+        game.enemies[0].y = 1;
+        game.enemies[0].alert = 1;
+        game.enemies[0].magazine = 3;
+        credits = game.credits;
+        hour = game.campaign_hour;
+        reputation = game.reputation;
+        enemy_turn(&game);
+        if (!failure_at_safehouse(&game) ||
+            game.credits != credits ||
+            game.campaign_hour != hour ||
+            game.reputation != reputation - 1)
+            return fail_failure_test(
+                error, error_size, case_id,
+                "enemy loss missed safehouse recovery or its costs");
+        if (!failure_round_trip(&game, case_id, error, error_size))
+            return false;
+        result.cases++;
+        result.combat_losses++;
+        result.roundtrips++;
+    }
+
+    {
+        const char *case_id = "battlefield-hazard-wipe";
+        int move_x;
+        int move_y;
+        if (!setup_infiltration_fixture(&game, &move_x, &move_y) ||
+            game_move(&game, move_x, move_y) != GAME_EVENT_ENCOUNTER)
+            return fail_failure_test(
+                error, error_size, case_id, "facility encounter did not start");
+        failure_down_member(&game.crew[1]);
+        failure_down_member(&game.crew[2]);
+        game.active_crew = 0;
+        game.crew[0].hp = 8;
+        game.crew[0].stun = 0;
+        game.crew[0].battle_x = 5;
+        game.crew[0].battle_y = 0;
+        game.reputation = 5;
+        credits = game.credits;
+        hour = game.campaign_hour;
+        if (game_move(&game, 1, 0) == GAME_EVENT_NONE ||
+            !failure_at_safehouse(&game) ||
+            game.facility_route != CHUM_FACILITY_FAILED ||
+            game.facility_alert != CHUM_ALERT_LOCKDOWN ||
+            game.mission_phase != 1 ||
+            game.credits != credits ||
+            game.campaign_hour != hour ||
+            game.reputation != 4)
+            return fail_failure_test(
+                error, error_size, case_id,
+                "hazard loss missed failed-route recovery or its costs");
+        if (!failure_round_trip(&game, case_id, error, error_size))
+            return false;
+        result.cases++;
+        result.combat_losses++;
+        result.roundtrips++;
+    }
+
+    {
+        const char *case_id = "spell-drain-wipe";
+        game_init(&game);
+        if (!apply_starter_archetype(
+                &game, CHUM_ARCHETYPE_EMBER_SEER))
+            return fail_failure_test(
+                error, error_size, case_id, "caster build did not load");
+        game.map_mask |= UINT32_C(1) << 1u;
+        game.area_id = 1;
+        game.player_x = game_content_area(1)->entry_x;
+        game.player_y = game_content_area(1)->entry_y;
+        game.reputation = 5;
+        if (game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER)
+            return fail_failure_test(
+                error, error_size, case_id, "encounter did not start");
+        failure_down_member(&game.crew[1]);
+        failure_down_member(&game.crew[2]);
+        game.active_crew = 0;
+        game.target_enemy = 0;
+        game.enemies[0].x = 3;
+        game.enemies[0].y = 1;
+        game.crew[0].active_spell = 0;
+        game.crew[0].stun = game.crew[0].max_stun - 1;
+        credits = game.credits;
+        hour = game.campaign_hour;
+        if (game_spell_cast(&game, 0) != GAME_EVENT_ATTACK ||
+            !failure_at_safehouse(&game) ||
+            game.credits != credits ||
+            game.campaign_hour != hour ||
+            game.reputation != 4)
+            return fail_failure_test(
+                error, error_size, case_id,
+                "spell drain left the crew down or charged the wrong cost");
+        if (!failure_round_trip(&game, case_id, error, error_size))
+            return false;
+        result.cases++;
+        result.combat_losses++;
+        result.roundtrips++;
+    }
+
+    {
+        const char *case_id = "role-channel-wipe";
+        game_init(&game);
+        if (!apply_starter_archetype(
+                &game, CHUM_ARCHETYPE_EMBER_SEER))
+            return fail_failure_test(
+                error, error_size, case_id, "channel build did not load");
+        game.map_mask |= UINT32_C(1) << 1u;
+        game.area_id = 1;
+        game.player_x = game_content_area(1)->entry_x;
+        game.player_y = game_content_area(1)->entry_y;
+        game.reputation = 5;
+        if (game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER)
+            return fail_failure_test(
+                error, error_size, case_id, "encounter did not start");
+        failure_down_member(&game.crew[1]);
+        failure_down_member(&game.crew[2]);
+        game.active_crew = 0;
+        game.target_enemy = 0;
+        game.crew[0].stun = game.crew[0].max_stun - 1;
+        game.crew[0].edge = game.crew[0].max_edge;
+        credits = game.credits;
+        hour = game.campaign_hour;
+        if (game_tactical_action(&game, CHUM_ACTION_ROLE) !=
+                GAME_EVENT_ATTACK ||
+            !failure_at_safehouse(&game) ||
+            game.credits != credits ||
+            game.campaign_hour != hour ||
+            game.reputation != 4)
+            return fail_failure_test(
+                error, error_size, case_id,
+                "channel drain left the crew down or charged the wrong cost");
+        if (!failure_round_trip(&game, case_id, error, error_size))
+            return false;
+        result.cases++;
+        result.combat_losses++;
+        result.roundtrips++;
+    }
+
+    {
+        const char *case_id = "facility-magic-drain-wipe";
+        int move_x;
+        int move_y;
+        if (!setup_infiltration_fixture(&game, &move_x, &move_y) ||
+            !apply_starter_archetype(
+                &game, CHUM_ARCHETYPE_EMBER_SEER))
+            return fail_failure_test(
+                error, error_size, case_id,
+                "facility caster fixture did not load");
+        failure_down_member(&game.crew[1]);
+        failure_down_member(&game.crew[2]);
+        game.active_crew = 0;
+        game.crew[0].active_spell = 4;
+        game.crew[0].stun = game.crew[0].max_stun - 1;
+        game.reputation = 5;
+        credits = game.credits;
+        hour = game.campaign_hour;
+        if (game_facility_magic(&game) != GAME_EVENT_HIT ||
+            !failure_at_safehouse(&game) ||
+            game.facility_route != CHUM_FACILITY_FAILED ||
+            game.credits != credits ||
+            game.campaign_hour != hour + 1 ||
+            game.reputation != 4)
+            return fail_failure_test(
+                error, error_size, case_id,
+                "facility drain missed recovery or its time cost");
+        if (!failure_round_trip(&game, case_id, error, error_size))
+            return false;
+        result.cases++;
+        result.combat_losses++;
+        result.roundtrips++;
+    }
+
+    {
+        const char *case_id = "matrix-dumpshock-wipe";
+        int move_x;
+        int move_y;
+        int deck_condition;
+        int deck_cost;
+        if (!setup_infiltration_fixture(&game, &move_x, &move_y) ||
+            !find_world_tile(
+                &game, 'T', &game.player_x, &game.player_y))
+            return fail_failure_test(
+                error, error_size, case_id,
+                "facility Matrix fixture did not load");
+        failure_down_member(&game.crew[0]);
+        failure_down_member(&game.crew[2]);
+        game.active_crew = CHUM_ROLE_DECKER;
+        game.crew[CHUM_ROLE_DECKER].stun =
+            game.crew[CHUM_ROLE_DECKER].max_stun - 1;
+        game.reputation = 5;
+        if (game_enter_matrix(&game) != GAME_EVENT_MATRIX)
+            return fail_failure_test(
+                error, error_size, case_id, "Matrix entry failed");
+        deck_condition =
+            game.crew[CHUM_ROLE_DECKER].deck_condition;
+        deck_cost = maximum_int(4, game.matrix_tier * 2);
+        credits = game.credits;
+        hour = game.campaign_hour;
+        game.trace = 99;
+        if (game_matrix_disconnect(&game, true) != GAME_EVENT_TRACE ||
+            !failure_at_safehouse(&game) ||
+            game.facility_route != CHUM_FACILITY_FAILED ||
+            game.crew[CHUM_ROLE_DECKER].deck_condition !=
+                deck_condition - deck_cost ||
+            game.credits != credits ||
+            game.campaign_hour != hour ||
+            game.reputation != 4)
+            return fail_failure_test(
+                error, error_size, case_id,
+                "dumpshock missed recovery or deck-condition cost");
+        if (!failure_round_trip(&game, case_id, error, error_size))
+            return false;
+        result.cases++;
+        result.combat_losses++;
+        result.roundtrips++;
+    }
+
+    {
+        const char *case_id = "tactical-withdrawal";
+        int move_x;
+        int move_y;
+        int loyalty;
+        const int expected_cost =
+            8 + (int)CHUM_ALERT_ALARMED * 4 + 2 * 3 + 1 * 2;
+        if (!setup_infiltration_fixture(&game, &move_x, &move_y) ||
+            game_move(&game, move_x, move_y) != GAME_EVENT_ENCOUNTER)
+            return fail_failure_test(
+                error, error_size, case_id, "facility encounter did not start");
+        game.facility_alert = CHUM_ALERT_ALARMED;
+        game.facility_awareness = CHUM_AWARENESS_ALARMED;
+        game.reinforcement_waves = 2;
+        game.escape_pressure = 1;
+        game.credits = 100;
+        game.reputation = 5;
+        failure_down_member(&game.crew[2]);
+        loyalty = game.crew[2].loyalty;
+        hour = game.campaign_hour;
+        if (game_back(&game) != GAME_EVENT_CONFIRM ||
+            game.mode != GAME_MODE_WORLD ||
+            game.facility_route != CHUM_FACILITY_ESCAPED ||
+            game.facility_alert < CHUM_ALERT_ALARMED ||
+            game.escape_pressure != 2 ||
+            game.credits != 100 - expected_cost ||
+            game.campaign_hour != hour + 2 ||
+            game.reputation != 5 ||
+            game.mission_phase != 1 ||
+            game.story_contract.state != CHUM_CONTRACT_ACTIVE ||
+            game.crew[2].runner_state != CHUM_RUNNER_RECOVERING ||
+            game.crew[2].recovery_runs != 2 ||
+            game.crew[2].loyalty != loyalty - 1 ||
+            !crew_alive(&game))
+            return fail_failure_test(
+                error, error_size, case_id,
+                "withdrawal missed retry, pursuit, or wounded-runner costs");
+        if (!failure_round_trip(&game, case_id, error, error_size))
+            return false;
+        result.cases++;
+        result.run_failures++;
+        result.roundtrips++;
+    }
+
+    {
+        const char *case_id = "contract-failure-settlement";
+        int employer;
+        int contact;
+        int employer_reputation;
+        int contact_reputation;
+        if (!prepare_failure_contract(&game, UINT32_C(41)))
+            return fail_failure_test(
+                error, error_size, case_id, "contract did not activate");
+        employer = game.generated_contract.employer_faction_id;
+        contact = game.generated_contract.employer_contact_id;
+        employer_reputation = game.faction_reputation[employer];
+        contact_reputation = game.contact_reputation[contact];
+        credits = game.credits;
+        reputation = game.reputation;
+        if (game_contract_resolve(
+                &game, CHUM_CONTRACT_FAILURE,
+                CHUM_OUTCOME_LOUD) == GAME_EVENT_NONE ||
+            game_contract_settle(&game) == GAME_EVENT_NONE ||
+            game.generated_contract.state != CHUM_CONTRACT_SETTLED ||
+            game.generated_contract.settled_reward != 0 ||
+            game.credits != credits ||
+            game.reputation != reputation - 1 ||
+            game.faction_reputation[employer] !=
+                employer_reputation - 2 ||
+            game.contact_reputation[contact] !=
+                contact_reputation - 2 ||
+            game.contract_history_count != 1 ||
+            !generate_recovery_contract(&game, UINT32_C(42)) ||
+            game.generated_contract.state != CHUM_CONTRACT_NEGOTIATION)
+            return fail_failure_test(
+                error, error_size, case_id,
+                "failed settlement missed costs or did not reopen work");
+        if (!failure_round_trip(&game, case_id, error, error_size))
+            return false;
+        result.cases++;
+        result.run_failures++;
+        result.roundtrips++;
+    }
+
+    {
+        const char *case_id = "contract-expiry-settlement";
+        int deadline;
+        if (!prepare_failure_contract(&game, UINT32_C(43)))
+            return fail_failure_test(
+                error, error_size, case_id, "contract did not activate");
+        deadline = game.generated_contract.deadline;
+        credits = game.credits;
+        reputation = game.reputation;
+        game_advance_campaign_time(&game, deadline + 1);
+        if (game.generated_contract.state != CHUM_CONTRACT_EXPIRED ||
+            game_contract_settle(&game) == GAME_EVENT_NONE ||
+            game.generated_contract.state != CHUM_CONTRACT_SETTLED ||
+            game.generated_contract.settled_reward != 0 ||
+            game.credits != credits ||
+            game.reputation != reputation - 1 ||
+            game.campaign_hour != deadline + 1 ||
+            !generate_recovery_contract(&game, UINT32_C(44)) ||
+            game.generated_contract.state != CHUM_CONTRACT_NEGOTIATION)
+            return fail_failure_test(
+                error, error_size, case_id,
+                "expired settlement missed costs or did not reopen work");
+        if (!failure_round_trip(&game, case_id, error, error_size))
+            return false;
+        result.cases++;
+        result.run_failures++;
+        result.roundtrips++;
+    }
+
+    {
+        const char *case_id = "zero-credit-return-routes";
+        for (index = 1; index < CHUM_AREA_COUNT; ++index) {
+            const chum_area *area;
+            game_init(&game);
+            game.map_mask =
+                (UINT32_C(1) << CHUM_AREA_COUNT) - UINT32_C(1);
+            game.mission_stage = CHUM_MISSION_COUNT;
+            game.area_id = index;
+            area = game_content_area(index);
+            if (!area)
+                return fail_failure_test(
+                    error, error_size, case_id, "area record is missing");
+            game.player_x = area->entry_x;
+            game.player_y = area->entry_y;
+            game.credits = 0;
+            hour = game.campaign_hour;
+            if (game_open_services(&game) == GAME_EVENT_NONE ||
+                game_service_purchase(
+                    &game, CHUM_SERVICE_TRANSIT_BACK, 0) !=
+                    GAME_EVENT_CONFIRM ||
+                game.area_id != index ||
+                game.credits != 0 ||
+                game.campaign_hour != hour ||
+                game_back(&game) == GAME_EVENT_NONE ||
+                transition_area(&game, -1) == GAME_EVENT_NONE ||
+                game.area_id != index - 1 ||
+                game.credits != 0 ||
+                game.campaign_hour != hour + 1)
+                return fail_failure_test(
+                    error, error_size, case_id,
+                    "unpaid kiosk or physical return route charged incorrectly");
+            if (!failure_round_trip(
+                    &game, case_id, error, error_size))
+                return false;
+            result.zero_credit_routes++;
+            result.roundtrips++;
+        }
+        result.cases++;
+        result.travel_exhaustion++;
+    }
+
+    if (result.cases != 10 ||
+        result.combat_losses != 6 ||
+        result.run_failures != 3 ||
+        result.travel_exhaustion != 1 ||
+        result.zero_credit_routes != CHUM_AREA_COUNT - 1 ||
+        result.roundtrips != 16)
+        return fail_failure_test(
+            error, error_size, "failure-matrix",
+            "coverage totals differ from the declared matrix");
+    if (report) *report = result;
     if (error && error_size) error[0] = '\0';
     return true;
 }

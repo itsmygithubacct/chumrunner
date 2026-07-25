@@ -205,6 +205,7 @@
     "README.md",
     "packaging/release-provenance.json",
     "packaging/save-boundary-policy.json",
+    "packaging/failure-recovery-matrix.json",
     "assets/audio/source-provenance.json",
     "assets/graphics/manifest.json",
     "assets/graphics/cinematics/index.json"

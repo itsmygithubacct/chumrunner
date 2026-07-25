@@ -836,6 +836,15 @@ typedef struct chum_save_boundary_report {
     int transient_fields;
 } chum_save_boundary_report;
 
+typedef struct chum_failure_report {
+    int cases;
+    int combat_losses;
+    int run_failures;
+    int travel_exhaustion;
+    int zero_credit_routes;
+    int roundtrips;
+} chum_failure_report;
+
 typedef struct game_profile {
     const char *id;
     const char *title;
@@ -1247,6 +1256,8 @@ bool game_infiltration_selftest(char *error, size_t error_size);
 bool game_special_selftest(char *error, size_t error_size);
 bool game_matrix_selftest(char *error, size_t error_size);
 bool game_dialogue_selftest(char *error, size_t error_size);
+bool game_failure_selftest(char *error, size_t error_size,
+                           chum_failure_report *report);
 bool game_save_boundary_selftest(char *error, size_t error_size,
                                  chum_save_boundary_report *report);
 bool game_campaign_selftest(char *error, size_t error_size, uint32_t *hash);

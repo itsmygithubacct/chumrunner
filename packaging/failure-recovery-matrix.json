@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-WORLD-007",
+  "currency": "credits",
+  "cases": [
+    {
+      "id": "enemy-crew-wipe",
+      "category": "combat-loss",
+      "trigger": "enemy_turn",
+      "terminal_state": "safehouse-active",
+      "expected_costs": {
+        "credits": 0,
+        "campaign_hours": 0,
+        "reputation": -1,
+        "loyalty": 0,
+        "deck_condition": 0
+      }
+    },
+    {
+      "id": "battlefield-hazard-wipe",
+      "category": "combat-loss",
+      "trigger": "move_tactical",
+      "terminal_state": "safehouse-active",
+      "expected_costs": {
+        "credits": 0,
+        "campaign_hours": 0,
+        "reputation": -1,
+        "loyalty": 0,
+        "deck_condition": 0
+      }
+    },
+    {
+      "id": "spell-drain-wipe",
+      "category": "combat-loss",
+      "trigger": "game_spell_cast",
+      "terminal_state": "safehouse-active",
+      "expected_costs": {
+        "credits": 0,
+        "campaign_hours": 0,
+        "reputation": -1,
+        "loyalty": 0,
+        "deck_condition": 0
+      }
+    },
+    {
+      "id": "role-channel-wipe",
+      "category": "combat-loss",
+      "trigger": "game_tactical_action",
+      "terminal_state": "safehouse-active",
+      "expected_costs": {
+        "credits": 0,
+        "campaign_hours": 0,
+        "reputation": -1,
+        "loyalty": 0,
+        "deck_condition": 0
+      }
+    },
+    {
+      "id": "facility-magic-drain-wipe",
+      "category": "combat-loss",
+      "trigger": "game_facility_magic",
+      "terminal_state": "safehouse-active",
+      "expected_costs": {
+        "credits": 0,
+        "campaign_hours": 1,
+        "reputation": -1,
+        "loyalty": 0,
+        "deck_condition": 0
+      }
+    },
+    {
+      "id": "matrix-dumpshock-wipe",
+      "category": "combat-loss",
+      "trigger": "game_matrix_disconnect",
+      "terminal_state": "safehouse-active",
+      "expected_costs": {
+        "credits": 0,
+        "campaign_hours": 0,
+        "reputation": -1,
+        "loyalty": 0,
+        "deck_condition": "-max(4, matrix_tier * 2)"
+      }
+    },
+    {
+      "id": "tactical-withdrawal",
+      "category": "run-failure",
+      "trigger": "escape_encounter",
+      "terminal_state": "world-retry",
+      "expected_costs": {
+        "credits": "-(8 + alert * 4 + reinforcement_waves * 3 + escape_pressure * 2)",
+        "campaign_hours": "1 + (alert >= alarmed)",
+        "reputation": 0,
+        "loyalty": -1,
+        "deck_condition": 0
+      }
+    },
+    {
+      "id": "contract-failure-settlement",
+      "category": "run-failure",
+      "trigger": "game_contract_settle",
+      "terminal_state": "settled-new-work",
+      "expected_costs": {
+        "credits": 0,
+        "campaign_hours": 0,
+        "reputation": -1,
+        "loyalty": 0,
+        "deck_condition": 0
+      }
+    },
+    {
+      "id": "contract-expiry-settlement",
+      "category": "run-failure",
+      "trigger": "game_advance_campaign_time",
+      "terminal_state": "settled-new-work",
+      "expected_costs": {
+        "credits": 0,
+        "campaign_hours": "deadline + 1",
+        "reputation": -1,
+        "loyalty": 0,
+        "deck_condition": 0
+      }
+    },
+    {
+      "id": "zero-credit-return-routes",
+      "category": "travel-exhaustion",
+      "trigger": "transit_service",
+      "terminal_state": "previous-district",
+      "expected_costs": {
+        "credits": 0,
+        "campaign_hours": 1,
+        "reputation": 0,
+        "loyalty": 0,
+        "deck_condition": 0
+      }
+    }
+  ],
+  "travel_fallback": {
+    "area_count": 8,
+    "zero_credit_return_routes": 7,
+    "paid_return_fare": 8,
+    "refused_fare_credit_delta": 0,
+    "physical_route_credit_delta": 0,
+    "physical_route_hours": 1
+  },
+  "native_test": {
+    "function": "game_failure_selftest",
+    "command": "--failure-test",
+    "make_target": "test-failures",
+    "cases": 10,
+    "combat_losses": 6,
+    "run_failures": 3,
+    "travel_exhaustion": 1,
+    "roundtrips": 16
+  }
+}
