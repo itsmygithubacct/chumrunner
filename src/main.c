@@ -222,6 +222,25 @@ static int dialogue_test(void)
     return EXIT_SUCCESS;
 }
 
+static int save_boundary_test(void)
+{
+    char error[160];
+    chum_save_boundary_report report = {0};
+    if (!game_save_boundary_selftest(
+            error, sizeof error, &report)) {
+        (void)fprintf(stderr, "FAIL save boundaries: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS save-boundaries modes=%d mission-phases=%d "
+        "contract-states=%d alerts=%d trace-stages=%d "
+        "transient=%d save=v12\n",
+        report.modes, report.mission_phases, report.contract_states,
+        report.alert_levels, report.matrix_trace_stages,
+        report.transient_fields);
+    return EXIT_SUCCESS;
+}
+
 static bool write_scenario_render(ki_td_soft_renderer *renderer,
                                   const char *base_path,
                                   const char *scenario)
@@ -1784,6 +1803,7 @@ static void usage(const char *program)
         "--cinematic-test FILE | --save-test DIR | --campaign-test | "
         "--economy-test | --contract-test | --infiltration-test | "
         "--special-test | --matrix-test | --dialogue-test | "
+        "--save-boundary-test | "
         "--fixture-test DIR | --fixture-export FILE | "
         "--audio-test | --version]\n",
         program);
@@ -1808,6 +1828,8 @@ int main(int argc, char **argv)
         return matrix_test();
     if (argc == 2 && strcmp(argv[1], "--dialogue-test") == 0)
         return dialogue_test();
+    if (argc == 2 && strcmp(argv[1], "--save-boundary-test") == 0)
+        return save_boundary_test();
     if (argc == 3 && strcmp(argv[1], "--render-test") == 0)
         return render_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--cinematic-test") == 0)
@@ -1821,7 +1843,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.20.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.21.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

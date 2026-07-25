@@ -259,6 +259,12 @@ version 10's 4096-byte payload, and the prior 2048-byte versions
 8 and 9, 1024-byte version 7, 768-byte version 6, 512-byte versions 3 through
 5, 160-byte version 2, and 40-byte version 1 through the shared bounded
 migration dispatcher; direct golden fixtures cover all eleven prior versions.
+`make test-save-boundaries` validates and canonically round-trips every one of
+the 13 game modes, all five mission phases, nine contract states, four alarm
+levels, and five Matrix trace stages. Its machine-readable policy classifies
+all 124 top-level state fields as 110 durable fields or 14 explicitly reset
+presentation/input fields, and requires complete encode/decode coverage for
+all 72 nested runner, hostile, and contract fields.
 
 `make test` runs genre contracts, enforced deterministic simulation and
 world/dialogue/matrix/tactical/crew-recoil/hostile-attack/Brine Ward/Sump
@@ -267,7 +273,8 @@ goldens, an actually traversed
 twelve-contract/50,000-tick campaign test, migration fixtures, generated-content
 freshness, deterministic cinematic and journal captures, cinematic
 trigger/replay/fallback coverage, catalog/audio validation, crash-safe
-save/load, shared-link audits, and 6,144 seeded economy campaigns covering
+save/load, exhaustive save-boundary checks, shared-link audits, and 6,144
+seeded economy campaigns covering
 bounded shortfalls and anti-profit store behavior. Contract tests validate
 10,000 generated offers and then play all seven families end to end through
 world travel, encounters or Matrix routing, extraction, and terminal

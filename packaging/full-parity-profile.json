@@ -67,7 +67,7 @@
     {"id": "CR-DIALOG-003", "priority": "P1", "status": "DONE", "evidence": ["content/campaign.json", "tools/compile_game_content.py", "src/game.c", "src/render.c", "tests/fixtures/save-v11.hex", "Makefile"]},
     {"id": "CR-DIALOG-004", "priority": "P1", "status": "DONE", "evidence": ["content/campaign.json", "src/game.h", "src/game.c", "src/main.c", "tests/fixtures/save-v11.hex", "Makefile"]},
     {"id": "CR-PROD-001", "priority": "P0", "status": "DONE", "evidence": ["Makefile", ".github/workflows/ci.yml"]},
-    {"id": "CR-PROD-002", "priority": "P0", "status": "PARTIAL", "evidence": ["src/game.c", "tests/fixtures/save-v8.hex", "packaging/compatibility-policy.json", "tools/check_compatibility_policy.py"]},
+    {"id": "CR-PROD-002", "priority": "P0", "status": "DONE", "evidence": ["src/game.h", "src/game.c", "src/main.c", "packaging/save-boundary-policy.json", "tools/check_save_boundary_policy.py", "tests/test_save_boundary_policy.py", "Makefile"]},
     {"id": "CR-PROD-003", "priority": "P0", "status": "DONE", "evidence": ["content/campaign.json", "assets/graphics/cinematics/index.json", "tools/compile_game_content.py", "tools/compile_cinematic_index.py", "tools/check_content_schema.py", "tests/test_content_schema.py", "Makefile"]},
     {"id": "CR-PROD-004", "priority": "P1", "status": "MISSING", "evidence": []},
     {"id": "CR-PROD-005", "priority": "P1", "status": "MISSING", "evidence": []},

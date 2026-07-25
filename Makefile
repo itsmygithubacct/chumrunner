@@ -58,6 +58,8 @@ COMPATIBILITY_POLICY := packaging/compatibility-policy.json
 COMPATIBILITY_CHECKER := tools/check_compatibility_policy.py
 PROVENANCE_POLICY := packaging/release-provenance.json
 PROVENANCE_CHECKER := tools/check_release_provenance.py
+SAVE_BOUNDARY_POLICY := packaging/save-boundary-policy.json
+SAVE_BOUNDARY_CHECKER := tools/check_save_boundary_policy.py
 
 AUDIO_PROVIDER := cyberpunk
 AUDIO_STYLE_FLAG := --style
@@ -99,7 +101,7 @@ $(CINEMATIC_GENERATED): $(CINEMATIC_SOURCE) $(CINEMATIC_COMPILER) | build
 build:
 	mkdir -p $@
 
-test: $(BIN) test-headless test-campaign test-economy test-contracts test-infiltration test-special test-matrix test-dialogue test-fixtures test-content test-audio \
+test: $(BIN) test-headless test-campaign test-economy test-contracts test-infiltration test-special test-matrix test-dialogue test-save-boundaries test-fixtures test-content test-audio \
 	test-graphics test-provenance test-link
 
 test-headless: $(BIN) | build
@@ -130,6 +132,11 @@ test-matrix: $(BIN)
 
 test-dialogue: $(BIN)
 	./$(BIN) --dialogue-test
+
+test-save-boundaries: $(BIN)
+	$(PYTHON) $(SAVE_BOUNDARY_CHECKER) $(SAVE_BOUNDARY_POLICY) \
+		--project-root .
+	./$(BIN) --save-boundary-test
 
 test-fixtures: $(BIN)
 	./$(BIN) --fixture-test tests/fixtures
@@ -184,6 +191,10 @@ content-schema:
 	$(PYTHON) $(CONTENT_SCHEMA_CHECKER) $(CONTENT_SOURCE) \
 		$(CINEMATIC_SOURCE) --project-root .
 
+save-boundary-policy:
+	$(PYTHON) $(SAVE_BOUNDARY_CHECKER) $(SAVE_BOUNDARY_POLICY) \
+		--project-root .
+
 provenance: test-provenance
 
 audio:
@@ -228,7 +239,7 @@ release-gate:
 	$(MAKE) dist
 
 DIST_DIR := dist
-DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.20.0.tar.gz
+DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.21.0.tar.gz
 
 dist: $(BIN) test-package
 
@@ -242,7 +253,7 @@ clean:
 	$(RM) -r build $(BIN) $(DIST_DIR)
 
 
-.PHONY: all test test-headless test-campaign test-economy test-contracts test-infiltration test-special test-matrix test-dialogue test-fixtures test-content \
+.PHONY: all test test-headless test-campaign test-economy test-contracts test-infiltration test-special test-matrix test-dialogue test-save-boundaries test-fixtures test-content \
 	test-audio test-graphics test-link audio audio-check test-shared test-clang sanitize \
 	test-provenance authoring-gate profile profile-complete compatibility \
-	content-schema provenance release-gate dist test-package clean
+	content-schema save-boundary-policy provenance release-gate dist test-package clean

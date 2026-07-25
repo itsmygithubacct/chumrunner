@@ -1,0 +1,119 @@
+"""Contracts for exhaustive save fields and state-machine boundaries."""
+
+from __future__ import annotations
+
+import copy
+import importlib.util
+import json
+from pathlib import Path
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+POLICY_PATH = ROOT / "packaging/save-boundary-policy.json"
+SPEC = importlib.util.spec_from_file_location(
+    "chumrunner_save_boundary_policy",
+    ROOT / "tools/check_save_boundary_policy.py",
+)
+assert SPEC is not None and SPEC.loader is not None
+SAVE_POLICY = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(SAVE_POLICY)
+
+
+class SaveBoundaryPolicyTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.policy = json.loads(POLICY_PATH.read_text(encoding="utf-8"))
+        cls.header = (ROOT / "src/game.h").read_text(encoding="utf-8")
+        cls.game_source = (ROOT / "src/game.c").read_text(encoding="utf-8")
+        cls.main_source = (ROOT / "src/main.c").read_text(encoding="utf-8")
+        cls.makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+
+    def validate(
+        self,
+        policy: object | None = None,
+        *,
+        header: str | None = None,
+        game_source: str | None = None,
+    ) -> dict[str, int]:
+        return SAVE_POLICY.validate(
+            self.policy if policy is None else policy,
+            header=self.header if header is None else header,
+            game_source=(
+                self.game_source if game_source is None else game_source
+            ),
+            main_source=self.main_source,
+            makefile=self.makefile,
+        )
+
+    def test_current_policy_classifies_every_field_and_boundary(self) -> None:
+        self.assertEqual(
+            self.validate(),
+            {
+                "format_version": 12,
+                "state_fields": 124,
+                "persistent_state_fields": 110,
+                "transient_state_fields": 14,
+                "state_categories": 8,
+                "nested_fields": 72,
+                "mode_boundaries": 13,
+                "additional_boundaries": 23,
+            },
+        )
+
+    def test_every_state_field_has_one_classification(self) -> None:
+        persistent = [
+            field
+            for fields in self.policy["state_categories"].values()
+            for field in fields
+        ]
+        transient = [
+            entry["field"] for entry in self.policy["transient_state"]
+        ]
+        self.assertEqual(len(persistent), len(set(persistent)))
+        self.assertEqual(len(transient), len(set(transient)))
+        self.assertFalse(set(persistent) & set(transient))
+        self.assertEqual(len(persistent) + len(transient), 124)
+
+    def test_rejects_an_unclassified_game_state_field(self) -> None:
+        changed = self.header.replace(
+            "    bool quit;\n",
+            "    int future_durable_state;\n    bool quit;\n",
+            1,
+        )
+        self.assertNotEqual(changed, self.header)
+        with self.assertRaisesRegex(
+            ValueError, "game_state classification differs"
+        ):
+            self.validate(header=changed)
+
+    def test_rejects_a_persisted_field_missing_from_encoder(self) -> None:
+        changed = self.game_source.replace(
+            "WRITE_STATE_INT(credits);",
+            "write_int(payload, &offset, 0);",
+            1,
+        )
+        self.assertNotEqual(changed, self.game_source)
+        with self.assertRaisesRegex(
+            ValueError, "game_state field is not encoded: credits"
+        ):
+            self.validate(game_source=changed)
+
+    def test_rejects_a_transient_field_added_to_the_wire(self) -> None:
+        policy = copy.deepcopy(self.policy)
+        policy["state_categories"]["world_and_time"].append(
+            "player_facing"
+        )
+        policy["transient_state"] = [
+            entry
+            for entry in policy["transient_state"]
+            if entry["field"] != "player_facing"
+        ]
+        with self.assertRaisesRegex(
+            ValueError, "game_state field is not encoded: player_facing"
+        ):
+            self.validate(policy)
+
+
+if __name__ == "__main__":
+    unittest.main()

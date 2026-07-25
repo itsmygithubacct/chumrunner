@@ -1,0 +1,321 @@
+{
+  "schema_version": 1,
+  "format": {
+    "current_version": 12,
+    "payload_bytes": 4096,
+    "state_bytes": 2384
+  },
+  "state_categories": {
+    "world_and_time": [
+      "player_x",
+      "player_y",
+      "credits",
+      "reputation",
+      "mission_stage",
+      "contact_mask",
+      "steps",
+      "tick",
+      "rng",
+      "mode",
+      "area_id",
+      "campaign_hour"
+    ],
+    "missions_and_knowledge": [
+      "mission_id",
+      "mission_phase",
+      "mission_flags",
+      "dialogue_flags",
+      "consequence_flags",
+      "dialogue_id",
+      "dialogue_cursor",
+      "dialogue_choice_history",
+      "extraction_ready",
+      "clue_mask",
+      "map_mask",
+      "key_item_mask"
+    ],
+    "inventory_and_economy": [
+      "inventory",
+      "stash_ammo",
+      "stash_equipment_mask",
+      "economy_owner",
+      "economy_section",
+      "economy_cursor",
+      "vendor_id",
+      "service_cursor",
+      "service_option"
+    ],
+    "team_and_tactics": [
+      "crew",
+      "active_crew",
+      "action_points",
+      "target_enemy",
+      "enemy_count",
+      "enemies",
+      "combat_round",
+      "cover",
+      "enemy_disabled_turns",
+      "flash_ticks",
+      "standard_aim_actor",
+      "standard_aim_target",
+      "crew_posture"
+    ],
+    "matrix": [
+      "trace",
+      "matrix_x",
+      "matrix_y",
+      "matrix_ice_hp",
+      "matrix_progress",
+      "matrix_ap",
+      "matrix_program",
+      "matrix_return_mode",
+      "matrix_operator",
+      "matrix_persona",
+      "matrix_persona_max",
+      "matrix_shield",
+      "matrix_ice_id",
+      "matrix_blocked",
+      "matrix_system_id",
+      "matrix_objective_id",
+      "matrix_procedural",
+      "matrix_owner",
+      "matrix_tier",
+      "matrix_alert_posture",
+      "matrix_system_seed",
+      "matrix_mapped_low",
+      "matrix_mapped_high",
+      "matrix_trace_stage",
+      "matrix_trace_consequence"
+    ],
+    "story_and_ui": [
+      "cinematic_id",
+      "cinematic_page",
+      "cinematic_return_mode",
+      "cinematic_journal_cursor",
+      "cinematic_elapsed_ticks",
+      "cinematic_seen_mask",
+      "cinematic_reduced_motion",
+      "interlude_id",
+      "interlude_page",
+      "starter_archetype",
+      "onboarding_page",
+      "tutorial_complete",
+      "character_crew",
+      "character_section",
+      "character_cursor",
+      "terminal_section",
+      "terminal_cursor"
+    ],
+    "contracts_and_reputation": [
+      "faction_reputation",
+      "contact_reputation",
+      "story_contract",
+      "generated_contract",
+      "contract_history",
+      "contract_history_count",
+      "contract_serial"
+    ],
+    "facility_security": [
+      "facility_area",
+      "facility_alert",
+      "facility_awareness",
+      "facility_noise",
+      "stealth_mode",
+      "sensors_disabled",
+      "facility_clearance",
+      "facility_door_open",
+      "facility_objective_secured",
+      "facility_route",
+      "encounter_origin",
+      "reinforcement_timer",
+      "reinforcement_waves",
+      "escape_pressure",
+      "captured_hostiles"
+    ]
+  },
+  "transient_state": [
+    {
+      "field": "player_facing",
+      "reason": "render-only facing is reset when a payload is restored"
+    },
+    {
+      "field": "walk_ticks",
+      "reason": "render-only walk timing is reset when a payload is restored"
+    },
+    {
+      "field": "walk_phase",
+      "reason": "render-only walk phase is reset when a payload is restored"
+    },
+    {
+      "field": "standard_attack_ticks",
+      "reason": "render-only attack timing is reset when a payload is restored"
+    },
+    {
+      "field": "standard_attack_actor",
+      "reason": "render-only attack actor is reset when a payload is restored"
+    },
+    {
+      "field": "standard_attack_target",
+      "reason": "render-only attack target is reset when a payload is restored"
+    },
+    {
+      "field": "enemy_attack_ticks",
+      "reason": "render-only hostile timing is reset when a payload is restored"
+    },
+    {
+      "field": "enemy_attack_actor",
+      "reason": "render-only hostile actor is reset when a payload is restored"
+    },
+    {
+      "field": "enemy_attack_target",
+      "reason": "render-only hostile target is reset when a payload is restored"
+    },
+    {
+      "field": "enemy_attack_damage",
+      "reason": "render-only damage display is reset when a payload is restored"
+    },
+    {
+      "field": "cinematic_skip_held",
+      "reason": "held input is reset when a payload is restored"
+    },
+    {
+      "field": "cinematic_skip_ticks",
+      "reason": "held-input timing is reset when a payload is restored"
+    },
+    {
+      "field": "quit",
+      "reason": "process exit intent is never carried into a restored session"
+    },
+    {
+      "field": "message",
+      "reason": "status text is replaced with a restore result message"
+    }
+  ],
+  "nested_structs": {
+    "chum_crew_member": [
+      "hp",
+      "max_hp",
+      "edge",
+      "max_edge",
+      "armor",
+      "cyberware",
+      "loyalty",
+      "xp",
+      "weapon_id",
+      "armor_id",
+      "cyberware_id",
+      "status",
+      "battle_x",
+      "battle_y",
+      "overwatch",
+      "stun",
+      "max_stun",
+      "advancement",
+      "attributes",
+      "skills",
+      "owned_equipment_mask",
+      "availability",
+      "fee",
+      "recovery_runs",
+      "runner_state",
+      "inventory",
+      "ammo",
+      "weapon_ammo",
+      "deck_condition",
+      "deck_id",
+      "program_library_mask",
+      "active_program_mask",
+      "matrix_file_mask",
+      "program_cooldown",
+      "installed_cyberware_mask",
+      "integrated_cyberware_mask",
+      "known_spell_mask",
+      "active_spell",
+      "sustained_spell",
+      "magic_barrier"
+    ],
+    "chum_enemy": [
+      "archetype",
+      "hp",
+      "max_hp",
+      "armor",
+      "status",
+      "x",
+      "y",
+      "alert",
+      "magazine",
+      "reserve_ammo",
+      "morale",
+      "surrendered"
+    ],
+    "chum_contract": [
+      "uid",
+      "seed",
+      "source",
+      "state",
+      "family",
+      "employer_contact_id",
+      "target_contact_id",
+      "employer_faction_id",
+      "opposition_faction_id",
+      "target_area",
+      "opposition",
+      "risk",
+      "deadline",
+      "base_reward",
+      "offered_reward",
+      "settled_reward",
+      "objective_mask",
+      "completed_mask",
+      "outcome",
+      "settlement_code"
+    ]
+  },
+  "boundaries": {
+    "game_mode": [
+      "GAME_MODE_WORLD",
+      "GAME_MODE_ENCOUNTER",
+      "GAME_MODE_MATRIX",
+      "GAME_MODE_DIALOGUE",
+      "GAME_MODE_CINEMATIC",
+      "GAME_MODE_JOURNAL",
+      "GAME_MODE_INTERLUDE",
+      "GAME_MODE_NEW_GAME",
+      "GAME_MODE_CHARACTER",
+      "GAME_MODE_INVENTORY",
+      "GAME_MODE_VENDOR",
+      "GAME_MODE_SERVICES",
+      "GAME_MODE_TERMINAL"
+    ],
+    "mission_phase": [0, 1, 2, 3, 4],
+    "contract_state": [
+      "CHUM_CONTRACT_EMPTY",
+      "CHUM_CONTRACT_NEGOTIATION",
+      "CHUM_CONTRACT_ACCEPTED",
+      "CHUM_CONTRACT_ACTIVE",
+      "CHUM_CONTRACT_SUCCESS",
+      "CHUM_CONTRACT_PARTIAL",
+      "CHUM_CONTRACT_FAILURE",
+      "CHUM_CONTRACT_EXPIRED",
+      "CHUM_CONTRACT_SETTLED"
+    ],
+    "alert_level": [
+      "CHUM_ALERT_UNAWARE",
+      "CHUM_ALERT_SUSPICIOUS",
+      "CHUM_ALERT_ALARMED",
+      "CHUM_ALERT_LOCKDOWN"
+    ],
+    "matrix_trace_stage": [
+      "CHUM_TRACE_CLEAR",
+      "CHUM_TRACE_ACQUIRING",
+      "CHUM_TRACE_ESCALATED",
+      "CHUM_TRACE_LOCKED",
+      "CHUM_TRACE_RESOLVED"
+    ]
+  },
+  "native_test": {
+    "function": "game_save_boundary_selftest",
+    "command": "--save-boundary-test",
+    "make_target": "test-save-boundaries"
+  }
+}

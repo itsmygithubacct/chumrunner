@@ -12082,6 +12082,288 @@ bool game_dialogue_selftest(char *error, size_t error_size)
     return true;
 }
 
+static void normalize_save_boundary_transients(game_state *game)
+{
+    if (!game) return;
+    game->player_facing = GAME_PLAYER_DOWN;
+    game->walk_ticks = 0u;
+    game->walk_phase = 0u;
+    game->standard_attack_ticks = 0;
+    game->standard_attack_actor = -1;
+    game->standard_attack_target = -1;
+    game->enemy_attack_ticks = 0;
+    game->enemy_attack_actor = -1;
+    game->enemy_attack_target = -1;
+    game->enemy_attack_damage = 0;
+    game->cinematic_skip_held = 0;
+    game->cinematic_skip_ticks = 0;
+    game->quit = false;
+    (void)memset(game->message, 0, sizeof game->message);
+    set_message(
+        game,
+        "Version-12 authored choices and campaign callbacks restored.");
+}
+
+static bool fail_save_boundary(char *error, size_t error_size,
+                               const char *family, int boundary,
+                               const char *reason)
+{
+    if (error && error_size)
+        (void)snprintf(
+            error, error_size, "%s boundary %d: %s",
+            family, boundary, reason);
+    return false;
+}
+
+static bool save_boundary_round_trip(const game_state *source,
+                                     game_mode expected_mode,
+                                     const char *family, int boundary,
+                                     char *error, size_t error_size)
+{
+    game_state expected;
+    game_state restored;
+    uint8_t first[GAME_SAVE_BYTES];
+    uint8_t second[GAME_SAVE_BYTES];
+    if (!source || !game_validate(source, NULL, 0u))
+        return fail_save_boundary(
+            error, error_size, family, boundary,
+            "source state is invalid");
+    if (game_save_encode(source, first) != GAME_SAVE_BYTES)
+        return fail_save_boundary(
+            error, error_size, family, boundary,
+            "source state did not encode");
+    if (!game_save_decode(&restored, first, sizeof first) ||
+        !game_validate(&restored, NULL, 0u))
+        return fail_save_boundary(
+            error, error_size, family, boundary,
+            "encoded state did not restore");
+    if (restored.mode != expected_mode)
+        return fail_save_boundary(
+            error, error_size, family, boundary,
+            "restored mode differs");
+    if (game_save_encode(&restored, second) != GAME_SAVE_BYTES ||
+        memcmp(first, second, sizeof first) != 0)
+        return fail_save_boundary(
+            error, error_size, family, boundary,
+            "canonical payload differs after restore");
+    (void)memset(&expected, 0, sizeof expected);
+    expected = *source;
+    normalize_save_boundary_transients(&expected);
+    if (memcmp(&expected, &restored, sizeof expected) != 0) {
+        const uint8_t *expected_bytes = (const uint8_t *)&expected;
+        const uint8_t *restored_bytes = (const uint8_t *)&restored;
+        char reason[96];
+        size_t difference = 0u;
+        while (difference < sizeof expected &&
+               expected_bytes[difference] == restored_bytes[difference])
+            difference++;
+        (void)snprintf(
+            reason, sizeof reason,
+            "durable state differs at byte %zu", difference);
+        return fail_save_boundary(
+            error, error_size, family, boundary,
+            reason);
+    }
+    return true;
+}
+
+static void stamp_save_boundary_state(game_state *game)
+{
+    if (!game) return;
+    game->credits = 314;
+    game->reputation = 3;
+    game->steps = 42u;
+    game->tick = 77u;
+    game->rng = UINT32_C(0x13579bdf);
+    game->campaign_hour = 19;
+    game->mission_flags |= UINT32_C(1);
+    game->consequence_flags |= UINT32_C(1);
+    game->contact_mask |= UINT32_C(1) << 1u;
+    game->clue_mask |= UINT32_C(1);
+    game->map_mask |= UINT32_C(1) << 1u;
+    game->key_item_mask |= UINT32_C(1);
+    game->inventory[1] = 1;
+    game->stash_ammo[0]++;
+    game->crew[0].loyalty = 6;
+    game->crew[0].edge =
+        maximum_int(0, game->crew[0].max_edge - 1);
+    game->faction_reputation[0] = 1;
+    game->contact_reputation[0] = 2;
+    game->contract_serial = 17u;
+    game->trace = 17;
+    game->matrix_trace_stage = CHUM_TRACE_ACQUIRING;
+    game->matrix_trace_consequence = 1;
+    game->matrix_mapped_low |= UINT32_C(1);
+    game->cinematic_reduced_motion = 1;
+    game->facility_area = game->area_id;
+    game->facility_alert = CHUM_ALERT_SUSPICIOUS;
+    game->facility_awareness = 35;
+    game->facility_noise = 7;
+    game->stealth_mode = 1;
+    game->facility_door_open = 1;
+    game->crew_posture[1] = CHUM_POSTURE_AGGRESSIVE;
+}
+
+static bool prepare_save_boundary_mode(game_state *game, game_mode mode)
+{
+    const chum_vendor *vendor;
+    if (!game) return false;
+    game_init(game);
+    switch (mode) {
+    case GAME_MODE_WORLD:
+        return true;
+    case GAME_MODE_ENCOUNTER:
+        return game_begin_encounter(game) == GAME_EVENT_ENCOUNTER;
+    case GAME_MODE_MATRIX:
+        return matrix_test_enter(game);
+    case GAME_MODE_DIALOGUE:
+        return prepare_dialogue_test_fixture(
+            game, 0, false, false, false);
+    case GAME_MODE_CINEMATIC:
+        return game_cinematic_start(game, 0) == GAME_EVENT_CINEMATIC;
+    case GAME_MODE_JOURNAL:
+        game->cinematic_seen_mask |= cinematic_bit(0);
+        return game_open_journal(game) == GAME_EVENT_CONFIRM &&
+               game->mode == GAME_MODE_JOURNAL;
+    case GAME_MODE_INTERLUDE:
+        return start_interlude(game, 0) == GAME_EVENT_CONFIRM;
+    case GAME_MODE_NEW_GAME:
+        game_begin_new_game(game);
+        return game->mode == GAME_MODE_NEW_GAME;
+    case GAME_MODE_CHARACTER:
+        return game_open_character(game) == GAME_EVENT_CONFIRM;
+    case GAME_MODE_INVENTORY:
+        return game_open_inventory(game) == GAME_EVENT_CONFIRM;
+    case GAME_MODE_VENDOR:
+        vendor = game_content_vendor(0);
+        if (!vendor) return false;
+        game->mission_stage = vendor->unlock_stage;
+        game->map_mask |=
+            UINT32_C(1) << (unsigned int)vendor->area_id;
+        return economy_place_at_contact(game, vendor->area_id) &&
+               game_open_vendor(game) == GAME_EVENT_CONFIRM &&
+               game->mode == GAME_MODE_VENDOR;
+    case GAME_MODE_SERVICES:
+        return game_open_services(game) == GAME_EVENT_CONFIRM;
+    case GAME_MODE_TERMINAL:
+        return game_open_terminal(game) == GAME_EVENT_CONFIRM;
+    }
+    return false;
+}
+
+bool game_save_boundary_selftest(char *error, size_t error_size,
+                                 chum_save_boundary_report *report)
+{
+    chum_save_boundary_report result = {0};
+    game_state game;
+    int boundary;
+    for (boundary = GAME_MODE_WORLD;
+         boundary <= GAME_MODE_TERMINAL; ++boundary) {
+        game_mode mode = (game_mode)boundary;
+        if (!prepare_save_boundary_mode(&game, mode))
+            return fail_save_boundary(
+                error, error_size, "mode", boundary,
+                "state setup failed");
+        stamp_save_boundary_state(&game);
+        game.quit = true;
+        set_message(&game, "Transient save-boundary marker.");
+        if (mode == GAME_MODE_WORLD) {
+            game.player_facing = GAME_PLAYER_RIGHT;
+            game.walk_ticks = 5u;
+            game.walk_phase = 9u;
+        } else if (mode == GAME_MODE_ENCOUNTER) {
+            game.standard_attack_ticks = 5;
+            game.standard_attack_actor = game.active_crew;
+            game.standard_attack_target = game.target_enemy;
+            game.enemy_attack_ticks = 4;
+            game.enemy_attack_actor = 0;
+            game.enemy_attack_target = game.active_crew;
+            game.enemy_attack_damage = 3;
+        } else if (mode == GAME_MODE_CINEMATIC) {
+            game.cinematic_skip_held = 1;
+            game.cinematic_skip_ticks = 3;
+        }
+        if (!save_boundary_round_trip(
+                &game, mode, "mode", boundary,
+                error, error_size))
+            return false;
+        result.modes++;
+    }
+
+    for (boundary = 0; boundary <= 4; ++boundary) {
+        game_init(&game);
+        stamp_save_boundary_state(&game);
+        if (boundary > 0) {
+            game.mission_id = 0;
+            game.mission_phase = boundary;
+            game.extraction_ready = boundary == 4;
+        }
+        if (!save_boundary_round_trip(
+                &game, GAME_MODE_WORLD, "mission phase", boundary,
+                error, error_size))
+            return false;
+        result.mission_phases++;
+    }
+
+    for (boundary = CHUM_CONTRACT_EMPTY;
+         boundary <= CHUM_CONTRACT_SETTLED; ++boundary) {
+        game_init(&game);
+        stamp_save_boundary_state(&game);
+        if (boundary != CHUM_CONTRACT_EMPTY) {
+            game.contact_mask =
+                (UINT32_C(1) << CHUM_CONTACT_COUNT) - UINT32_C(1);
+            game.map_mask =
+                (UINT32_C(1) << CHUM_AREA_COUNT) - UINT32_C(1);
+            if (!game_contract_generate(
+                    &game, UINT32_C(100) + (uint32_t)boundary))
+                return fail_save_boundary(
+                    error, error_size, "contract state", boundary,
+                    "state setup failed");
+            game.generated_contract.state =
+                (chum_contract_state)boundary;
+        }
+        if (!save_boundary_round_trip(
+                &game, GAME_MODE_WORLD, "contract state", boundary,
+                error, error_size))
+            return false;
+        result.contract_states++;
+    }
+
+    for (boundary = CHUM_ALERT_UNAWARE;
+         boundary <= CHUM_ALERT_LOCKDOWN; ++boundary) {
+        game_init(&game);
+        stamp_save_boundary_state(&game);
+        game.facility_alert = (chum_alert_level)boundary;
+        game.facility_awareness = boundary * 30;
+        if (!save_boundary_round_trip(
+                &game, GAME_MODE_WORLD, "alert level", boundary,
+                error, error_size))
+            return false;
+        result.alert_levels++;
+    }
+
+    for (boundary = CHUM_TRACE_CLEAR;
+         boundary <= CHUM_TRACE_RESOLVED; ++boundary) {
+        game_init(&game);
+        stamp_save_boundary_state(&game);
+        game.matrix_trace_stage =
+            (chum_matrix_trace_stage)boundary;
+        game.trace = boundary * 20;
+        game.matrix_trace_consequence =
+            boundary == CHUM_TRACE_RESOLVED;
+        if (!save_boundary_round_trip(
+                &game, GAME_MODE_WORLD, "Matrix trace stage", boundary,
+                error, error_size))
+            return false;
+        result.matrix_trace_stages++;
+    }
+
+    result.transient_fields = 14;
+    if (report) *report = result;
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
 static bool resolve_campaign_story(game_state *game, int expected_cinematic)
 {
     if (!game ||

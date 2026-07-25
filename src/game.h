@@ -827,6 +827,15 @@ typedef struct chum_contract_report {
     int highest_reward;
 } chum_contract_report;
 
+typedef struct chum_save_boundary_report {
+    int modes;
+    int mission_phases;
+    int contract_states;
+    int alert_levels;
+    int matrix_trace_stages;
+    int transient_fields;
+} chum_save_boundary_report;
+
 typedef struct game_profile {
     const char *id;
     const char *title;
@@ -1238,6 +1247,8 @@ bool game_infiltration_selftest(char *error, size_t error_size);
 bool game_special_selftest(char *error, size_t error_size);
 bool game_matrix_selftest(char *error, size_t error_size);
 bool game_dialogue_selftest(char *error, size_t error_size);
+bool game_save_boundary_selftest(char *error, size_t error_size,
+                                 chum_save_boundary_report *report);
 bool game_campaign_selftest(char *error, size_t error_size, uint32_t *hash);
 
 size_t game_save_encode(const game_state *game,
