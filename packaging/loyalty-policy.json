@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-RUNNER-007",
+  "bounds": {
+    "minimum": 0,
+    "maximum": 10,
+    "authored_delta_minimum": -5,
+    "authored_delta_maximum": 5
+  },
+  "sources": [
+    {
+      "id": "pay",
+      "events": {"pay": 1},
+      "runtime": "runner_contract_service",
+      "scope": "paid-rehiring"
+    },
+    {
+      "id": "abandonment",
+      "events": {"abandonment": -1},
+      "runtime": "escape_encounter",
+      "scope": "downed-runner-on-withdrawal"
+    },
+    {
+      "id": "friendly-harm",
+      "events": {"friendly_harm": -2},
+      "runtime": "use_tactical_item",
+      "scope": "allied-frag-blast"
+    },
+    {
+      "id": "mission-outcome",
+      "events": {
+        "success": 1,
+        "partial": -1,
+        "failure": -2,
+        "expired": -1
+      },
+      "runtime": "apply_generated_contract_loyalty",
+      "scope": "generated-contract-settlement"
+    },
+    {
+      "id": "dialogue-choice",
+      "events": {"dialogue": "authored--5-to-5"},
+      "runtime": "game_dialogue_choose",
+      "scope": "authored-runner-choice"
+    },
+    {
+      "id": "dismissal",
+      "events": {"dismissal": -1},
+      "runtime": "runner_contract_service",
+      "scope": "dismissed-runner"
+    }
+  ],
+  "thresholds": [
+    {
+      "id": "strained",
+      "minimum": 0,
+      "maximum": 2,
+      "contract_fee_percent": 150,
+      "ending_eligible": false
+    },
+    {
+      "id": "professional",
+      "minimum": 3,
+      "maximum": 6,
+      "contract_fee_percent": 100,
+      "ending_eligible": false
+    },
+    {
+      "id": "trusted",
+      "minimum": 7,
+      "maximum": 10,
+      "contract_fee_percent": 80,
+      "ending_eligible": true
+    }
+  ],
+  "persistence": {
+    "save_version": 12,
+    "payload_bytes": 4096,
+    "field": "crew[].loyalty",
+    "roundtrips": 1
+  },
+  "native_test": {
+    "function": "game_loyalty_selftest",
+    "command": "--loyalty-test",
+    "make_target": "test-loyalty",
+    "sources": 6,
+    "table_cases": 12,
+    "positive_cases": 3,
+    "negative_cases": 6,
+    "clamp_cases": 3,
+    "threshold_checks": 9,
+    "integration_paths": 6,
+    "roundtrips": 1
+  }
+}

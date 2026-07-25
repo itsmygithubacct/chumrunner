@@ -358,6 +358,26 @@ static int area_action_test(void)
     return EXIT_SUCCESS;
 }
 
+static int loyalty_test(void)
+{
+    char error[160];
+    chum_loyalty_report report = {0};
+    if (!game_loyalty_selftest(
+            error, sizeof error, &report)) {
+        (void)fprintf(
+            stderr, "FAIL loyalty: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS loyalty sources=%d cases=%d positive=%d negative=%d "
+        "clamps=%d thresholds=%d integrations=%d roundtrips=%d\n",
+        report.sources, report.table_cases,
+        report.positive_cases, report.negative_cases,
+        report.clamp_cases, report.threshold_checks,
+        report.integration_paths, report.roundtrips);
+    return EXIT_SUCCESS;
+}
+
 static int inventory_ownership_test(void)
 {
     char error[160];
@@ -2220,6 +2240,7 @@ static void usage(const char *program)
         "--store-availability-test | "
         "--save-boundary-test | --failure-test | --archetype-route-test | "
         "--advancement-test | --world-topology-test | --area-action-test | "
+        "--loyalty-test | "
         "--inventory-ownership-test | --inventory-verbs-test | "
         "--fixture-test DIR | --fixture-export FILE | "
         "--audio-test | --version]\n",
@@ -2260,6 +2281,8 @@ int main(int argc, char **argv)
         return world_topology_test();
     if (argc == 2 && strcmp(argv[1], "--area-action-test") == 0)
         return area_action_test();
+    if (argc == 2 && strcmp(argv[1], "--loyalty-test") == 0)
+        return loyalty_test();
     if (argc == 2 && strcmp(
             argv[1], "--inventory-ownership-test") == 0)
         return inventory_ownership_test();
@@ -2279,7 +2302,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.29.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.30.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

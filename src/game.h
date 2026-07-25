@@ -86,7 +86,7 @@
 #define GAME_EXPECTED_CHARACTER_RENDER_CRC UINT32_C(0xf3ad988b)
 #define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0xbf550ad5)
 #define GAME_EXPECTED_VENDOR_RENDER_CRC UINT32_C(0xa35f661d)
-#define GAME_EXPECTED_SERVICES_RENDER_CRC UINT32_C(0x4d1b277b)
+#define GAME_EXPECTED_SERVICES_RENDER_CRC UINT32_C(0x6b098bf5)
 #define GAME_EXPECTED_TERMINAL_RENDER_CRC UINT32_C(0x57264702)
 #define GAME_EXPECTED_CINEMATIC_FIRST_CRC UINT32_C(0x4396dc4d)
 #define GAME_EXPECTED_CINEMATIC_FINAL_CRC UINT32_C(0x7078d9a6)
@@ -193,6 +193,24 @@ typedef enum chum_runner_state {
     CHUM_RUNNER_RECOVERING = 2,
     CHUM_RUNNER_INCAPACITATED = 3
 } chum_runner_state;
+
+typedef enum chum_loyalty_event {
+    CHUM_LOYALTY_PAY = 0,
+    CHUM_LOYALTY_ABANDONMENT = 1,
+    CHUM_LOYALTY_FRIENDLY_HARM = 2,
+    CHUM_LOYALTY_MISSION_SUCCESS = 3,
+    CHUM_LOYALTY_MISSION_PARTIAL = 4,
+    CHUM_LOYALTY_MISSION_FAILURE = 5,
+    CHUM_LOYALTY_DIALOGUE = 6,
+    CHUM_LOYALTY_DISMISSAL = 7,
+    CHUM_LOYALTY_EVENT_COUNT = 8
+} chum_loyalty_event;
+
+typedef enum chum_loyalty_band {
+    CHUM_LOYALTY_STRAINED = 0,
+    CHUM_LOYALTY_PROFESSIONAL = 1,
+    CHUM_LOYALTY_TRUSTED = 2
+} chum_loyalty_band;
 
 typedef enum chum_action {
     CHUM_ACTION_AIM = 0,
@@ -982,6 +1000,17 @@ typedef struct chum_area_action_report {
     int fixture_executions;
 } chum_area_action_report;
 
+typedef struct chum_loyalty_report {
+    int sources;
+    int table_cases;
+    int positive_cases;
+    int negative_cases;
+    int clamp_cases;
+    int threshold_checks;
+    int integration_paths;
+    int roundtrips;
+} chum_loyalty_report;
+
 typedef struct game_profile {
     const char *id;
     const char *title;
@@ -1233,6 +1262,7 @@ const char *game_status_name(chum_status status);
 const char *game_attribute_name(chum_attribute attribute);
 const char *game_skill_name(chum_skill skill);
 const char *game_runner_state_name(chum_runner_state state);
+const char *game_loyalty_band_name(chum_loyalty_band band);
 const char *game_contact_kind_name(chum_contact_kind kind);
 const char *game_posture_name(chum_runner_posture posture);
 const char *game_alert_name(chum_alert_level alert);
@@ -1338,6 +1368,10 @@ game_event game_vendor_sell(game_state *game, int owner,
 const char *game_vendor_policy_name(chum_vendor_policy policy);
 game_event game_service_purchase(game_state *game, chum_service service,
                                  int owner);
+chum_loyalty_band game_loyalty_band_for(int loyalty);
+int game_loyalty_change(game_state *game, int crew_index,
+                        chum_loyalty_event event, int authored_delta);
+int game_runner_contract_cost(const game_state *game, int crew_index);
 game_event game_service_option_move(game_state *game, int direction);
 game_event game_cyberware_install(game_state *game, int owner,
                                   int equipment_id);
@@ -1415,6 +1449,9 @@ bool game_world_topology_selftest(
 bool game_area_action_selftest(
     char *error, size_t error_size,
     chum_area_action_report *report);
+bool game_loyalty_selftest(
+    char *error, size_t error_size,
+    chum_loyalty_report *report);
 bool game_save_boundary_selftest(char *error, size_t error_size,
                                  chum_save_boundary_report *report);
 bool game_campaign_selftest(char *error, size_t error_size, uint32_t *hash);

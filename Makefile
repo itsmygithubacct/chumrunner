@@ -70,6 +70,8 @@ WORLD_TOPOLOGY_POLICY := packaging/world-topology-policy.json
 WORLD_TOPOLOGY_CHECKER := tools/check_world_topology_policy.py
 AREA_ACTION_POLICY := packaging/area-action-policy.json
 AREA_ACTION_CHECKER := tools/check_area_action_policy.py
+LOYALTY_POLICY := packaging/loyalty-policy.json
+LOYALTY_CHECKER := tools/check_loyalty_policy.py
 INVENTORY_OWNERSHIP_POLICY := packaging/inventory-ownership-policy.json
 INVENTORY_OWNERSHIP_CHECKER := tools/check_inventory_ownership_policy.py
 INVENTORY_VERBS_POLICY := packaging/inventory-verbs-policy.json
@@ -117,7 +119,7 @@ $(CINEMATIC_GENERATED): $(CINEMATIC_SOURCE) $(CINEMATIC_COMPILER) | build
 build:
 	mkdir -p $@
 
-test: $(BIN) test-headless test-campaign test-economy test-store-availability test-contracts test-infiltration test-special test-matrix test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-inventory-ownership test-inventory-verbs test-fixtures test-content test-audio \
+test: $(BIN) test-headless test-campaign test-economy test-store-availability test-contracts test-infiltration test-special test-matrix test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-inventory-ownership test-inventory-verbs test-fixtures test-content test-audio \
 	test-graphics test-provenance test-link
 
 test-headless: $(BIN) | build
@@ -183,6 +185,11 @@ test-area-actions: $(BIN)
 	$(PYTHON) $(AREA_ACTION_CHECKER) \
 		$(AREA_ACTION_POLICY) --project-root .
 	./$(BIN) --area-action-test
+
+test-loyalty: $(BIN)
+	$(PYTHON) $(LOYALTY_CHECKER) \
+		$(LOYALTY_POLICY) --project-root .
+	./$(BIN) --loyalty-test
 
 test-inventory-ownership: $(BIN)
 	$(PYTHON) $(INVENTORY_OWNERSHIP_CHECKER) \
@@ -271,6 +278,10 @@ area-action-policy:
 	$(PYTHON) $(AREA_ACTION_CHECKER) \
 		$(AREA_ACTION_POLICY) --project-root .
 
+loyalty-policy:
+	$(PYTHON) $(LOYALTY_CHECKER) \
+		$(LOYALTY_POLICY) --project-root .
+
 inventory-ownership-policy:
 	$(PYTHON) $(INVENTORY_OWNERSHIP_CHECKER) \
 		$(INVENTORY_OWNERSHIP_POLICY) --project-root .
@@ -327,7 +338,7 @@ release-gate:
 	$(MAKE) dist
 
 DIST_DIR := dist
-DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.29.0.tar.gz
+DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.30.0.tar.gz
 
 dist: $(BIN) test-package
 
@@ -341,8 +352,8 @@ clean:
 	$(RM) -r build $(BIN) $(DIST_DIR)
 
 
-.PHONY: all test test-headless test-campaign test-economy test-store-availability test-contracts test-infiltration test-special test-matrix test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-inventory-ownership test-inventory-verbs test-fixtures test-content \
+.PHONY: all test test-headless test-campaign test-economy test-store-availability test-contracts test-infiltration test-special test-matrix test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-inventory-ownership test-inventory-verbs test-fixtures test-content \
 	test-audio test-graphics test-link audio audio-check test-shared test-clang sanitize \
 	test-provenance authoring-gate profile profile-complete compatibility \
 	content-schema save-boundary-policy failure-recovery-matrix \
-	archetype-route-matrix advancement-policy world-topology-policy area-action-policy inventory-ownership-policy inventory-verbs-policy store-availability-policy provenance release-gate dist test-package clean
+	archetype-route-matrix advancement-policy world-topology-policy area-action-policy loyalty-policy inventory-ownership-policy inventory-verbs-policy store-availability-policy provenance release-gate dist test-package clean

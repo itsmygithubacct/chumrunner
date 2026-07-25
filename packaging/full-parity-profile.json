@@ -24,7 +24,7 @@
     {"id": "CR-RUNNER-004", "priority": "P0", "status": "DONE", "evidence": ["src/game.h", "src/game.c", "src/main.c", "src/render.c", "packaging/advancement-policy.json", "tools/check_advancement_policy.py", "tests/test_advancement_policy.py", "tests/fixtures/save-v5.hex", "tests/fixtures/save-v6.hex", "Makefile"]},
     {"id": "CR-RUNNER-005", "priority": "P0", "status": "DONE", "evidence": ["src/game.h", "src/game.c", "src/main.c", "src/render.c"]},
     {"id": "CR-RUNNER-006", "priority": "P0", "status": "DONE", "evidence": ["content/campaign.json", "src/game.h", "src/game.c", "src/main.c", "src/render.c", "tests/fixtures/save-v6.hex"]},
-    {"id": "CR-RUNNER-007", "priority": "P1", "status": "PARTIAL", "evidence": ["src/game.h", "src/game.c"]},
+    {"id": "CR-RUNNER-007", "priority": "P1", "status": "DONE", "evidence": ["src/game.h", "src/game.c", "src/contracts.c", "src/main.c", "src/render.c", "packaging/loyalty-policy.json", "tools/check_loyalty_policy.py", "tests/test_loyalty_policy.py", "Makefile"]},
     {"id": "CR-RUNNER-008", "priority": "P1", "status": "DONE", "evidence": ["src/game.h", "src/game.c", "src/render.c"]},
     {"id": "CR-RUNNER-009", "priority": "P1", "status": "PARTIAL", "evidence": ["src/game.h", "src/game.c", "src/render.c"]},
     {"id": "CR-RUNNER-010", "priority": "P1", "status": "PARTIAL", "evidence": ["content/campaign.json", "src/game.h", "src/game.c"]},

@@ -257,6 +257,28 @@ static void history_push(game_state *game, const chum_contract *contract)
     game->contract_history[CHUM_CONTRACT_HISTORY_COUNT - 1] = *contract;
 }
 
+static void apply_generated_contract_loyalty(
+    game_state *game, const chum_contract *contract,
+    chum_contract_state resolution)
+{
+    chum_loyalty_event event;
+    int index;
+    if (!game || !contract ||
+        contract->source != CHUM_CONTRACT_GENERATED)
+        return;
+    if (resolution == CHUM_CONTRACT_SUCCESS)
+        event = CHUM_LOYALTY_MISSION_SUCCESS;
+    else if (resolution == CHUM_CONTRACT_PARTIAL)
+        event = CHUM_LOYALTY_MISSION_PARTIAL;
+    else if (resolution == CHUM_CONTRACT_FAILURE)
+        event = CHUM_LOYALTY_MISSION_FAILURE;
+    else
+        event = CHUM_LOYALTY_ABANDONMENT;
+    for (index = 0; index < CHUM_CREW_COUNT; ++index)
+        if (game->crew[index].runner_state != CHUM_RUNNER_AVAILABLE)
+            (void)game_loyalty_change(game, index, event, 0);
+}
+
 static int settle_contract(game_state *game, chum_contract *contract)
 {
     chum_contract_state resolution;
@@ -322,6 +344,7 @@ static int settle_contract(game_state *game, chum_contract *contract)
     contract->settled_reward = reward;
     contract->settlement_code = (int)resolution;
     if (!contract_transition(contract, CHUM_CONTRACT_SETTLED)) return -1;
+    apply_generated_contract_loyalty(game, contract, resolution);
     history_push(game, contract);
     return reward;
 }

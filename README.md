@@ -106,6 +106,11 @@ does not own game data or runtime logic.
 - Rook, Cipher, and Patch persist six attributes, six skills, physical and
   Stun condition, Edge, advancement, loyalty, availability, fee, recovery
   state, personal equipment ownership, and battlefield positions.
+- Loyalty is bounded from 0 to 10 and shown as STRAINED, PROFESSIONAL, or
+  TRUSTED. Paid rehiring, withdrawal with a downed teammate, allied blast
+  damage, repeatable-run settlement, authored dialogue, and dismissal all use
+  one event policy. Trust changes runner-contract quotes, while the TRUSTED
+  threshold remains part of the most stable ending route.
 - The character sheet explains every current derived score and upgrade cost.
   Advancement buys attributes or skills with hard caps and linked-attribute
   prerequisites. Matrix and Magic ranks are the program and spell expertise
@@ -363,6 +368,12 @@ attribute/skill/expertise paths, hard caps, linked-attribute prerequisites,
 the final-purchase rule, and v5/v6 migration behavior. `make
 advancement-policy` checks that contract statically; `make test-advancement`
 also replays every purchase and canonical save path.
+
+`packaging/loyalty-policy.json` locks all six trust sources, 0-10 clamps,
+STRAINED, PROFESSIONAL, and TRUSTED thresholds, contract-fee effects, and v12
+persistence. `make loyalty-policy` checks the runtime wiring; `make
+test-loyalty` also runs positive, negative, clamped, threshold, integration,
+and canonical save cases.
 
 `packaging/world-topology-policy.json` locks the append-only eight-district
 prefix, three interior node classes, all 20 bidirectional links, four gate

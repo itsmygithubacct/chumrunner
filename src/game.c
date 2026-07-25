@@ -297,6 +297,81 @@ static int clamp_int(int value, int minimum, int maximum)
     return minimum_int(maximum_int(value, minimum), maximum);
 }
 
+static const int LOYALTY_EVENT_DELTAS[CHUM_LOYALTY_EVENT_COUNT] = {
+    1,  /* paid contract */
+    -1, /* abandoned while down */
+    -2, /* harmed by a teammate */
+    1,  /* successful repeatable run */
+    -1, /* partial repeatable run */
+    -2, /* failed repeatable run */
+    0,  /* authored dialogue delta */
+    -1  /* dismissal */
+};
+
+static int loyalty_event_delta(chum_loyalty_event event,
+                               int authored_delta)
+{
+    if (event < CHUM_LOYALTY_PAY ||
+        event >= CHUM_LOYALTY_EVENT_COUNT)
+        return 0;
+    if (event == CHUM_LOYALTY_DIALOGUE)
+        return authored_delta >= -5 && authored_delta <= 5 ?
+               authored_delta : 0;
+    return authored_delta == 0 ? LOYALTY_EVENT_DELTAS[(int)event] : 0;
+}
+
+chum_loyalty_band game_loyalty_band_for(int loyalty)
+{
+    if (loyalty <= 2) return CHUM_LOYALTY_STRAINED;
+    if (loyalty <= 6) return CHUM_LOYALTY_PROFESSIONAL;
+    return CHUM_LOYALTY_TRUSTED;
+}
+
+const char *game_loyalty_band_name(chum_loyalty_band band)
+{
+    static const char *const names[] = {
+        "STRAINED", "PROFESSIONAL", "TRUSTED"
+    };
+    return band >= CHUM_LOYALTY_STRAINED &&
+           band <= CHUM_LOYALTY_TRUSTED ?
+           names[(int)band] : "?";
+}
+
+int game_loyalty_change(game_state *game, int crew_index,
+                        chum_loyalty_event event, int authored_delta)
+{
+    chum_crew_member *member;
+    int before;
+    int delta;
+    if (!game || crew_index < 0 || crew_index >= CHUM_CREW_COUNT ||
+        event < CHUM_LOYALTY_PAY || event >= CHUM_LOYALTY_EVENT_COUNT)
+        return 0;
+    delta = loyalty_event_delta(event, authored_delta);
+    member = &game->crew[crew_index];
+    before = member->loyalty;
+    member->loyalty = clamp_int(
+        before + delta, 0, CHUM_MAX_LOYALTY);
+    return member->loyalty - before;
+}
+
+int game_runner_contract_cost(const game_state *game, int crew_index)
+{
+    const chum_crew_member *member;
+    int fee;
+    if (!game || crew_index < 0 || crew_index >= CHUM_CREW_COUNT)
+        return -1;
+    member = &game->crew[crew_index];
+    fee = maximum_int(0, member->fee);
+    if (fee == 0) return 0;
+    if (game_loyalty_band_for(member->loyalty) ==
+            CHUM_LOYALTY_STRAINED)
+        return fee + maximum_int(1, fee / 2);
+    if (game_loyalty_band_for(member->loyalty) ==
+            CHUM_LOYALTY_TRUSTED)
+        return maximum_int(1, fee - maximum_int(1, fee / 5));
+    return fee;
+}
+
 static const chum_area *current_area(const game_state *game)
 {
     return game_content_area(game ? game->area_id : -1);
@@ -3261,9 +3336,12 @@ static int finale_ending_cinematic(const game_state *game)
     if (choice == 3) return CHUM_CINEMATIC_PRICE_OF_FRIENDS;
     if (choice != 1) return -1;
     high_trust =
-        game->crew[0].loyalty >= 7 &&
-        game->crew[1].loyalty >= 7 &&
-        game->crew[2].loyalty >= 7;
+        game_loyalty_band_for(game->crew[0].loyalty) ==
+            CHUM_LOYALTY_TRUSTED &&
+        game_loyalty_band_for(game->crew[1].loyalty) ==
+            CHUM_LOYALTY_TRUSTED &&
+        game_loyalty_band_for(game->crew[2].loyalty) ==
+            CHUM_LOYALTY_TRUSTED;
     return high_trust &&
            game_dialogue_recorded_choice(game, 10) == 2 ?
            CHUM_CINEMATIC_NO_ONE_IS_BAIT :
@@ -4377,6 +4455,7 @@ static game_event transit_service(game_state *game, int direction)
 static game_event runner_contract_service(game_state *game, int owner)
 {
     chum_crew_member *member;
+    int contract_cost;
     if (owner <= 0 || owner >= CHUM_CREW_COUNT) {
         set_message(game, "Rook cannot dismiss the player character.");
         return GAME_EVENT_CONFIRM;
@@ -4390,20 +4469,23 @@ static game_event runner_contract_service(game_state *game, int owner)
                 game_crew_name(owner));
             return GAME_EVENT_CONFIRM;
         }
-        if (game->credits < member->fee) {
+        contract_cost = game_runner_contract_cost(game, owner);
+        if (game->credits < contract_cost) {
             (void)snprintf(game->message, sizeof game->message,
                            "%s requires a %d-credit contract.",
-                           game_crew_name(owner), member->fee);
+                           game_crew_name(owner), contract_cost);
             return GAME_EVENT_CONFIRM;
         }
-        game->credits -= member->fee;
+        game->credits -= contract_cost;
         member->runner_state = CHUM_RUNNER_ACTIVE;
         member->recovery_runs = 0;
         member->hp = member->max_hp;
         member->stun = 0;
+        (void)game_loyalty_change(
+            game, owner, CHUM_LOYALTY_PAY, 0);
         (void)snprintf(game->message, sizeof game->message,
-                       "%s rejoins for %d credits.",
-                       game_crew_name(owner), member->fee);
+                       "%s rejoins for %d credits; paid terms restore trust.",
+                       game_crew_name(owner), contract_cost);
         return GAME_EVENT_REWARD;
     }
     if (member->runner_state != CHUM_RUNNER_ACTIVE) {
@@ -4415,7 +4497,8 @@ static game_event runner_contract_service(game_state *game, int owner)
         return GAME_EVENT_CONFIRM;
     }
     member->runner_state = CHUM_RUNNER_AVAILABLE;
-    member->loyalty = maximum_int(0, member->loyalty - 1);
+    (void)game_loyalty_change(
+        game, owner, CHUM_LOYALTY_DISMISSAL, 0);
     member->availability = maximum_int(0, member->availability - 5);
     member->status = CHUM_STATUS_CLEAR;
     member->overwatch = 0;
@@ -5026,7 +5109,9 @@ game_event game_dialogue_choose(game_state *game, int choice_index)
         };
     if (choice->loyalty_crew >= 0) {
         loyalty = clamp_int(
-            loyalty + choice->loyalty_delta, 0, CHUM_MAX_LOYALTY);
+            loyalty + loyalty_event_delta(
+                CHUM_LOYALTY_DIALOGUE, choice->loyalty_delta),
+            0, CHUM_MAX_LOYALTY);
         actions[action_count++] = (kilix_story_action){
             KILIX_STORY_ACTION_SET_COUNTER, 0u, loyalty
         };
@@ -5038,7 +5123,9 @@ game_event game_dialogue_choose(game_state *game, int choice_index)
     game->contact_mask = (uint32_t)(flags[0] >> 32);
     game->consequence_flags = (uint32_t)flags[1];
     if (choice->loyalty_crew >= 0)
-        game->crew[choice->loyalty_crew].loyalty = loyalty;
+        (void)game_loyalty_change(
+            game, choice->loyalty_crew,
+            CHUM_LOYALTY_DIALOGUE, choice->loyalty_delta);
     record_dialogue_choice(game, dialogue_id, choice_index);
 
     game->credits += choice->credit_delta;
@@ -5465,13 +5552,41 @@ static game_event use_tactical_item(game_state *game)
         actor->hp = minimum_int(actor->max_hp,
                                 actor->hp + game_content_item(0)->power);
         set_message(game, "Medpatch seals trauma and restores 30 HP.");
-    } else if (actor->inventory[1] > 0 && game->target_enemy >= 0) {
+    } else if (actor->inventory[1] > 0 &&
+               game->target_enemy >= 0 &&
+               game->target_enemy < game->enemy_count) {
         int target = game->target_enemy;
         int target_x = game->enemies[target].x;
         int target_y = game->enemies[target].y;
+        int friendly_hits = 0;
         int index;
         actor->inventory[1]--;
         facility_add_noise(game, 12);
+        for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+            chum_crew_member *friendly = &game->crew[index];
+            int friendly_damage;
+            if (index == game->active_crew ||
+                !member_conscious(friendly) ||
+                battle_distance(
+                    target_x, target_y,
+                    friendly->battle_x, friendly->battle_y) > 1)
+                continue;
+            friendly_damage = maximum_int(
+                1, game_content_item(1)->power / 2 -
+                   member_armor(friendly));
+            friendly->hp = maximum_int(
+                0, friendly->hp - friendly_damage);
+            friendly->status = CHUM_STATUS_BURNING;
+            (void)game_loyalty_change(
+                game, index, CHUM_LOYALTY_FRIENDLY_HARM, 0);
+            if (friendly->hp == 0) {
+                friendly->runner_state = CHUM_RUNNER_INCAPACITATED;
+                friendly->overwatch = 0;
+                friendly->sustained_spell = -1;
+                friendly->magic_barrier = 0;
+            }
+            friendly_hits++;
+        }
         for (index = 0;
              index < game->enemy_count &&
              game->mode == GAME_MODE_ENCOUNTER;
@@ -5487,9 +5602,15 @@ static game_event use_tactical_item(game_state *game)
                 break;
             game->enemies[index].status = CHUM_STATUS_BURNING;
         }
-        set_message(
-            game,
-            "Frag charge saturates the target zone; blast noise reaches security.");
+        if (friendly_hits > 0)
+            (void)snprintf(
+                game->message, sizeof game->message,
+                "Frag charge catches %d teammate%s; injury and lost trust persist.",
+                friendly_hits, friendly_hits == 1 ? "" : "s");
+        else
+            set_message(
+                game,
+                "Frag charge saturates the target zone; blast noise reaches security.");
     } else if (actor->inventory[2] > 0 && game->target_enemy >= 0) {
         int target = game->target_enemy;
         actor->inventory[2]--;
@@ -6815,7 +6936,8 @@ static game_event escape_encounter(game_state *game)
             member->max_stun - 1, member->max_stun / 2);
         member->runner_state = CHUM_RUNNER_RECOVERING;
         member->recovery_runs = 2;
-        member->loyalty = maximum_int(0, member->loyalty - 1);
+        (void)game_loyalty_change(
+            game, index, CHUM_LOYALTY_ABANDONMENT, 0);
         member->status = CHUM_STATUS_CLEAR;
         member->overwatch = 0;
     }
@@ -13315,6 +13437,7 @@ bool game_failure_selftest(char *error, size_t error_size,
         int contact;
         int employer_reputation;
         int contact_reputation;
+        int loyalty;
         if (!prepare_failure_contract(&game, UINT32_C(41)))
             return fail_failure_test(
                 error, error_size, case_id, "contract did not activate");
@@ -13324,6 +13447,7 @@ bool game_failure_selftest(char *error, size_t error_size,
         contact_reputation = game.contact_reputation[contact];
         credits = game.credits;
         reputation = game.reputation;
+        loyalty = game.crew[2].loyalty;
         if (game_contract_resolve(
                 &game, CHUM_CONTRACT_FAILURE,
                 CHUM_OUTCOME_LOUD) == GAME_EVENT_NONE ||
@@ -13332,6 +13456,7 @@ bool game_failure_selftest(char *error, size_t error_size,
             game.generated_contract.settled_reward != 0 ||
             game.credits != credits ||
             game.reputation != reputation - 1 ||
+            game.crew[2].loyalty != loyalty - 2 ||
             game.faction_reputation[employer] !=
                 employer_reputation - 2 ||
             game.contact_reputation[contact] !=
@@ -13352,12 +13477,14 @@ bool game_failure_selftest(char *error, size_t error_size,
     {
         const char *case_id = "contract-expiry-settlement";
         int deadline;
+        int loyalty;
         if (!prepare_failure_contract(&game, UINT32_C(43)))
             return fail_failure_test(
                 error, error_size, case_id, "contract did not activate");
         deadline = game.generated_contract.deadline;
         credits = game.credits;
         reputation = game.reputation;
+        loyalty = game.crew[2].loyalty;
         game_advance_campaign_time(&game, deadline + 1);
         if (game.generated_contract.state != CHUM_CONTRACT_EXPIRED ||
             game_contract_settle(&game) == GAME_EVENT_NONE ||
@@ -13365,6 +13492,7 @@ bool game_failure_selftest(char *error, size_t error_size,
             game.generated_contract.settled_reward != 0 ||
             game.credits != credits ||
             game.reputation != reputation - 1 ||
+            game.crew[2].loyalty != loyalty - 1 ||
             game.campaign_hour != deadline + 1 ||
             !generate_recovery_contract(&game, UINT32_C(44)) ||
             game.generated_contract.state != CHUM_CONTRACT_NEGOTIATION)
@@ -14613,6 +14741,254 @@ bool game_area_action_selftest(
         return fail_test(
             error, error_size,
             "area-action acceptance coverage is incomplete");
+    if (report) *report = result;
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
+static bool fail_loyalty_test(char *error, size_t error_size,
+                              const char *message)
+{
+    if (error && error_size)
+        (void)snprintf(
+            error, error_size, "%s",
+            message ? message : "loyalty test failed");
+    return false;
+}
+
+bool game_loyalty_selftest(
+    char *error, size_t error_size,
+    chum_loyalty_report *report)
+{
+    typedef struct loyalty_case {
+        chum_loyalty_event event;
+        int starting;
+        int authored_delta;
+        int expected;
+        int category;
+    } loyalty_case;
+    typedef struct threshold_case {
+        int loyalty;
+        chum_loyalty_band expected;
+    } threshold_case;
+    static const loyalty_case cases[] = {
+        {CHUM_LOYALTY_PAY, 5, 0, 6, 1},
+        {CHUM_LOYALTY_ABANDONMENT, 5, 0, 4, -1},
+        {CHUM_LOYALTY_FRIENDLY_HARM, 5, 0, 3, -1},
+        {CHUM_LOYALTY_MISSION_SUCCESS, 5, 0, 6, 1},
+        {CHUM_LOYALTY_MISSION_PARTIAL, 5, 0, 4, -1},
+        {CHUM_LOYALTY_MISSION_FAILURE, 5, 0, 3, -1},
+        {CHUM_LOYALTY_DIALOGUE, 5, 3, 8, 1},
+        {CHUM_LOYALTY_DIALOGUE, 5, -3, 2, -1},
+        {CHUM_LOYALTY_DISMISSAL, 5, 0, 4, -1},
+        {CHUM_LOYALTY_PAY, 10, 0, 10, 0},
+        {CHUM_LOYALTY_FRIENDLY_HARM, 0, 0, 0, 0},
+        {CHUM_LOYALTY_DIALOGUE, 9, 5, 10, 0}
+    };
+    static const threshold_case thresholds[] = {
+        {0, CHUM_LOYALTY_STRAINED},
+        {2, CHUM_LOYALTY_STRAINED},
+        {3, CHUM_LOYALTY_PROFESSIONAL},
+        {6, CHUM_LOYALTY_PROFESSIONAL},
+        {7, CHUM_LOYALTY_TRUSTED},
+        {10, CHUM_LOYALTY_TRUSTED}
+    };
+    static const int quote_loyalty[] = {2, 3, 7};
+    static const int quote_costs[] = {150, 100, 80};
+    chum_loyalty_report result = {0};
+    game_state game;
+    game_state restored;
+    uint8_t first[GAME_SAVE_BYTES];
+    uint8_t second[GAME_SAVE_BYTES];
+    size_t index;
+    int crew_index;
+
+    result.sources = 6;
+    for (index = 0u; index < sizeof cases / sizeof cases[0]; ++index) {
+        int applied;
+        game_init(&game);
+        game.crew[1].loyalty = cases[index].starting;
+        applied = game_loyalty_change(
+            &game, 1, cases[index].event,
+            cases[index].authored_delta);
+        if (game.crew[1].loyalty != cases[index].expected ||
+            applied != cases[index].expected - cases[index].starting)
+            return fail_loyalty_test(
+                error, error_size,
+                "table-driven loyalty delta or clamp failed");
+        result.table_cases++;
+        if (cases[index].category > 0)
+            result.positive_cases++;
+        else if (cases[index].category < 0)
+            result.negative_cases++;
+        else
+            result.clamp_cases++;
+    }
+    for (index = 0u;
+         index < sizeof thresholds / sizeof thresholds[0];
+         ++index) {
+        if (game_loyalty_band_for(thresholds[index].loyalty) !=
+            thresholds[index].expected)
+            return fail_loyalty_test(
+                error, error_size,
+                "loyalty band boundary failed");
+        result.threshold_checks++;
+    }
+    for (index = 0u;
+         index < sizeof quote_loyalty / sizeof quote_loyalty[0];
+         ++index) {
+        game_init(&game);
+        game.crew[2].fee = 100;
+        game.crew[2].loyalty = quote_loyalty[index];
+        if (game_runner_contract_cost(&game, 2) != quote_costs[index])
+            return fail_loyalty_test(
+                error, error_size,
+                "loyalty contract quote threshold failed");
+        result.threshold_checks++;
+    }
+
+    game_init(&game);
+    game.credits = 1000;
+    game.crew[2].loyalty = 5;
+    if (game_open_services(&game) == GAME_EVENT_NONE ||
+        game_service_purchase(
+            &game, CHUM_SERVICE_RUNNER_CONTRACT, 2) ==
+            GAME_EVENT_NONE ||
+        game.crew[2].runner_state != CHUM_RUNNER_AVAILABLE ||
+        game.crew[2].loyalty != 4)
+        return fail_loyalty_test(
+            error, error_size,
+            "dismissal did not apply its loyalty event");
+    result.integration_paths++;
+    {
+        int credits = game.credits;
+        int quote = game_runner_contract_cost(&game, 2);
+        if (game_service_purchase(
+                &game, CHUM_SERVICE_RUNNER_CONTRACT, 2) !=
+                GAME_EVENT_REWARD ||
+            game.crew[2].runner_state != CHUM_RUNNER_ACTIVE ||
+            game.crew[2].loyalty != 5 ||
+            game.credits != credits - quote)
+            return fail_loyalty_test(
+                error, error_size,
+                "paid rehiring did not apply its loyalty event");
+    }
+    result.integration_paths++;
+
+    {
+        int move_x;
+        int move_y;
+        int loyalty;
+        if (!setup_infiltration_fixture(&game, &move_x, &move_y) ||
+            game_move(&game, move_x, move_y) != GAME_EVENT_ENCOUNTER)
+            return fail_loyalty_test(
+                error, error_size,
+                "abandonment fixture did not start");
+        failure_down_member(&game.crew[2]);
+        loyalty = game.crew[2].loyalty;
+        if (game_back(&game) != GAME_EVENT_CONFIRM ||
+            game.crew[2].loyalty != loyalty - 1)
+            return fail_loyalty_test(
+                error, error_size,
+                "withdrawal did not apply abandonment loyalty");
+    }
+    result.integration_paths++;
+
+    {
+        int move_x;
+        int move_y;
+        int hp;
+        if (!setup_infiltration_fixture(&game, &move_x, &move_y) ||
+            game_move(&game, move_x, move_y) != GAME_EVENT_ENCOUNTER)
+            return fail_loyalty_test(
+                error, error_size,
+                "friendly-harm fixture did not start");
+        game.active_crew = 0;
+        game.action_points = CHUM_MAX_ACTION_POINTS;
+        game.target_enemy = 0;
+        game.enemies[0].x = 3;
+        game.enemies[0].y = 1;
+        game.enemies[0].hp = maximum_int(game.enemies[0].hp, 100);
+        game.enemies[0].max_hp =
+            maximum_int(game.enemies[0].max_hp, 100);
+        game.crew[0].battle_x = 1;
+        game.crew[0].battle_y = 1;
+        game.crew[0].inventory[1] = 1;
+        game.crew[1].battle_x = 3;
+        game.crew[1].battle_y = 2;
+        game.crew[1].loyalty = 5;
+        hp = game.crew[1].hp;
+        if (game_tactical_action(
+                &game, CHUM_ACTION_ITEM) == GAME_EVENT_NONE ||
+            game.crew[1].hp >= hp ||
+            game.crew[1].loyalty != 3 ||
+            game.crew[1].status != CHUM_STATUS_BURNING)
+            return fail_loyalty_test(
+                error, error_size,
+                "frag blast did not apply friendly harm and lost trust");
+    }
+    result.integration_paths++;
+
+    if (!prepare_failure_contract(&game, UINT32_C(47)))
+        return fail_loyalty_test(
+            error, error_size,
+            "mission-outcome fixture did not activate");
+    for (crew_index = 0; crew_index < CHUM_CREW_COUNT; ++crew_index)
+        game.crew[crew_index].loyalty = 5;
+    if (game_contract_resolve(
+            &game, CHUM_CONTRACT_FAILURE,
+            CHUM_OUTCOME_LOUD) == GAME_EVENT_NONE ||
+        game_contract_settle(&game) == GAME_EVENT_NONE)
+        return fail_loyalty_test(
+            error, error_size,
+            "mission-outcome fixture did not settle");
+    for (crew_index = 0; crew_index < CHUM_CREW_COUNT; ++crew_index)
+        if (game.crew[crew_index].loyalty != 3)
+            return fail_loyalty_test(
+                error, error_size,
+                "failed mission did not lower contracted crew loyalty");
+    result.integration_paths++;
+
+    if (!prepare_dialogue_test_fixture(
+            &game, 0, false, false, false))
+        return fail_loyalty_test(
+            error, error_size,
+            "dialogue loyalty fixture did not load");
+    {
+        const chum_dialogue_choice *choice =
+            &game_content_dialogue(0)->choices[0];
+        int loyalty = game.crew[choice->loyalty_crew].loyalty;
+        if (game_dialogue_choose(&game, 0) == GAME_EVENT_NONE ||
+            game.crew[choice->loyalty_crew].loyalty !=
+                clamp_int(
+                    loyalty + choice->loyalty_delta,
+                    0, CHUM_MAX_LOYALTY))
+            return fail_loyalty_test(
+                error, error_size,
+                "authored dialogue did not use the loyalty policy");
+    }
+    result.integration_paths++;
+
+    if (game_save_encode(&game, first) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, first, sizeof first) ||
+        game_save_encode(&restored, second) != GAME_SAVE_BYTES ||
+        memcmp(first, second, sizeof first) != 0)
+        return fail_loyalty_test(
+            error, error_size,
+            "loyalty result did not round-trip canonically");
+    result.roundtrips++;
+
+    if (result.sources != 6 ||
+        result.table_cases != 12 ||
+        result.positive_cases != 3 ||
+        result.negative_cases != 6 ||
+        result.clamp_cases != 3 ||
+        result.threshold_checks != 9 ||
+        result.integration_paths != 6 ||
+        result.roundtrips != 1)
+        return fail_loyalty_test(
+            error, error_size,
+            "loyalty acceptance coverage is incomplete");
     if (report) *report = result;
     if (error && error_size) error[0] = '\0';
     return true;

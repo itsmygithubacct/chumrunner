@@ -1935,19 +1935,23 @@ static void draw_services(ki_td_soft_renderer *renderer,
                    game_crew_name(game->economy_owner), game->credits);
     text_at(canvas, view, 18.0f, 16.0f, line, GAME_PROFILE.accent, 2);
     (void)snprintf(line, sizeof line,
-                   "HP %d/%d STUN %d/%d CYBER %d/%d MAGIC %d // %s",
+                   "HP %d/%d STUN %d/%d CYBER %d/%d MAGIC %d // %s // L%d %s",
                    member->hp, member->max_hp, member->stun,
                    member->max_stun,
                    game_cyberware_capacity_used(member),
                    CHUM_CYBERWARE_CAPACITY, game_magic_rating(member),
-                   game_runner_state_name(member->runner_state));
+                   game_runner_state_name(member->runner_state),
+                   member->loyalty,
+                   game_loyalty_band_name(
+                       game_loyalty_band_for(member->loyalty)));
     text_at(canvas, view, 18.0f, 44.0f, line, GAME_PROFILE.player, 1);
     for (index = 0; index < CHUM_SERVICE_COUNT; ++index) {
         bool selected = index == game->service_cursor;
         int price = prices[index];
         if (index == CHUM_SERVICE_RUNNER_CONTRACT)
             price = member->runner_state == CHUM_RUNNER_AVAILABLE ?
-                    member->fee : 0;
+                    game_runner_contract_cost(
+                        game, game->economy_owner) : 0;
         else if (index == CHUM_SERVICE_CYBERWARE_INSTALL &&
                  (member->installed_cyberware_mask &
                   (UINT32_C(1) <<
