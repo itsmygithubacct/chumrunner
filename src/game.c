@@ -650,19 +650,33 @@ static bool find_world_tile(const game_state *game, char wanted,
     return false;
 }
 
-static int nearby_contact(const game_state *game)
+static bool nearby_world_tile(const game_state *game, char wanted)
 {
     int x;
     int y;
+    if (!game) return false;
     for (y = 0; y < GAME_WORLD_ROWS; ++y) {
         for (x = 0; x < GAME_WORLD_COLUMNS; ++x) {
-            if (world_tile(game, x, y) != 'N') continue;
+            if (world_tile(game, x, y) != wanted) continue;
             if ((absolute_int(x - game->player_x) +
                  absolute_int(y - game->player_y)) <= 1)
-                return game->area_id;
+                return true;
         }
     }
-    return -1;
+    return false;
+}
+
+static int nearby_contact(const game_state *game)
+{
+    const chum_dialogue *dialogue;
+    if (!game || game->mission_stage < 0 ||
+        game->mission_stage >= CHUM_DIALOGUE_COUNT)
+        return -1;
+    dialogue = game_content_dialogue(game->mission_stage);
+    if (!dialogue || dialogue->area_id != game->area_id ||
+        !nearby_world_tile(game, 'N'))
+        return -1;
+    return game->mission_stage;
 }
 
 static int next_living_crew(const game_state *game, int after)
@@ -1265,7 +1279,7 @@ game_event game_open_vendor(game_state *game)
 {
     int index;
     if (!game || game->mode != GAME_MODE_WORLD ||
-        nearby_contact(game) < 0)
+        !nearby_world_tile(game, 'N'))
         return GAME_EVENT_NONE;
     for (index = 0; index < CHUM_VENDOR_COUNT; ++index) {
         const chum_vendor *vendor = game_content_vendor(index);
@@ -11359,13 +11373,17 @@ bool game_matrix_selftest(char *error, size_t error_size)
 }
 
 static bool prepare_dialogue_test_fixture(
-    game_state *game, bool high_social, bool has_callback, bool has_escrow)
+    game_state *game, int dialogue_id, bool high_social,
+    bool has_callback, bool has_escrow)
 {
     const chum_area *area;
+    const chum_dialogue *dialogue;
     if (!game) return false;
     game_init(game);
-    game->mission_stage = CHUM_MISSION_COUNT - 1;
-    game->area_id = CHUM_AREA_COUNT - 1;
+    dialogue = game_content_dialogue(dialogue_id);
+    if (!dialogue) return false;
+    game->mission_stage = dialogue_id;
+    game->area_id = dialogue->area_id;
     area = game_content_area(game->area_id);
     if (!area) return false;
     game->player_x = area->entry_x;
@@ -11374,7 +11392,7 @@ static bool prepare_dialogue_test_fixture(
         UINT32_C(1) |
         (UINT32_C(1) << (unsigned int)game->area_id);
     game->mode = GAME_MODE_DIALOGUE;
-    game->dialogue_id = CHUM_DIALOGUE_COUNT - 1;
+    game->dialogue_id = dialogue_id;
     game->dialogue_cursor = 0;
     game->crew[game->active_crew].skills[CHUM_SKILL_SOCIAL] =
         high_social ?
@@ -11384,9 +11402,9 @@ static bool prepare_dialogue_test_fixture(
                 attributes[CHUM_ATTRIBUTE_PRESENCE] + 1) : 0;
     if (has_escrow)
         game->key_item_mask |=
-            UINT32_C(1) << (unsigned int)(CHUM_KEY_ITEM_COUNT - 2);
+            UINT32_C(1) << 5u;
     if (has_callback) {
-        int prior_dialogue = CHUM_DIALOGUE_COUNT - 2;
+        int prior_dialogue = dialogue_id - 1;
         game->dialogue_flags |=
             UINT32_C(1) << (unsigned int)prior_dialogue;
         record_dialogue_choice(game, prior_dialogue, 0);
@@ -11396,14 +11414,20 @@ static bool prepare_dialogue_test_fixture(
 
 bool game_dialogue_selftest(char *error, size_t error_size)
 {
-    const int dialogue_id = CHUM_DIALOGUE_COUNT - 1;
-    const int prior_dialogue = CHUM_DIALOGUE_COUNT - 2;
-    const int escrow_id = CHUM_KEY_ITEM_COUNT - 2;
-    const int order_id = CHUM_KEY_ITEM_COUNT - 1;
-    const int clue_id = CHUM_CLUE_COUNT - 1;
+    const int dialogue_id = 6;
+    const int prior_dialogue = 5;
+    const int passenger_dialogue_id = 7;
+    const int passenger_prior_dialogue = 1;
+    const int escrow_id = 5;
+    const int order_id = 6;
+    const int clue_id = 8;
+    const int passenger_clue_id = 9;
     const int free_runners = CHUM_FACTION_COUNT - 1;
     const int kestrel = 1;
+    const int signal_union = 2;
     const chum_dialogue *dialogue = game_content_dialogue(dialogue_id);
+    const chum_dialogue *passenger_dialogue =
+        game_content_dialogue(passenger_dialogue_id);
     const chum_dialogue_choice *publish;
     const chum_dialogue_choice *leverage;
     const chum_dialogue_choice *break_order;
@@ -11418,6 +11442,7 @@ bool game_dialogue_selftest(char *error, size_t error_size)
     game_state callback;
     game_state knowledge;
     game_state knowledge_restored;
+    game_state passenger;
     chum_contract contract_before;
     uint8_t payload[GAME_SAVE_BYTES];
     uint8_t legacy_payload[GAME_SAVE_BYTES];
@@ -11436,7 +11461,10 @@ bool game_dialogue_selftest(char *error, size_t error_size)
     uint32_t contract_serial_before;
     int index;
 
-    if (!dialogue || dialogue->choice_count != 3u)
+    if (!dialogue || dialogue->choice_count != 3u ||
+        !passenger_dialogue ||
+        passenger_dialogue->choice_count != 3u ||
+        passenger_dialogue->area_id != 1)
         return fail_test(
             error, error_size,
             "authored three-route dialogue fixture is missing");
@@ -11444,7 +11472,8 @@ bool game_dialogue_selftest(char *error, size_t error_size)
     leverage = &dialogue->choices[1];
     break_order = &dialogue->choices[2];
 
-    if (!prepare_dialogue_test_fixture(&low, false, false, true))
+    if (!prepare_dialogue_test_fixture(
+            &low, dialogue_id, false, false, true))
         return fail_test(error, error_size,
                          "low-social dialogue fixture is invalid");
     publish_score = game_dialogue_choice_score(&low, publish);
@@ -11497,7 +11526,8 @@ bool game_dialogue_selftest(char *error, size_t error_size)
                 error, error_size,
                 "unavailable dialogue route mutated loyalty");
 
-    if (!prepare_dialogue_test_fixture(&gated, true, false, false) ||
+    if (!prepare_dialogue_test_fixture(
+            &gated, dialogue_id, true, false, false) ||
         game_dialogue_choice_available(
             &gated, publish, reason, sizeof reason) ||
         strcmp(reason, "KEY ITEM MISSING") != 0)
@@ -11519,7 +11549,7 @@ bool game_dialogue_selftest(char *error, size_t error_size)
                          "payment affordability condition did not gate");
 
     if (!prepare_dialogue_test_fixture(
-            &published, true, false, true))
+            &published, dialogue_id, true, false, true))
         return fail_test(error, error_size,
                          "publish-route fixture is invalid");
     credits_before = published.credits;
@@ -11553,7 +11583,8 @@ bool game_dialogue_selftest(char *error, size_t error_size)
             error, error_size,
             "social/item/contact/contract dialogue route failed");
 
-    if (!prepare_dialogue_test_fixture(&broken, false, false, false) ||
+    if (!prepare_dialogue_test_fixture(
+            &broken, dialogue_id, false, false, false) ||
         !game_dialogue_choice_available(
             &broken, break_order, reason, sizeof reason))
         return fail_test(error, error_size,
@@ -11572,7 +11603,7 @@ bool game_dialogue_selftest(char *error, size_t error_size)
                          "unconditional consequence route failed");
 
     if (!prepare_dialogue_test_fixture(
-            &conflict, false, false, false) ||
+            &conflict, dialogue_id, false, false, false) ||
         !game_contract_begin_story(&conflict, 0) ||
         game_save_encode(&conflict, payload) != GAME_SAVE_BYTES ||
         game_dialogue_choose(&conflict, 2) != GAME_EVENT_CONFIRM ||
@@ -11616,7 +11647,7 @@ bool game_dialogue_selftest(char *error, size_t error_size)
         return fail_test(
             error, error_size,
             "migrated choice callback did not survive v12 round trip");
-    callback.area_id = CHUM_AREA_COUNT - 1;
+    callback.area_id = dialogue->area_id;
     callback.player_x =
         game_content_area(callback.area_id)->entry_x;
     callback.player_y =
@@ -11667,10 +11698,58 @@ bool game_dialogue_selftest(char *error, size_t error_size)
             error, error_size,
             "clue did not persist its contact and destination unlocks");
 
+    game_init(&passenger);
+    passenger.mission_stage = passenger_dialogue_id;
+    passenger.area_id = passenger_dialogue->area_id;
+    passenger.map_mask =
+        (UINT32_C(1) << CHUM_AREA_COUNT) - UINT32_C(1);
+    passenger.player_x =
+        game_content_area(passenger.area_id)->entry_x;
+    passenger.player_y =
+        game_content_area(passenger.area_id)->entry_y;
+    passenger.active_crew = 1;
+    passenger.crew[1].attributes[CHUM_ATTRIBUTE_LOGIC] =
+        CHUM_ATTRIBUTE_MAX;
+    passenger.crew[1].skills[CHUM_SKILL_MATRIX] = CHUM_SKILL_MAX;
+    if (!route_world_to(&passenger, 'N') ||
+        game_action(&passenger) == GAME_EVENT_NONE ||
+        passenger.mode != GAME_MODE_DIALOGUE ||
+        passenger.dialogue_id != passenger_dialogue_id ||
+        game_dialogue_choice_available(
+            &passenger, &passenger_dialogue->choices[1],
+            reason, sizeof reason) ||
+        strcmp(reason, "PRIOR CHOICE LOCKED") != 0)
+        return fail_test(
+            error, error_size,
+            "revisited district did not expose its authored contact gate");
+    passenger.dialogue_flags |=
+        UINT32_C(1) << (unsigned int)passenger_prior_dialogue;
+    record_dialogue_choice(
+        &passenger, passenger_prior_dialogue, 0);
+    loyalty_before[1] = passenger.crew[1].loyalty;
+    if (!game_dialogue_choice_available(
+            &passenger, &passenger_dialogue->choices[1],
+            reason, sizeof reason) ||
+        game_dialogue_choose(&passenger, 1) == GAME_EVENT_NONE ||
+        game_dialogue_recorded_choice(
+            &passenger, passenger_dialogue_id) != 1 ||
+        passenger.mission_id != passenger_dialogue_id ||
+        passenger.story_contract.state != CHUM_CONTRACT_ACTIVE ||
+        passenger.story_contract.target_area != 1 ||
+        passenger.faction_reputation[signal_union] != 2 ||
+        passenger.contact_reputation[1] != 2 ||
+        passenger.crew[1].loyalty != loyalty_before[1] + 3 ||
+        (passenger.clue_mask &
+         (UINT32_C(1) << (unsigned int)passenger_clue_id)) == 0u)
+        return fail_test(
+            error, error_size,
+            "selective passenger restoration route failed");
+
     if (!game_validate(&published, error, error_size) ||
         !game_validate(&broken, error, error_size) ||
         !game_validate(&callback, error, error_size) ||
-        !game_validate(&knowledge_restored, error, error_size))
+        !game_validate(&knowledge_restored, error, error_size) ||
+        !game_validate(&passenger, error, error_size))
         return false;
     if (error && error_size) error[0] = '\0';
     return true;
@@ -11762,10 +11841,24 @@ static bool run_campaign_script(game_state *game)
     int mission_index;
     for (mission_index = 0; mission_index < CHUM_MISSION_COUNT;
          ++mission_index) {
+        const chum_dialogue *dialogue =
+            game_content_dialogue(mission_index);
         const chum_mission *mission;
-        if (!travel_to_area(game, mission_index) ||
-            !route_world_to(game, 'N'))
+        if (!dialogue) {
+            set_message(game, "Campaign replay found no authored dialogue.");
             return false;
+        }
+        if (!travel_to_area(game, dialogue->area_id)) {
+            (void)snprintf(
+                game->message, sizeof game->message,
+                "Campaign replay could not reach dialogue area %d.",
+                dialogue->area_id);
+            return false;
+        }
+        if (!route_world_to(game, 'N')) {
+            set_message(game, "Campaign replay could not reach its contact.");
+            return false;
+        }
         if (game_action(game) == GAME_EVENT_NONE ||
             game_dialogue_choice(game, mission_index != 1) == GAME_EVENT_NONE)
             return false;
@@ -11822,10 +11915,14 @@ bool game_campaign_selftest(char *error, size_t error_size, uint32_t *hash)
         if (error && error_size)
             (void)snprintf(error, error_size,
                            "campaign path failed stage=%d mission=%d phase=%d "
-                           "mode=%d area=%d hp=%d/%d/%d: %.48s",
+                           "mode=%d area=%d map=%08x clues=%08x "
+                           "hp=%d/%d/%d: %.48s",
                            first.mission_stage, first.mission_id,
                            first.mission_phase, (int)first.mode,
-                           first.area_id, first.crew[0].hp,
+                           first.area_id,
+                           (unsigned int)first.map_mask,
+                           (unsigned int)first.clue_mask,
+                           first.crew[0].hp,
                            first.crew[1].hp, first.crew[2].hp,
                            first.message);
         return false;

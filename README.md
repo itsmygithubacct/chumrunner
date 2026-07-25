@@ -8,7 +8,8 @@ consequences.
 
 ## Campaign and content
 
-The included campaign follows seven complete contracts across Null Market,
+The included campaign follows eight complete contracts across seven connected
+areas: Null Market,
 Azure Transit, Kestrel Lab, flooded Relay Six in Brine Ward, the Sump Gardens
 cooperative, Cinder Steps, and the Pale Quarter. Each has an authored contact
 conversation, mission site, battlefield, matrix objective, reward,
@@ -24,7 +25,12 @@ the Pale Quarter, where Field Order 71 can be published, used to leverage its
 commander, or broken in a direct confrontation. Choices can test a visible
 skill score, require or exchange key items, pay immediately, depend on an
 earlier decision, change faction/contact standing and loyalty, and start the
-shared contract lifecycle. Failure and withdrawal also leave campaign flags
+shared contract lifecycle. The next job returns to Azure Transit, where
+Cipher can publish every erased passenger identity, restore selected records
+through the Conductors, or extract everyone under protected names. Authored
+dialogues carry their own area IDs, so later contracts can revisit established
+districts without relying on campaign-index coordinates. Failure and
+withdrawal also leave campaign flags
 instead of silently resetting the run.
 
 Known brokers also source deterministic bodyguard, bounty, courier,
@@ -237,7 +243,7 @@ migration dispatcher; direct golden fixtures cover all eleven prior versions.
 world/dialogue/matrix/tactical/crew-recoil/hostile-attack/Brine Ward/Sump
 Gardens/Cinder Steps/Pale Quarter/two interlude/new-game/onboarding/character-sheet render
 goldens, an actually traversed
-seven-contract/50,000-tick campaign test, migration fixtures, generated-content
+eight-contract/50,000-tick campaign test, migration fixtures, generated-content
 freshness, deterministic cinematic and journal captures, cinematic
 trigger/replay/fallback coverage, catalog/audio validation, crash-safe
 save/load, shared-link audits, and 6,144 seeded economy campaigns covering
@@ -256,11 +262,12 @@ The Matrix replay compares all three decks, runs twelve programs and five ICE
 families, completes all eight authored and generated objective families,
 checks file and trace lifecycles plus two-way facility links, routes every
 damage channel, round-trips v12 state, and validates 10,000 generated systems.
-The dialogue replay executes all three Pale Quarter routes, checks visible
-Social thresholds, payment and key-item conditions, item exchange,
+The dialogue replay executes all three Pale Quarter routes and the
+Conductors-gated Azure restoration route, checks visible Social and Matrix
+thresholds, payment and key-item conditions, item exchange,
 faction/contact/loyalty consequences, contract settlement, unavailable-route
-immutability, clue-driven contact/map unlocks, and a later callback across
-v11 migration and a v12 round trip.
+immutability, clue-driven contact/map unlocks, district revisits, and later
+callbacks across v11 migration and a v12 round trip.
 `make release-gate` adds all shared-library suites, strict Clang warnings,
 ASan/UBSan, sound-provider auditing, a clean rebuild, and a deterministic
 self-contained archive in `dist/` with its SHA-256 file.
@@ -272,7 +279,7 @@ prints a PASS/FAIL/evidence line for every requirement.
 `make profile-complete` is the final completion gate; it deliberately remains
 red while any required item is partial or missing.
 
-`packaging/compatibility-policy.json` freezes 161 ordered campaign, cinematic,
+`packaging/compatibility-policy.json` freezes 166 ordered campaign, cinematic,
 archetype, ammunition, vendor, faction, contact, clue, run-family, and key-item
 IDs, including spells, cyberware, decks, programs, files, ICE, objectives, and
 systems, and save versions 1-12,

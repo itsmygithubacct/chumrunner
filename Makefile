@@ -211,7 +211,7 @@ release-gate:
 	$(MAKE) dist
 
 DIST_DIR := dist
-DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.13.0.tar.gz
+DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.14.0.tar.gz
 
 dist: $(BIN) test-package
 

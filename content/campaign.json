@@ -345,6 +345,13 @@
       "summary": "Field Order 71 links Kestrel's false evacuation to the Pale Quarter clearance.",
       "contact": "mara-velle-contact",
       "unlock_area": 6
+    },
+    {
+      "id": "relationship-sensor-swarm",
+      "title": "RELATIONSHIP SENSORS",
+      "summary": "The erased passenger archive exposes Kestrel sensors hidden in Brine Ward's repair swarm.",
+      "contact": "patch-runner",
+      "unlock_area": 3
     }
   ],
   "run_families": [
@@ -454,6 +461,11 @@
       "id": "field-order-71",
       "name": "FIELD ORDER 71",
       "summary": "Rook's sealed service record paired with Kestrel's current illegal order."
+    },
+    {
+      "id": "passenger-identity-archive",
+      "name": "PASSENGER IDENTITY ARCHIVE",
+      "summary": "The recovered legal identities of Azure Transit's erased detainees."
     }
   ],
   "missions": [
@@ -582,6 +594,24 @@
       "matrix_system": "gatehouse-control",
       "risk": 6,
       "deadline_hours": 12
+    },
+    {
+      "id": "no-such-passenger",
+      "name": "NO SUCH PASSENGER",
+      "brief": "Board an Azure train carrying detainees whose records claim they never arrived.",
+      "objective": "Stop the loop, extract the passengers, and decide how their erased identities return.",
+      "matrix_success": "The detention loop is open. Restore the passenger archive and extract.",
+      "target_area": 1,
+      "reward": 300,
+      "cinematic_id": 10,
+      "cinematic_trigger": "matrix",
+      "cinematic_requires_supportive": false,
+      "family": "matrix-run",
+      "employer_contact": "uncle-static-contact",
+      "faction": "signal-union",
+      "matrix_system": "ghost-carriage-detention",
+      "risk": 6,
+      "deadline_hours": 10
     }
   ],
   "dialogues": [
@@ -589,6 +619,7 @@
       "id": "mara-velle",
       "speaker": "MARA VELLE",
       "prompt": "The ledger can stay quiet, or Mara can buy loud insurance.",
+      "area": 0,
       "choices": [
         {
           "label": "QUIET PLAN",
@@ -625,6 +656,7 @@
       "id": "uncle-static",
       "speaker": "UNCLE STATIC",
       "prompt": "The passenger index can warn its subjects or buy leverage.",
+      "area": 1,
       "choices": [
         {
           "label": "SHARE INDEX",
@@ -661,6 +693,7 @@
       "id": "doctor-pale",
       "speaker": "DOCTOR PALE",
       "prompt": "Anja moves only after the crew defines protection.",
+      "area": 2,
       "choices": [
         {
           "label": "PROMISE COVER",
@@ -697,6 +730,7 @@
       "id": "nix-bell",
       "speaker": "NIX BELL",
       "prompt": "Relay Six holds proof and private addresses in one spool.",
+      "area": 3,
       "choices": [
         {
           "label": "REDACT FOR RECIPIENTS",
@@ -733,6 +767,7 @@
       "id": "edda-moss",
       "speaker": "EDDA MOSS",
       "prompt": "The cooperative can hold its vote or evacuate before midnight.",
+      "area": 4,
       "choices": [
         {
           "label": "PROTECT THE VOTE",
@@ -769,6 +804,7 @@
       "id": "finch-hunt",
       "speaker": "MARA VELLE",
       "prompt": "Finch can testify safely or face the clients he harmed.",
+      "area": 5,
       "choices": [
         {
           "label": "PROTECT FINCH",
@@ -805,6 +841,7 @@
       "id": "darrow-senn",
       "speaker": "DARROW SENN",
       "prompt": "Expose Field Order 71, coerce Senn, or burn it with his unit.",
+      "area": 6,
       "choices": [
         {
           "label": "PUBLISH BOTH ORDERS",
@@ -851,6 +888,60 @@
           "loyalty_crew": 0,
           "loyalty_delta": 1,
           "outcome": "loud",
+          "starts_contract": true
+        }
+      ]
+    },
+    {
+      "id": "static-passenger-loop",
+      "speaker": "UNCLE STATIC",
+      "prompt": "Restore identities, publish the archive, or erase the trail.",
+      "area": 1,
+      "choices": [
+        {
+          "label": "PUBLISH EVERY RECORD",
+          "result": "The archive becomes public evidence; hidden passengers lose the shelter of obscurity.",
+          "grant_clue": "relationship-sensor-swarm",
+          "grant_contact": "patch-runner",
+          "faction": "kestrel-combine",
+          "faction_reputation": -2,
+          "contact": "uncle-static-contact",
+          "contact_reputation": -1,
+          "loyalty_crew": 1,
+          "loyalty_delta": -2,
+          "outcome": "loud",
+          "starts_contract": true
+        },
+        {
+          "label": "RESTORE SELECTIVELY",
+          "result": "The Conductors and legal aid return identities without exposing the passengers in hiding.",
+          "skill": "matrix",
+          "difficulty": 9,
+          "grant_clue": "relationship-sensor-swarm",
+          "grant_contact": "patch-runner",
+          "requires_dialogue": "uncle-static",
+          "requires_choice": 0,
+          "faction": "signal-union",
+          "faction_reputation": 2,
+          "contact": "uncle-static-contact",
+          "contact_reputation": 2,
+          "loyalty_crew": 1,
+          "loyalty_delta": 3,
+          "outcome": "quiet",
+          "starts_contract": true
+        },
+        {
+          "label": "PRIVATE EXTRACTION",
+          "result": "Every passenger leaves under a safe name; Kestrel can still deny the train existed.",
+          "grant_clue": "relationship-sensor-swarm",
+          "grant_contact": "patch-runner",
+          "faction": "signal-union",
+          "faction_reputation": 1,
+          "contact": "uncle-static-contact",
+          "contact_reputation": 1,
+          "loyalty_crew": 1,
+          "loyalty_delta": 2,
+          "outcome": "quiet",
           "starts_contract": true
         }
       ]
@@ -1043,7 +1134,8 @@
     {"id": "relay-switchyard", "name": "RELAY SWITCHYARD", "owner": "signal-union", "tier": 2, "objective": "operate-device", "alert": "unaware", "rows": ["S.CD..E", "...#I..", "G.#U#.O", "..I#...", "X..D..."]},
     {"id": "watcher-grid", "name": "WATCHER GRID", "owner": "tide-assembly", "tier": 3, "objective": "disable-security", "alert": "alarmed", "rows": ["S.DC..E", ".#I#I#.", "G..U..O", ".I#.#I.", "X..D..."]},
     {"id": "witness-cartograph", "name": "WITNESS CARTOGRAPH", "owner": "sump-compact", "tier": 2, "objective": "map-system", "alert": "suspicious", "rows": ["S..C.DE", ".I#.#..", "G..U..O", "..#I#..", "X..D..."]},
-    {"id": "black-escrow", "name": "BLACK ESCROW", "owner": "free-runners", "tier": 4, "objective": "evade-security", "alert": "lockdown", "rows": ["S.CD..E", ".I#I#I.", "G..U..O", ".I#I#I.", "X..D..."]}
+    {"id": "black-escrow", "name": "BLACK ESCROW", "owner": "free-runners", "tier": 4, "objective": "evade-security", "alert": "lockdown", "rows": ["S.CD..E", ".I#I#I.", "G..U..O", ".I#I#I.", "X..D..."]},
+    {"id": "ghost-carriage-detention", "name": "GHOST CARRIAGE DETENTION", "owner": "kestrel-combine", "tier": 4, "objective": "alter-data", "alert": "lockdown", "rows": ["S.DC..E", ".I#I#I.", "G..U..O", ".I#D#I.", "X......"]}
   ],
   "ammunition": [
     {"id": "heavy-pistol-rounds", "name": "HEAVY PISTOL ROUNDS", "price": 12, "bundle": 10},
@@ -1157,7 +1249,8 @@
     ["..c....#..", "...#...#..", "...#......", ".c.......#", "....c.#...", "......#c..", ".........."],
     ["..c..#....", ".c...#..c.", ".....#....", ".c.......c", "..###.....", ".c....#...", "....c....."],
     ["..#..c....", ".c#.....c.", "..#.......", ".c....c...", "...###....", ".c......c.", ".....c...."],
-    ["..c...#...", "...c..#...", "..d...#...", "..h.o.....", "...###....", ".c..t....c", "....c....."]
+    ["..c...#...", "...c..#...", "..d...#...", "..h.o.....", "...###....", ".c..t....c", "....c....."],
+    ["..c..#....", ".c...#..c.", ".....#....", "..d..o..c.", "..h###....", ".c..t...c.", ".........."]
   ],
   "matrix": [
     "S.CD..E",

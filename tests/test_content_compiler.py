@@ -41,7 +41,7 @@ class CampaignCompilerTests(unittest.TestCase):
     def test_rejects_incomplete_campaign_scale(self) -> None:
         campaign = copy.deepcopy(self.campaign)
         campaign["missions"].pop()
-        self.rejected(campaign, "missions must be a list with 7 entries")
+        self.rejected(campaign, "missions must be a list with 8 entries")
 
     def test_rejects_duplicate_content_ids(self) -> None:
         campaign = copy.deepcopy(self.campaign)
@@ -68,6 +68,11 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign = copy.deepcopy(self.campaign)
         campaign["dialogues"][0]["choices"][0]["grant_contact"] = "missing"
         self.rejected(campaign, "grant_contact is unknown")
+
+    def test_rejects_unknown_dialogue_area(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["dialogues"][-1]["area"] = len(campaign["areas"])
+        self.rejected(campaign, "dialogue 7 area must be an integer")
 
     def test_rejects_forward_dialogue_callback(self) -> None:
         campaign = copy.deepcopy(self.campaign)

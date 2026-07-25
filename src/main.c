@@ -395,13 +395,17 @@ static int render_test(const char *path)
     }
 
     game_init(&game);
-    game.area_id = CHUM_AREA_COUNT - 1;
+    game.dialogue_id = CHUM_DIALOGUE_COUNT - 1;
+    game.area_id =
+        game_content_dialogue(game.dialogue_id)->area_id;
     game.player_x = game_content_area(game.area_id)->entry_x;
     game.player_y = game_content_area(game.area_id)->entry_y;
     game.mission_stage = CHUM_MISSION_COUNT - 1;
     game.mode = GAME_MODE_DIALOGUE;
-    game.dialogue_id = CHUM_DIALOGUE_COUNT - 1;
     game.dialogue_cursor = 2;
+    (void)snprintf(
+        game.message, sizeof game.message, "%s",
+        game_content_dialogue(game.dialogue_id)->prompt);
     if (!game_render(&renderer, &game)) {
         ki_td_soft_renderer_destroy(&renderer);
         return EXIT_FAILURE;
@@ -1660,7 +1664,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.13.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.14.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

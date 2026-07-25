@@ -20,7 +20,8 @@
       "dead-letters-live-wires",
       "sump-votes-at-midnight",
       "knife-with-a-receipt",
-      "the-last-good-order"
+      "the-last-good-order",
+      "no-such-passenger"
     ],
     "dialogues": [
       "mara-velle",
@@ -29,7 +30,8 @@
       "nix-bell",
       "edda-moss",
       "finch-hunt",
-      "darrow-senn"
+      "darrow-senn",
+      "static-passenger-loop"
     ],
     "interludes": [
       "low-tide-reveal",
@@ -122,7 +124,8 @@
       "relay-switchyard",
       "watcher-grid",
       "witness-cartograph",
-      "black-escrow"
+      "black-escrow",
+      "ghost-carriage-detention"
     ],
     "vendors": [
       "null-cooperative",
@@ -174,7 +177,8 @@
       "last-good-order",
       "razor-credit",
       "operator-handshake",
-      "fabricated-evacuation-order"
+      "fabricated-evacuation-order",
+      "relationship-sensor-swarm"
     ],
     "run_families": [
       "bodyguard-run",
@@ -192,7 +196,8 @@
       "message-spool",
       "vote-ledger",
       "escrow-provenance",
-      "field-order-71"
+      "field-order-71",
+      "passenger-identity-archive"
     ],
     "cinematics": [
       "the-missed-call",

@@ -529,6 +529,8 @@ bool game_content_validate(char *error, size_t error_size)
         if (!dialogue || !mission_family ||
             !dialogue->id || !dialogue->speaker ||
             !dialogue->prompt || strlen(dialogue->prompt) > 64u ||
+            dialogue->area_id < 0 ||
+            dialogue->area_id >= CHUM_AREA_COUNT ||
             !dialogue->choices ||
             dialogue->choice_count < 2u ||
             dialogue->choice_count > CHUM_DIALOGUE_CHOICE_MAX)

@@ -90,8 +90,8 @@ def validate(root: object) -> dict[str, object]:
             root.get("schema_version") != 1):
         fail("campaign schema_version must be 1")
     areas = require_list(root, "areas", 7)
-    missions = require_list(root, "missions", 7)
-    dialogues = require_list(root, "dialogues", 7)
+    missions = require_list(root, "missions", 8)
+    dialogues = require_list(root, "dialogues", 8)
     interludes = require_list(root, "interludes", 2)
     items = require_list(root, "items", 4)
     equipment = require_list(root, "equipment", 12)
@@ -101,17 +101,17 @@ def validate(root: object) -> dict[str, object]:
     matrix_files = require_list(root, "matrix_files", 8)
     matrix_ice = require_list(root, "matrix_ice", 5)
     matrix_objectives = require_list(root, "matrix_objectives", 8)
-    matrix_systems = require_list(root, "matrix_systems", 8)
+    matrix_systems = require_list(root, "matrix_systems", 9)
     ammunition = require_list(root, "ammunition", 3)
     vendors = require_list(root, "vendors", 5)
     factions = require_list(root, "factions", 5)
     contacts = require_list(root, "contacts", 12)
-    clues = require_list(root, "clues", 9)
+    clues = require_list(root, "clues", 10)
     run_families = require_list(root, "run_families", 7)
-    key_items = require_list(root, "key_items", 7)
+    key_items = require_list(root, "key_items", 8)
     starter_archetypes = require_list(root, "starter_archetypes", 3)
     enemies = require_list(root, "enemies", 6)
-    battlefields = require_list(root, "battlefields", 7)
+    battlefields = require_list(root, "battlefields", 8)
     ids: set[str] = set()
     for group_name in (
             "areas", "missions", "dialogues", "interludes", "items",
@@ -345,6 +345,13 @@ def validate(root: object) -> dict[str, object]:
             fail(f"dialogue {index} must be an object")
         check_text(dialogue.get("speaker"), f"dialogue {index} speaker", 95)
         check_text(dialogue.get("prompt"), f"dialogue {index} prompt", 64)
+        dialogue_area = check_integer(
+            dialogue.get("area"), f"dialogue {index} area",
+            0, len(areas) - 1
+        )
+        if not positions(area_rows[dialogue_area], "N").intersection(
+                area_reachable[dialogue_area]):
+            fail(f"dialogue {index} has no reachable contact")
         choices = dialogue.get("choices")
         if not isinstance(choices, list) or not 2 <= len(choices) <= 3:
             fail(f"dialogue {index} choices must contain 2-3 entries")
@@ -1139,6 +1146,7 @@ def emit(root: dict[str, object]) -> str:
             f"    {{{c_string(dialogue['id'])}, "
             f"{c_string(dialogue['speaker'])}, "
             f"{c_string(dialogue['prompt'])}, "
+            f"{dialogue['area']}, "
             f"CHUM_GENERATED_DIALOGUE_{dialogue_id}_CHOICES, "
             f"{len(dialogue['choices'])}u}},"
         )
