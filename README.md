@@ -164,7 +164,9 @@ does not own game data or runtime logic.
 - General, weapons, technical, magical, and restricted suppliers expose
   distinct stock and access policies. Prices include each catalog's markup and
   the buyer's visible Social discount; immediate buy/sell round trips always
-  lose value.
+  lose value. General and weapons counters stay open around the clock, while
+  the three specialist suppliers keep authored hours that can cross midnight.
+  The current day, local hour, phase, and supplier window remain visible.
 - AP AMMO has three supplier routes with visible cost and risk differences:
   Razor Counter is immediate public retail, Signal House spends one campaign
   hour on specialist sourcing, and Undertow Cache spends two hours plus one
@@ -274,6 +276,15 @@ physical, Matrix, extraction, and settlement paths. Each profile is replayed
 twice, compared byte for byte, and canonically round-tripped through v12 saves.
 The exact route contract is documented in
 `docs/campaign-route-replays.md`.
+
+The persistent campaign clock begins at 08:00 and divides each day into dawn,
+day, dusk, and night. Supplier schedules can close or cross midnight, dusk and
+night raise transit fares, and withdrawing from an optional street encounter
+at night costs four additional credits. Story and generated contract balance
+is unchanged. `./chumrunner --campaign-cadence-test` checks every boundary,
+supplier window, fare profile, atomic purchase rejection, and version-12 save
+round trip before graphics initialization. The exact behavior and acceptance
+contract are in `docs/campaign-cadence.md`.
 
 Inventory, supplier, and service screens use A/D to change runner or owner,
 W/S to select a row, and `X` to change inventory section. In inventory, `T`
@@ -587,6 +598,14 @@ target audits runtime lifecycle calls, headless ordering, public documentation,
 parity evidence, and release wiring; `make test-package` executes the same
 replay from the packaged binary.
 
+`packaging/campaign-cadence-policy.json` locks the 24-hour clock, four phase
+boundaries, five supplier schedules, ambient night-withdrawal pressure, and
+phase-sensitive transit fares. `make campaign-cadence-policy` audits authored
+content, runtime, UI, documentation, and release wiring;
+`make test-campaign-cadence` runs the deterministic native replay twice under
+distinct process markers, while `make test-package` repeats it from the
+packaged binary.
+
 `packaging/inventory-verbs-policy.json` locks inspect, use, equip, trade,
 single-round split, authored-bundle distribution, drop, and sell controls plus
 eleven invalid cases. `make inventory-verbs-policy` audits the dispatcher;
@@ -596,10 +615,12 @@ cannot be dropped, deleted, or sold.
 
 `packaging/store-availability-policy.json` locks five readable supplier
 classes, their authored catalogs, districts, progression thresholds, faction
-requirements, specialist qualifications, and the restricted contact gate.
+requirements, specialist qualifications, cadence windows, and the restricted
+contact gate.
 `make store-availability-policy` audits the content compiler and runtime;
 `make test-store-availability` admits every valid store, rejects wrong
-district/progression/qualification/contact/faction/reputation states, and
+district/progression/qualification/contact/faction/reputation/cadence states,
+and
 proves purchases recheck access without partially changing inventory.
 
 The runtime uses game-kit's five semantic audio buses for twelve one-shot cues

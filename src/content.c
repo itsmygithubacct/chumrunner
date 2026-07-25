@@ -419,6 +419,15 @@ bool game_content_validate(char *error, size_t error_size)
             vendor->unlock_stage < 0 ||
             vendor->unlock_stage > CHUM_MISSION_COUNT ||
             vendor->markup < 50 || vendor->markup > 200 ||
+            vendor->open_hour < 0 || vendor->open_hour >= 24 ||
+            vendor->close_hour < 0 || vendor->close_hour >= 24 ||
+            ((vendor->policy == CHUM_VENDOR_GENERAL ||
+              vendor->policy == CHUM_VENDOR_WEAPONS) &&
+             vendor->open_hour != vendor->close_hour) ||
+            ((vendor->policy == CHUM_VENDOR_TECHNICAL ||
+              vendor->policy == CHUM_VENDOR_MAGICAL ||
+              vendor->policy == CHUM_VENDOR_RESTRICTED) &&
+             vendor->open_hour == vendor->close_hour) ||
             (vendor->item_mask & ~valid_items) != 0u ||
             (vendor->ammo_mask & ~valid_ammo) != 0u ||
             (vendor->equipment_mask & ~valid_equipment) != 0u)

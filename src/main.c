@@ -171,6 +171,27 @@ static int campaign_routes_test(void)
     return EXIT_SUCCESS;
 }
 
+static int campaign_cadence_test(void)
+{
+    char error[192];
+    chum_campaign_cadence_report report = {0};
+    if (!game_campaign_cadence_selftest(
+            error, sizeof error, &report)) {
+        (void)fprintf(stderr, "FAIL campaign cadence: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS campaign-cadence phases=%d boundaries=%d "
+        "vendors=%d/%d encounters=%d fares=%d/%d "
+        "transactions=%d roundtrips=%d\n",
+        report.phases, report.boundary_checks,
+        report.vendor_open_checks, report.vendor_closed_checks,
+        report.encounter_comparisons, report.transit_fare_checks,
+        report.transit_transactions, report.transaction_rechecks,
+        report.canonical_roundtrips);
+    return EXIT_SUCCESS;
+}
+
 static int economy_test(void)
 {
     char error[160];
@@ -212,11 +233,12 @@ static int store_availability_test(void)
     (void)printf(
         "PASS store-availability stores=%d classes=%d admitted=%d "
         "district=%d progression=%d qualification=%d contact=%d "
-        "faction=%d reputation=%d transaction=%d\n",
+        "faction=%d reputation=%d schedule=%d transaction=%d\n",
         report.stores, report.classes, report.admissions,
         report.district_rejections, report.progression_rejections,
         report.qualification_rejections, report.contact_rejections,
         report.faction_rejections, report.reputation_rejections,
+        report.schedule_rejections,
         report.transaction_rechecks);
     return EXIT_SUCCESS;
 }
@@ -3305,6 +3327,7 @@ static void usage(const char *program)
         "usage: %s [--selftest | --render-test FILE | "
         "--cinematic-test FILE | --save-test DIR | --campaign-test | "
         "--campaign-routes-test | "
+        "--campaign-cadence-test | "
         "--economy-test | --contract-test | --infiltration-test | "
         "--combat-choice-test | --recovery-economy-test | "
         "--special-test | --matrix-test | "
@@ -3334,6 +3357,9 @@ int main(int argc, char **argv)
     if (argc == 2 &&
         strcmp(argv[1], "--campaign-routes-test") == 0)
         return campaign_routes_test();
+    if (argc == 2 &&
+        strcmp(argv[1], "--campaign-cadence-test") == 0)
+        return campaign_cadence_test();
     if (game_graphics_init()) (void)atexit(game_graphics_shutdown);
     if (argc == 1)
         return run_interactive(
@@ -3429,7 +3455,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.43.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.44.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

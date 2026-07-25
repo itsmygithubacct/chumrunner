@@ -1460,11 +1460,91 @@ const char *game_vendor_policy_name(chum_vendor_policy policy)
            names[(int)policy] : "INVALID";
 }
 
+int game_campaign_local_hour(const game_state *game)
+{
+    int campaign_hour = game ? game->campaign_hour : 0;
+    return (
+        campaign_hour % CHUM_CAMPAIGN_DAY_HOURS +
+        CHUM_CAMPAIGN_START_LOCAL_HOUR
+    ) % CHUM_CAMPAIGN_DAY_HOURS;
+}
+
+int game_campaign_day(const game_state *game)
+{
+    return game ? game->campaign_hour / CHUM_CAMPAIGN_DAY_HOURS + 1 : 1;
+}
+
+static int campaign_hour_from_local(int local_hour)
+{
+    return (
+        local_hour - CHUM_CAMPAIGN_START_LOCAL_HOUR +
+        CHUM_CAMPAIGN_DAY_HOURS
+    ) % CHUM_CAMPAIGN_DAY_HOURS;
+}
+
+chum_campaign_phase game_campaign_phase_for(const game_state *game)
+{
+    int hour = game_campaign_local_hour(game);
+    if (hour >= 5 && hour < 8) return CHUM_CAMPAIGN_DAWN;
+    if (hour >= 8 && hour < 18) return CHUM_CAMPAIGN_DAY;
+    if (hour >= 18 && hour < 21) return CHUM_CAMPAIGN_DUSK;
+    return CHUM_CAMPAIGN_NIGHT;
+}
+
+const char *game_campaign_phase_name(chum_campaign_phase phase)
+{
+    static const char *const names[CHUM_CAMPAIGN_PHASE_COUNT] = {
+        "DAWN", "DAY", "DUSK", "NIGHT"
+    };
+    return phase >= CHUM_CAMPAIGN_DAWN &&
+           phase < CHUM_CAMPAIGN_PHASE_COUNT ?
+           names[(int)phase] : "INVALID";
+}
+
+int game_campaign_encounter_pressure(const game_state *game)
+{
+    return game_campaign_phase_for(game) == CHUM_CAMPAIGN_NIGHT ? 1 : 0;
+}
+
+static bool local_hour_in_window(int hour, int open_hour, int close_hour)
+{
+    if (open_hour == close_hour) return true;
+    if (open_hour < close_hour)
+        return hour >= open_hour && hour < close_hour;
+    return hour >= open_hour || hour < close_hour;
+}
+
+bool game_vendor_schedule_open(const game_state *game, int vendor_id)
+{
+    const chum_vendor *vendor = game_content_vendor(vendor_id);
+    return game && vendor &&
+           local_hour_in_window(
+               game_campaign_local_hour(game),
+               vendor->open_hour, vendor->close_hour);
+}
+
+int game_transit_fare(const game_state *game, int direction)
+{
+    int fare;
+    chum_campaign_phase phase;
+    if (!game || (direction != -1 && direction != 1)) return -1;
+    fare = direction > 0 ? 12 : 8;
+    phase = game_campaign_phase_for(game);
+    if (phase == CHUM_CAMPAIGN_DUSK)
+        fare += CHUM_TRANSIT_DUSK_SURCHARGE;
+    else if (phase == CHUM_CAMPAIGN_NIGHT)
+        fare += CHUM_TRANSIT_NIGHT_SURCHARGE;
+    return fare;
+}
+
 static bool vendor_policy_accessible(const game_state *game,
                                      const chum_vendor *vendor)
 {
     int index;
     if (!game || !vendor || game->area_id != vendor->area_id ||
+        !local_hour_in_window(
+            game_campaign_local_hour(game),
+            vendor->open_hour, vendor->close_hour) ||
         game->mission_stage < vendor->unlock_stage ||
         vendor->faction_id < 0 ||
         vendor->faction_id >= CHUM_FACTION_COUNT ||
@@ -1578,6 +1658,14 @@ game_event game_open_vendor(game_state *game)
     for (index = 0; index < CHUM_VENDOR_COUNT; ++index) {
         const chum_vendor *vendor = game_content_vendor(index);
         if (!vendor || vendor->area_id != game->area_id) continue;
+        if (!game_vendor_schedule_open(game, index)) {
+            (void)snprintf(
+                game->message, sizeof game->message,
+                "%s is closed at %02d:00; hours %02d:00-%02d:00.",
+                vendor->name, game_campaign_local_hour(game),
+                vendor->open_hour, vendor->close_hour);
+            return GAME_EVENT_CONFIRM;
+        }
         if (!vendor_policy_accessible(game, vendor)) {
             set_message(game,
                         "This supplier requires more progress, skill, or trust.");
@@ -3884,7 +3972,9 @@ game_event game_begin_encounter(game_state *game)
             CHUM_STATUS_CLEAR, enemy_positions[index][0],
             enemy_positions[index][1],
             restricted && game->facility_alert < CHUM_ALERT_ALARMED ? 0 : 1,
-            3, 6, archetype->morale, 0
+            3, 6,
+            archetype->morale,
+            0
         };
     }
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
@@ -3906,13 +3996,15 @@ game_event game_begin_encounter(game_state *game)
         game->facility_alert >= CHUM_ALERT_ALARMED ? 2 : 0;
     game->flash_ticks = 8;
     (void)snprintf(game->message, sizeof game->message,
-                   "%d hostiles // %s origin // %s alert // %d AP.",
+                   "%d hostiles // %s origin // %s alert // %s // %d AP.",
                    game->enemy_count,
                    game->encounter_origin == CHUM_ENCOUNTER_SOCIAL ? "SOCIAL" :
                    (game->encounter_origin == CHUM_ENCOUNTER_MATRIX ? "MATRIX" :
                     (game->encounter_origin == CHUM_ENCOUNTER_REINFORCEMENT ?
                      "RESPONSE" : "WORLD")),
                    game_alert_name(game->facility_alert),
+                   game_campaign_phase_name(
+                       game_campaign_phase_for(game)),
                    CHUM_MAX_ACTION_POINTS);
     return GAME_EVENT_ENCOUNTER;
 }
@@ -4687,7 +4779,9 @@ static game_event transit_service(game_state *game, int direction)
     int destination_id = game->area_id + direction;
     int maximum_unlocked =
         minimum_int(CHUM_DISTRICT_COUNT - 1, game->mission_stage + 1);
-    int cost = direction > 0 ? 12 : 8;
+    int cost = game_transit_fare(game, direction);
+    chum_campaign_phase departure_phase =
+        game_campaign_phase_for(game);
     if (!source || source->kind != CHUM_AREA_EXTERIOR ||
         destination_id < 0 ||
         destination_id >= CHUM_DISTRICT_COUNT ||
@@ -4730,9 +4824,11 @@ static game_event transit_service(game_state *game, int direction)
     game->mode = GAME_MODE_WORLD;
     game->vendor_id = -1;
     game_advance_campaign_time(game, 1);
-    (void)snprintf(game->message, sizeof game->message,
-                   "%s transit costs %d credits; return routes remain open.",
-                   direction > 0 ? "Outbound" : "Inbound", cost);
+    (void)snprintf(
+        game->message, sizeof game->message,
+        "%s transit costs %d credits at %s; return routes remain open.",
+        direction > 0 ? "Outbound" : "Inbound", cost,
+        game_campaign_phase_name(departure_phase));
     return GAME_EVENT_REWARD;
 }
 
@@ -7312,6 +7408,12 @@ static game_event escape_encounter(game_state *game)
     cost = 8 + (int)game->facility_alert * 4 +
            game->reinforcement_waves * 3 +
            game->escape_pressure * 2;
+    if (game->encounter_origin == CHUM_ENCOUNTER_WORLD &&
+        !facility_active(game) &&
+        game->mission_id < 0 &&
+        game->story_contract.state != CHUM_CONTRACT_ACTIVE &&
+        game->generated_contract.state != CHUM_CONTRACT_ACTIVE)
+        cost += game_campaign_encounter_pressure(game) * 4;
     game->credits = maximum_int(0, game->credits - cost);
     game->escape_pressure++;
     game_advance_campaign_time(
@@ -10366,6 +10468,7 @@ bool game_economy_selftest(char *error, size_t error_size,
 
     game_init(&game);
     game.mission_stage = 2;
+    game.campaign_hour = campaign_hour_from_local(16);
     if (!economy_place_at_contact(&game, 3) ||
         game_open_vendor(&game) == GAME_EVENT_NONE ||
         game.mode != GAME_MODE_WORLD)
@@ -10374,6 +10477,7 @@ bool game_economy_selftest(char *error, size_t error_size,
     game_init(&game);
     game.mission_stage = 4;
     game.reputation = 4;
+    game.campaign_hour = campaign_hour_from_local(18);
     if (!economy_place_at_contact(&game, 4) ||
         game_open_vendor(&game) == GAME_EVENT_NONE ||
         game.mode != GAME_MODE_WORLD)
@@ -10384,6 +10488,9 @@ bool game_economy_selftest(char *error, size_t error_size,
         const chum_vendor *vendor = game_content_vendor(vendor_id);
         game_init(&game);
         game.mission_stage = vendor->unlock_stage;
+        if (vendor->open_hour != vendor->close_hour)
+            game.campaign_hour =
+                campaign_hour_from_local(vendor->open_hour);
         if (vendor->policy == CHUM_VENDOR_MAGICAL &&
             !apply_starter_archetype(&game, CHUM_ARCHETYPE_EMBER_SEER))
             return fail_test(error, error_size,
@@ -10847,6 +10954,9 @@ static bool store_prepare_vendor_access(
     }
     game->faction_reputation[vendor->faction_id] =
         faction_reputation;
+    if (vendor->open_hour != vendor->close_hour)
+        game->campaign_hour =
+            campaign_hour_from_local(vendor->open_hour);
     game->map_mask |=
         UINT32_C(1) << (unsigned int)vendor->area_id;
     return economy_place_at_contact(game, vendor->area_id);
@@ -10901,6 +11011,16 @@ bool game_store_availability_selftest(
                 error, error_size,
                 "valid authored store access was rejected");
         result.admissions++;
+
+        if (vendor->open_hour != vendor->close_hour) {
+            game.campaign_hour =
+                campaign_hour_from_local(vendor->close_hour);
+            if (vendor_policy_accessible(&game, vendor))
+                return fail_test(
+                    error, error_size,
+                    "store availability ignored its authored hours");
+            result.schedule_rejections++;
+        }
 
         if (!store_prepare_vendor_access(&game, vendor_id))
             return fail_test(
@@ -11042,10 +11162,197 @@ bool game_store_availability_selftest(
         result.contact_rejections != 2 ||
         result.faction_rejections != 1 ||
         result.reputation_rejections != 1 ||
+        result.schedule_rejections != 3 ||
         result.transaction_rechecks != 1)
         return fail_test(
             error, error_size,
             "store availability coverage is incomplete");
+    if (report) *report = result;
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
+bool game_campaign_cadence_selftest(
+    char *error, size_t error_size,
+    chum_campaign_cadence_report *report)
+{
+    static const int boundary_hours[8] =
+        {4, 5, 7, 8, 17, 18, 20, 21};
+    static const chum_campaign_phase boundary_phases[8] = {
+        CHUM_CAMPAIGN_NIGHT,
+        CHUM_CAMPAIGN_DAWN,
+        CHUM_CAMPAIGN_DAWN,
+        CHUM_CAMPAIGN_DAY,
+        CHUM_CAMPAIGN_DAY,
+        CHUM_CAMPAIGN_DUSK,
+        CHUM_CAMPAIGN_DUSK,
+        CHUM_CAMPAIGN_NIGHT
+    };
+    static const int phase_hours[CHUM_CAMPAIGN_PHASE_COUNT] =
+        {6, 8, 18, 21};
+    static const int outbound_fares[CHUM_CAMPAIGN_PHASE_COUNT] =
+        {12, 12, 14, 16};
+    static const int inbound_fares[CHUM_CAMPAIGN_PHASE_COUNT] =
+        {8, 8, 10, 12};
+    static const char *const phase_names[CHUM_CAMPAIGN_PHASE_COUNT] = {
+        "DAWN", "DAY", "DUSK", "NIGHT"
+    };
+    chum_campaign_cadence_report result = {0};
+    game_state game;
+    game_state restored;
+    uint8_t first[GAME_SAVE_BYTES];
+    uint8_t second[GAME_SAVE_BYTES];
+    int day_withdrawal_cost;
+    int night_withdrawal_cost;
+    int index;
+
+    result.phases = CHUM_CAMPAIGN_PHASE_COUNT;
+    for (index = 0; index < 8; ++index) {
+        game_init(&game);
+        game.campaign_hour =
+            campaign_hour_from_local(boundary_hours[index]);
+        if (game_campaign_local_hour(&game) != boundary_hours[index] ||
+            game_campaign_phase_for(&game) != boundary_phases[index] ||
+            strcmp(
+                game_campaign_phase_name(boundary_phases[index]),
+                phase_names[(int)boundary_phases[index]]) != 0)
+            return fail_test(
+                error, error_size,
+                "campaign cadence boundary classification differs");
+        result.boundary_checks++;
+    }
+
+    for (index = 0; index < CHUM_VENDOR_COUNT; ++index) {
+        const chum_vendor *vendor = game_content_vendor(index);
+        if (!vendor || !store_prepare_vendor_access(&game, index) ||
+            !game_vendor_schedule_open(&game, index) ||
+            !vendor_policy_accessible(&game, vendor))
+            return fail_test(
+                error, error_size,
+                "campaign cadence rejected an open supplier window");
+        result.vendor_open_checks++;
+        if (vendor->open_hour == vendor->close_hour) continue;
+        game.campaign_hour =
+            campaign_hour_from_local(vendor->close_hour);
+        if (game_vendor_schedule_open(&game, index) ||
+            vendor_policy_accessible(&game, vendor))
+            return fail_test(
+                error, error_size,
+                "campaign cadence admitted a closed supplier window");
+        result.vendor_closed_checks++;
+    }
+
+    game_init(&game);
+    game.campaign_hour = campaign_hour_from_local(8);
+    game.credits = 100;
+    if (game_campaign_encounter_pressure(&game) != 0 ||
+        game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER ||
+        game_back(&game) != GAME_EVENT_CONFIRM)
+        return fail_test(
+            error, error_size,
+            "day encounter-pressure fixture failed");
+    day_withdrawal_cost = 100 - game.credits;
+    game_init(&game);
+    game.campaign_hour = campaign_hour_from_local(21);
+    game.credits = 100;
+    if (game_campaign_encounter_pressure(&game) != 1 ||
+        game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER ||
+        game_back(&game) != GAME_EVENT_CONFIRM)
+        return fail_test(
+            error, error_size,
+            "night encounter-pressure fixture failed");
+    night_withdrawal_cost = 100 - game.credits;
+    if (night_withdrawal_cost != day_withdrawal_cost + 4)
+        return fail_test(
+            error, error_size,
+            "night cadence did not increase ambient withdrawal pressure");
+    result.encounter_comparisons++;
+
+    for (index = 0; index < CHUM_CAMPAIGN_PHASE_COUNT; ++index) {
+        game_init(&game);
+        game.campaign_hour =
+            campaign_hour_from_local(phase_hours[index]);
+        if (game_campaign_phase_for(&game) !=
+                (chum_campaign_phase)index ||
+            game_transit_fare(&game, 1) != outbound_fares[index] ||
+            game_transit_fare(&game, -1) != inbound_fares[index])
+            return fail_test(
+                error, error_size,
+                "campaign cadence transit fare profile differs");
+        result.transit_fare_checks += 2;
+    }
+
+    game_init(&game);
+    game.campaign_hour = campaign_hour_from_local(21);
+    game.credits = 100;
+    game.map_mask |= UINT32_C(1) << 1u;
+    if (game_open_services(&game) == GAME_EVENT_NONE ||
+        game_service_purchase(
+            &game, CHUM_SERVICE_TRANSIT_FORWARD, 0) !=
+            GAME_EVENT_REWARD ||
+        game.credits != 84 ||
+        game.campaign_hour != campaign_hour_from_local(21) + 1 ||
+        game.area_id != 1 || game.mode != GAME_MODE_WORLD)
+        return fail_test(
+            error, error_size,
+            "night transit did not apply its cadence fare atomically");
+    result.transit_transactions++;
+
+    if (!store_prepare_vendor_access(&game, 4) ||
+        game_open_vendor(&game) == GAME_EVENT_NONE ||
+        game.mode != GAME_MODE_VENDOR)
+        return fail_test(
+            error, error_size,
+            "cadence transaction-recheck setup failed");
+    {
+        const chum_vendor *vendor = game_content_vendor(4);
+        int credits = game.credits;
+        int inventory = game.crew[0].inventory[1];
+        if (!vendor) return false;
+        game.campaign_hour =
+            campaign_hour_from_local(vendor->close_hour);
+        if (game_vendor_buy(
+                &game, 0, CHUM_INVENTORY_ITEMS, 1) !=
+                GAME_EVENT_NONE ||
+            game.credits != credits ||
+            game.crew[0].inventory[1] != inventory)
+            return fail_test(
+                error, error_size,
+                "closed supplier transaction was not rejected atomically");
+    }
+    result.transaction_rechecks++;
+
+    for (index = 0; index < CHUM_CAMPAIGN_PHASE_COUNT; ++index) {
+        game_init(&game);
+        game.campaign_hour =
+            CHUM_CAMPAIGN_DAY_HOURS * 2 +
+            campaign_hour_from_local(phase_hours[index]);
+        if (game_save_encode(&game, first) != GAME_SAVE_BYTES ||
+            !game_save_decode(&restored, first, sizeof first) ||
+            game_campaign_day(&restored) != 3 ||
+            game_campaign_local_hour(&restored) != phase_hours[index] ||
+            game_campaign_phase_for(&restored) !=
+                (chum_campaign_phase)index ||
+            game_save_encode(&restored, second) != GAME_SAVE_BYTES ||
+            memcmp(first, second, sizeof first) != 0)
+            return fail_test(
+                error, error_size,
+                "campaign cadence did not round-trip canonically");
+        result.canonical_roundtrips++;
+    }
+
+    if (result.phases != 4 ||
+        result.boundary_checks != 8 ||
+        result.vendor_open_checks != 5 ||
+        result.vendor_closed_checks != 3 ||
+        result.encounter_comparisons != 1 ||
+        result.transit_fare_checks != 8 ||
+        result.transit_transactions != 1 ||
+        result.transaction_rechecks != 1 ||
+        result.canonical_roundtrips != 4)
+        return fail_test(
+            error, error_size,
+            "campaign cadence acceptance coverage is incomplete");
     if (report) *report = result;
     if (error && error_size) error[0] = '\0';
     return true;

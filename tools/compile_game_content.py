@@ -153,6 +153,7 @@ RECORD_SCHEMAS = {
             "faction", "required_contact",
             "minimum_faction_reputation", "minimum_global_reputation",
             "fulfillment_hours", "faction_favor_cost",
+            "open_hour", "close_hour",
             "items", "ammunition", "equipment",
         }),
         frozenset(),
@@ -1408,6 +1409,34 @@ def validate(root: object) -> dict[str, object]:
             0,
             8,
         )
+        open_hour = check_integer(
+            vendor.get("open_hour"),
+            f"vendor {index} open_hour",
+            0,
+            23,
+        )
+        close_hour = check_integer(
+            vendor.get("close_hour"),
+            f"vendor {index} close_hour",
+            0,
+            23,
+        )
+        if (
+            vendor["policy"] in {"general", "weapons"}
+            and open_hour != close_hour
+        ):
+            fail(
+                f"vendor {index} public policy must remain available "
+                "around the clock"
+            )
+        if (
+            vendor["policy"] in {"technical", "magical", "restricted"}
+            and open_hour == close_hour
+        ):
+            fail(
+                f"vendor {index} specialist policy requires "
+                "a bounded schedule"
+            )
         favor_cost = check_integer(
             vendor.get("faction_favor_cost"),
             f"vendor {index} faction_favor_cost",
@@ -2096,6 +2125,7 @@ def emit(root: dict[str, object]) -> str:
             f"{vendor['minimum_global_reputation']}, {vendor['markup']}, "
             f"{vendor['fulfillment_hours']}, "
             f"{vendor['faction_favor_cost']}, "
+            f"{vendor['open_hour']}, {vendor['close_hour']}, "
             f"UINT32_C(0x{item_mask:08x}), UINT32_C(0x{ammo_mask:08x}), "
             f"UINT32_C(0x{equipment_mask:08x})}},"
         )

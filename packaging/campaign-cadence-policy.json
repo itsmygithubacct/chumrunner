@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-WORLD-006",
+  "command": "--campaign-cadence-test",
+  "document": "docs/campaign-cadence.md",
+  "clock": {
+    "hours_per_day": 24,
+    "starting_local_hour": 8,
+    "phases": [
+      {"id": "dawn", "start_hour": 5, "end_hour": 8},
+      {"id": "day", "start_hour": 8, "end_hour": 18},
+      {"id": "dusk", "start_hour": 18, "end_hour": 21},
+      {"id": "night", "start_hour": 21, "end_hour": 5}
+    ]
+  },
+  "suppliers": [
+    {
+      "id": "null-cooperative",
+      "open_hour": 0,
+      "close_hour": 0,
+      "around_the_clock": true
+    },
+    {
+      "id": "razor-counter",
+      "open_hour": 0,
+      "close_hour": 0,
+      "around_the_clock": true
+    },
+    {
+      "id": "signal-house",
+      "open_hour": 6,
+      "close_hour": 22,
+      "around_the_clock": false
+    },
+    {
+      "id": "ember-exchange",
+      "open_hour": 16,
+      "close_hour": 6,
+      "around_the_clock": false
+    },
+    {
+      "id": "undertow-cache",
+      "open_hour": 18,
+      "close_hour": 4,
+      "around_the_clock": false
+    }
+  ],
+  "encounters": {
+    "pressure_phase": "night",
+    "ambient_only": true,
+    "withdrawal_surcharge": 4
+  },
+  "transit": {
+    "outbound_base": 12,
+    "inbound_base": 8,
+    "dusk_surcharge": 2,
+    "night_surcharge": 4,
+    "atomic_insufficient_funds": true
+  },
+  "replay": {
+    "phases": 4,
+    "boundary_checks": 8,
+    "vendor_open_checks": 5,
+    "vendor_closed_checks": 3,
+    "encounter_comparisons": 1,
+    "transit_fare_checks": 8,
+    "transit_transactions": 1,
+    "transaction_rechecks": 1,
+    "canonical_roundtrips": 4
+  },
+  "acceptance": {
+    "make_target": "test-campaign-cadence",
+    "headless_before_graphics": true,
+    "deterministic_process_pairs": 2,
+    "archive_replay": true,
+    "archive_support_files": 2
+  }
+}

@@ -29,7 +29,7 @@
       "const": "chumrunner"
     },
     "build_version": {
-      "const": "0.43.0"
+      "const": "0.44.0"
     },
     "seed_profile": {
       "type": "object",

@@ -1944,11 +1944,11 @@ static void draw_vendor(ki_td_soft_renderer *renderer,
     text_at(canvas, view, 18.0f, 16.0f, line, GAME_PROFILE.accent, 2);
     (void)snprintf(
         line, sizeof line,
-        "%s // %s // M%d%% T%dH F%d // %d-%d/%d",
+        "%s // %s // H%02d-%02d N%02d // M%d%% // %d-%d/%d",
                    inventory_section_name(game->economy_section),
-                   game_vendor_policy_name(vendor->policy), vendor->markup,
-                   vendor->fulfillment_hours,
-                   vendor->faction_favor_cost,
+                   game_vendor_policy_name(vendor->policy),
+                   vendor->open_hour, vendor->close_hour,
+                   game_campaign_local_hour(game), vendor->markup,
                    first_visible + 1, first_visible + visible, count);
     text_at(canvas, view, 18.0f, 44.0f, line, GAME_PROFILE.player, 1);
     for (index = first_visible;
@@ -2077,9 +2077,13 @@ static void draw_services(ki_td_soft_renderer *renderer,
     kilix_ui_draw_panel(renderer, view, (ki_td_rect){8, 7, 304, 226},
                         &style, NULL);
     (void)snprintf(line, sizeof line,
-                   "%s // %s // CRED %d",
+                   "%s // %s // C%d // D%d %02d %s",
                    safehouse ? "SAFEHOUSE SERVICES" : "TRANSIT KIOSK",
-                   game_crew_name(game->economy_owner), game->credits);
+                   game_crew_name(game->economy_owner), game->credits,
+                   game_campaign_day(game),
+                   game_campaign_local_hour(game),
+                   game_campaign_phase_name(
+                       game_campaign_phase_for(game)));
     text_at(canvas, view, 18.0f, 16.0f, line, GAME_PROFILE.accent, 2);
     (void)snprintf(line, sizeof line,
                    "HP %d/%d STUN %d/%d CYBER %d/%d MAGIC %d // %s // L%d %s",
@@ -2095,7 +2099,11 @@ static void draw_services(ki_td_soft_renderer *renderer,
     for (index = 0; index < CHUM_SERVICE_COUNT; ++index) {
         bool selected = index == game->service_cursor;
         int price = prices[index];
-        if (index == CHUM_SERVICE_RUNNER_CONTRACT)
+        if (index == CHUM_SERVICE_TRANSIT_FORWARD)
+            price = game_transit_fare(game, 1);
+        else if (index == CHUM_SERVICE_TRANSIT_BACK)
+            price = game_transit_fare(game, -1);
+        else if (index == CHUM_SERVICE_RUNNER_CONTRACT)
             price = member->runner_state == CHUM_RUNNER_AVAILABLE ?
                     game_runner_contract_cost(
                         game, game->economy_owner) :
@@ -2253,9 +2261,12 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
     int row = 0;
     kilix_ui_draw_panel(renderer, view, (ki_td_rect){8, 7, 304, 226},
                         &style, NULL);
-    (void)snprintf(line, sizeof line,
-                   "POCKET TERMINAL // HOUR %d // GLOBAL REP %d",
-                   game->campaign_hour, game->reputation);
+    (void)snprintf(
+        line, sizeof line,
+        "POCKET TERMINAL // D%d %02d:00 %s // REP %d",
+        game_campaign_day(game), game_campaign_local_hour(game),
+        game_campaign_phase_name(game_campaign_phase_for(game)),
+        game->reputation);
     text_at(canvas, view, 18.0f, 16.0f, line, GAME_PROFILE.accent, 2);
     line[0] = '\0';
     for (index = 0; index < (int)CHUM_TERMINAL_SECTION_COUNT; ++index) {
@@ -2637,12 +2648,17 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
         int reserve = weapon && weapon->ammo_id >= 0 ?
             active->ammo[weapon->ammo_id] : 0;
         (void)snprintf(status, sizeof status,
-                       "%s HP%d/%d S%d/%d E%d ADV%d MAG%d/%d R%d C%d",
+                       "%s HP%d/%d S%d/%d E%d ADV%d MAG%d/%d R%d C%d "
+                       "D%d %02d %s",
                        game_crew_name(game->active_crew), active->hp,
                        active->max_hp, active->stun, active->max_stun,
                        active->edge, active->advancement,
                        active->weapon_ammo[active->weapon_id],
-                       weapon ? weapon->magazine : 0, reserve, game->credits);
+                       weapon ? weapon->magazine : 0, reserve, game->credits,
+                       game_campaign_day(game),
+                       game_campaign_local_hour(game),
+                       game_campaign_phase_name(
+                           game_campaign_phase_for(game)));
     }
     text_at(canvas, &ui_view, 22.0f, 183.0f, status,
             GAME_PROFILE.accent, 1);

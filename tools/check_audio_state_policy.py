@@ -352,7 +352,7 @@ def validate(
             "--audio-check",
             "--audio",
             "PASS audio-state settings=6 buses=5 contexts=3",
-            "0.43.0",
+            "0.44.0",
         ),
         "audio-state CLI acceptance",
     )
@@ -366,7 +366,7 @@ def validate(
             "$(AUDIO_STATE_CHECKER)",
             "./$(BIN) --audio-state-test audio.cfg",
             "./$(BIN) --audio-check audio.cfg",
-            "chumrunner-0.43.0.tar.gz",
+            "chumrunner-0.44.0.tar.gz",
         ),
         "audio-state build wiring",
     )

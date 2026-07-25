@@ -287,6 +287,9 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign = copy.deepcopy(self.campaign)
         campaign["vendors"][4]["policy"] = "general"
         campaign["vendors"][4]["faction_favor_cost"] = 0
+        campaign["vendors"][4]["close_hour"] = (
+            campaign["vendors"][4]["open_hour"]
+        )
         self.rejected(
             campaign, "vendors must cover all five store policies exactly once"
         )
@@ -321,6 +324,30 @@ class CampaignCompilerTests(unittest.TestCase):
         self.rejected(
             campaign,
             "vendor 2 fulfillment_hours must be an integer from 0 to 8",
+        )
+
+    def test_rejects_invalid_vendor_open_hour(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["vendors"][2]["open_hour"] = 24
+        self.rejected(
+            campaign,
+            "vendor 2 open_hour must be an integer from 0 to 23",
+        )
+
+    def test_rejects_bounded_public_vendor_schedule(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["vendors"][0]["close_hour"] = 23
+        self.rejected(
+            campaign,
+            "vendor 0 public policy must remain available around the clock",
+        )
+
+    def test_rejects_unbounded_specialist_vendor_schedule(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["vendors"][2]["close_hour"] = 6
+        self.rejected(
+            campaign,
+            "vendor 2 specialist policy requires a bounded schedule",
         )
 
     def test_rejects_free_restricted_vendor_favor(self) -> None:

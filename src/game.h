@@ -67,31 +67,31 @@
 #define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0xad44e09b)
 #define GAME_EXPECTED_ECONOMY_CRC UINT32_C(0x0c9af8d4)
 #define GAME_EXPECTED_CONTRACT_CRC UINT32_C(0xcf5e0094)
-#define GAME_EXPECTED_RENDER_CRC UINT32_C(0xfc065711)
-#define GAME_EXPECTED_RECOIL_RENDER_CRC UINT32_C(0x55b82497)
-#define GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC UINT32_C(0x4d96621a)
+#define GAME_EXPECTED_RENDER_CRC UINT32_C(0xdb160c3b)
+#define GAME_EXPECTED_RECOIL_RENDER_CRC UINT32_C(0x4f3623a8)
+#define GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC UINT32_C(0x57186525)
 #define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x87bb6930)
 #define GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0xd798e78a)
 #define GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0x63a0c432)
 #define GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC UINT32_C(0x86c12a5f)
 #define GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0x2abbc921)
-#define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0xe4d95858)
-#define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0x2489bdee)
-#define GAME_EXPECTED_MATRIX_RENDER_CRC UINT32_C(0x0be63d8c)
-#define GAME_EXPECTED_BRINE_RENDER_CRC UINT32_C(0xe634a508)
-#define GAME_EXPECTED_SUMP_RENDER_CRC UINT32_C(0x7762ae2a)
-#define GAME_EXPECTED_CINDER_RENDER_CRC UINT32_C(0x43dbce3b)
-#define GAME_EXPECTED_PALE_RENDER_CRC UINT32_C(0x1b246948)
-#define GAME_EXPECTED_GLASSBANK_RENDER_CRC UINT32_C(0xd1e64e07)
+#define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0x8e4c31ad)
+#define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0x9290ad18)
+#define GAME_EXPECTED_MATRIX_RENDER_CRC UINT32_C(0xd072ba21)
+#define GAME_EXPECTED_BRINE_RENDER_CRC UINT32_C(0x8975d97f)
+#define GAME_EXPECTED_SUMP_RENDER_CRC UINT32_C(0x8c93959e)
+#define GAME_EXPECTED_CINDER_RENDER_CRC UINT32_C(0xd70c65a7)
+#define GAME_EXPECTED_PALE_RENDER_CRC UINT32_C(0x4a123383)
+#define GAME_EXPECTED_GLASSBANK_RENDER_CRC UINT32_C(0x67ff5ef1)
 #define GAME_EXPECTED_INTERLUDE_RENDER_CRC UINT32_C(0xaa6cc460)
 #define GAME_EXPECTED_ACT2_INTERLUDE_RENDER_CRC UINT32_C(0x1bcb55d0)
 #define GAME_EXPECTED_NEW_GAME_RENDER_CRC UINT32_C(0xa0a74866)
 #define GAME_EXPECTED_ONBOARDING_RENDER_CRC UINT32_C(0xe069b14e)
 #define GAME_EXPECTED_CHARACTER_RENDER_CRC UINT32_C(0xf3ad988b)
 #define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0xbf550ad5)
-#define GAME_EXPECTED_VENDOR_RENDER_CRC UINT32_C(0xd0447c97)
-#define GAME_EXPECTED_SERVICES_RENDER_CRC UINT32_C(0xbcfca95a)
-#define GAME_EXPECTED_TERMINAL_RENDER_CRC UINT32_C(0x57264702)
+#define GAME_EXPECTED_VENDOR_RENDER_CRC UINT32_C(0xf0cbdf72)
+#define GAME_EXPECTED_SERVICES_RENDER_CRC UINT32_C(0x1e2927ea)
+#define GAME_EXPECTED_TERMINAL_RENDER_CRC UINT32_C(0xeab3572b)
 #define GAME_EXPECTED_CINEMATIC_FIRST_CRC UINT32_C(0x4396dc4d)
 #define GAME_EXPECTED_CINEMATIC_FINAL_CRC UINT32_C(0x7078d9a6)
 #define GAME_EXPECTED_CINEMATIC_REDUCED_CRC UINT32_C(0x5969d086)
@@ -104,11 +104,11 @@
 #define GAME_EXPECTED_CINEMATIC_GLASS_HARBOR_CRC UINT32_C(0x176613f3)
 #define GAME_EXPECTED_CINEMATIC_JOURNAL_CRC UINT32_C(0xca0138f7)
 #define GAME_EXPECTED_CINEMATIC_MISSING_CRC UINT32_C(0x36dec5cf)
-#define GAME_EXPECTED_ACCESSIBILITY_SMALL_CRC UINT32_C(0xce4df570)
-#define GAME_EXPECTED_ACCESSIBILITY_MEDIUM_CRC UINT32_C(0xe4d95858)
-#define GAME_EXPECTED_ACCESSIBILITY_LARGE_CRC UINT32_C(0xf7bd0358)
-#define GAME_EXPECTED_ACCESSIBILITY_TACTICAL_CRC UINT32_C(0xe2eedc55)
-#define GAME_EXPECTED_ACCESSIBILITY_REDUCED_CRC UINT32_C(0x7bffc028)
+#define GAME_EXPECTED_ACCESSIBILITY_SMALL_CRC UINT32_C(0x702eb720)
+#define GAME_EXPECTED_ACCESSIBILITY_MEDIUM_CRC UINT32_C(0x8e4c31ad)
+#define GAME_EXPECTED_ACCESSIBILITY_LARGE_CRC UINT32_C(0x7df4c0dd)
+#define GAME_EXPECTED_ACCESSIBILITY_TACTICAL_CRC UINT32_C(0xf860db6a)
+#define GAME_EXPECTED_ACCESSIBILITY_REDUCED_CRC UINT32_C(0x116aa9dd)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -412,6 +412,14 @@ typedef enum chum_vendor_policy {
     CHUM_VENDOR_RESTRICTED = 4
 } chum_vendor_policy;
 
+typedef enum chum_campaign_phase {
+    CHUM_CAMPAIGN_DAWN = 0,
+    CHUM_CAMPAIGN_DAY = 1,
+    CHUM_CAMPAIGN_DUSK = 2,
+    CHUM_CAMPAIGN_NIGHT = 3,
+    CHUM_CAMPAIGN_PHASE_COUNT = 4
+} chum_campaign_phase;
+
 typedef enum chum_service {
     CHUM_SERVICE_STASH = 0,
     CHUM_SERVICE_REST = 1,
@@ -428,6 +436,10 @@ typedef enum chum_service {
 } chum_service;
 
 enum {
+    CHUM_CAMPAIGN_DAY_HOURS = 24,
+    CHUM_CAMPAIGN_START_LOCAL_HOUR = 8,
+    CHUM_TRANSIT_DUSK_SURCHARGE = 2,
+    CHUM_TRANSIT_NIGHT_SURCHARGE = 4,
     CHUM_RECOVERY_REST_COST = 20,
     CHUM_RECOVERY_REST_HOURS = 8,
     CHUM_RECOVERY_CLINIC_COST = 45,
@@ -794,6 +806,8 @@ typedef struct chum_vendor {
     int markup;
     int fulfillment_hours;
     int faction_favor_cost;
+    int open_hour;
+    int close_hour;
     uint32_t item_mask;
     uint32_t ammo_mask;
     uint32_t equipment_mask;
@@ -985,6 +999,7 @@ typedef struct chum_store_availability_report {
     int contact_rejections;
     int faction_rejections;
     int reputation_rejections;
+    int schedule_rejections;
     int transaction_rechecks;
 } chum_store_availability_report;
 
@@ -1074,6 +1089,18 @@ typedef struct chum_campaign_route_report {
     int canonical_roundtrips;
     int soak_ticks;
 } chum_campaign_route_report;
+
+typedef struct chum_campaign_cadence_report {
+    int phases;
+    int boundary_checks;
+    int vendor_open_checks;
+    int vendor_closed_checks;
+    int encounter_comparisons;
+    int transit_fare_checks;
+    int transit_transactions;
+    int transaction_rechecks;
+    int canonical_roundtrips;
+} chum_campaign_cadence_report;
 
 typedef struct chum_save_boundary_report {
     int modes;
@@ -1549,6 +1576,13 @@ game_event game_inventory_drop(game_state *game, int owner,
 bool game_equipment_preview(const game_state *game, int owner,
                             int equipment_id,
                             chum_equipment_preview *preview);
+int game_campaign_local_hour(const game_state *game);
+int game_campaign_day(const game_state *game);
+chum_campaign_phase game_campaign_phase_for(const game_state *game);
+const char *game_campaign_phase_name(chum_campaign_phase phase);
+int game_campaign_encounter_pressure(const game_state *game);
+bool game_vendor_schedule_open(const game_state *game, int vendor_id);
+int game_transit_fare(const game_state *game, int direction);
 int game_vendor_quote(const game_state *game, int vendor_id, int owner,
                       chum_inventory_section section, int record_id,
                       bool selling);
@@ -1646,6 +1680,9 @@ bool game_contract_world_selftest(char *error, size_t error_size);
 bool game_campaign_route_selftest(
     char *error, size_t error_size,
     chum_campaign_route_report *report);
+bool game_campaign_cadence_selftest(
+    char *error, size_t error_size,
+    chum_campaign_cadence_report *report);
 bool game_infiltration_selftest(char *error, size_t error_size);
 bool game_special_selftest(char *error, size_t error_size);
 bool game_matrix_selftest(char *error, size_t error_size);

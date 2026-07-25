@@ -1753,6 +1753,8 @@
       "markup": 100,
       "fulfillment_hours": 0,
       "faction_favor_cost": 0,
+      "open_hour": 0,
+      "close_hour": 0,
       "items": ["medpatch", "edge-stim"],
       "ammunition": ["heavy-pistol-rounds"],
       "equipment": ["mesh-coat"]
@@ -1770,6 +1772,8 @@
       "markup": 110,
       "fulfillment_hours": 0,
       "faction_favor_cost": 0,
+      "open_hour": 0,
+      "close_hour": 0,
       "items": ["frag-charge", "ap-ammo"],
       "ammunition": ["heavy-pistol-rounds", "needle-caseless", "drone-rifle-rounds"],
       "equipment": ["predator", "needle-smg", "drone-rifle", "mesh-coat", "dermal-plate"]
@@ -1787,6 +1791,8 @@
       "markup": 105,
       "fulfillment_hours": 1,
       "faction_favor_cost": 0,
+      "open_hour": 6,
+      "close_hour": 22,
       "items": ["ap-ammo"],
       "ammunition": ["needle-caseless", "drone-rifle-rounds"],
       "equipment": ["ghost-link", "control-rig", "echo-lens"]
@@ -1804,6 +1810,8 @@
       "markup": 95,
       "fulfillment_hours": 1,
       "faction_favor_cost": 0,
+      "open_hour": 16,
+      "close_hour": 6,
       "items": ["medpatch", "edge-stim"],
       "ammunition": [],
       "equipment": ["unaugmented"]
@@ -1821,6 +1829,8 @@
       "markup": 125,
       "fulfillment_hours": 2,
       "faction_favor_cost": 1,
+      "open_hour": 18,
+      "close_hour": 4,
       "items": ["frag-charge", "ap-ammo", "edge-stim"],
       "ammunition": ["heavy-pistol-rounds", "needle-caseless", "drone-rifle-rounds"],
       "equipment": ["dermal-plate", "reflex-rig", "dermal-weave", "pain-buffer"]

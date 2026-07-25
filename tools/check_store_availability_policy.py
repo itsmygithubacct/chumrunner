@@ -30,6 +30,8 @@ CLASS_KEYS = {
     "minimum_global_reputation",
     "fulfillment_hours",
     "faction_favor_cost",
+    "open_hour",
+    "close_hour",
     "qualification",
     "stock",
 }
@@ -47,6 +49,8 @@ VENDOR_KEYS = {
     "markup",
     "fulfillment_hours",
     "faction_favor_cost",
+    "open_hour",
+    "close_hour",
     "items",
     "ammunition",
     "equipment",
@@ -64,6 +68,7 @@ NATIVE_KEYS = {
     "contact_rejections",
     "faction_rejections",
     "reputation_rejections",
+    "schedule_rejections",
     "transaction_rechecks",
 }
 EXPECTED_DIMENSIONS = [
@@ -71,6 +76,7 @@ EXPECTED_DIMENSIONS = [
     "faction",
     "district",
     "progression",
+    "cadence",
 ]
 EXPECTED_CLASSES = [
     {
@@ -86,6 +92,8 @@ EXPECTED_CLASSES = [
         "minimum_global_reputation": 0,
         "fulfillment_hours": 0,
         "faction_favor_cost": 0,
+        "open_hour": 0,
+        "close_hour": 0,
         "qualification": "none",
         "stock": {
             "items": ["medpatch", "edge-stim"],
@@ -106,6 +114,8 @@ EXPECTED_CLASSES = [
         "minimum_global_reputation": 0,
         "fulfillment_hours": 0,
         "faction_favor_cost": 0,
+        "open_hour": 0,
+        "close_hour": 0,
         "qualification": "none",
         "stock": {
             "items": ["frag-charge", "ap-ammo"],
@@ -136,6 +146,8 @@ EXPECTED_CLASSES = [
         "minimum_global_reputation": 0,
         "fulfillment_hours": 1,
         "faction_favor_cost": 0,
+        "open_hour": 6,
+        "close_hour": 22,
         "qualification": "matrix-or-security-12",
         "stock": {
             "items": ["ap-ammo"],
@@ -163,6 +175,8 @@ EXPECTED_CLASSES = [
         "minimum_global_reputation": 0,
         "fulfillment_hours": 1,
         "faction_favor_cost": 0,
+        "open_hour": 16,
+        "close_hour": 6,
         "qualification": "magic-12",
         "stock": {
             "items": ["medpatch", "edge-stim"],
@@ -183,6 +197,8 @@ EXPECTED_CLASSES = [
         "minimum_global_reputation": 4,
         "fulfillment_hours": 2,
         "faction_favor_cost": 1,
+        "open_hour": 18,
+        "close_hour": 4,
         "qualification": "contact-and-reputation",
         "stock": {
             "items": ["frag-charge", "ap-ammo", "edge-stim"],
@@ -213,6 +229,7 @@ EXPECTED_NATIVE = {
     "contact_rejections": 2,
     "faction_rejections": 1,
     "reputation_rejections": 1,
+    "schedule_rejections": 3,
     "transaction_rechecks": 1,
 }
 
@@ -380,6 +397,8 @@ def validate(
                 vendor["minimum_global_reputation"],
             "fulfillment_hours": vendor["fulfillment_hours"],
             "faction_favor_cost": vendor["faction_favor_cost"],
+            "open_hour": vendor["open_hour"],
+            "close_hour": vendor["close_hour"],
             "stock": {
                 "items": vendor["items"],
                 "ammunition": vendor["ammunition"],
@@ -398,6 +417,8 @@ def validate(
                 store_class["minimum_global_reputation"],
             "fulfillment_hours": store_class["fulfillment_hours"],
             "faction_favor_cost": store_class["faction_favor_cost"],
+            "open_hour": store_class["open_hour"],
+            "close_hour": store_class["close_hour"],
             "stock": store_class["stock"],
         }:
             fail(f"campaign vendor {index} differs from policy")
@@ -422,8 +443,11 @@ def validate(
             '"faction", "required_contact"',
             '"minimum_faction_reputation", '
             '"minimum_global_reputation"',
+            '"open_hour", "close_hour"',
             "vendor {index} required_contact must share its district",
             "vendor {index} required_contact must share its faction",
+            "public policy must remain available ",
+            "specialist policy requires ",
             "vendors must cover all five store policies exactly once",
             'contact_index[vendor["required_contact"]]',
             "faction_index[vendor['faction']]",
@@ -464,6 +488,9 @@ def validate(
         access,
         (
             "game->area_id != vendor->area_id",
+            "!local_hour_in_window(",
+            "vendor->open_hour",
+            "vendor->close_hour",
             "game->mission_stage < vendor->unlock_stage",
             "game->faction_reputation[vendor->faction_id]",
             "vendor->minimum_faction_reputation",
@@ -508,6 +535,7 @@ def validate(
             "result.contact_rejections != 2",
             "result.faction_rejections != 1",
             "result.reputation_rejections != 1",
+            "result.schedule_rejections != 3",
             "result.transaction_rechecks != 1",
         ),
         "native store availability selftest",
@@ -519,6 +547,8 @@ def validate(
         vendor_view,
         (
             "game_vendor_policy_name(vendor->policy)",
+            "vendor->open_hour",
+            "vendor->close_hour",
             "vendor->markup",
             'stocked ? "C " : "LOCK "',
         ),
@@ -568,6 +598,7 @@ def validate(
             + native["contact_rejections"]
             + native["faction_rejections"]
             + native["reputation_rejections"]
+            + native["schedule_rejections"]
         ),
         "transaction_rechecks": native["transaction_rechecks"],
     }

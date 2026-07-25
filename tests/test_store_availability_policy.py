@@ -90,9 +90,9 @@ class StoreAvailabilityPolicyTests(unittest.TestCase):
             {
                 "stores": 5,
                 "classes": 5,
-                "dimensions": 4,
+                "dimensions": 5,
                 "admissions": 5,
-                "rejections": 15,
+                "rejections": 18,
                 "transaction_rechecks": 1,
             },
         )
@@ -121,6 +121,14 @@ class StoreAvailabilityPolicyTests(unittest.TestCase):
         ):
             self.validate(campaign=changed)
 
+    def test_rejects_authored_supplier_schedule_drift(self) -> None:
+        changed = copy.deepcopy(self.campaign)
+        changed["vendors"][2]["close_hour"] = 21
+        with self.assertRaisesRegex(
+            ValueError, "campaign vendor 2 differs from policy"
+        ):
+            self.validate(campaign=changed)
+
     def test_rejects_compiler_contact_relation_removal(self) -> None:
         changed = self.compiler_source.replace(
             "vendor {index} required_contact must share its faction",
@@ -141,6 +149,23 @@ class StoreAvailabilityPolicyTests(unittest.TestCase):
             + self.game_source[marker:].replace(
                 "game->faction_reputation[vendor->faction_id]",
                 "game->missing_faction_reputation[vendor->faction_id]",
+                1,
+            )
+        )
+        with self.assertRaisesRegex(
+            ValueError, "runtime availability evidence is missing"
+        ):
+            self.validate(game_source=changed)
+
+    def test_rejects_runtime_schedule_gate_removal(self) -> None:
+        marker = self.game_source.index(
+            "static bool vendor_policy_accessible("
+        )
+        changed = (
+            self.game_source[:marker]
+            + self.game_source[marker:].replace(
+                "!local_hour_in_window(",
+                "!missing_local_hour_in_window(",
                 1,
             )
         )
