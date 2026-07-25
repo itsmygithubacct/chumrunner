@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-ECO-002",
+  "controller_boundary": {
+    "input_handler": "handle_key",
+    "event_type": "kittykb_event",
+    "action": "KITTYKB_ACTION_PRESS",
+    "direct_action_calls_in_replay": false
+  },
+  "verbs": [
+    {
+      "id": "inspect",
+      "mode": "inventory",
+      "keys": ["I", "A", "D", "W", "S", "X"],
+      "outcome": "selection-and-detail-view"
+    },
+    {
+      "id": "use",
+      "mode": "inventory",
+      "keys": ["U", "ENTER"],
+      "outcome": "context-safe-consumption"
+    },
+    {
+      "id": "equip",
+      "mode": "inventory",
+      "keys": ["ENTER"],
+      "outcome": "owned-loadout-selection"
+    },
+    {
+      "id": "trade",
+      "mode": "inventory",
+      "keys": ["T"],
+      "outcome": "stash-or-next-runner-transfer"
+    },
+    {
+      "id": "split-ammunition",
+      "mode": "inventory",
+      "keys": ["T"],
+      "outcome": "single-round-transfer"
+    },
+    {
+      "id": "distribute-ammunition",
+      "mode": "inventory",
+      "keys": ["R"],
+      "outcome": "authored-bundle-transfer"
+    },
+    {
+      "id": "drop",
+      "mode": "inventory",
+      "keys": ["G"],
+      "outcome": "permanent-owned-record-removal"
+    },
+    {
+      "id": "sell",
+      "mode": "vendor",
+      "keys": ["Z"],
+      "outcome": "owned-record-credit-exchange"
+    }
+  ],
+  "invalid_cases": [
+    {
+      "id": "use-at-full-health",
+      "mode": "inventory",
+      "key": "U",
+      "invariant": "item-and-health-unchanged"
+    },
+    {
+      "id": "equip-unowned-weapon",
+      "mode": "inventory",
+      "key": "ENTER",
+      "invariant": "equipped-weapon-unchanged"
+    },
+    {
+      "id": "trade-equipped-weapon",
+      "mode": "inventory",
+      "key": "T",
+      "invariant": "source-and-destination-ownership-unchanged"
+    },
+    {
+      "id": "split-empty-ammunition",
+      "mode": "inventory",
+      "key": "T",
+      "invariant": "source-and-destination-ammunition-unchanged"
+    },
+    {
+      "id": "distribute-short-ammunition-bundle",
+      "mode": "inventory",
+      "key": "R",
+      "invariant": "source-and-destination-ammunition-unchanged"
+    },
+    {
+      "id": "drop-equipped-weapon",
+      "mode": "inventory",
+      "key": "G",
+      "invariant": "equipment-ownership-unchanged"
+    },
+    {
+      "id": "sell-equipped-armor",
+      "mode": "vendor",
+      "key": "Z",
+      "invariant": "equipment-and-credits-unchanged"
+    },
+    {
+      "id": "drop-key-item",
+      "mode": "terminal",
+      "key": "G",
+      "invariant": "key-item-mask-unchanged"
+    },
+    {
+      "id": "sell-key-item",
+      "mode": "terminal",
+      "key": "Z",
+      "invariant": "key-item-mask-unchanged"
+    },
+    {
+      "id": "delete-mission-file",
+      "mode": "terminal",
+      "key": "G",
+      "invariant": "matrix-file-mask-unchanged"
+    },
+    {
+      "id": "sell-mission-file",
+      "mode": "terminal",
+      "key": "Z",
+      "invariant": "matrix-file-mask-and-credits-unchanged"
+    }
+  ],
+  "protected_records": [
+    {
+      "id": "mission-key-items",
+      "mode": "terminal",
+      "storage": "key_item_mask",
+      "predicate": "all-records-protected",
+      "rejected_operations": ["drop", "sell"]
+    },
+    {
+      "id": "mission-bound-files",
+      "mode": "terminal",
+      "storage": "matrix_file_mask",
+      "predicate": "mission_bound",
+      "rejected_operations": ["delete", "sell"]
+    }
+  ],
+  "native_test": {
+    "function": "inventory_verbs_controller_selftest",
+    "command": "--inventory-verbs-test",
+    "make_target": "test-inventory-verbs",
+    "verbs": 8,
+    "invalid_cases": 11,
+    "protected_rejections": 4,
+    "controller_events": 52
+  }
+}

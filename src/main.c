@@ -1779,6 +1779,283 @@ static void handle_key(const kittykb_event *event, game_state *game,
         play_event(audio, result);
 }
 
+typedef struct inventory_verbs_report {
+    int verbs;
+    int invalid_cases;
+    int protected_rejections;
+    int controller_events;
+} inventory_verbs_report;
+
+static bool inventory_verbs_fail(
+    char *error, size_t error_size, const char *message)
+{
+    if (error && error_size)
+        (void)snprintf(error, error_size, "%s", message);
+    return false;
+}
+
+static void controller_press(
+    game_state *game, uint32_t key, int *event_count)
+{
+    kittykb_event event = {0};
+    event.key = key;
+    event.shifted_key = key;
+    event.base_layout_key = key;
+    event.action = KITTYKB_ACTION_PRESS;
+    handle_key(&event, game, NULL, NULL, false);
+    if (event_count) (*event_count)++;
+}
+
+static bool inventory_verbs_controller_selftest(
+    char *error, size_t error_size, inventory_verbs_report *report)
+{
+    inventory_verbs_report result = {0};
+    game_state game;
+    int before;
+    int index;
+
+    game_init(&game);
+    controller_press(&game, 'i', &result.controller_events);
+    controller_press(&game, 'd', &result.controller_events);
+    controller_press(&game, 's', &result.controller_events);
+    controller_press(&game, 'w', &result.controller_events);
+    if (game.mode != GAME_MODE_INVENTORY ||
+        game.economy_owner != 0 ||
+        game.economy_section != CHUM_INVENTORY_ITEMS ||
+        game.economy_cursor != 0)
+        return inventory_verbs_fail(
+            error, error_size,
+            "controller inspection did not select a personal item");
+    result.verbs++;
+
+    game.crew[0].hp -= 10;
+    before = game.crew[0].inventory[0];
+    controller_press(&game, 'u', &result.controller_events);
+    if (game.crew[0].inventory[0] != before - 1 ||
+        game.crew[0].hp != game.crew[0].max_hp)
+        return inventory_verbs_fail(
+            error, error_size,
+            "controller use did not consume and apply the item");
+    result.verbs++;
+    game.crew[0].inventory[0] = 1;
+    before = game.crew[0].hp;
+    controller_press(&game, 'u', &result.controller_events);
+    if (game.crew[0].inventory[0] != 1 ||
+        game.crew[0].hp != before)
+        return inventory_verbs_fail(
+            error, error_size,
+            "invalid controller use mutated a full-health runner");
+    result.invalid_cases++;
+
+    game.crew[0].owned_equipment_mask |= UINT32_C(1) << 1;
+    controller_press(&game, 'x', &result.controller_events);
+    controller_press(&game, 'x', &result.controller_events);
+    controller_press(&game, 's', &result.controller_events);
+    controller_press(
+        &game, KITTYKB_KEY_ENTER, &result.controller_events);
+    if (game.economy_section != CHUM_INVENTORY_EQUIPMENT ||
+        game.economy_cursor != 1 ||
+        game.crew[0].weapon_id != 1)
+        return inventory_verbs_fail(
+            error, error_size,
+            "controller equip did not select the owned weapon");
+    result.verbs++;
+    controller_press(&game, 's', &result.controller_events);
+    controller_press(
+        &game, KITTYKB_KEY_ENTER, &result.controller_events);
+    if (game.economy_cursor != 2 ||
+        game.crew[0].weapon_id != 1)
+        return inventory_verbs_fail(
+            error, error_size,
+            "controller equip accepted an unowned weapon");
+    result.invalid_cases++;
+    controller_press(&game, 'i', &result.controller_events);
+
+    game.area_id = 1;
+    game.player_x = game_content_area(1)->entry_x;
+    game.player_y = game_content_area(1)->entry_y;
+    controller_press(&game, 'i', &result.controller_events);
+    controller_press(&game, 's', &result.controller_events);
+    before = game.crew[1].inventory[1];
+    controller_press(&game, 't', &result.controller_events);
+    if (game.crew[0].inventory[1] != 0 ||
+        game.crew[1].inventory[1] != before + 1)
+        return inventory_verbs_fail(
+            error, error_size,
+            "field controller trade did not reach the next runner");
+    result.verbs++;
+    controller_press(&game, 'x', &result.controller_events);
+    controller_press(&game, 'x', &result.controller_events);
+    controller_press(&game, 's', &result.controller_events);
+    {
+        uint32_t source = game.crew[0].owned_equipment_mask;
+        uint32_t destination = game.crew[1].owned_equipment_mask;
+        controller_press(&game, 't', &result.controller_events);
+        if (game.crew[0].owned_equipment_mask != source ||
+            game.crew[1].owned_equipment_mask != destination)
+            return inventory_verbs_fail(
+                error, error_size,
+                "controller trade moved an equipped weapon");
+    }
+    result.invalid_cases++;
+
+    game_init(&game);
+    game.stash_ammo[0] = game_content_ammo(0)->bundle + 1;
+    controller_press(&game, 'i', &result.controller_events);
+    controller_press(&game, 'x', &result.controller_events);
+    before = game.crew[0].ammo[0];
+    controller_press(&game, 't', &result.controller_events);
+    if (game.stash_ammo[0] != game_content_ammo(0)->bundle ||
+        game.crew[0].ammo[0] != before + 1)
+        return inventory_verbs_fail(
+            error, error_size,
+            "controller ammunition split did not move one round");
+    result.verbs++;
+    controller_press(&game, 'r', &result.controller_events);
+    if (game.stash_ammo[0] != 0 ||
+        game.crew[0].ammo[0] !=
+            before + 1 + game_content_ammo(0)->bundle)
+        return inventory_verbs_fail(
+            error, error_size,
+            "controller ammunition distribution missed its bundle");
+    result.verbs++;
+    game.stash_ammo[0] = 0;
+    before = game.crew[0].ammo[0];
+    controller_press(&game, 't', &result.controller_events);
+    if (game.stash_ammo[0] != 0 ||
+        game.crew[0].ammo[0] != before)
+        return inventory_verbs_fail(
+            error, error_size,
+            "empty controller split mutated ammunition");
+    result.invalid_cases++;
+    game.stash_ammo[0] = game_content_ammo(0)->bundle - 1;
+    controller_press(&game, 'r', &result.controller_events);
+    if (game.stash_ammo[0] != game_content_ammo(0)->bundle - 1 ||
+        game.crew[0].ammo[0] != before)
+        return inventory_verbs_fail(
+            error, error_size,
+            "short controller bundle mutated ammunition");
+    result.invalid_cases++;
+
+    game_init(&game);
+    controller_press(&game, 'i', &result.controller_events);
+    controller_press(&game, 'd', &result.controller_events);
+    before = game.crew[0].inventory[0];
+    controller_press(&game, 'g', &result.controller_events);
+    if (game.crew[0].inventory[0] != before - 1)
+        return inventory_verbs_fail(
+            error, error_size,
+            "controller drop did not remove the selected item");
+    result.verbs++;
+    controller_press(&game, 'x', &result.controller_events);
+    controller_press(&game, 'x', &result.controller_events);
+    {
+        uint32_t owned = game.crew[0].owned_equipment_mask;
+        controller_press(&game, 'g', &result.controller_events);
+        if (game.crew[0].owned_equipment_mask != owned)
+            return inventory_verbs_fail(
+                error, error_size,
+                "controller drop removed equipped gear");
+    }
+    result.invalid_cases++;
+
+    game_init(&game);
+    game.crew[0].owned_equipment_mask |= UINT32_C(1) << 3;
+    game.crew[0].armor_id = 3;
+    game.player_x = 4;
+    game.player_y = 2;
+    controller_press(&game, 'v', &result.controller_events);
+    before = game.credits;
+    controller_press(&game, 'z', &result.controller_events);
+    if (game.mode != GAME_MODE_VENDOR ||
+        game.crew[0].inventory[0] != 0 ||
+        game.credits <= before)
+        return inventory_verbs_fail(
+            error, error_size,
+            "controller sale did not exchange the selected item");
+    result.verbs++;
+    controller_press(&game, 'x', &result.controller_events);
+    controller_press(&game, 'x', &result.controller_events);
+    for (index = 0; index < 3; ++index)
+        controller_press(&game, 's', &result.controller_events);
+    before = game.credits;
+    controller_press(&game, 'z', &result.controller_events);
+    if ((game.crew[0].owned_equipment_mask &
+         (UINT32_C(1) << 3)) == 0u ||
+        game.credits != before)
+        return inventory_verbs_fail(
+            error, error_size,
+            "controller sale accepted equipped armor");
+    result.invalid_cases++;
+
+    game_init(&game);
+    game.key_item_mask = UINT32_C(1);
+    game.crew[0].matrix_file_mask = UINT32_C(1);
+    controller_press(&game, 't', &result.controller_events);
+    for (index = 0; index < 6; ++index)
+        controller_press(&game, 'd', &result.controller_events);
+    controller_press(&game, 'g', &result.controller_events);
+    if (game.key_item_mask != UINT32_C(1))
+        return inventory_verbs_fail(
+            error, error_size,
+            "controller drop removed a protected key item");
+    result.invalid_cases++;
+    result.protected_rejections++;
+    controller_press(&game, 'z', &result.controller_events);
+    if (game.key_item_mask != UINT32_C(1))
+        return inventory_verbs_fail(
+            error, error_size,
+            "controller sale removed a protected key item");
+    result.invalid_cases++;
+    result.protected_rejections++;
+    controller_press(&game, 'd', &result.controller_events);
+    before = game.credits;
+    controller_press(&game, 'g', &result.controller_events);
+    if (game.crew[0].matrix_file_mask != UINT32_C(1))
+        return inventory_verbs_fail(
+            error, error_size,
+            "controller delete removed mission-bound data");
+    result.invalid_cases++;
+    result.protected_rejections++;
+    controller_press(&game, 'z', &result.controller_events);
+    if (game.crew[0].matrix_file_mask != UINT32_C(1) ||
+        game.credits != before)
+        return inventory_verbs_fail(
+            error, error_size,
+            "controller sale removed mission-bound data");
+    result.invalid_cases++;
+    result.protected_rejections++;
+
+    if (result.verbs != 8 ||
+        result.invalid_cases != 11 ||
+        result.protected_rejections != 4 ||
+        result.controller_events != 52)
+        return inventory_verbs_fail(
+            error, error_size,
+            "controller inventory verb coverage is incomplete");
+    if (report) *report = result;
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
+static int inventory_verbs_test(void)
+{
+    char error[160];
+    inventory_verbs_report report = {0};
+    if (!inventory_verbs_controller_selftest(
+            error, sizeof error, &report)) {
+        (void)fprintf(
+            stderr, "FAIL inventory verbs: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS inventory-verbs verbs=%d invalid=%d protected=%d "
+        "controller-events=%d\n",
+        report.verbs, report.invalid_cases,
+        report.protected_rejections, report.controller_events);
+    return EXIT_SUCCESS;
+}
+
 static int run_interactive(void)
 {
     kittyts_options terminal_options;
@@ -1901,7 +2178,7 @@ static void usage(const char *program)
         "--special-test | --matrix-test | --dialogue-test | "
         "--save-boundary-test | --failure-test | --archetype-route-test | "
         "--advancement-test | --world-topology-test | "
-        "--inventory-ownership-test | "
+        "--inventory-ownership-test | --inventory-verbs-test | "
         "--fixture-test DIR | --fixture-export FILE | "
         "--audio-test | --version]\n",
         program);
@@ -1939,6 +2216,9 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(
             argv[1], "--inventory-ownership-test") == 0)
         return inventory_ownership_test();
+    if (argc == 2 && strcmp(
+            argv[1], "--inventory-verbs-test") == 0)
+        return inventory_verbs_test();
     if (argc == 3 && strcmp(argv[1], "--render-test") == 0)
         return render_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--cinematic-test") == 0)
@@ -1952,7 +2232,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.26.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.27.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

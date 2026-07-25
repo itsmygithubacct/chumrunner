@@ -379,6 +379,13 @@ inventory-ownership-policy` checks the runtime and v12 save contract;
 proves overflow and equipped-gear transfers reject atomically, exercises all
 loadout families, and canonically round-trips the result.
 
+`packaging/inventory-verbs-policy.json` locks inspect, use, equip, trade,
+single-round split, authored-bundle distribution, drop, and sell controls plus
+eleven invalid cases. `make inventory-verbs-policy` audits the dispatcher;
+`make test-inventory-verbs` drives all 52 events through the same key handler
+as interactive play and proves protected key items and mission-bound deck data
+cannot be dropped, deleted, or sold.
+
 The runtime uses game-kit's semantic audio buses for ten cues selected from the
 complete 64-file cyberpunk/noir bank. `make audio` remains the explicit authoring operation;
 the checked-in manifest and source ledger retain deterministic and CC0 Foley
