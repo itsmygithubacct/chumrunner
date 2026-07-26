@@ -1606,7 +1606,8 @@ game_event game_inventory_transfer(game_state *game, int from_owner,
         from_owner < -1 || from_owner >= CHUM_CREW_COUNT ||
         to_owner < -1 || to_owner >= CHUM_CREW_COUNT ||
         from_owner == to_owner || quantity < 1 ||
-        ((from_owner < 0 || to_owner < 0) && !safehouse_access(game)))
+        ((from_owner < 0 || to_owner < 0) &&
+         !game_service_available(game, CHUM_SERVICE_STASH)))
         return GAME_EVENT_NONE;
     if ((from_owner >= 0 &&
          !member_inventory_accessible(&game->crew[from_owner])) ||
@@ -1723,7 +1724,8 @@ game_event game_inventory_drop(game_state *game, int owner,
 {
     if (!game || game->mode != GAME_MODE_INVENTORY ||
         owner < -1 || owner >= CHUM_CREW_COUNT || quantity < 1 ||
-        (owner < 0 && !safehouse_access(game)))
+        (owner < 0 &&
+         !game_service_available(game, CHUM_SERVICE_STASH)))
         return GAME_EVENT_NONE;
     if (owner >= 0 &&
         !member_inventory_accessible(&game->crew[owner])) {
@@ -2001,7 +2003,8 @@ static bool vendor_policy_accessible(const game_state *game,
                                      const chum_vendor *vendor)
 {
     int index;
-    if (!game || !vendor || game->area_id != vendor->area_id ||
+    if (!game || !vendor ||
+        current_district_id(game) != vendor->area_id ||
         !local_hour_in_window(
             game_campaign_local_hour(game),
             vendor->open_hour, vendor->close_hour) ||
@@ -2095,15 +2098,17 @@ int game_vendor_quote(const game_state *game, int vendor_id, int owner,
 
 game_event game_open_inventory(game_state *game)
 {
+    bool stash;
     if (!game ||
         (game->mode != GAME_MODE_WORLD &&
          game->mode != GAME_MODE_SERVICES))
         return GAME_EVENT_NONE;
+    stash = game_service_available(game, CHUM_SERVICE_STASH);
     game->mode = GAME_MODE_INVENTORY;
-    game->economy_owner = safehouse_access(game) ? -1 : game->active_crew;
+    game->economy_owner = stash ? -1 : game->active_crew;
     game->economy_section = CHUM_INVENTORY_ITEMS;
     game->economy_cursor = 0;
-    set_message(game, safehouse_access(game) ?
+    set_message(game, stash ?
                 "Safehouse stash open; transfer preparation is persistent." :
                 "Field inventory open; the shared stash is out of reach.");
     return GAME_EVENT_CONFIRM;
@@ -2111,13 +2116,26 @@ game_event game_open_inventory(game_state *game)
 
 game_event game_open_vendor(game_state *game)
 {
+    const chum_area *area;
+    const chum_area_action *vendor_action;
+    int preferred_vendor = -1;
     int index;
-    if (!game || game->mode != GAME_MODE_WORLD ||
-        !nearby_area_effect(game, CHUM_AREA_EFFECT_DIALOGUE))
+    if (!game || game->mode != GAME_MODE_WORLD)
+        return GAME_EVENT_NONE;
+    area = current_area(game);
+    vendor_action = nearby_area_action(
+        game, CHUM_AREA_TRIGGER_ACTION,
+        CHUM_AREA_EFFECT_VENDOR, true);
+    if (vendor_action && area)
+        preferred_vendor = area->vendor_id;
+    else if (!nearby_area_effect(game, CHUM_AREA_EFFECT_DIALOGUE))
         return GAME_EVENT_NONE;
     for (index = 0; index < CHUM_VENDOR_COUNT; ++index) {
         const chum_vendor *vendor = game_content_vendor(index);
-        if (!vendor || vendor->area_id != game->area_id) continue;
+        if (!vendor ||
+            (preferred_vendor >= 0 && index != preferred_vendor) ||
+            vendor->area_id != current_district_id(game))
+            continue;
         if (!game_vendor_schedule_open(game, index)) {
             (void)snprintf(
                 game->message, sizeof game->message,
@@ -2148,13 +2166,15 @@ game_event game_open_vendor(game_state *game)
 game_event game_economy_move(game_state *game, int dx, int dy)
 {
     int count;
+    int step;
     if (!game || absolute_int(dx) + absolute_int(dy) != 1 ||
         (game->mode != GAME_MODE_INVENTORY &&
          game->mode != GAME_MODE_VENDOR &&
          game->mode != GAME_MODE_SERVICES))
         return GAME_EVENT_NONE;
     if (dx != 0) {
-        if (game->mode == GAME_MODE_INVENTORY && safehouse_access(game)) {
+        if (game->mode == GAME_MODE_INVENTORY &&
+            game_service_available(game, CHUM_SERVICE_STASH)) {
             int encoded = game->economy_owner + 1;
             encoded = (encoded + dx + CHUM_CREW_COUNT + 1) %
                       (CHUM_CREW_COUNT + 1);
@@ -2171,9 +2191,14 @@ game_event game_economy_move(game_state *game, int dx, int dy)
         return GAME_EVENT_CONFIRM;
     }
     if (game->mode == GAME_MODE_SERVICES) {
-        game->service_cursor =
-            (game->service_cursor + dy + CHUM_SERVICE_COUNT) %
-            CHUM_SERVICE_COUNT;
+        for (step = 0; step < CHUM_SERVICE_COUNT; ++step) {
+            game->service_cursor =
+                (game->service_cursor + dy + CHUM_SERVICE_COUNT) %
+                CHUM_SERVICE_COUNT;
+            if (game_service_available(
+                    game, (chum_service)game->service_cursor))
+                break;
+        }
         if (game->service_cursor == CHUM_SERVICE_SPELL_TRAINING &&
             game->service_option >= CHUM_SPELL_COUNT)
             game->service_option = 0;
@@ -3925,9 +3950,32 @@ static bool transit_stop_access(const game_state *game)
     return nearby_area_effect(game, CHUM_AREA_EFFECT_TRANSIT);
 }
 
+bool game_service_available(const game_state *game, chum_service service)
+{
+    const chum_area *area;
+    if (!game || service < CHUM_SERVICE_STASH ||
+        service >= CHUM_SERVICE_COUNT)
+        return false;
+    if (safehouse_access(game))
+        return true;
+    if (transit_stop_access(game))
+        return service == CHUM_SERVICE_TRANSIT_FORWARD ||
+               service == CHUM_SERVICE_TRANSIT_BACK;
+    area = current_area(game);
+    return area &&
+           nearby_area_effect(game, CHUM_AREA_EFFECT_SERVICE) &&
+           (area->service_mask &
+            (UINT32_C(1) << (unsigned int)service)) != 0u;
+}
+
 static bool service_access(const game_state *game)
 {
-    return safehouse_access(game) || transit_stop_access(game);
+    int service;
+    for (service = CHUM_SERVICE_STASH;
+         service < CHUM_SERVICE_COUNT; ++service)
+        if (game_service_available(game, (chum_service)service))
+            return true;
+    return false;
 }
 
 static void load_owned_weapons(chum_crew_member *member)
@@ -5047,7 +5095,6 @@ static game_event transition_area_link(
     int source_district;
     int destination_district;
     int discovered_contacts;
-    char contact_notice[64];
     bool district_crossing;
     if (!game || !link) return GAME_EVENT_NONE;
     destination = game_content_area(link->destination_area);
@@ -5097,21 +5144,22 @@ static game_event transition_area_link(
     if (active_target_area(game) == destination_district &&
         game->facility_area != destination_district)
         prepare_facility(game, destination_district);
-    contact_notice[0] = '\0';
-    if (discovered_contacts > 0)
+    if (discovered_contacts > 0) {
         (void)snprintf(
-            contact_notice, sizeof contact_notice,
-            " %d local contact%s added to the pocket terminal.",
+            game->message, sizeof game->message,
+            "Entered %.40s. %d local contact%s added.",
+            destination->name,
             discovered_contacts,
             discovered_contacts == 1 ? "" : "s");
-    (void)snprintf(
-        game->message, sizeof game->message,
-        "Entered %s. %s%s",
-        destination->name,
-        district_crossing ?
-        "Routes, time, and heat carry across districts." :
-        "The local interior shares its district state.",
-        contact_notice);
+    } else {
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "Entered %.36s. %s",
+            destination->name,
+            district_crossing ?
+            "Routes, time, and heat carry across districts." :
+            "The local interior shares its district state.");
+    }
     return GAME_EVENT_CONFIRM;
 }
 
@@ -5387,6 +5435,31 @@ static game_event execute_area_action(
         return game_open_services(game);
     case CHUM_AREA_EFFECT_MATRIX:
         return game_enter_matrix(game);
+    case CHUM_AREA_EFFECT_SERVICE:
+        return game_open_services(game);
+    case CHUM_AREA_EFFECT_VENDOR:
+        return game_open_vendor(game);
+    case CHUM_AREA_EFFECT_CONTACT: {
+        const chum_area *area = current_area(game);
+        const chum_contact *contact =
+            area ? game_content_contact(area->host_contact_id) : NULL;
+        int index;
+        int ordinal = 0;
+        if (!area || !contact ||
+            area->kind != CHUM_AREA_PUBLIC_INTERIOR)
+            return GAME_EVENT_NONE;
+        game->contact_mask |=
+            UINT32_C(1) << (unsigned int)area->host_contact_id;
+        for (index = 0; index < area->host_contact_id; ++index)
+            if ((game->contact_mask &
+                 (UINT32_C(1) << (unsigned int)index)) != 0u)
+                ordinal++;
+        game->mode = GAME_MODE_TERMINAL;
+        game->terminal_section = CHUM_TERMINAL_CONTACTS;
+        game->terminal_cursor = ordinal;
+        set_message(game, action->message);
+        return GAME_EVENT_CONFIRM;
+    }
     case CHUM_AREA_EFFECT_TRAVEL:
         link = area_link_at(
             current_area(game), action->x, action->y);
@@ -5587,7 +5660,7 @@ static game_event rest_at_safehouse(game_state *game)
     if (!game ||
         (game->mode != GAME_MODE_WORLD &&
          game->mode != GAME_MODE_SERVICES) ||
-        !safehouse_access(game))
+        !game_service_available(game, CHUM_SERVICE_REST))
         return GAME_EVENT_NONE;
     for (index = 0; index < CHUM_CREW_COUNT; ++index)
         if (member_on_active_roster(&game->crew[index]) &&
@@ -5637,17 +5710,26 @@ static game_event rest_at_safehouse(game_state *game)
 
 game_event game_open_services(game_state *game)
 {
+    int service;
     if (!game || game->mode != GAME_MODE_WORLD ||
         !service_access(game))
         return GAME_EVENT_NONE;
     game->mode = GAME_MODE_SERVICES;
     game->economy_owner = game->active_crew;
     game->service_cursor = 0;
+    for (service = CHUM_SERVICE_STASH;
+         service < CHUM_SERVICE_COUNT; ++service)
+        if (game_service_available(game, (chum_service)service)) {
+            game->service_cursor = service;
+            break;
+        }
     game->service_option = 0;
     set_message(
         game, safehouse_access(game) ?
         "Safehouse services price every preparation and recovery." :
-        "Transit kiosk open; only paid district routes are available.");
+        transit_stop_access(game) ?
+        "Transit kiosk open; only paid district routes are available." :
+        "Service counter open; only its authored options are available.");
     return GAME_EVENT_CONFIRM;
 }
 
@@ -5739,7 +5821,7 @@ game_event game_deck_upgrade(game_state *game, int owner, int deck_id)
     const chum_cyberdeck *current;
     const chum_cyberdeck *candidate;
     if (!game || game->mode != GAME_MODE_SERVICES ||
-        !safehouse_access(game) ||
+        !game_service_available(game, CHUM_SERVICE_DECK_UPGRADE) ||
         owner < 0 || owner >= CHUM_CREW_COUNT)
         return GAME_EVENT_NONE;
     member = &game->crew[owner];
@@ -5776,13 +5858,16 @@ static game_event transit_service(game_state *game, int direction)
 {
     const chum_area *source = current_area(game);
     const chum_area *destination;
-    int destination_id = game->area_id + direction;
+    int source_district = current_district_id(game);
+    int destination_id = source_district + direction;
     int maximum_unlocked =
         minimum_int(CHUM_DISTRICT_COUNT - 1, game->mission_stage + 1);
     int cost = game_transit_fare(game, direction);
     chum_campaign_phase departure_phase =
         game_campaign_phase_for(game);
-    if (!source || source->kind != CHUM_AREA_EXTERIOR ||
+    if (!source ||
+        (source->kind != CHUM_AREA_EXTERIOR &&
+         source->kind != CHUM_AREA_PUBLIC_INTERIOR) ||
         destination_id < 0 ||
         destination_id >= CHUM_DISTRICT_COUNT ||
         destination_id > maximum_unlocked ||
@@ -5937,7 +6022,7 @@ game_event game_cyberware_install(game_state *game, int owner,
     int capacity;
     const int cost = 20;
     if (!game || game->mode != GAME_MODE_SERVICES ||
-        !safehouse_access(game) ||
+        !game_service_available(game, CHUM_SERVICE_CYBERWARE_INSTALL) ||
         owner < 0 || owner >= CHUM_CREW_COUNT)
         return GAME_EVENT_NONE;
     member = &game->crew[owner];
@@ -5992,7 +6077,7 @@ game_event game_cyberware_remove(game_state *game, int owner,
     int index;
     const int cost = 10;
     if (!game || game->mode != GAME_MODE_SERVICES ||
-        !safehouse_access(game) ||
+        !game_service_available(game, CHUM_SERVICE_CYBERWARE_INSTALL) ||
         owner < 0 || owner >= CHUM_CREW_COUNT)
         return GAME_EVENT_NONE;
     member = &game->crew[owner];
@@ -6035,7 +6120,7 @@ game_event game_spell_learn(game_state *game, int owner, int spell_id)
     const chum_spell *spell;
     uint32_t bit;
     if (!game || game->mode != GAME_MODE_SERVICES ||
-        !safehouse_access(game) ||
+        !game_service_available(game, CHUM_SERVICE_SPELL_TRAINING) ||
         owner < 0 || owner >= CHUM_CREW_COUNT)
         return GAME_EVENT_NONE;
     member = &game->crew[owner];
@@ -6087,7 +6172,7 @@ game_event game_program_toggle(game_state *game, int owner,
     uint32_t bit;
     bool owned;
     if (!game || game->mode != GAME_MODE_SERVICES ||
-        !safehouse_access(game) ||
+        !game_service_available(game, CHUM_SERVICE_PROGRAM_LOADOUT) ||
         owner < 0 || owner >= CHUM_CREW_COUNT ||
         program_id < CHUM_PROGRAM_SPOOF ||
         program_id > CHUM_PROGRAM_PURGE)
@@ -6357,11 +6442,9 @@ game_event game_service_purchase(game_state *game, chum_service service,
         !service_access(game) ||
         service < CHUM_SERVICE_STASH || service >= CHUM_SERVICE_COUNT)
         return GAME_EVENT_NONE;
-    if (!safehouse_access(game) &&
-        service != CHUM_SERVICE_TRANSIT_FORWARD &&
-        service != CHUM_SERVICE_TRANSIT_BACK) {
+    if (!game_service_available(game, service)) {
         set_message(game,
-                    "This transit kiosk cannot provide safehouse services.");
+                    "This site cannot provide the selected service.");
         return GAME_EVENT_CONFIRM;
     }
     if (service == CHUM_SERVICE_STASH)
@@ -7897,7 +7980,8 @@ game_event game_matrix_disconnect(game_state *game, bool forced)
     return GAME_EVENT_MATRIX;
 }
 
-static int best_matrix_operator(const game_state *game)
+static int best_matrix_operator(
+    const game_state *game, int required_program)
 {
     int best = -1;
     int best_score = -1;
@@ -7912,6 +7996,9 @@ static int best_matrix_operator(const game_state *game)
         if (!deck || !member_conscious(member) ||
             member->deck_condition <= 0 ||
             member->active_program_mask == 0u ||
+            (required_program >= 0 &&
+             (member->program_library_mask &
+              program_bit(required_program)) == 0u) ||
             !game_derive_stats(member, &derived))
             continue;
         if (derived.matrix_score + deck->processing > best_score) {
@@ -8005,6 +8092,7 @@ static void matrix_turn(game_state *game)
 
 game_event game_enter_matrix(game_state *game)
 {
+    const chum_matrix_objective *objective;
     const chum_matrix_system *system;
     const chum_cyberdeck *deck;
     chum_crew_member *operator;
@@ -8018,24 +8106,11 @@ game_event game_enter_matrix(game_state *game)
         game_in_district(game, active_target_area(game)) &&
         game->facility_area != current_district_id(game))
         prepare_facility(game, current_district_id(game));
-    operator_id = best_matrix_operator(game);
-    if (operator_id < 0) {
-        set_message(game,
-                    "No conscious runner has a working prepared deck.");
-        return GAME_EVENT_CONFIRM;
-    }
     if (game->mode == GAME_MODE_WORLD &&
         !nearby_area_effect(game, CHUM_AREA_EFFECT_MATRIX)) {
         set_message(game, "A physical terminal is required to enter the Matrix.");
         return GAME_EVENT_NONE;
     }
-    operator = &game->crew[operator_id];
-    deck = game_content_cyberdeck(operator->deck_id);
-    game->matrix_return_mode = game->mode;
-    game->matrix_operator = operator_id;
-    clear_standard_attack(game);
-    clear_enemy_attack(game);
-    game->mode = GAME_MODE_MATRIX;
     game->matrix_procedural =
         game->generated_contract.state == CHUM_CONTRACT_ACTIVE &&
         game_in_district(game, game->generated_contract.target_area) &&
@@ -8067,6 +8142,23 @@ game_event game_enter_matrix(game_state *game)
             UINT32_C(0x4d415452) ^
             (uint32_t)(game->matrix_system_id + 1);
     }
+    objective =
+        game_content_matrix_objective(game->matrix_objective_id);
+    operator_id = best_matrix_operator(
+        game, objective ? (int)objective->required_effect : -1);
+    if (operator_id < 0) {
+        set_message(
+            game,
+            "No conscious runner has a working deck with the required program.");
+        return GAME_EVENT_CONFIRM;
+    }
+    operator = &game->crew[operator_id];
+    deck = game_content_cyberdeck(operator->deck_id);
+    game->matrix_return_mode = game->mode;
+    game->matrix_operator = operator_id;
+    clear_standard_attack(game);
+    clear_enemy_attack(game);
+    game->mode = GAME_MODE_MATRIX;
     if (facility_active(game) &&
         game->facility_alert > game->matrix_alert_posture)
         game->matrix_alert_posture = game->facility_alert;
@@ -9217,7 +9309,8 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
         ((game->mode == GAME_MODE_SERVICES &&
           !service_access(game)) ||
          (game->mode == GAME_MODE_INVENTORY &&
-          game->economy_owner < 0 && !safehouse_access(game))))
+          game->economy_owner < 0 &&
+          !game_service_available(game, CHUM_SERVICE_STASH))))
         message = "safehouse economy access is invalid";
     if (!message &&
         (game->campaign_hour < 0 || game->campaign_hour > 999999 ||
@@ -19917,6 +20010,33 @@ bool game_world_topology_selftest(
                 error, error_size,
                 "district chain did not traverse both directions");
     }
+    for (area_id = CHUM_MISSION_INSTANCE_AREA + 1;
+         area_id < CHUM_AREA_COUNT; ++area_id) {
+        const chum_area *interior = game_content_area(area_id);
+        const chum_area *district;
+        if (!interior ||
+            interior->kind != CHUM_AREA_PUBLIC_INTERIOR)
+            return fail_test(
+                error, error_size,
+                "appended public interior metadata is invalid");
+        district = game_content_area(interior->district_id);
+        if (!district)
+            return fail_test(
+                error, error_size,
+                "public interior district is missing");
+        game.area_id = interior->district_id;
+        game.player_x = district->entry_x;
+        game.player_y = district->entry_y;
+        if (!traverse_area_link_for_test(
+                &game, area_id,
+                checked, &checked_count, &visited_mask) ||
+            !traverse_area_link_for_test(
+                &game, interior->district_id,
+                checked, &checked_count, &visited_mask))
+            return fail_test(
+                error, error_size,
+                "public service interior did not traverse both directions");
+    }
 
     game_init(&game);
     game.area_id = CHUM_FACILITY_BATTLEFIELD;
@@ -19982,7 +20102,7 @@ bool game_world_topology_selftest(
     result.visited_nodes = mask_count(visited_mask);
     if (result.areas != CHUM_AREA_COUNT ||
         result.exterior_districts != CHUM_DISTRICT_COUNT ||
-        result.public_interiors != 1 ||
+        result.public_interiors != 20 ||
         result.restricted_interiors != 1 ||
         result.mission_instances != 1 ||
         result.directed_links != CHUM_AREA_LINK_COUNT ||
@@ -20148,6 +20268,62 @@ bool game_area_action_selftest(
     result.fixture_executions++;
 
     game_init(&game);
+    game.area_id = CHUM_PUBLIC_INTERIOR_AREA;
+    action = area_action_by_id(
+        CHUM_PUBLIC_INTERIOR_AREA, "mara-back-room-contact");
+    if (!action)
+        return fail_test(
+            error, error_size,
+            "public contact fixture action is missing");
+    game.player_x = action->x;
+    game.player_y = action->y;
+    if (game_action(&game) != GAME_EVENT_CONFIRM ||
+        game.mode != GAME_MODE_TERMINAL ||
+        game.terminal_section != CHUM_TERMINAL_CONTACTS ||
+        (game.contact_mask & UINT32_C(1)) == 0u)
+        return fail_test(
+            error, error_size,
+            "public contact did not open its persistent dossier");
+    result.fixture_executions++;
+
+    game_init(&game);
+    game.area_id = 11;
+    action = area_action_by_id(11, "purl-exchange-vendor");
+    if (!action)
+        return fail_test(
+            error, error_size,
+            "public vendor fixture action is missing");
+    game.player_x = action->x;
+    game.player_y = action->y;
+    if (game_action(&game) != GAME_EVENT_CONFIRM ||
+        game.mode != GAME_MODE_VENDOR ||
+        game.vendor_id != 0)
+        return fail_test(
+            error, error_size,
+            "public vendor did not open its district supplier");
+    result.fixture_executions++;
+
+    game_init(&game);
+    game.area_id = 12;
+    action = area_action_by_id(12, "ro-ferry-office-service");
+    if (!action)
+        return fail_test(
+            error, error_size,
+            "public service fixture action is missing");
+    game.player_x = action->x;
+    game.player_y = action->y;
+    if (game_action(&game) != GAME_EVENT_CONFIRM ||
+        game.mode != GAME_MODE_SERVICES ||
+        game.service_cursor != CHUM_SERVICE_TRANSIT_FORWARD ||
+        !game_service_available(
+            &game, CHUM_SERVICE_TRANSIT_BACK) ||
+        game_service_available(&game, CHUM_SERVICE_CLINIC))
+        return fail_test(
+            error, error_size,
+            "public service did not enforce its authored menu");
+    result.fixture_executions++;
+
+    game_init(&game);
     game.area_id = CHUM_FACILITY_BATTLEFIELD;
     game.map_mask =
         (UINT32_C(1) << CHUM_AREA_COUNT) - UINT32_C(1);
@@ -20170,9 +20346,9 @@ bool game_area_action_selftest(
     if (result.areas != CHUM_AREA_COUNT ||
         result.actions != CHUM_AREA_ACTION_COUNT ||
         result.verbs != CHUM_AREA_VERB_CONTEXT + 1 ||
-        result.action_triggers != 42 ||
-        result.step_triggers != 36 ||
-        result.fixture_executions != 6 ||
+        result.action_triggers != 100 ||
+        result.step_triggers != 74 ||
+        result.fixture_executions != 9 ||
         !game_validate(&game, error, error_size))
         return fail_test(
             error, error_size,
@@ -21267,6 +21443,116 @@ bool game_stash_lifecycle_selftest(
     return true;
 }
 
+static bool prepare_campaign_matrix_redundancy(game_state *game)
+{
+    const chum_mission *mission;
+    const chum_matrix_system *system;
+    const chum_matrix_objective *objective;
+    const chum_program_record *program;
+    uint32_t bit;
+    int active_count = 0;
+    int ready_count = 0;
+    int target_count;
+    int owner;
+
+    if (!game || game->mode != GAME_MODE_SERVICES)
+        return false;
+    mission = game_content_mission(game->mission_stage);
+    if (!mission) return true;
+    system = game_content_matrix_system(mission->matrix_system_id);
+    objective = system ?
+        game_content_matrix_objective(system->objective_id) : NULL;
+    program = objective ?
+        game_content_program((int)objective->required_effect) : NULL;
+    if (!system || !objective || !program)
+        return false;
+    bit = program_bit((int)objective->required_effect);
+    if (bit == 0u) return false;
+
+    for (owner = 0; owner < CHUM_CREW_COUNT; ++owner) {
+        const chum_crew_member *member = &game->crew[owner];
+        const chum_cyberdeck *deck =
+            game_content_cyberdeck(member->deck_id);
+        if (!member_on_active_roster(member)) continue;
+        active_count++;
+        if (deck && deck->tier >= program->minimum_tier &&
+            member->deck_condition > 0 &&
+            (member->program_library_mask & bit) != 0u)
+            ready_count++;
+    }
+    target_count = minimum_int(2, active_count);
+    while (ready_count < target_count) {
+        int candidate = -1;
+        int candidate_score = -1;
+        chum_crew_member *member;
+        const chum_cyberdeck *deck;
+        const chum_cyberdeck *upgrade = NULL;
+        int deck_id = -1;
+        int preparation_cost = 0;
+
+        for (owner = 0; owner < CHUM_CREW_COUNT; ++owner) {
+            const chum_crew_member *entry = &game->crew[owner];
+            const chum_cyberdeck *entry_deck =
+                game_content_cyberdeck(entry->deck_id);
+            int score;
+            if (!member_on_active_roster(entry) || !entry_deck ||
+                (entry_deck->tier >= program->minimum_tier &&
+                 entry->deck_condition > 0 &&
+                 (entry->program_library_mask & bit) != 0u))
+                continue;
+            score = entry->skills[CHUM_SKILL_MATRIX] * 10 +
+                    entry_deck->tier;
+            if (score > candidate_score) {
+                candidate = owner;
+                candidate_score = score;
+            }
+        }
+        if (candidate < 0) return false;
+        member = &game->crew[candidate];
+        deck = game_content_cyberdeck(member->deck_id);
+        if (!deck) return false;
+        if (deck->tier < program->minimum_tier) {
+            for (deck_id = 0; deck_id < CHUM_CYBERDECK_COUNT; ++deck_id) {
+                upgrade = game_content_cyberdeck(deck_id);
+                if (upgrade &&
+                    upgrade->tier >= program->minimum_tier)
+                    break;
+            }
+            if (deck_id >= CHUM_CYBERDECK_COUNT || !upgrade)
+                return false;
+            preparation_cost += upgrade->price;
+        } else if (member->deck_condition <= 0) {
+            preparation_cost += 25;
+        }
+        if ((member->program_library_mask & bit) == 0u)
+            preparation_cost += program->price;
+        if (game->credits < preparation_cost)
+            return ready_count > 0;
+        if (deck->tier < program->minimum_tier) {
+            if (game_deck_upgrade(game, candidate, deck_id) !=
+                GAME_EVENT_REWARD)
+                return false;
+        } else if (member->deck_condition <= 0 &&
+                   deck_repair_service(game, candidate) !=
+                       GAME_EVENT_REWARD) {
+            return false;
+        }
+        if ((member->program_library_mask & bit) == 0u &&
+            game_program_toggle(
+                game, candidate,
+                (chum_program)objective->required_effect) ==
+                GAME_EVENT_NONE)
+            return false;
+        deck = game_content_cyberdeck(member->deck_id);
+        if (!deck || deck->tier < program->minimum_tier ||
+            member->deck_condition <= 0 ||
+            (member->program_library_mask & bit) == 0u)
+            return false;
+        ready_count++;
+    }
+    return true;
+}
+
 static bool prepare_campaign_crew(game_state *game)
 {
     int ammo_id;
@@ -21292,6 +21578,8 @@ static bool prepare_campaign_crew(game_state *game)
                 game, CHUM_SERVICE_CLINIC,
                 owner) == GAME_EVENT_NONE)
             return false;
+    if (!prepare_campaign_matrix_redundancy(game))
+        return false;
     if (game_service_purchase(
             game, CHUM_SERVICE_STASH,
             game->active_crew) == GAME_EVENT_NONE ||

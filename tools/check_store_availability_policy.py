@@ -539,7 +539,7 @@ def validate(
     require_tokens(
         access,
         (
-            "game->area_id != vendor->area_id",
+            "current_district_id(game) != vendor->area_id",
             "!local_hour_in_window(",
             "vendor->open_hour",
             "vendor->close_hour",

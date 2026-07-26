@@ -21,6 +21,12 @@ room is always enterable, Kestrel quarantine requires earned campaign
 clearance, and the Mercy Protocol ward exists only while that story mission is
 active. Interior movement shares district security and costs no campaign hour;
 cross-district links retain map-discovery gates and one-hour travel.
+Twenty reusable public interiors now give every district at least two local
+destinations. Their authored hosts cover all seven contact roles; their
+counters cover every vendor and preparation service, including clinics,
+transport, hiring, deck work, program loadouts, spell training, augmentation,
+and stash access. Each interior is entered and left through the same
+data-defined action graph used by the campaign sites.
 In Sump Gardens,
 protecting the threatened vote unlocks its illustrated outcome; evacuating the
 meeting records Kestrel's receiver without showing a contradictory victory
@@ -76,7 +82,7 @@ terminals, hazards, reinforcements, pursuit pressure, captured hostiles, and
 objective possession remain coherent when play changes modes or the run is
 saved.
 
-`content/campaign.json` is the only authoritative source for eleven maps,
+`content/campaign.json` is the only authoritative source for 30 maps,
 collision tiles, area actions, battlefields, Matrix systems, cyberdecks,
 programs, ICE, files and objectives, contracts, seven run families, 21
 repeatable run templates, five factions, 24 contacts across seven operational roles,
@@ -135,7 +141,7 @@ does not own game data or runtime logic.
   individual spell training, program licenses, and full-price higher-tier
   cyberdeck upgrades remain credit-priced safehouse services. Advancement
   purchases are final.
-- Exploration spans eight exterior districts and three linked interiors with
+- Exploration spans eight exterior districts and 22 linked interiors with
   authored collision, contacts, terminals, mission triggers, locked doors,
   infiltration cover, and explicit extraction routes.
 - Encounters use a 10x7 grid, three AP, movement collision, range, line of
@@ -542,7 +548,7 @@ prints a PASS/FAIL/evidence line for every requirement.
 `make profile-complete` is the final completion gate; it deliberately remains
 red while any required item is partial or missing.
 
-`packaging/compatibility-policy.json` freezes 310 ordered campaign, cinematic,
+`packaging/compatibility-policy.json` freezes 329 ordered campaign, cinematic,
 archetype, runner-AI, ammunition, vendor, faction, contact, clue, run-family,
 run-template, and key-item IDs, including spells, cyberware, decks, programs,
 files, ICE, objectives, and systems, and save versions 1-14,
@@ -629,13 +635,13 @@ the item through all three routes, rejects all six availability dimensions,
 and round-trips each resulting state.
 
 `packaging/world-topology-policy.json` locks the append-only eight-district
-prefix, three interior node classes, all 20 bidirectional links, four gate
+prefix, three interior node classes, all 58 directed links, four gate
 classes, and zero-hour local versus one-hour district travel. `make
 world-topology-policy` checks the authored graph; `make test-world-topology`
 also traverses every node and directed link, rejects every early gate, and
 round-trips a save inside the mission instance.
 
-`packaging/area-action-policy.json` locks 78 authored actions across every
+`packaging/area-action-policy.json` locks 174 authored actions across every
 area. The inspect, converse, use, enter, leave, and context verbs compile to
 one generic runtime dispatcher instead of embedding map positions in game
 logic. `make area-action-policy` checks marker coverage, trigger/effect

@@ -64,8 +64,8 @@ class WorldTopologyPolicyTests(unittest.TestCase):
         self.assertEqual(
             self.validate(),
             {
-                "areas": 11,
-                "directed_links": 20,
+                "areas": 30,
+                "directed_links": 58,
                 "node_classes": 4,
                 "gate_classes": 4,
                 "early_rejections": 3,

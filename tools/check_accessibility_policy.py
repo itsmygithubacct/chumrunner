@@ -129,18 +129,18 @@ EXPECTED_FEATURES = {
     },
 }
 EXPECTED_GOLDENS = [
-    {"id": "small", "size": [640, 400], "crc32": "702eb720"},
-    {"id": "medium", "size": [960, 540], "crc32": "8e4c31ad"},
-    {"id": "large", "size": [1280, 800], "crc32": "7df4c0dd"},
+    {"id": "small", "size": [640, 400], "crc32": "70772bdc"},
+    {"id": "medium", "size": [960, 540], "crc32": "ec6f4ce6"},
+    {"id": "large", "size": [1280, 800], "crc32": "827e616a"},
     {
         "id": "tactical-symbols",
         "size": [960, 540],
-        "crc32": "f860db6a",
+        "crc32": "1c3dbb3f",
     },
     {
         "id": "reduced-effects",
         "size": [960, 540],
-        "crc32": "3025c311",
+        "crc32": "d983fd3a",
     },
 ]
 EXPECTED_AUTOMATED = {
@@ -360,7 +360,7 @@ def validate(
             "--accessibility-check",
             "--accessibility",
             "PASS accessibility settings=6 text-speeds=4 battle-speeds=3",
-            "0.58.0",
+            "0.59.0",
         ),
         "accessibility CLI acceptance",
     )
@@ -389,7 +389,7 @@ def validate(
             "$(ACCESSIBILITY_CHECKER)",
             "./$(BIN) --accessibility-test build/accessibility",
             "./$(BIN) --accessibility-check accessibility.cfg",
-            "chumrunner-0.58.0.tar.gz",
+            "chumrunner-0.59.0.tar.gz",
         ),
         "accessibility build wiring",
     )

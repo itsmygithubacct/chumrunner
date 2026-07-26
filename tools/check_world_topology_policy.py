@@ -61,7 +61,7 @@ EXPECTED_PREFIX = {
 }
 EXPECTED_NODE_CLASSES = [
     {"kind": "exterior", "count": 8},
-    {"kind": "public-interior", "count": 1},
+    {"kind": "public-interior", "count": 20},
     {"kind": "restricted-interior", "count": 1},
     {"kind": "mission-instance", "count": 1},
 ]
@@ -81,6 +81,101 @@ EXPECTED_APPENDED = [
         "kind": "mission-instance",
         "district": "kestrel-lab",
     },
+    {
+        "id": "purl-exchange",
+        "kind": "public-interior",
+        "district": "null-market",
+    },
+    {
+        "id": "ro-ferry-office",
+        "kind": "public-interior",
+        "district": "null-market",
+    },
+    {
+        "id": "rook-ready-room",
+        "kind": "public-interior",
+        "district": "null-market",
+    },
+    {
+        "id": "static-signal-booth",
+        "kind": "public-interior",
+        "district": "azure-transit",
+    },
+    {
+        "id": "razor-counterroom",
+        "kind": "public-interior",
+        "district": "azure-transit",
+    },
+    {
+        "id": "pale-clinic",
+        "kind": "public-interior",
+        "district": "kestrel-lab",
+    },
+    {
+        "id": "nine-deck-workshop",
+        "kind": "public-interior",
+        "district": "kestrel-lab",
+    },
+    {
+        "id": "nix-dispatch",
+        "kind": "public-interior",
+        "district": "brine-ward",
+    },
+    {
+        "id": "sorrel-ferry-office",
+        "kind": "public-interior",
+        "district": "brine-ward",
+    },
+    {
+        "id": "edda-coop-hall",
+        "kind": "public-interior",
+        "district": "sump-gardens",
+    },
+    {
+        "id": "aven-listening-room",
+        "kind": "public-interior",
+        "district": "sump-gardens",
+    },
+    {
+        "id": "finch-contract-office",
+        "kind": "public-interior",
+        "district": "cinder-steps",
+    },
+    {
+        "id": "tess-armory",
+        "kind": "public-interior",
+        "district": "cinder-steps",
+    },
+    {
+        "id": "anja-research-suite",
+        "kind": "public-interior",
+        "district": "pale-quarter",
+    },
+    {
+        "id": "ibis-archive",
+        "kind": "public-interior",
+        "district": "pale-quarter",
+    },
+    {
+        "id": "jori-clinic",
+        "kind": "public-interior",
+        "district": "pale-quarter",
+    },
+    {
+        "id": "voss-liaison-office",
+        "kind": "public-interior",
+        "district": "glassbank",
+    },
+    {
+        "id": "noma-augmentation-clinic",
+        "kind": "public-interior",
+        "district": "glassbank",
+    },
+    {
+        "id": "sol-quay-terminal",
+        "kind": "public-interior",
+        "district": "glassbank",
+    },
 ]
 EXPECTED_GATES = [
     {"kind": "open", "early_rejection": False},
@@ -89,8 +184,8 @@ EXPECTED_GATES = [
     {"kind": "active-mission", "early_rejection": True},
 ]
 EXPECTED_GRAPH = {
-    "areas": 11,
-    "directed_links": 20,
+    "areas": 30,
+    "directed_links": 58,
     "portal_tile": "I",
     "bidirectional": True,
     "connected": True,
@@ -101,8 +196,8 @@ EXPECTED_NATIVE = {
     "function": "game_world_topology_selftest",
     "command": "--world-topology-test",
     "make_target": "test-world-topology",
-    "visited_nodes": 11,
-    "directed_links": 20,
+    "visited_nodes": 30,
+    "directed_links": 58,
     "gate_rejections": 3,
     "roundtrips": 1,
 }
@@ -322,8 +417,8 @@ def validate(
 
     for token in (
         "#define CHUM_DISTRICT_COUNT 8",
-        "#define CHUM_AREA_COUNT 11",
-        "#define CHUM_AREA_LINK_COUNT 20",
+        "#define CHUM_AREA_COUNT 30",
+        "#define CHUM_AREA_LINK_COUNT 58",
         "typedef enum chum_area_kind",
         "typedef enum chum_area_gate",
         "typedef struct chum_area_link",

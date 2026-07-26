@@ -47,6 +47,14 @@ availability routes. A canonical v14 round trip preserves all 24 reputation
 entries, while the golden v13 fixture proves that its released equipment
 layout migrates without shifting and all appended records begin absent.
 
+A companion city-breadth contract covers 20 reusable public interiors across
+all eight districts. Every district has at least two; their 20 distinct hosts
+span all seven contact roles, and their counters collectively expose all five
+vendors and all eleven service choices. `make test-world-topology` traverses
+the complete 30-area, 58-link graph in both directions, while `make
+test-area-actions` executes the shared contact, vendor, service, and travel
+dispatch used by the interiors.
+
 `make test-content-breadth` validates the authored catalog, compiler contract,
 runtime enums and behavior routes, then runs 1,000 seeded hostile turns, the
 full spell-role replay, and 21 repeatable-template routes with 21 canonical
@@ -58,6 +66,7 @@ contacts. `make content-breadth-policy` checks the same contract without
 rebuilding. Release packaging repeats the locked command from the finished
 archive.
 
-This gate closes the spell, hostile, repeatable-template, contact, weapon,
-armor, and cyberware rows of the production content table. District interiors,
-site kits, and recruitable runners remain separate scale work.
+These gates close the spell, hostile, repeatable-template, contact, weapon,
+armor, cyberware, and public/service-interior rows of the production content
+table. Restricted site kits and recruitable runners remain separate scale
+work.

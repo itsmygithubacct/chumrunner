@@ -23,7 +23,7 @@
     },
     {
       "kind": "public-interior",
-      "count": 1
+      "count": 20
     },
     {
       "kind": "restricted-interior",
@@ -49,6 +49,101 @@
       "id": "mercy-protocol-ward",
       "kind": "mission-instance",
       "district": "kestrel-lab"
+    },
+    {
+      "id": "purl-exchange",
+      "kind": "public-interior",
+      "district": "null-market"
+    },
+    {
+      "id": "ro-ferry-office",
+      "kind": "public-interior",
+      "district": "null-market"
+    },
+    {
+      "id": "rook-ready-room",
+      "kind": "public-interior",
+      "district": "null-market"
+    },
+    {
+      "id": "static-signal-booth",
+      "kind": "public-interior",
+      "district": "azure-transit"
+    },
+    {
+      "id": "razor-counterroom",
+      "kind": "public-interior",
+      "district": "azure-transit"
+    },
+    {
+      "id": "pale-clinic",
+      "kind": "public-interior",
+      "district": "kestrel-lab"
+    },
+    {
+      "id": "nine-deck-workshop",
+      "kind": "public-interior",
+      "district": "kestrel-lab"
+    },
+    {
+      "id": "nix-dispatch",
+      "kind": "public-interior",
+      "district": "brine-ward"
+    },
+    {
+      "id": "sorrel-ferry-office",
+      "kind": "public-interior",
+      "district": "brine-ward"
+    },
+    {
+      "id": "edda-coop-hall",
+      "kind": "public-interior",
+      "district": "sump-gardens"
+    },
+    {
+      "id": "aven-listening-room",
+      "kind": "public-interior",
+      "district": "sump-gardens"
+    },
+    {
+      "id": "finch-contract-office",
+      "kind": "public-interior",
+      "district": "cinder-steps"
+    },
+    {
+      "id": "tess-armory",
+      "kind": "public-interior",
+      "district": "cinder-steps"
+    },
+    {
+      "id": "anja-research-suite",
+      "kind": "public-interior",
+      "district": "pale-quarter"
+    },
+    {
+      "id": "ibis-archive",
+      "kind": "public-interior",
+      "district": "pale-quarter"
+    },
+    {
+      "id": "jori-clinic",
+      "kind": "public-interior",
+      "district": "pale-quarter"
+    },
+    {
+      "id": "voss-liaison-office",
+      "kind": "public-interior",
+      "district": "glassbank"
+    },
+    {
+      "id": "noma-augmentation-clinic",
+      "kind": "public-interior",
+      "district": "glassbank"
+    },
+    {
+      "id": "sol-quay-terminal",
+      "kind": "public-interior",
+      "district": "glassbank"
     }
   ],
   "gate_classes": [
@@ -70,8 +165,8 @@
     }
   ],
   "graph": {
-    "areas": 11,
-    "directed_links": 20,
+    "areas": 30,
+    "directed_links": 58,
     "portal_tile": "I",
     "bidirectional": true,
     "connected": true,
@@ -82,8 +177,8 @@
     "function": "game_world_topology_selftest",
     "command": "--world-topology-test",
     "make_target": "test-world-topology",
-    "visited_nodes": 11,
-    "directed_links": 20,
+    "visited_nodes": 30,
+    "directed_links": 58,
     "gate_rejections": 3,
     "roundtrips": 1
   }

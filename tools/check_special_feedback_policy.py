@@ -70,30 +70,30 @@ REDUCED = {
     "modes": 2,
 }
 RENDERS = [
-    {"id": "spell", "width": 960, "height": 540, "crc32": "8e0dbcd0"},
+    {"id": "spell", "width": 960, "height": 540, "crc32": "52723c66"},
     {
         "id": "spell-resisted",
         "width": 960,
         "height": 540,
-        "crc32": "c71acd1a",
+        "crc32": "1b654dac",
     },
     {
         "id": "spell-reduced",
         "width": 960,
         "height": 540,
-        "crc32": "1e094332",
+        "crc32": "13b5e86a",
     },
     {
         "id": "cyberware",
         "width": 960,
         "height": 540,
-        "crc32": "266b577d",
+        "crc32": "c2363728",
     },
     {
         "id": "cooldown",
         "width": 960,
         "height": 540,
-        "crc32": "0c66d496",
+        "crc32": "7815f953",
     },
 ]
 AUDIO_CUES = [
@@ -160,11 +160,11 @@ SUPPORT_PATHS = (
     "packaging/special-feedback-policy.json",
 )
 HASH_MACROS = {
-    "GAME_EXPECTED_SPELL_RENDER_CRC": "8e0dbcd0",
-    "GAME_EXPECTED_SPELL_RESIST_RENDER_CRC": "c71acd1a",
-    "GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC": "1e094332",
-    "GAME_EXPECTED_CYBERWARE_RENDER_CRC": "266b577d",
-    "GAME_EXPECTED_COOLDOWN_RENDER_CRC": "0c66d496",
+    "GAME_EXPECTED_SPELL_RENDER_CRC": "52723c66",
+    "GAME_EXPECTED_SPELL_RESIST_RENDER_CRC": "1b654dac",
+    "GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC": "13b5e86a",
+    "GAME_EXPECTED_CYBERWARE_RENDER_CRC": "c2363728",
+    "GAME_EXPECTED_COOLDOWN_RENDER_CRC": "7815f953",
 }
 
 
@@ -487,7 +487,7 @@ def validate(
             "test-special-feedback: $(BIN)",
             "./$(BIN) --special-feedback-test",
             "--binary ./$(BIN) --archive $(DIST_ARCHIVE)",
-            "chumrunner-0.58.0.tar.gz",
+            "chumrunner-0.59.0.tar.gz",
         ),
         "build and archive integration",
     )
@@ -529,8 +529,8 @@ def validate(
     require_tokens(
         ci_source,
         (
-            "dist/chumrunner-0.58.0.tar.gz",
-            "dist/chumrunner-0.58.0.tar.gz.sha256",
+            "dist/chumrunner-0.59.0.tar.gz",
+            "dist/chumrunner-0.59.0.tar.gz.sha256",
         ),
         "CI release artifact",
     )

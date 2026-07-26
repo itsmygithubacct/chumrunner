@@ -30,7 +30,7 @@ COUNT_KEYS = {
 }
 VERB_KEYS = {"id", "trigger", "effects", "count"}
 EFFECT_KEYS = {"id", "count"}
-MARKER_KEYS = {"tiles", "effect"}
+MARKER_KEYS = {"tiles", "effects"}
 FIXTURE_KEYS = {"id", "verb"}
 NATIVE_KEYS = {
     "function",
@@ -44,41 +44,41 @@ NATIVE_KEYS = {
     "fixture_executions",
 }
 EXPECTED_COUNTS = {
-    "areas": 11,
-    "actions": 78,
-    "action_triggers": 42,
-    "step_triggers": 36,
+    "areas": 30,
+    "actions": 174,
+    "action_triggers": 100,
+    "step_triggers": 74,
 }
 EXPECTED_VERBS = [
     {
         "id": "inspect",
         "trigger": "action",
         "effects": ["message"],
-        "count": 11,
+        "count": 30,
     },
     {
         "id": "converse",
         "trigger": "action",
-        "effects": ["dialogue"],
-        "count": 13,
+        "effects": ["dialogue", "contact"],
+        "count": 33,
     },
     {
         "id": "use",
         "trigger": "action",
-        "effects": ["safehouse", "transit", "matrix"],
-        "count": 18,
+        "effects": ["safehouse", "transit", "matrix", "service", "vendor"],
+        "count": 37,
     },
     {
         "id": "enter",
         "trigger": "step",
         "effects": ["travel"],
-        "count": 10,
+        "count": 29,
     },
     {
         "id": "leave",
         "trigger": "step",
         "effects": ["travel"],
-        "count": 10,
+        "count": 29,
     },
     {
         "id": "context",
@@ -88,23 +88,28 @@ EXPECTED_VERBS = [
     },
 ]
 EXPECTED_EFFECTS = [
-    {"id": "message", "count": 11},
+    {"id": "message", "count": 30},
     {"id": "dialogue", "count": 13},
+    {"id": "contact", "count": 20},
     {"id": "safehouse", "count": 2},
     {"id": "transit", "count": 7},
-    {"id": "matrix", "count": 9},
-    {"id": "travel", "count": 20},
+    {"id": "matrix", "count": 11},
+    {"id": "service", "count": 12},
+    {"id": "vendor", "count": 5},
+    {"id": "travel", "count": 58},
     {"id": "objective", "count": 9},
     {"id": "extraction", "count": 7},
 ]
 EXPECTED_MARKERS = [
-    {"tiles": "c", "effect": "message"},
-    {"tiles": "N", "effect": "dialogue"},
-    {"tiles": "P", "effect": "safehouse"},
-    {"tiles": "T", "effect": "matrix"},
-    {"tiles": "<>I", "effect": "travel"},
-    {"tiles": "J", "effect": "objective"},
-    {"tiles": "E", "effect": "extraction"},
+    {"tiles": "c", "effects": ["message"]},
+    {"tiles": "N", "effects": ["dialogue", "contact"]},
+    {"tiles": "P", "effects": ["safehouse"]},
+    {"tiles": "T", "effects": ["matrix"]},
+    {"tiles": "S", "effects": ["service"]},
+    {"tiles": "V", "effects": ["vendor"]},
+    {"tiles": "<>I", "effects": ["travel"]},
+    {"tiles": "J", "effects": ["objective"]},
+    {"tiles": "E", "effects": ["extraction"]},
 ]
 EXPECTED_FIXTURES = [
     {"id": "null-market-inspect", "verb": "inspect"},
@@ -112,20 +117,26 @@ EXPECTED_FIXTURES = [
     {"id": "null-market-safehouse", "verb": "use"},
     {"id": "null-market-to-mara-back-room", "verb": "enter"},
     {"id": "mara-back-room-to-null-market", "verb": "leave"},
+    {"id": "mara-back-room-contact", "verb": "converse"},
+    {"id": "purl-exchange-vendor", "verb": "use"},
+    {"id": "ro-ferry-office-service", "verb": "use"},
     {"id": "kestrel-lab-extraction", "verb": "context"},
 ]
 EXPECTED_NATIVE = {
     "function": "game_area_action_selftest",
     "command": "--area-action-test",
     "make_target": "test-area-actions",
-    "areas": 11,
-    "actions": 78,
+    "areas": 30,
+    "actions": 174,
     "verbs": 6,
-    "action_triggers": 42,
-    "step_triggers": 36,
-    "fixture_executions": 6,
+    "action_triggers": 100,
+    "step_triggers": 74,
+    "fixture_executions": 9,
 }
-SEMANTIC_GLYPHS = ("'c'", "'N'", "'P'", "'T'", "'J'", "'E'", "'<'", "'>'", "'I'")
+SEMANTIC_GLYPHS = (
+    "'c'", "'N'", "'P'", "'T'", "'J'", "'E'", "'<'", "'>'", "'I'",
+)
+PUBLIC_SERVICE_GLYPHS = ("'S'", "'V'")
 
 
 def fail(message: str) -> None:
@@ -295,19 +306,21 @@ def validate(
                 for x, tile in enumerate(row)
                 if tile in binding["tiles"]
             }
-            authored_positions = action_positions(
-                actions, binding["effect"]
-            )
+            authored_positions = set().union(*(
+                action_positions(actions, effect)
+                for effect in binding["effects"]
+            ))
             marker_matches = (
                 authored_positions <= positions
                 and len(authored_positions) == 1
-                if binding["effect"] == "message"
+                if binding["effects"] == ["message"]
                 else positions == authored_positions
             )
             if not marker_matches:
                 fail(
                     f"campaign area {area_index} "
-                    f"{binding['effect']} marker coverage differs"
+                    f"{'/'.join(binding['effects'])} "
+                    "marker coverage differs"
                 )
     if len(authored) != counts["actions"]:
         fail("campaign action count differs")
@@ -362,7 +375,7 @@ def validate(
     require_tokens(
         header,
         (
-            "#define CHUM_AREA_ACTION_COUNT 78",
+            "#define CHUM_AREA_ACTION_COUNT 174",
             "typedef enum chum_area_action_verb",
             "typedef enum chum_area_action_trigger",
             "typedef enum chum_area_action_effect",
@@ -448,7 +461,12 @@ def validate(
         ("safehouse access", safehouse),
         ("transit access", transit),
     ):
-        for glyph in SEMANTIC_GLYPHS:
+        glyphs = (
+            SEMANTIC_GLYPHS
+            if label == "Matrix entry"
+            else SEMANTIC_GLYPHS + PUBLIC_SERVICE_GLYPHS
+        )
+        for glyph in glyphs:
             if glyph in body:
                 fail(
                     f"{label} reintroduces glyph-specific action dispatch: "
@@ -468,9 +486,9 @@ def validate(
             "game_action(",
             "game_move(",
             "result.actions != CHUM_AREA_ACTION_COUNT",
-            "result.action_triggers != 42",
-            "result.step_triggers != 36",
-            "result.fixture_executions != 6",
+            "result.action_triggers != 100",
+            "result.step_triggers != 74",
+            "result.fixture_executions != 9",
         ),
         "native area action selftest",
     )

@@ -190,6 +190,8 @@ bool game_content_validate(char *error, size_t error_size)
     int spell_role_counts[6] = {0, 0, 0, 0, 0, 0};
     int enemy_role_counts[CHUM_ENEMY_ROLE_COUNT] = {0};
     int contact_role_counts[CHUM_CONTACT_ROLE_COUNT] = {0};
+    int public_interiors_by_district[CHUM_DISTRICT_COUNT] = {0};
+    int hosted_contact_count = 0;
     int contact_visit_discoveries = 0;
     uint32_t enemy_role_tactics[CHUM_ENEMY_ROLE_COUNT] = {0u};
     size_t area_link_count = 0u;
@@ -200,6 +202,10 @@ bool game_content_validate(char *error, size_t error_size)
     uint32_t ice_family_mask = 0u;
     uint32_t objective_kind_mask = 0u;
     uint32_t enemy_kind_mask = 0u;
+    uint32_t hosted_contact_mask = 0u;
+    uint32_t hosted_role_mask = 0u;
+    uint32_t public_service_mask = 0u;
+    uint32_t public_vendor_mask = 0u;
     if (ARRAY_COUNT(CHUM_GENERATED_AREAS) != CHUM_AREA_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_MISSIONS) != CHUM_MISSION_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_DIALOGUES) != CHUM_DIALOGUE_COUNT ||
@@ -819,6 +825,45 @@ bool game_content_validate(char *error, size_t error_size)
             ((area->kind == CHUM_AREA_EXTERIOR) !=
              (area->district_id == index)))
             return content_fail(error, error_size, "compiled area metadata invalid");
+        if ((area->service_mask &
+             ~((UINT32_C(1) << CHUM_SERVICE_COUNT) - UINT32_C(1))) != 0u)
+            return content_fail(
+                error, error_size,
+                "compiled public service mask invalid");
+        if (area->kind == CHUM_AREA_PUBLIC_INTERIOR) {
+            const chum_contact *host =
+                game_content_contact(area->host_contact_id);
+            const chum_vendor *vendor =
+                game_content_vendor(area->vendor_id);
+            uint32_t host_bit;
+            if (!host || host->area_id != area->district_id ||
+                (area->vendor_id >= 0 &&
+                 (!vendor || vendor->area_id != area->district_id)))
+                return content_fail(
+                    error, error_size,
+                    "compiled public interior metadata invalid");
+            host_bit =
+                UINT32_C(1) << (unsigned int)area->host_contact_id;
+            if ((hosted_contact_mask & host_bit) != 0u)
+                return content_fail(
+                    error, error_size,
+                    "compiled public interior host duplicated");
+            hosted_contact_mask |= host_bit;
+            hosted_contact_count++;
+            hosted_role_mask |=
+                UINT32_C(1) << (unsigned int)host->role;
+            public_service_mask |= area->service_mask;
+            if (vendor)
+                public_vendor_mask |=
+                    UINT32_C(1) << (unsigned int)area->vendor_id;
+            public_interiors_by_district[area->district_id]++;
+        } else if (area->service_mask != 0u ||
+                   area->vendor_id != -1 ||
+                   area->host_contact_id != -1) {
+            return content_fail(
+                error, error_size,
+                "compiled non-public interior metadata invalid");
+        }
         area_kind_counts[(int)area->kind]++;
         area_link_count += area->link_count;
         area_action_count += area->action_count;
@@ -829,6 +874,10 @@ bool game_content_validate(char *error, size_t error_size)
         {
             size_t action_index;
             size_t area_opportunity_count = 0u;
+            size_t contact_action_count = 0u;
+            size_t service_action_count = 0u;
+            size_t vendor_action_count = 0u;
+            size_t operational_action_count = 0u;
             for (action_index = 0u;
                  action_index < area->action_count; ++action_index) {
                 const chum_area_action *action =
@@ -841,7 +890,7 @@ bool game_content_validate(char *error, size_t error_size)
                     action->trigger < CHUM_AREA_TRIGGER_ACTION ||
                     action->trigger > CHUM_AREA_TRIGGER_STEP ||
                     action->effect < CHUM_AREA_EFFECT_MESSAGE ||
-                    action->effect > CHUM_AREA_EFFECT_EXTRACTION ||
+                    action->effect > CHUM_AREA_EFFECT_CONTACT ||
                     action->x < 0 ||
                     action->x >= GAME_WORLD_COLUMNS ||
                     action->y < 0 ||
@@ -855,12 +904,15 @@ bool game_content_validate(char *error, size_t error_size)
                         action->effect == CHUM_AREA_EFFECT_MESSAGE;
                 else if (action->verb == CHUM_AREA_VERB_CONVERSE)
                     compatible =
-                        action->effect == CHUM_AREA_EFFECT_DIALOGUE;
+                        action->effect == CHUM_AREA_EFFECT_DIALOGUE ||
+                        action->effect == CHUM_AREA_EFFECT_CONTACT;
                 else if (action->verb == CHUM_AREA_VERB_USE)
                     compatible =
                         action->effect == CHUM_AREA_EFFECT_SAFEHOUSE ||
                         action->effect == CHUM_AREA_EFFECT_TRANSIT ||
-                        action->effect == CHUM_AREA_EFFECT_MATRIX;
+                        action->effect == CHUM_AREA_EFFECT_MATRIX ||
+                        action->effect == CHUM_AREA_EFFECT_SERVICE ||
+                        action->effect == CHUM_AREA_EFFECT_VENDOR;
                 else if (action->verb == CHUM_AREA_VERB_ENTER ||
                          action->verb == CHUM_AREA_VERB_LEAVE)
                     compatible =
@@ -890,6 +942,17 @@ bool game_content_validate(char *error, size_t error_size)
                     area_opportunity_count++;
                     contract_opportunity_count++;
                 }
+                if (action->effect == CHUM_AREA_EFFECT_CONTACT)
+                    contact_action_count++;
+                if (action->effect == CHUM_AREA_EFFECT_SERVICE)
+                    service_action_count++;
+                if (action->effect == CHUM_AREA_EFFECT_VENDOR)
+                    vendor_action_count++;
+                if (action->effect == CHUM_AREA_EFFECT_SAFEHOUSE ||
+                    action->effect == CHUM_AREA_EFFECT_SERVICE ||
+                    action->effect == CHUM_AREA_EFFECT_VENDOR ||
+                    action->effect == CHUM_AREA_EFFECT_MATRIX)
+                    operational_action_count++;
                 if (action->effect == CHUM_AREA_EFFECT_DIALOGUE) {
                     const chum_dialogue *dialogue =
                         game_content_dialogue(action->target_id);
@@ -912,10 +975,16 @@ bool game_content_validate(char *error, size_t error_size)
                      tile != 'c') ||
                     (action->effect == CHUM_AREA_EFFECT_DIALOGUE &&
                      tile != 'N') ||
+                    (action->effect == CHUM_AREA_EFFECT_CONTACT &&
+                     tile != 'N') ||
                     (action->effect == CHUM_AREA_EFFECT_SAFEHOUSE &&
                      tile != 'P') ||
                     (action->effect == CHUM_AREA_EFFECT_MATRIX &&
                      tile != 'T') ||
+                    (action->effect == CHUM_AREA_EFFECT_SERVICE &&
+                     tile != 'S') ||
+                    (action->effect == CHUM_AREA_EFFECT_VENDOR &&
+                     tile != 'V') ||
                     (action->effect == CHUM_AREA_EFFECT_TRAVEL &&
                      !strchr("<>I", tile)) ||
                     (action->effect == CHUM_AREA_EFFECT_OBJECTIVE &&
@@ -927,7 +996,15 @@ bool game_content_validate(char *error, size_t error_size)
                       action->x != area->entry_x ||
                       action->y != area->entry_y)) ||
                     (action->effect == CHUM_AREA_EFFECT_SAFEHOUSE &&
-                     area->district_id != 0))
+                     area->district_id != 0) ||
+                    (action->effect == CHUM_AREA_EFFECT_CONTACT &&
+                     area->kind != CHUM_AREA_PUBLIC_INTERIOR) ||
+                    (action->effect == CHUM_AREA_EFFECT_SERVICE &&
+                     (area->kind != CHUM_AREA_PUBLIC_INTERIOR ||
+                      area->service_mask == 0u)) ||
+                    (action->effect == CHUM_AREA_EFFECT_VENDOR &&
+                     (area->kind != CHUM_AREA_PUBLIC_INTERIOR ||
+                      area->vendor_id < 0)))
                     return content_fail(
                         error, error_size,
                         "compiled area action position invalid");
@@ -939,6 +1016,28 @@ bool game_content_validate(char *error, size_t error_size)
                 return content_fail(
                     error, error_size,
                     "compiled contract opportunity coverage invalid");
+            if (area->kind == CHUM_AREA_PUBLIC_INTERIOR) {
+                if (contact_action_count != 1u ||
+                    service_action_count !=
+                        (area->service_mask != 0u ? 1u : 0u) ||
+                    vendor_action_count !=
+                        (area->vendor_id >= 0 ? 1u : 0u) ||
+                    operational_action_count == 0u)
+                    return content_fail(
+                        error, error_size,
+                        "compiled public interior action coverage invalid");
+                for (action_index = 0u;
+                     action_index < area->action_count; ++action_index)
+                    if (area->actions[action_index].effect ==
+                        CHUM_AREA_EFFECT_SAFEHOUSE)
+                        public_service_mask |=
+                            ((UINT32_C(1) << CHUM_SERVICE_COUNT) -
+                             UINT32_C(1)) &
+                            ~((UINT32_C(1) <<
+                               CHUM_SERVICE_TRANSIT_FORWARD) |
+                              (UINT32_C(1) <<
+                               CHUM_SERVICE_TRANSIT_BACK));
+            }
         }
         {
             size_t link_index;
@@ -985,6 +1084,11 @@ bool game_content_validate(char *error, size_t error_size)
             }
         }
     }
+    for (index = 0; index < CHUM_DISTRICT_COUNT; ++index)
+        if (public_interiors_by_district[index] < 2)
+            return content_fail(
+                error, error_size,
+                "compiled public interior district coverage invalid");
     if (area_link_count != (size_t)CHUM_AREA_LINK_COUNT ||
         area_action_count != (size_t)CHUM_AREA_ACTION_COUNT ||
         contract_opportunity_count !=
@@ -993,9 +1097,16 @@ bool game_content_validate(char *error, size_t error_size)
             ((UINT32_C(1) << (CHUM_AREA_VERB_CONTEXT + 1)) -
              UINT32_C(1)) ||
         area_kind_counts[CHUM_AREA_EXTERIOR] != CHUM_DISTRICT_COUNT ||
-        area_kind_counts[CHUM_AREA_PUBLIC_INTERIOR] != 1 ||
+        area_kind_counts[CHUM_AREA_PUBLIC_INTERIOR] != 20 ||
         area_kind_counts[CHUM_AREA_RESTRICTED_INTERIOR] != 1 ||
-        area_kind_counts[CHUM_AREA_MISSION_INSTANCE] != 1)
+        area_kind_counts[CHUM_AREA_MISSION_INSTANCE] != 1 ||
+        hosted_contact_count != 20 ||
+        hosted_role_mask !=
+            (UINT32_C(1) << CHUM_CONTACT_ROLE_COUNT) - UINT32_C(1) ||
+        public_service_mask !=
+            (UINT32_C(1) << CHUM_SERVICE_COUNT) - UINT32_C(1) ||
+        public_vendor_mask !=
+            (UINT32_C(1) << CHUM_VENDOR_COUNT) - UINT32_C(1))
         return content_fail(
             error, error_size, "compiled area topology count mismatch");
     for (index = 0; index < CHUM_BATTLEFIELD_COUNT; ++index) {

@@ -1361,6 +1361,66 @@
       "context": "authored-content"
     },
     {
+      "id": "content.areas.anja-research-suite.actions.anja-research-suite-contact.message",
+      "kind": "text",
+      "source": "Dr Anja Lo compares the evidence and opens the information dossier.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.anja-research-suite.actions.anja-research-suite-inspect.message",
+      "kind": "text",
+      "source": "Redacted lab notes are pinned in patterns only Anja can read.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.anja-research-suite.actions.anja-research-suite-service.message",
+      "kind": "text",
+      "source": "The authored service counter is open. Press Enter.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.anja-research-suite.actions.anja-research-suite-to-pale-quarter.message",
+      "kind": "text",
+      "source": "Leave for Pale Quarter.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.anja-research-suite.name",
+      "kind": "text",
+      "source": "ANJA RESEARCH SUITE // PALE ANNEX",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.aven-listening-room.actions.aven-listening-room-contact.message",
+      "kind": "text",
+      "source": "Aven Rill isolates a useful whisper and opens the information dossier.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.aven-listening-room.actions.aven-listening-room-inspect.message",
+      "kind": "text",
+      "source": "Root-wrapped antennae catch signals the towers discard as noise.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.aven-listening-room.actions.aven-listening-room-matrix.message",
+      "kind": "text",
+      "source": "A private Matrix jack is live. Press Enter.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.aven-listening-room.actions.aven-listening-room-to-sump-gardens.message",
+      "kind": "text",
+      "source": "Leave for Sump Gardens.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.aven-listening-room.name",
+      "kind": "text",
+      "source": "AVEN LISTENING ROOM // ROOT CELLAR",
+      "context": "authored-content"
+    },
+    {
       "id": "content.areas.azure-transit.actions.azure-transit-inspect.message",
       "kind": "text",
       "source": "A timetable glitch repeats the same unregistered passenger code.",
@@ -1388,6 +1448,18 @@
       "id": "content.areas.azure-transit.actions.azure-transit-to-null-market.message",
       "kind": "text",
       "source": "Leave for Null Market.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.azure-transit.actions.azure-transit-to-razor-counterroom.message",
+      "kind": "text",
+      "source": "Enter Razor Counterroom.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.azure-transit.actions.azure-transit-to-static-signal-booth.message",
+      "kind": "text",
+      "source": "Enter Static Signal Booth.",
       "context": "authored-content"
     },
     {
@@ -1445,6 +1517,18 @@
       "context": "authored-content"
     },
     {
+      "id": "content.areas.brine-ward.actions.brine-ward-to-nix-dispatch.message",
+      "kind": "text",
+      "source": "Enter Nix Dispatch.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.brine-ward.actions.brine-ward-to-sorrel-ferry-office.message",
+      "kind": "text",
+      "source": "Enter Sorrel Ferry Office.",
+      "context": "authored-content"
+    },
+    {
       "id": "content.areas.brine-ward.actions.brine-ward-to-sump-gardens.message",
       "kind": "text",
       "source": "Enter Sump Gardens.",
@@ -1499,6 +1583,12 @@
       "context": "authored-content"
     },
     {
+      "id": "content.areas.cinder-steps.actions.cinder-steps-to-finch-contract-office.message",
+      "kind": "text",
+      "source": "Enter Finch Contract Office.",
+      "context": "authored-content"
+    },
+    {
       "id": "content.areas.cinder-steps.actions.cinder-steps-to-pale-quarter.message",
       "kind": "text",
       "source": "Enter Pale Quarter.",
@@ -1508,6 +1598,12 @@
       "id": "content.areas.cinder-steps.actions.cinder-steps-to-sump-gardens.message",
       "kind": "text",
       "source": "Leave for Sump Gardens.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.cinder-steps.actions.cinder-steps-to-tess-armory.message",
+      "kind": "text",
+      "source": "Enter Tess Armory.",
       "context": "authored-content"
     },
     {
@@ -1526,6 +1622,66 @@
       "id": "content.areas.cinder-steps.name",
       "kind": "text",
       "source": "CINDER STEPS // CURFEW",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.edda-coop-hall.actions.edda-coop-hall-contact.message",
+      "kind": "text",
+      "source": "Edda Moss checks the neighborhood ledger and opens the employer dossier.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.edda-coop-hall.actions.edda-coop-hall-inspect.message",
+      "kind": "text",
+      "source": "Cooperative ledgers record favors beside seed, filters, and ammunition.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.edda-coop-hall.actions.edda-coop-hall-to-sump-gardens.message",
+      "kind": "text",
+      "source": "Leave for Sump Gardens.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.edda-coop-hall.actions.edda-coop-hall-vendor.message",
+      "kind": "text",
+      "source": "The supplier counter is open. Press Enter.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.edda-coop-hall.name",
+      "kind": "text",
+      "source": "EDDA CO-OP HALL // UNDERTOW DESK",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.finch-contract-office.actions.finch-contract-office-contact.message",
+      "kind": "text",
+      "source": "Morrow Finch reviews crew terms and opens the employer dossier.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.finch-contract-office.actions.finch-contract-office-inspect.message",
+      "kind": "text",
+      "source": "Heat-curled contracts are weighted beneath spent shell casings.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.finch-contract-office.actions.finch-contract-office-service.message",
+      "kind": "text",
+      "source": "The authored service counter is open. Press Enter.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.finch-contract-office.actions.finch-contract-office-to-cinder-steps.message",
+      "kind": "text",
+      "source": "Leave for Cinder Steps.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.finch-contract-office.name",
+      "kind": "text",
+      "source": "FINCH CONTRACT OFFICE // ASH DESK",
       "context": "authored-content"
     },
     {
@@ -1565,9 +1721,27 @@
       "context": "authored-content"
     },
     {
+      "id": "content.areas.glassbank.actions.glassbank-to-noma-augmentation-clinic.message",
+      "kind": "text",
+      "source": "Enter Noma Augmentation Clinic.",
+      "context": "authored-content"
+    },
+    {
       "id": "content.areas.glassbank.actions.glassbank-to-pale-quarter.message",
       "kind": "text",
       "source": "Leave for Pale Quarter.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.glassbank.actions.glassbank-to-sol-quay-terminal.message",
+      "kind": "text",
+      "source": "Enter Sol Quay Terminal.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.glassbank.actions.glassbank-to-voss-liaison-office.message",
+      "kind": "text",
+      "source": "Enter Voss Liaison Office.",
       "context": "authored-content"
     },
     {
@@ -1586,6 +1760,66 @@
       "id": "content.areas.glassbank.name",
       "kind": "text",
       "source": "GLASSBANK // OUTER VAULT",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.ibis-archive.actions.ibis-archive-contact.message",
+      "kind": "text",
+      "source": "Ibis Grell retrieves a sealed index and opens the information dossier.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.ibis-archive.actions.ibis-archive-inspect.message",
+      "kind": "text",
+      "source": "Paper records sit between warded shelves and silent data slates.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.ibis-archive.actions.ibis-archive-service.message",
+      "kind": "text",
+      "source": "The authored service counter is open. Press Enter.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.ibis-archive.actions.ibis-archive-to-pale-quarter.message",
+      "kind": "text",
+      "source": "Leave for Pale Quarter.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.ibis-archive.name",
+      "kind": "text",
+      "source": "IBIS ARCHIVE // QUIET STACK",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.jori-clinic.actions.jori-clinic-contact.message",
+      "kind": "text",
+      "source": "Jori Mica reviews the treatment ledger and opens the medical dossier.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.jori-clinic.actions.jori-clinic-inspect.message",
+      "kind": "text",
+      "source": "A night window trades anonymity for exacting medical records.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.jori-clinic.actions.jori-clinic-service.message",
+      "kind": "text",
+      "source": "The authored service counter is open. Press Enter.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.jori-clinic.actions.jori-clinic-to-pale-quarter.message",
+      "kind": "text",
+      "source": "Leave for Pale Quarter.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.jori-clinic.name",
+      "kind": "text",
+      "source": "JORI CLINIC // NIGHT WINDOW",
       "context": "authored-content"
     },
     {
@@ -1637,6 +1871,18 @@
       "context": "authored-content"
     },
     {
+      "id": "content.areas.kestrel-lab.actions.kestrel-lab-to-nine-deck-workshop.message",
+      "kind": "text",
+      "source": "Enter Nine Deck Workshop.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.kestrel-lab.actions.kestrel-lab-to-pale-clinic.message",
+      "kind": "text",
+      "source": "Enter Pale Clinic.",
+      "context": "authored-content"
+    },
+    {
       "id": "content.areas.kestrel-lab.actions.kestrel-lab-transit.message",
       "kind": "text",
       "source": "Transit kiosk ready. Press Enter or P.",
@@ -1676,6 +1922,12 @@
       "id": "content.areas.kestrel-quarantine.name",
       "kind": "text",
       "source": "KESTREL QUARANTINE // RESTRICTED",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.mara-back-room.actions.mara-back-room-contact.message",
+      "kind": "text",
+      "source": "Mara reviews the network ledger; her current dossier opens.",
       "context": "authored-content"
     },
     {
@@ -1739,6 +1991,96 @@
       "context": "authored-content"
     },
     {
+      "id": "content.areas.nine-deck-workshop.actions.nine-deck-workshop-contact.message",
+      "kind": "text",
+      "source": "Operator Nine tests the local signal and opens the gear dossier.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.nine-deck-workshop.actions.nine-deck-workshop-inspect.message",
+      "kind": "text",
+      "source": "Diagnostic traces crawl across a bench of rebuilt cyberdecks.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.nine-deck-workshop.actions.nine-deck-workshop-to-kestrel-lab.message",
+      "kind": "text",
+      "source": "Leave for Kestrel Lab.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.nine-deck-workshop.actions.nine-deck-workshop-vendor.message",
+      "kind": "text",
+      "source": "The supplier counter is open. Press Enter.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.nine-deck-workshop.name",
+      "kind": "text",
+      "source": "NINE DECK WORKSHOP // SIGNAL HOUSE",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.nix-dispatch.actions.nix-dispatch-contact.message",
+      "kind": "text",
+      "source": "Nix Bell reviews current terms and opens the employer dossier.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.nix-dispatch.actions.nix-dispatch-inspect.message",
+      "kind": "text",
+      "source": "A relay board pairs sealed contracts with weatherproof supply cases.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.nix-dispatch.actions.nix-dispatch-to-brine-ward.message",
+      "kind": "text",
+      "source": "Leave for Brine Ward.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.nix-dispatch.actions.nix-dispatch-vendor.message",
+      "kind": "text",
+      "source": "The supplier counter is open. Press Enter.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.nix-dispatch.name",
+      "kind": "text",
+      "source": "NIX DISPATCH // RELAY OFFICE",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.noma-augmentation-clinic.actions.noma-augmentation-clinic-contact.message",
+      "kind": "text",
+      "source": "Noma Kade checks implant tolerances and opens the medical dossier.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.noma-augmentation-clinic.actions.noma-augmentation-clinic-inspect.message",
+      "kind": "text",
+      "source": "Calibration rigs wait behind privacy glass and spotless seals.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.noma-augmentation-clinic.actions.noma-augmentation-clinic-service.message",
+      "kind": "text",
+      "source": "The authored service counter is open. Press Enter.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.noma-augmentation-clinic.actions.noma-augmentation-clinic-to-glassbank.message",
+      "kind": "text",
+      "source": "Leave for Glassbank.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.noma-augmentation-clinic.name",
+      "kind": "text",
+      "source": "NOMA AUGMENTATION CLINIC // SUITE 12",
+      "context": "authored-content"
+    },
+    {
       "id": "content.areas.null-market.actions.mara-velle-converse-2.message",
       "kind": "text",
       "source": "A contact is waiting. Press Enter to negotiate.",
@@ -1781,9 +2123,57 @@
       "context": "authored-content"
     },
     {
+      "id": "content.areas.null-market.actions.null-market-to-purl-exchange.message",
+      "kind": "text",
+      "source": "Enter Purl Exchange.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.null-market.actions.null-market-to-ro-ferry-office.message",
+      "kind": "text",
+      "source": "Enter Ro Ferry Office.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.null-market.actions.null-market-to-rook-ready-room.message",
+      "kind": "text",
+      "source": "Enter Rook Ready Room.",
+      "context": "authored-content"
+    },
+    {
       "id": "content.areas.null-market.name",
       "kind": "text",
       "source": "NULL MARKET",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.pale-clinic.actions.pale-clinic-contact.message",
+      "kind": "text",
+      "source": "Doctor Pale reviews the crew's condition and opens the medical dossier.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.pale-clinic.actions.pale-clinic-inspect.message",
+      "kind": "text",
+      "source": "Sterile curtains hide patched equipment and immaculate instruments.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.pale-clinic.actions.pale-clinic-service.message",
+      "kind": "text",
+      "source": "The authored service counter is open. Press Enter.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.pale-clinic.actions.pale-clinic-to-kestrel-lab.message",
+      "kind": "text",
+      "source": "Leave for Kestrel Lab.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.pale-clinic.name",
+      "kind": "text",
+      "source": "PALE CLINIC // CLEAN ROOM",
       "context": "authored-content"
     },
     {
@@ -1817,6 +2207,12 @@
       "context": "authored-content"
     },
     {
+      "id": "content.areas.pale-quarter.actions.pale-quarter-to-anja-research-suite.message",
+      "kind": "text",
+      "source": "Enter Anja Research Suite.",
+      "context": "authored-content"
+    },
+    {
       "id": "content.areas.pale-quarter.actions.pale-quarter-to-cinder-steps.message",
       "kind": "text",
       "source": "Leave for Cinder Steps.",
@@ -1829,6 +2225,18 @@
       "context": "authored-content"
     },
     {
+      "id": "content.areas.pale-quarter.actions.pale-quarter-to-ibis-archive.message",
+      "kind": "text",
+      "source": "Enter Ibis Archive.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.pale-quarter.actions.pale-quarter-to-jori-clinic.message",
+      "kind": "text",
+      "source": "Enter Jori Clinic.",
+      "context": "authored-content"
+    },
+    {
       "id": "content.areas.pale-quarter.actions.pale-quarter-transit.message",
       "kind": "text",
       "source": "Transit kiosk ready. Press Enter or P.",
@@ -1838,6 +2246,216 @@
       "id": "content.areas.pale-quarter.name",
       "kind": "text",
       "source": "PALE QUARTER // EAST STAIR",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.purl-exchange.actions.purl-exchange-contact.message",
+      "kind": "text",
+      "source": "Purl prices the crew's needs and opens the current gear dossier.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.purl-exchange.actions.purl-exchange-inspect.message",
+      "kind": "text",
+      "source": "Tagged bins separate clean salvage from traced goods.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.purl-exchange.actions.purl-exchange-to-null-market.message",
+      "kind": "text",
+      "source": "Leave for Null Market.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.purl-exchange.actions.purl-exchange-vendor.message",
+      "kind": "text",
+      "source": "The supplier counter is open. Press Enter.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.purl-exchange.name",
+      "kind": "text",
+      "source": "PURL EXCHANGE // COUNTER",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.razor-counterroom.actions.razor-counterroom-contact.message",
+      "kind": "text",
+      "source": "Razor Sato checks the crew's standing and opens the gear dossier.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.razor-counterroom.actions.razor-counterroom-inspect.message",
+      "kind": "text",
+      "source": "Every weapon rack carries a hand-stamped maintenance date.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.razor-counterroom.actions.razor-counterroom-to-azure-transit.message",
+      "kind": "text",
+      "source": "Leave for Azure Transit.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.razor-counterroom.actions.razor-counterroom-vendor.message",
+      "kind": "text",
+      "source": "The supplier counter is open. Press Enter.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.razor-counterroom.name",
+      "kind": "text",
+      "source": "RAZOR COUNTERROOM // LOCKER SIX",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.ro-ferry-office.actions.ro-ferry-office-contact.message",
+      "kind": "text",
+      "source": "Ferryman Ro confirms the live crossings and opens his dossier.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.ro-ferry-office.actions.ro-ferry-office-inspect.message",
+      "kind": "text",
+      "source": "Handwritten tide tables mark routes absent from public schedules.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.ro-ferry-office.actions.ro-ferry-office-service.message",
+      "kind": "text",
+      "source": "The authored service counter is open. Press Enter.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.ro-ferry-office.actions.ro-ferry-office-to-null-market.message",
+      "kind": "text",
+      "source": "Leave for Null Market.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.ro-ferry-office.name",
+      "kind": "text",
+      "source": "RO FERRY OFFICE // TIDE DESK",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.rook-ready-room.actions.rook-ready-room-contact.message",
+      "kind": "text",
+      "source": "Rook checks the active roster and opens the runner dossier.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.rook-ready-room.actions.rook-ready-room-inspect.message",
+      "kind": "text",
+      "source": "A scarred planning table holds three unfinished loadout lists.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.rook-ready-room.actions.rook-ready-room-service.message",
+      "kind": "text",
+      "source": "The authored service counter is open. Press Enter.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.rook-ready-room.actions.rook-ready-room-to-null-market.message",
+      "kind": "text",
+      "source": "Leave for Null Market.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.rook-ready-room.name",
+      "kind": "text",
+      "source": "ROOK READY ROOM // CREW DESK",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.sol-quay-terminal.actions.sol-quay-terminal-contact.message",
+      "kind": "text",
+      "source": "Sol Quay verifies the route window and opens the transport dossier.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.sol-quay-terminal.actions.sol-quay-terminal-inspect.message",
+      "kind": "text",
+      "source": "A private departure board lists callsigns instead of destinations.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.sol-quay-terminal.actions.sol-quay-terminal-service.message",
+      "kind": "text",
+      "source": "The authored service counter is open. Press Enter.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.sol-quay-terminal.actions.sol-quay-terminal-to-glassbank.message",
+      "kind": "text",
+      "source": "Leave for Glassbank.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.sol-quay-terminal.name",
+      "kind": "text",
+      "source": "SOL QUAY TERMINAL // PRIVATE GATE",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.sorrel-ferry-office.actions.sorrel-ferry-office-contact.message",
+      "kind": "text",
+      "source": "Sorrel Dane confirms the next crossing and opens the transport dossier.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.sorrel-ferry-office.actions.sorrel-ferry-office-inspect.message",
+      "kind": "text",
+      "source": "Pier tokens hang beneath a map of safe water and watched water.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.sorrel-ferry-office.actions.sorrel-ferry-office-service.message",
+      "kind": "text",
+      "source": "The authored service counter is open. Press Enter.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.sorrel-ferry-office.actions.sorrel-ferry-office-to-brine-ward.message",
+      "kind": "text",
+      "source": "Leave for Brine Ward.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.sorrel-ferry-office.name",
+      "kind": "text",
+      "source": "SORREL FERRY OFFICE // SOUTH PIER",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.static-signal-booth.actions.static-signal-booth-contact.message",
+      "kind": "text",
+      "source": "Uncle Static tunes a private channel and opens his transport dossier.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.static-signal-booth.actions.static-signal-booth-inspect.message",
+      "kind": "text",
+      "source": "Copper shielding turns the station roar into a distant pulse.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.static-signal-booth.actions.static-signal-booth-matrix.message",
+      "kind": "text",
+      "source": "A private Matrix jack is live. Press Enter.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.static-signal-booth.actions.static-signal-booth-to-azure-transit.message",
+      "kind": "text",
+      "source": "Leave for Azure Transit.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.static-signal-booth.name",
+      "kind": "text",
+      "source": "STATIC SIGNAL BOOTH // LINE NINE",
       "context": "authored-content"
     },
     {
@@ -1871,6 +2489,12 @@
       "context": "authored-content"
     },
     {
+      "id": "content.areas.sump-gardens.actions.sump-gardens-to-aven-listening-room.message",
+      "kind": "text",
+      "source": "Enter Aven Listening Room.",
+      "context": "authored-content"
+    },
+    {
       "id": "content.areas.sump-gardens.actions.sump-gardens-to-brine-ward.message",
       "kind": "text",
       "source": "Leave for Brine Ward.",
@@ -1883,6 +2507,12 @@
       "context": "authored-content"
     },
     {
+      "id": "content.areas.sump-gardens.actions.sump-gardens-to-edda-coop-hall.message",
+      "kind": "text",
+      "source": "Enter Edda Coop Hall.",
+      "context": "authored-content"
+    },
+    {
       "id": "content.areas.sump-gardens.actions.sump-gardens-transit.message",
       "kind": "text",
       "source": "Transit kiosk ready. Press Enter or P.",
@@ -1892,6 +2522,66 @@
       "id": "content.areas.sump-gardens.name",
       "kind": "text",
       "source": "SUMP GARDENS // COOPERATIVE",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.tess-armory.actions.tess-armory-contact.message",
+      "kind": "text",
+      "source": "Tess Quell checks the maintenance queue and opens the gear dossier.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.tess-armory.actions.tess-armory-inspect.message",
+      "kind": "text",
+      "source": "A clean repair bench survives beneath layers of forge soot.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.tess-armory.actions.tess-armory-service.message",
+      "kind": "text",
+      "source": "The authored service counter is open. Press Enter.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.tess-armory.actions.tess-armory-to-cinder-steps.message",
+      "kind": "text",
+      "source": "Leave for Cinder Steps.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.tess-armory.name",
+      "kind": "text",
+      "source": "TESS ARMORY // FORGE BENCH",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.voss-liaison-office.actions.voss-liaison-office-contact.message",
+      "kind": "text",
+      "source": "Sera Voss confirms the crew's leverage and opens the employer dossier.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.voss-liaison-office.actions.voss-liaison-office-inspect.message",
+      "kind": "text",
+      "source": "Mirrored walls turn every negotiation into a room of witnesses.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.voss-liaison-office.actions.voss-liaison-office-service.message",
+      "kind": "text",
+      "source": "The authored service counter is open. Press Enter.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.voss-liaison-office.actions.voss-liaison-office-to-glassbank.message",
+      "kind": "text",
+      "source": "Leave for Glassbank.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.voss-liaison-office.name",
+      "kind": "text",
+      "source": "VOSS LIAISON OFFICE // GLASS FLOOR",
       "context": "authored-content"
     },
     {
@@ -5854,6 +6544,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.appended-public-interior-metadata-is-invalid.1078ec0bec",
+      "kind": "text",
+      "source": "appended public interior metadata is invalid",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.applied-spell-feedback-omitted-force-resistance-or-drain.1b4ca84276",
       "kind": "text",
       "source": "applied spell feedback omitted force, resistance, or drain",
@@ -7966,12 +8662,6 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.d-local-contact-s-added-to-the-pocket.30439e2115",
-      "kind": "format",
-      "source": " %d local contact%s added to the pocket terminal.",
-      "context": "runtime-presentation"
-    },
-    {
       "id": "source.d-pad-buyer-select-a-buy-b-close.9041821859",
       "kind": "format",
       "source": "D-PAD BUYER/SELECT A BUY B CLOSE LB/RB CMD X %.22s",
@@ -8716,9 +9406,15 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.entered-s-s-s.4e7d039fb9",
+      "id": "source.entered-36s-s.2ba755be97",
       "kind": "format",
-      "source": "Entered %s. %s%s",
+      "source": "Entered %.36s. %s",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.entered-40s-d-local-contact-s-added.10e8da1060",
+      "kind": "format",
+      "source": "Entered %.40s. %d local contact%s added.",
       "context": "runtime-presentation"
     },
     {
@@ -10432,6 +11128,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.mara-back-room-contact.ac8fc17218",
+      "kind": "text",
+      "source": "mara-back-room-contact",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.mara-back-room-to-null-market.a775da9f5d",
       "kind": "text",
       "source": "mara-back-room-to-null-market",
@@ -10948,9 +11650,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.no-conscious-runner-has-a-working-prepared-deck.67a3fc6fa8",
+      "id": "source.no-conscious-runner-has-a-working-deck-with.0f5441eebe",
       "kind": "text",
-      "source": "No conscious runner has a working prepared deck.",
+      "source": "No conscious runner has a working deck with the required program.",
       "context": "runtime-presentation"
     },
     {
@@ -11872,15 +12574,63 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.public-contact-did-not-open-its-persistent-dossier.ff835fa70b",
+      "kind": "text",
+      "source": "public contact did not open its persistent dossier",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.public-contact-fixture-action-is-missing.6c20b2a480",
+      "kind": "text",
+      "source": "public contact fixture action is missing",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.public-interior-did-not-traverse-through-normal-movement.da46d0db57",
       "kind": "text",
       "source": "public interior did not traverse through normal movement",
       "context": "runtime-presentation"
     },
     {
+      "id": "source.public-interior-district-is-missing.08b8477c78",
+      "kind": "text",
+      "source": "public interior district is missing",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.public-service-did-not-enforce-its-authored-menu.26929dd16e",
+      "kind": "text",
+      "source": "public service did not enforce its authored menu",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.public-service-fixture-action-is-missing.a19b2656fd",
+      "kind": "text",
+      "source": "public service fixture action is missing",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.public-service-interior-did-not-traverse-both-directions.f9603565ae",
+      "kind": "text",
+      "source": "public service interior did not traverse both directions",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.public-transfer-did-not-select-glass-harbor-ending.356da25be6",
       "kind": "text",
       "source": "public transfer did not select Glass Harbor ending",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.public-vendor-did-not-open-its-district-supplier.48d074a2e0",
+      "kind": "text",
+      "source": "public vendor did not open its district supplier",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.public-vendor-fixture-action-is-missing.efe218660c",
+      "kind": "text",
+      "source": "public vendor fixture action is missing",
       "context": "runtime-presentation"
     },
     {
@@ -11905,6 +12655,12 @@
       "id": "source.purge-disables-matrix-and-physical-security-hooks.33275e55ae",
       "kind": "text",
       "source": "Purge disables Matrix and physical security hooks.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.purl-exchange-vendor.f0f57cda12",
+      "kind": "text",
+      "source": "purl-exchange-vendor",
       "context": "runtime-presentation"
     },
     {
@@ -12463,6 +13219,12 @@
       "id": "source.rng-d-d-opt-d-d-arm-d.2ecba246db",
       "kind": "format",
       "source": "RNG %d/%d OPT%d %+d ARM%d N%d",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.ro-ferry-office-service.b493b2a6c9",
+      "kind": "text",
+      "source": "ro-ferry-office-service",
       "context": "runtime-presentation"
     },
     {
@@ -13651,6 +14413,18 @@
       "id": "source.sensor.c2a18af9c7",
       "kind": "text",
       "source": "SENSOR",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.service-counter-open-only-its-authored-options-are.a5ca72566d",
+      "kind": "text",
+      "source": "Service counter open; only its authored options are available.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.service-site.b073de878f",
+      "kind": "text",
+      "source": "SERVICE SITE",
       "context": "runtime-presentation"
     },
     {
@@ -14890,6 +15664,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.this-site-cannot-provide-the-selected-service.d5400b31cb",
+      "kind": "text",
+      "source": "This site cannot provide the selected service.",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.this-story-scene-must-be-advanced-one-page.2fa16d34a4",
       "kind": "text",
       "source": "This story scene must be advanced one page at a time.",
@@ -14899,12 +15679,6 @@
       "id": "source.this-supplier-requires-more-progress-skill-or-trust.4d82bbea2b",
       "kind": "text",
       "source": "This supplier requires more progress, skill, or trust.",
-      "context": "runtime-presentation"
-    },
-    {
-      "id": "source.this-transit-kiosk-cannot-provide-safehouse-services.e6bd962e56",
-      "kind": "text",
-      "source": "This transit kiosk cannot provide safehouse services.",
       "context": "runtime-presentation"
     },
     {

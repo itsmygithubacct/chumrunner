@@ -46,7 +46,7 @@ class CampaignCompilerTests(unittest.TestCase):
     def test_rejects_one_way_world_link(self) -> None:
         campaign = copy.deepcopy(self.campaign)
         campaign["areas"][8]["links"][0]["destination"] = "azure-transit"
-        campaign["areas"][8]["actions"][2]["target"] = "azure-transit"
+        campaign["areas"][8]["actions"][3]["target"] = "azure-transit"
         self.rejected(campaign, "has no return link")
 
     def test_rejects_unexpected_area_action_field(self) -> None:

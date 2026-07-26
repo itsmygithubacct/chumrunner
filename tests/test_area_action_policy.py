@@ -81,12 +81,12 @@ class AreaActionPolicyTests(unittest.TestCase):
         self.assertEqual(
             self.validate(),
             {
-                "areas": 11,
-                "actions": 78,
+                "areas": 30,
+                "actions": 174,
                 "verbs": 6,
-                "effects": 8,
-                "marker_bindings": 7,
-                "fixtures": 6,
+                "effects": 11,
+                "marker_bindings": 9,
+                "fixtures": 9,
             },
         )
 

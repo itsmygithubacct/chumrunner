@@ -18,7 +18,7 @@ BATTLE_H = 7
 MATRIX_W = 7
 MATRIX_H = 5
 DISTRICT_COUNT = 8
-WORLD_TILES = set("#.P~NcJTDE<>I")
+WORLD_TILES = set("#.P~NcJTDE<>ISV")
 BATTLE_TILES = set(".#cdhot")
 MATRIX_TILES = set(".#SIOCDGXUE")
 CONTENT_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
@@ -39,7 +39,7 @@ RECORD_SCHEMAS = {
             "id", "name", "kind", "district", "map", "entry",
             "actions", "links",
         }),
-        frozenset(),
+        frozenset({"host_contact", "vendor", "services"}),
     ),
     "factions": (
         frozenset({"id", "name", "base_pay", "hostile_below", "allied_at"}),
@@ -305,7 +305,7 @@ def validate(root: object) -> dict[str, object]:
             f"missing={sorted(ROOT_FIELDS - root_fields)} "
             f"unexpected={sorted(root_fields - ROOT_FIELDS)}"
         )
-    areas = require_list(root, "areas", 11)
+    areas = require_list(root, "areas", 30)
     missions = require_list(root, "missions", 12)
     dialogues = require_list(root, "dialogues", 12)
     interludes = require_list(root, "interludes", 2)
@@ -371,6 +371,10 @@ def validate(root: object) -> dict[str, object]:
     contact_index = {
         contact["id"]: index
         for index, contact in enumerate(contacts)
+    }
+    vendor_index = {
+        vendor["id"]: index
+        for index, vendor in enumerate(vendors)
     }
     matrix_system_index = {
         system["id"]: index
@@ -702,11 +706,27 @@ def validate(root: object) -> dict[str, object]:
         "travel",
         "objective",
         "extraction",
+        "service",
+        "vendor",
+        "contact",
+    }
+    area_service_names = {
+        "stash",
+        "rest",
+        "clinic",
+        "deck-repair",
+        "transit-forward",
+        "transit-back",
+        "runner-contract",
+        "cyberware-install",
+        "spell-training",
+        "program-loadout",
+        "deck-upgrade",
     }
     verb_effects = {
         "inspect": {"message"},
-        "converse": {"dialogue"},
-        "use": {"safehouse", "transit", "matrix"},
+        "converse": {"dialogue", "contact"},
+        "use": {"safehouse", "transit", "matrix", "service", "vendor"},
         "enter": {"travel"},
         "leave": {"travel"},
         "context": {"objective", "extraction"},
@@ -719,6 +739,11 @@ def validate(root: object) -> dict[str, object]:
     directed_edges: set[tuple[int, int]] = set()
     action_verb_coverage: set[str] = set()
     action_dialogue_targets: set[str] = set()
+    hosted_contacts: set[str] = set()
+    hosted_roles: set[str] = set()
+    public_service_coverage: set[str] = set()
+    public_vendor_coverage: set[str] = set()
+    public_interiors_by_district = [0] * DISTRICT_COUNT
     for index, area in enumerate(areas):
         if not isinstance(area, dict):
             fail(f"area {index} must be an object")
@@ -735,6 +760,43 @@ def validate(root: object) -> dict[str, object]:
             fail(f"area {index} district must reference an exterior")
         if ((kind == "exterior") != (district_id == index)):
             fail(f"area {index} exterior/district ownership is invalid")
+        host_contact = area.get("host_contact")
+        vendor = area.get("vendor")
+        services = area.get("services", [])
+        if kind == "public-interior":
+            if host_contact not in contact_index:
+                fail(f"area {index} public interior host is unknown")
+            host = contacts[contact_index[host_contact]]
+            if host["area"] != district_id:
+                fail(f"area {index} public interior host is out of district")
+            if host_contact in hosted_contacts:
+                fail(f"area {index} public interior host is duplicated")
+            hosted_contacts.add(host_contact)
+            hosted_roles.add(host["role"])
+            public_interiors_by_district[district_id] += 1
+            if (not isinstance(services, list) or
+                    not all(
+                        isinstance(service, str) and
+                        service in area_service_names
+                        for service in services) or
+                    len(services) != len(set(services))):
+                fail(f"area {index} public interior services are invalid")
+            public_service_coverage.update(services)
+            if vendor is not None:
+                if vendor not in vendor_index:
+                    fail(f"area {index} public interior vendor is unknown")
+                vendor_area = vendors[vendor_index[vendor]].get("area")
+                if (type(vendor_area) is int and
+                        0 <= vendor_area < DISTRICT_COUNT and
+                        vendor_area != district_id):
+                    fail(
+                        f"area {index} public interior vendor is out of district"
+                    )
+                public_vendor_coverage.add(vendor)
+        elif any(
+                field in area
+                for field in ("host_contact", "vendor", "services")):
+            fail(f"area {index} non-public metadata is invalid")
         rows = check_rows(area.get("map"), WORLD_H, WORLD_W,
                           WORLD_TILES, f"area {index}")
         entry = area.get("entry")
@@ -952,8 +1014,11 @@ def validate(root: object) -> dict[str, object]:
             expected_tiles = {
                 "message": "c",
                 "dialogue": "N",
+                "contact": "N",
                 "safehouse": "P",
                 "matrix": "T",
+                "service": "S",
+                "vendor": "V",
                 "travel": "<>I",
                 "objective": "J",
                 "extraction": "E",
@@ -967,6 +1032,23 @@ def validate(root: object) -> dict[str, object]:
                 fail(
                     f"area {index} action {action_index} safehouse is "
                     "outside Null Market"
+                )
+            if effect == "contact" and kind != "public-interior":
+                fail(
+                    f"area {index} action {action_index} contact is "
+                    "outside a public interior"
+                )
+            if effect == "service" and (
+                    kind != "public-interior" or not services):
+                fail(
+                    f"area {index} action {action_index} service has "
+                    "no authored service profile"
+                )
+            if effect == "vendor" and (
+                    kind != "public-interior" or vendor is None):
+                fail(
+                    f"area {index} action {action_index} vendor has "
+                    "no authored supplier"
                 )
             if effect == "transit" and (
                     kind != "exterior" or location != entry):
@@ -983,10 +1065,15 @@ def validate(root: object) -> dict[str, object]:
             action_positions[effect].add(action_position)
             action_verb_coverage.add(verb)
             checked_actions.append(checked)
+        if positions(rows, "N") != (
+                action_positions["dialogue"] |
+                action_positions["contact"]):
+            fail(f"area {index} N tiles and converse actions differ")
         for marker, effect in (
-                ("N", "dialogue"),
                 ("P", "safehouse"),
                 ("T", "matrix"),
+                ("S", "service"),
+                ("V", "vendor"),
                 ("J", "objective"),
                 ("E", "extraction")):
             if positions(rows, marker) != action_positions[effect]:
@@ -1004,21 +1091,60 @@ def validate(root: object) -> dict[str, object]:
         expected_transit = 1 if kind == "exterior" and index != 0 else 0
         if len(action_positions["transit"]) != expected_transit:
             fail(f"area {index} transit action coverage differs")
+        if kind == "public-interior":
+            if len(action_positions["contact"]) != 1:
+                fail(
+                    f"area {index} public interior must expose one host"
+                )
+            if len(action_positions["service"]) != int(bool(services)):
+                fail(
+                    f"area {index} public interior service action differs"
+                )
+            if len(action_positions["vendor"]) != int(vendor is not None):
+                fail(
+                    f"area {index} public interior vendor action differs"
+                )
+            if not (
+                    action_positions["safehouse"] or
+                    action_positions["service"] or
+                    action_positions["vendor"] or
+                    action_positions["matrix"]):
+                fail(
+                    f"area {index} public interior has no operational service"
+                )
+            if action_positions["safehouse"]:
+                public_service_coverage.update(
+                    area_service_names -
+                    {"transit-forward", "transit-back"}
+                )
         area_rows.append(rows)
         area_reachable.append(accessible)
         area_links.append(checked_links)
         area_actions.append(checked_actions)
     if kind_counts != {
             "exterior": 8,
-            "public-interior": 1,
+            "public-interior": 20,
             "restricted-interior": 1,
             "mission-instance": 1,
     }:
-        fail("area kinds must cover eight districts and three interior types")
-    if sum(len(links) for links in area_links) != 20:
-        fail("area topology must contain exactly 20 directed links")
-    if sum(len(actions) for actions in area_actions) != 78:
-        fail("area action fixture must contain exactly 78 actions")
+        fail("area kinds must cover eight districts and 22 interiors")
+    if any(count < 2 for count in public_interiors_by_district):
+        fail("every district must expose at least two public interiors")
+    if hosted_roles != {
+            "broker", "employer", "runner", "transport",
+            "medicine", "gear", "information",
+    }:
+        fail("public interior hosts must cover every contact role")
+    if len(hosted_contacts) != 20:
+        fail("public interiors must expose 20 distinct hosts")
+    if public_service_coverage != area_service_names:
+        fail("public interiors must cover every service")
+    if public_vendor_coverage != set(vendor_index):
+        fail("public interiors must cover every vendor")
+    if sum(len(links) for links in area_links) != 58:
+        fail("area topology must contain exactly 58 directed links")
+    if sum(len(actions) for actions in area_actions) != 174:
+        fail("area action fixture must contain exactly 174 actions")
     if action_verb_coverage != area_action_verbs:
         fail("area actions must cover all six verbs")
     if action_dialogue_targets != set(dialogue_index):
@@ -1930,10 +2056,34 @@ def emit(root: dict[str, object]) -> str:
         "travel": "CHUM_AREA_EFFECT_TRAVEL",
         "objective": "CHUM_AREA_EFFECT_OBJECTIVE",
         "extraction": "CHUM_AREA_EFFECT_EXTRACTION",
+        "service": "CHUM_AREA_EFFECT_SERVICE",
+        "vendor": "CHUM_AREA_EFFECT_VENDOR",
+        "contact": "CHUM_AREA_EFFECT_CONTACT",
+    }
+    area_service_ids = {
+        "stash": 0,
+        "rest": 1,
+        "clinic": 2,
+        "deck-repair": 3,
+        "transit-forward": 4,
+        "transit-back": 5,
+        "runner-contract": 6,
+        "cyberware-install": 7,
+        "spell-training": 8,
+        "program-loadout": 9,
+        "deck-upgrade": 10,
     }
     dialogue_index = {
         dialogue["id"]: index
         for index, dialogue in enumerate(root["dialogues"])
+    }
+    contact_index = {
+        contact["id"]: index
+        for index, contact in enumerate(root["contacts"])
+    }
+    vendor_index = {
+        vendor["id"]: index
+        for index, vendor in enumerate(root["vendors"])
     }
     for index, area in enumerate(root["areas"]):
         lines.append(
@@ -1977,11 +2127,25 @@ def emit(root: dict[str, object]) -> str:
     lines.append("static const chum_area CHUM_GENERATED_AREAS[CHUM_AREA_COUNT] = {")
     for index, area in enumerate(root["areas"]):
         rows = ", ".join(c_string(row) for row in area["map"])
+        service_mask = sum(
+            1 << area_service_ids[service]
+            for service in area.get("services", [])
+        )
+        vendor_id = (
+            vendor_index[area["vendor"]]
+            if area.get("vendor") is not None else -1
+        )
+        host_contact_id = (
+            contact_index[area["host_contact"]]
+            if area.get("host_contact") is not None else -1
+        )
         lines.append(
             f"    {{{c_string(area['id'])}, {c_string(area['name'])}, "
             f"{{{rows}}}, {area['entry'][0]}, {area['entry'][1]}, "
             f"{area_kind_ids[area['kind']]}, "
             f"{area_index[area['district']]}, "
+            f"UINT32_C(0x{service_mask:08x}), "
+            f"{vendor_id}, {host_contact_id}, "
             f"CHUM_GENERATED_AREA_ACTIONS_{index}, "
             f"sizeof CHUM_GENERATED_AREA_ACTIONS_{index} / "
             f"sizeof CHUM_GENERATED_AREA_ACTIONS_{index}[0], "

@@ -496,6 +496,8 @@ static uint32_t tile_color(char tile)
     case 'N':
     case 'J':
     case 'T':
+    case 'S':
+    case 'V':
     case 'E': return GAME_PROFILE.accent;
     case 'D': return UINT32_C(0xa66cff);
     case 'c': return UINT32_C(0x275c69);
@@ -801,7 +803,8 @@ static void draw_world(ki_td_soft_renderer *renderer,
             ki_td_soft_fill_rect(renderer, view, px, py,
                                  TILE_W - 1.0f, TILE_H - 1.0f,
                                  color, alpha);
-            if (tile == 'N' || tile == 'T' || tile == 'J' ||
+            if (tile == 'N' || tile == 'T' || tile == 'S' ||
+                tile == 'V' || tile == 'J' ||
                 tile == 'E' || tile == 'I' || opportunity) {
                 char marker[2] = {
                     opportunity ?
@@ -2656,7 +2659,9 @@ static void draw_services(ki_td_soft_renderer *renderer,
                         &style, NULL);
     (void)snprintf(line, sizeof line,
                    "%s // %s C%d D%d %02d %s",
-                   safehouse ? "SAFEHOUSE" : "TRANSIT",
+                   safehouse ? "SAFEHOUSE" :
+                   (area && area->kind == CHUM_AREA_EXTERIOR ?
+                    "TRANSIT" : "SERVICE SITE"),
                    game_crew_name(game->economy_owner), game->credits,
                    game_campaign_day(game),
                    game_campaign_local_hour(game),
@@ -2720,9 +2725,8 @@ static void draw_services(ki_td_soft_renderer *renderer,
         }
         (void)snprintf(line, sizeof line, "%c %-24s %s%s%d",
                        selected ? '>' : ' ', names[index],
-                       !safehouse &&
-                       index != CHUM_SERVICE_TRANSIT_FORWARD &&
-                       index != CHUM_SERVICE_TRANSIT_BACK ? "LOCK " : "",
+                       !game_service_available(
+                           game, (chum_service)index) ? "LOCK " : "",
                        price > 0 ? "C " : "", price > 0 ? price : 0);
         text_at(canvas, view, 18.0f, 61.0f + (float)index * 11.0f,
                 line, selected ? GAME_PROFILE.accent : GAME_PROFILE.text, 1);

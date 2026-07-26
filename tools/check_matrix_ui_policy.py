@@ -85,21 +85,21 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "44e64b79",
+        "crc32": "2e8ccbf3",
     },
     {
         "id": "matrix-small-controller",
         "width": 640,
         "height": 400,
         "device": "controller",
-        "crc32": "afc52066",
+        "crc32": "c5afa0ec",
     },
     {
         "id": "matrix-workflow-controller",
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "a68a0a5c",
+        "crc32": "d2f92799",
     },
 ]
 NATIVE = {
@@ -119,12 +119,12 @@ NATIVE = {
 EXPECTED_OUTPUT = (
     "PASS matrix-ui fields=9 markers=5 active=5+1 costs=3 "
     "keyboard=2 controller=15 viewports=2 renders=3 "
-    "hashes=44e64b79/afc52066/a68a0a5c\n"
+    "hashes=2e8ccbf3/c5afa0ec/d2f92799\n"
 )
 HASH_MACROS = {
-    "GAME_EXPECTED_MATRIX_UI_KEYBOARD_CRC": "44e64b79",
-    "GAME_EXPECTED_MATRIX_UI_CONTROLLER_CRC": "afc52066",
-    "GAME_EXPECTED_MATRIX_UI_WORKFLOW_CRC": "a68a0a5c",
+    "GAME_EXPECTED_MATRIX_UI_KEYBOARD_CRC": "2e8ccbf3",
+    "GAME_EXPECTED_MATRIX_UI_CONTROLLER_CRC": "c5afa0ec",
+    "GAME_EXPECTED_MATRIX_UI_WORKFLOW_CRC": "d2f92799",
 }
 SUPPORT_PATHS = (
     "docs/matrix-ui.md",
@@ -398,7 +398,7 @@ def validate(
             "test-matrix-ui: $(BIN) | build",
             "./$(BIN) --matrix-ui-test build/matrix-ui",
             "--binary ./$(BIN) --archive $(DIST_ARCHIVE)",
-            "chumrunner-0.58.0.tar.gz",
+            "chumrunner-0.59.0.tar.gz",
         ),
         "Matrix UI build and archive integration",
     )
@@ -441,8 +441,8 @@ def validate(
     require_tokens(
         ci_source,
         (
-            "dist/chumrunner-0.58.0.tar.gz",
-            "dist/chumrunner-0.58.0.tar.gz.sha256",
+            "dist/chumrunner-0.59.0.tar.gz",
+            "dist/chumrunner-0.59.0.tar.gz.sha256",
         ),
         "CI release artifact",
     )

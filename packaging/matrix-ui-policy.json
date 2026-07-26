@@ -86,21 +86,21 @@
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "44e64b79"
+        "crc32": "2e8ccbf3"
       },
       {
         "id": "matrix-small-controller",
         "width": 640,
         "height": 400,
         "device": "controller",
-        "crc32": "afc52066"
+        "crc32": "c5afa0ec"
       },
       {
         "id": "matrix-workflow-controller",
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "a68a0a5c"
+        "crc32": "d2f92799"
       }
     ]
   },

@@ -463,7 +463,7 @@ def validate(
             "test-equipment-preview: $(BIN) | build",
             "./$(BIN) --equipment-preview-test build/equipment-preview",
             "--binary ./$(BIN) --archive $(DIST_ARCHIVE)",
-            "chumrunner-0.58.0.tar.gz",
+            "chumrunner-0.59.0.tar.gz",
         ),
         "equipment preview build and archive integration",
     )
@@ -511,8 +511,8 @@ def validate(
     require_tokens(
         ci_source,
         (
-            "dist/chumrunner-0.58.0.tar.gz",
-            "dist/chumrunner-0.58.0.tar.gz.sha256",
+            "dist/chumrunner-0.59.0.tar.gz",
+            "dist/chumrunner-0.59.0.tar.gz.sha256",
         ),
         "CI release artifact",
     )

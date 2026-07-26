@@ -97,7 +97,7 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "d9447dff",
+        "crc32": "ad1b1ce1",
     },
     {
         "id": "conversation-ready-controller",
@@ -105,7 +105,7 @@ RENDERS = [
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "a3aacea4",
+        "crc32": "06d285a3",
     },
     {
         "id": "conversation-fallback-keyboard",
@@ -113,7 +113,7 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "22361ac4",
+        "crc32": "b6d608db",
     },
 ]
 NATIVE = {
@@ -136,12 +136,12 @@ EXPECTED_OUTPUT = (
     "PASS conversation-ui dialogues=12 portraits=4 fallbacks=8 "
     "history=12 text-speeds=4 reveal-gates=8 interrupts=2 "
     "keyboard=7 controller=5 viewports=2 renders=3 "
-    "hashes=d9447dff/a3aacea4/22361ac4\n"
+    "hashes=ad1b1ce1/06d285a3/b6d608db\n"
 )
 HASH_MACROS = {
-    "GAME_EXPECTED_CONVERSATION_REVEAL_CRC": "d9447dff",
-    "GAME_EXPECTED_CONVERSATION_READY_CRC": "a3aacea4",
-    "GAME_EXPECTED_CONVERSATION_FALLBACK_CRC": "22361ac4",
+    "GAME_EXPECTED_CONVERSATION_REVEAL_CRC": "ad1b1ce1",
+    "GAME_EXPECTED_CONVERSATION_READY_CRC": "06d285a3",
+    "GAME_EXPECTED_CONVERSATION_FALLBACK_CRC": "b6d608db",
 }
 SUPPORT_PATHS = (
     "docs/conversation-ui.md",
@@ -438,7 +438,7 @@ def validate(
             "test-conversation-ui: $(BIN) | build",
             "./$(BIN) --conversation-ui-test build/conversation-ui",
             "conversation-ui-policy:",
-            "chumrunner-0.58.0.tar.gz",
+            "chumrunner-0.59.0.tar.gz",
         ),
         "conversation release wiring",
     )
@@ -466,9 +466,9 @@ def validate(
             "Escape",
             "controller cancel",
             "stable two-bit choice record",
-            "d9447dff",
-            "a3aacea4",
-            "22361ac4",
+            "ad1b1ce1",
+            "06d285a3",
+            "b6d608db",
         ),
         "conversation documentation",
     )
