@@ -779,6 +779,14 @@ root changes, then removes the installation and verifies the save/log bytes
 survive unchanged. The exact automated and physical release checklist is in
 `docs/release-readiness.md`.
 
+`make test-mixed-mode-soak` advances one persistent campaign through
+2,592,000 fixed updates, representing 86,400 seconds. It checks all 13 mode
+boundaries, holds world, encounter, and Matrix states for a full simulated
+day, validates state once per second, and performs 96 codec round trips plus
+24 durable save/reloads. Two clean native runs must reproduce the locked final
+save and checksum; `make test-package` repeats the replay from the release
+archive. The full evidence contract is in `docs/mixed-mode-soak.md`.
+
 ## Shared stack
 
 - `kilix-top-down-engine`: viewport fitting, transformed primitives, camera

@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "gate_id": "full-parity-mixed-mode-soak",
+  "contract": "chumrunner-mixed-mode-soak-v1",
+  "duration": {
+    "update_hz": 30,
+    "updates": 2592000,
+    "simulated_seconds": 86400,
+    "quarter_updates": 27000,
+    "quarter_segments": 96
+  },
+  "coverage": {
+    "world_updates": 1296000,
+    "encounter_updates": 648000,
+    "matrix_updates": 648000,
+    "mode_transitions": 96,
+    "physical_sessions": 24,
+    "matrix_sessions": 24,
+    "campaign_hours": 24,
+    "campaign_phase_mask": "0f",
+    "invariant_samples": 86400,
+    "boundary_modes": 13,
+    "boundary_updates_per_mode": 120,
+    "boundary_updates": 1560,
+    "boundary_roundtrips": 13
+  },
+  "persistence": {
+    "codec_roundtrips": 96,
+    "durable_saves": 24,
+    "state_root_mode": "0700",
+    "application_directory": "chumrunner",
+    "application_directory_mode": "0700",
+    "filename": "mixed-mode-soak.save",
+    "file_mode": "0600",
+    "save_sha256": "76350700efb20b21085e02ee000d7fa83a31f155ba2f70135ce401a05d73631f"
+  },
+  "determinism": {
+    "native_replays": 2,
+    "archive_replays": 1,
+    "crc32": "0fafd53f",
+    "package_prefix": "chumrunner-0.54.0"
+  },
+  "archive_support": [
+    "docs/mixed-mode-soak.md",
+    "packaging/mixed-mode-soak-policy.json"
+  ]
+}

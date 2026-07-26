@@ -12,6 +12,7 @@
 #define CHUM_RELEASE_QUICK_UPDATES UINT32_C(36000)
 #define CHUM_RELEASE_SAVE_VERSION UINT32_C(12)
 #define CHUM_RELEASE_QUICK_EXPECTED_CRC UINT32_C(0x98e02294)
+#define CHUM_MIXED_SOAK_EXPECTED_CRC UINT32_C(0x0fafd53f)
 
 typedef enum chum_runtime_event {
     CHUM_RUNTIME_EVENT_START = 0,
@@ -71,6 +72,10 @@ void chum_runtime_log_close(chum_runtime_log *log);
 bool chum_release_readiness_test(
     const char *base_directory, uint32_t updates,
     chum_release_readiness_report *report,
+    char *error, size_t error_size);
+bool chum_mixed_mode_soak_test(
+    const char *base_directory,
+    chum_mixed_mode_soak_report *report,
     char *error, size_t error_size);
 
 #endif

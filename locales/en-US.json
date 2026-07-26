@@ -5338,6 +5338,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.boundary-setup.97f8786510",
+      "kind": "text",
+      "source": "boundary setup",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.breach-matrix-preparation-is-not-viable.2d25ef2524",
       "kind": "text",
       "source": "breach Matrix preparation is not viable",
@@ -5587,6 +5593,12 @@
       "id": "source.campaign-route-profiles-produced-indistinguishable-saves.4dd7306404",
       "kind": "text",
       "source": "campaign route profiles produced indistinguishable saves",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.campaign-staging.7d1f6ac665",
+      "kind": "text",
+      "source": "campaign staging",
       "context": "runtime-presentation"
     },
     {
@@ -8302,6 +8314,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.initial-arguments.fe21a02e20",
+      "kind": "text",
+      "source": "initial arguments",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.initial-state-validation.9ca8fb46b4",
+      "kind": "text",
+      "source": "initial state validation",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.initiative.163de05326",
       "kind": "text",
       "source": "INITIATIVE",
@@ -9190,6 +9214,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.matrix-disconnect.d125c778ef",
+      "kind": "text",
+      "source": "Matrix disconnect",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.matrix-drill.54c0c3616b",
       "kind": "text",
       "source": "MATRIX DRILL",
@@ -9211,6 +9241,12 @@
       "id": "source.matrix-entry-failed.6d18420b1d",
       "kind": "text",
       "source": "matrix entry failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.matrix-entry.4595c8ea90",
+      "kind": "text",
+      "source": "Matrix entry",
       "context": "runtime-presentation"
     },
     {
@@ -9295,6 +9331,12 @@
       "id": "source.matrix-state-is-invalid.bc4e64159f",
       "kind": "text",
       "source": "matrix state is invalid",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.matrix-terminal-placement.a82662cf34",
+      "kind": "text",
+      "source": "Matrix terminal placement",
       "context": "runtime-presentation"
     },
     {
@@ -9475,6 +9517,30 @@
       "id": "source.mission.78532b626e",
       "kind": "text",
       "source": "MISSION",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.mixed-mode-boundary-mode-u-update-u-80s.e6a5023002",
+      "kind": "format",
+      "source": "mixed-mode boundary mode=%u update=%u: %.80s",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.mixed-mode-boundary.ee17544e08",
+      "kind": "text",
+      "source": "mixed-mode boundary",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.mixed-mode-soak-quarter-u-failed-at-s.ca1342cbd9",
+      "kind": "format",
+      "source": "mixed-mode soak quarter=%u failed at %s (mode=%d tick=%u hour=%d): %.48s",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.mixed-mode-soak-quarter-u-sample-u-80s.d74bba5b68",
+      "kind": "format",
+      "source": "mixed-mode soak quarter=%u sample=%u: %.80s",
       "context": "runtime-presentation"
     },
     {
@@ -10216,6 +10282,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.physical-entry.2eef3f124f",
+      "kind": "text",
+      "source": "physical entry",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.physical-matrix-coordination-failed.139246e2b7",
       "kind": "text",
       "source": "physical/matrix coordination failed",
@@ -10225,6 +10297,12 @@
       "id": "source.physical-max.702e329336",
       "kind": "text",
       "source": "PHYSICAL MAX",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.physical-recovery.590c8c9892",
+      "kind": "text",
+      "source": "physical recovery",
       "context": "runtime-presentation"
     },
     {
@@ -10585,6 +10663,18 @@
       "id": "source.qualified-store-rejection-setup-failed.f59ac3b076",
       "kind": "text",
       "source": "qualified-store rejection setup failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.quarter-arguments.48b3e762af",
+      "kind": "text",
+      "source": "quarter arguments",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.quarter-recovery-validation.53458abd09",
+      "kind": "text",
+      "source": "quarter recovery validation",
       "context": "runtime-presentation"
     },
     {
@@ -11191,6 +11281,12 @@
       "id": "source.route-dh-f-d-costs-apply-only-after.b77f2e3839",
       "kind": "format",
       "source": "ROUTE %dH F%d // COSTS APPLY ONLY AFTER A VALID BUY.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.route-succeeds-d-d-sensors-looped-lock-bypassed.3288b7fae4",
+      "kind": "format",
+      "source": "Route succeeds %d/%d: sensors looped, lock bypassed, objective secured.",
       "context": "runtime-presentation"
     },
     {
@@ -13126,12 +13222,6 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.technical-route-succeeds-d-d-sensors-looped-lock.4f788ae15d",
-      "kind": "format",
-      "source": "Technical route succeeds %d/%d: sensors looped, lock bypassed, objective secured.",
-      "context": "runtime-presentation"
-    },
-    {
       "id": "source.technical.9ca25a572f",
       "kind": "text",
       "source": "TECHNICAL",
@@ -13708,6 +13798,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.unexpected-mode-transition.2a591c3f51",
+      "kind": "text",
+      "source": "unexpected mode transition",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.unfunded-alternate-extraction-was-not-atomic.b9f0a5aa46",
       "kind": "text",
       "source": "unfunded alternate extraction was not atomic",
@@ -14239,6 +14335,12 @@
       "id": "source.work.00b82880b6",
       "kind": "text",
       "source": "WORK",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.world-clock-drift.e6ab84c1b7",
+      "kind": "text",
+      "source": "world clock drift",
       "context": "runtime-presentation"
     },
     {

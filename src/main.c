@@ -4557,6 +4557,40 @@ static int release_readiness_test(const char *base_directory)
     return EXIT_SUCCESS;
 }
 
+static int mixed_mode_soak_test(const char *base_directory)
+{
+    chum_mixed_mode_soak_report report = {0};
+    char error[192] = {0};
+
+    if (!chum_mixed_mode_soak_test(
+            base_directory, &report, error, sizeof error)) {
+        (void)fprintf(
+            stderr, "FAIL mixed-mode-soak: %s\n",
+            error[0] != '\0' ? error : "unknown failure");
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS mixed-mode-soak updates=%" PRIu32
+        " seconds=%" PRIu32 " world=%" PRIu32
+        " encounter=%" PRIu32 " matrix=%" PRIu32
+        " transitions=%" PRIu32 " sessions=%" PRIu32
+        "/%" PRIu32 " quarters=%" PRIu32
+        " boundaries=%" PRIu32 "/%" PRIu32 "/%" PRIu32
+        " samples=%" PRIu32 " roundtrips=%" PRIu32
+        " durable=%" PRIu32 " hours=%" PRIu32
+        " phases=%02" PRIx32 " hash=%08" PRIx32 "\n",
+        report.updates, report.simulated_seconds,
+        report.world_updates, report.encounter_updates,
+        report.matrix_updates, report.mode_transitions,
+        report.physical_sessions, report.matrix_sessions,
+        report.quarter_segments, report.boundary_modes,
+        report.boundary_updates, report.boundary_roundtrips,
+        report.invariant_samples, report.codec_roundtrips,
+        report.durable_saves, report.campaign_hours,
+        report.phase_mask, report.hash);
+    return EXIT_SUCCESS;
+}
+
 static void runtime_log_note(
     chum_runtime_log *log, chum_runtime_event event,
     chum_runtime_result result, uint32_t code)
@@ -4889,6 +4923,7 @@ static void usage(const char *program)
         "--accessibility FILE | "
         "--localization-test FILE | --locale LOCALE | "
         "--graphics-check | --release-readiness-test DIR | "
+        "--mixed-mode-soak-test DIR | "
         "--audio-state-test FILE | --audio-check FILE | --audio FILE | "
         "--telemetry-report FILE | "
         "--fixture-test DIR | --fixture-export FILE | "
@@ -4905,6 +4940,9 @@ int main(int argc, char **argv)
     if (argc == 3 &&
         strcmp(argv[1], "--release-readiness-test") == 0)
         return release_readiness_test(argv[2]);
+    if (argc == 3 &&
+        strcmp(argv[1], "--mixed-mode-soak-test") == 0)
+        return mixed_mode_soak_test(argv[2]);
     if (argc == 2 &&
         strcmp(argv[1], "--campaign-routes-test") == 0)
         return campaign_routes_test();
@@ -5048,7 +5086,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.53.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.54.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

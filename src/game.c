@@ -975,7 +975,7 @@ game_event game_facility_technical(game_state *game)
             game, CHUM_FACILITY_TECHNICAL, CHUM_OUTCOME_QUIET);
         (void)snprintf(
             game->message, sizeof game->message,
-            "Technical route succeeds %d/%d: sensors looped, lock bypassed, objective secured.",
+            "Route succeeds %d/%d: sensors looped, lock bypassed, objective secured.",
             score, threshold);
         return GAME_EVENT_REWARD;
     }
@@ -8294,7 +8294,8 @@ static game_event escape_encounter(game_state *game)
         game->generated_contract.state != CHUM_CONTRACT_ACTIVE)
         cost += game_campaign_encounter_pressure(game) * 4;
     game->credits = maximum_int(0, game->credits - cost);
-    game->escape_pressure++;
+    if (facility_active(game))
+        game->escape_pressure++;
     game_advance_campaign_time(
         game, 1 + (game->facility_alert >= CHUM_ALERT_ALARMED ? 1 : 0));
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
@@ -17127,6 +17128,203 @@ bool game_prepare_input_mode_fixture(game_state *game, game_mode mode)
 {
     return mode >= GAME_MODE_WORLD && mode <= GAME_MODE_TERMINAL &&
            prepare_save_boundary_mode(game, mode);
+}
+
+static bool fail_mixed_mode_soak(
+    char *error, size_t error_size, uint32_t quarter,
+    const char *step, const game_state *game)
+{
+    if (error && error_size > 0u)
+        (void)snprintf(
+            error, error_size,
+            "mixed-mode soak quarter=%u failed at %s "
+            "(mode=%d tick=%u hour=%d): %.48s",
+            (unsigned int)quarter, step ? step : "unknown",
+            game ? (int)game->mode : -1,
+            game ? (unsigned int)game->tick : 0u,
+            game ? game->campaign_hour : -1,
+            game ? game->message : "missing game");
+    return false;
+}
+
+bool game_mixed_mode_soak_init(
+    game_state *game, chum_mixed_mode_soak_report *report,
+    char *error, size_t error_size)
+{
+    uint32_t mode;
+
+    if (!game || !report)
+        return fail_mixed_mode_soak(
+            error, error_size, 0u, "initial arguments", game);
+    (void)memset(report, 0, sizeof *report);
+    game_init(game);
+    for (mode = (uint32_t)GAME_MODE_WORLD;
+         mode <= (uint32_t)GAME_MODE_TERMINAL; ++mode) {
+        game_state probe = {0};
+        uint32_t update;
+
+        if (!game_prepare_input_mode_fixture(
+                &probe, (game_mode)mode))
+            return fail_mixed_mode_soak(
+                error, error_size, 0u,
+                "boundary setup", &probe);
+        for (update = 0u;
+             update < GAME_MIXED_SOAK_BOUNDARY_UPDATES;
+             ++update) {
+            char detail[96] = {0};
+
+            game_update(&probe);
+            if (!game_validate(&probe, detail, sizeof detail)) {
+                if (error && error_size > 0u)
+                    (void)snprintf(
+                        error, error_size,
+                        "mixed-mode boundary mode=%u update=%u: %.80s",
+                        (unsigned int)mode,
+                        (unsigned int)(update + UINT32_C(1)),
+                        detail);
+                return false;
+            }
+            report->boundary_updates++;
+        }
+        if (!save_boundary_round_trip(
+                &probe, (game_mode)mode,
+                "mixed-mode boundary", (int)mode,
+                error, error_size))
+            return false;
+        report->boundary_modes++;
+        report->boundary_roundtrips++;
+    }
+    game->map_mask |= UINT32_C(1) << 1u;
+    if (!travel_to_area(game, 1))
+        return fail_mixed_mode_soak(
+            error, error_size, 0u,
+            "campaign staging", game);
+    report->phase_mask |=
+        UINT32_C(1) <<
+        (unsigned int)game_campaign_phase_for(game);
+    if (!game_validate(game, error, error_size))
+        return fail_mixed_mode_soak(
+            error, error_size, 0u,
+            "initial state validation", game);
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
+}
+
+bool game_mixed_mode_soak_quarter(
+    game_state *game, uint32_t quarter,
+    chum_mixed_mode_soak_report *report,
+    char *error, size_t error_size)
+{
+    game_mode expected_mode = GAME_MODE_WORLD;
+    uint32_t phase = quarter % UINT32_C(4);
+    uint32_t update;
+    int hour_before;
+
+    if (!game || !report || quarter >= GAME_MIXED_SOAK_QUARTERS ||
+        report->quarter_segments != quarter ||
+        game->mode != GAME_MODE_WORLD)
+        return fail_mixed_mode_soak(
+            error, error_size, quarter, "quarter arguments", game);
+    hour_before = game->campaign_hour;
+    if (phase == UINT32_C(2)) {
+        if (game_begin_encounter(game) == GAME_EVENT_NONE ||
+            game->mode != GAME_MODE_ENCOUNTER)
+            return fail_mixed_mode_soak(
+                error, error_size, quarter,
+                "physical entry", game);
+        expected_mode = GAME_MODE_ENCOUNTER;
+        report->physical_sessions++;
+        report->mode_transitions++;
+    } else if (phase == UINT32_C(3)) {
+        int terminal_x;
+        int terminal_y;
+
+        if (!find_world_tile(
+                game, 'T', &terminal_x, &terminal_y) ||
+            !tile_walkable(game, terminal_x, terminal_y))
+            return fail_mixed_mode_soak(
+                error, error_size, quarter,
+                "Matrix terminal placement", game);
+        game->player_x = terminal_x;
+        game->player_y = terminal_y;
+        if (game_enter_matrix(game) != GAME_EVENT_MATRIX ||
+            game->mode != GAME_MODE_MATRIX)
+            return fail_mixed_mode_soak(
+                error, error_size, quarter,
+                "Matrix entry", game);
+        expected_mode = GAME_MODE_MATRIX;
+        report->matrix_sessions++;
+        report->mode_transitions++;
+    }
+
+    for (update = 0u;
+         update < GAME_MIXED_SOAK_QUARTER_UPDATES;
+         ++update) {
+        if (game->mode != expected_mode)
+            return fail_mixed_mode_soak(
+                error, error_size, quarter,
+                "unexpected mode transition", game);
+        game_update(game);
+        if (expected_mode == GAME_MODE_WORLD)
+            report->world_updates++;
+        else if (expected_mode == GAME_MODE_ENCOUNTER)
+            report->encounter_updates++;
+        else
+            report->matrix_updates++;
+        report->updates++;
+        if (report->updates % GAME_MIXED_SOAK_UPDATE_HZ == 0u) {
+            char detail[96] = {0};
+
+            if (!game_validate(game, detail, sizeof detail)) {
+                if (error && error_size > 0u)
+                    (void)snprintf(
+                        error, error_size,
+                        "mixed-mode soak quarter=%u sample=%u: %.80s",
+                        (unsigned int)quarter,
+                        (unsigned int)(
+                            report->updates /
+                            GAME_MIXED_SOAK_UPDATE_HZ),
+                        detail);
+                return false;
+            }
+            report->invariant_samples++;
+        }
+    }
+
+    if (phase == UINT32_C(2)) {
+        if (game_back(game) == GAME_EVENT_NONE ||
+            game->mode != GAME_MODE_WORLD ||
+            game->campaign_hour != hour_before + 1)
+            return fail_mixed_mode_soak(
+                error, error_size, quarter,
+                "physical recovery", game);
+        report->campaign_hours++;
+        report->phase_mask |=
+            UINT32_C(1) <<
+            (unsigned int)game_campaign_phase_for(game);
+        report->mode_transitions++;
+    } else if (phase == UINT32_C(3)) {
+        if (game_back(game) == GAME_EVENT_NONE ||
+            game->mode != GAME_MODE_WORLD ||
+            game->campaign_hour != hour_before)
+            return fail_mixed_mode_soak(
+                error, error_size, quarter,
+                "Matrix disconnect", game);
+        report->mode_transitions++;
+    } else if (game->campaign_hour != hour_before) {
+        return fail_mixed_mode_soak(
+            error, error_size, quarter,
+            "world clock drift", game);
+    }
+    report->quarter_segments++;
+    report->simulated_seconds =
+        report->updates / GAME_MIXED_SOAK_UPDATE_HZ;
+    if (!game_validate(game, error, error_size))
+        return fail_mixed_mode_soak(
+            error, error_size, quarter,
+            "quarter recovery validation", game);
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
 }
 
 bool game_save_boundary_selftest(char *error, size_t error_size,

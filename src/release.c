@@ -617,3 +617,143 @@ cleanup:
             error, error_size, "release readiness check failed");
     return ok;
 }
+
+static bool init_mixed_soak_store(
+    kilixstate_store *store, const char *base_directory)
+{
+    kilixstate_options options;
+
+    kilixstate_options_init(&options);
+    options.app_id = GAME_PROFILE.id;
+    options.filename = "mixed-mode-soak.save";
+    options.base_directory = base_directory;
+    options.max_payload = GAME_SAVE_BYTES;
+    return kilixstate_store_init(store, &options) == KILIXSTATE_OK;
+}
+
+static uint32_t mixed_soak_report_hash(
+    const game_state *game,
+    const chum_mixed_mode_soak_report *report)
+{
+    uint8_t bytes[GAME_SAVE_BYTES + 68u];
+    size_t offset = GAME_SAVE_BYTES;
+
+    if (!game || !report ||
+        game_save_encode(game, bytes) != GAME_SAVE_BYTES)
+        return 0u;
+#define PUT_SOAK_FIELD(field)                  \
+    do {                                       \
+        put_u32(bytes, offset, report->field); \
+        offset += 4u;                          \
+    } while (0)
+    PUT_SOAK_FIELD(updates);
+    PUT_SOAK_FIELD(simulated_seconds);
+    PUT_SOAK_FIELD(invariant_samples);
+    PUT_SOAK_FIELD(world_updates);
+    PUT_SOAK_FIELD(encounter_updates);
+    PUT_SOAK_FIELD(matrix_updates);
+    PUT_SOAK_FIELD(mode_transitions);
+    PUT_SOAK_FIELD(physical_sessions);
+    PUT_SOAK_FIELD(matrix_sessions);
+    PUT_SOAK_FIELD(quarter_segments);
+    PUT_SOAK_FIELD(boundary_modes);
+    PUT_SOAK_FIELD(boundary_updates);
+    PUT_SOAK_FIELD(boundary_roundtrips);
+    PUT_SOAK_FIELD(phase_mask);
+    PUT_SOAK_FIELD(campaign_hours);
+    PUT_SOAK_FIELD(codec_roundtrips);
+    PUT_SOAK_FIELD(durable_saves);
+#undef PUT_SOAK_FIELD
+    return kilixstate_crc32(bytes, offset);
+}
+
+bool chum_mixed_mode_soak_test(
+    const char *base_directory,
+    chum_mixed_mode_soak_report *report,
+    char *error, size_t error_size)
+{
+    chum_mixed_mode_soak_report measured = {0};
+    kilixstate_store store;
+    game_state game;
+    game_state loaded;
+    char save_path[KILIXSTATE_PATH_CAPACITY];
+    char directory_path[KILIXSTATE_PATH_CAPACITY];
+    uint32_t quarter;
+    int initial_hour;
+    bool store_ready = false;
+    bool ok = false;
+
+    (void)memset(&store, 0, sizeof store);
+    store.directory_fd = -1;
+    if (error && error_size > 0u) error[0] = '\0';
+    if (!base_directory || base_directory[0] != '/')
+        return release_fail(
+            error, error_size,
+            "mixed-mode soak requires an absolute directory");
+    if (!init_mixed_soak_store(&store, base_directory))
+        return release_fail(
+            error, error_size,
+            "mixed-mode soak store initialization failed");
+    store_ready = true;
+    if (!game_mixed_mode_soak_init(
+            &game, &measured, error, error_size))
+        goto cleanup;
+    initial_hour = game.campaign_hour;
+    for (quarter = 0u;
+         quarter < GAME_MIXED_SOAK_QUARTERS; ++quarter) {
+        if (!game_mixed_mode_soak_quarter(
+                &game, quarter, &measured,
+                error, error_size) ||
+            !roundtrip_state(&game))
+            goto cleanup;
+        measured.codec_roundtrips++;
+        if ((quarter + UINT32_C(1)) % UINT32_C(4) == 0u) {
+            if (game_save_store(&store, &game) != KILIXSTATE_OK)
+                goto cleanup;
+            game_init(&loaded);
+            if (game_load_store(&store, &loaded) != KILIXSTATE_OK ||
+                !state_bytes_equal(&game, &loaded))
+                goto cleanup;
+            game = loaded;
+            measured.durable_saves++;
+        }
+    }
+    if (!store_paths(
+            &store, save_path, sizeof save_path,
+            directory_path, sizeof directory_path) ||
+        !path_mode_is(directory_path, (mode_t)0700, true) ||
+        !path_mode_is(save_path, (mode_t)0600, false) ||
+        game.campaign_hour != initial_hour + 24 ||
+        measured.updates != UINT32_C(2592000) ||
+        measured.simulated_seconds != UINT32_C(86400) ||
+        measured.invariant_samples != UINT32_C(86400) ||
+        measured.world_updates != UINT32_C(1296000) ||
+        measured.encounter_updates != UINT32_C(648000) ||
+        measured.matrix_updates != UINT32_C(648000) ||
+        measured.mode_transitions != UINT32_C(96) ||
+        measured.physical_sessions != UINT32_C(24) ||
+        measured.matrix_sessions != UINT32_C(24) ||
+        measured.quarter_segments != GAME_MIXED_SOAK_QUARTERS ||
+        measured.boundary_modes != UINT32_C(13) ||
+        measured.boundary_updates != UINT32_C(1560) ||
+        measured.boundary_roundtrips != UINT32_C(13) ||
+        measured.phase_mask != UINT32_C(0x0f) ||
+        measured.campaign_hours != UINT32_C(24) ||
+        measured.codec_roundtrips != GAME_MIXED_SOAK_QUARTERS ||
+        measured.durable_saves != UINT32_C(24))
+        goto cleanup;
+    measured.hash = mixed_soak_report_hash(&game, &measured);
+    if (CHUM_MIXED_SOAK_EXPECTED_CRC != 0u &&
+        measured.hash != CHUM_MIXED_SOAK_EXPECTED_CRC)
+        goto cleanup;
+    if (report) *report = measured;
+    if (error && error_size > 0u) error[0] = '\0';
+    ok = true;
+
+cleanup:
+    if (store_ready) kilixstate_store_close(&store);
+    if (!ok && (!error || error_size == 0u || error[0] == '\0'))
+        (void)release_fail(
+            error, error_size, "mixed-mode soak check failed");
+    return ok;
+}

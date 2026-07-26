@@ -131,6 +131,10 @@
 #define GAME_EXPECTED_ACCESSIBILITY_LARGE_CRC UINT32_C(0x7df4c0dd)
 #define GAME_EXPECTED_ACCESSIBILITY_TACTICAL_CRC UINT32_C(0xf860db6a)
 #define GAME_EXPECTED_ACCESSIBILITY_REDUCED_CRC UINT32_C(0x3025c311)
+#define GAME_MIXED_SOAK_UPDATE_HZ UINT32_C(30)
+#define GAME_MIXED_SOAK_QUARTER_UPDATES UINT32_C(27000)
+#define GAME_MIXED_SOAK_QUARTERS UINT32_C(96)
+#define GAME_MIXED_SOAK_BOUNDARY_UPDATES UINT32_C(120)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -1246,6 +1250,27 @@ typedef struct chum_campaign_cadence_report {
     int canonical_roundtrips;
 } chum_campaign_cadence_report;
 
+typedef struct chum_mixed_mode_soak_report {
+    uint32_t updates;
+    uint32_t simulated_seconds;
+    uint32_t invariant_samples;
+    uint32_t world_updates;
+    uint32_t encounter_updates;
+    uint32_t matrix_updates;
+    uint32_t mode_transitions;
+    uint32_t physical_sessions;
+    uint32_t matrix_sessions;
+    uint32_t quarter_segments;
+    uint32_t boundary_modes;
+    uint32_t boundary_updates;
+    uint32_t boundary_roundtrips;
+    uint32_t phase_mask;
+    uint32_t campaign_hours;
+    uint32_t codec_roundtrips;
+    uint32_t durable_saves;
+    uint32_t hash;
+} chum_mixed_mode_soak_report;
+
 typedef struct chum_run_resolution_report {
     int optional_families;
     int opportunity_hotspots;
@@ -1887,6 +1912,13 @@ game_event game_open_journal(game_state *game);
 game_event game_journal_move(game_state *game, int direction);
 game_event game_journal_replay(game_state *game);
 void game_autopilot(game_state *game);
+bool game_mixed_mode_soak_init(
+    game_state *game, chum_mixed_mode_soak_report *report,
+    char *error, size_t error_size);
+bool game_mixed_mode_soak_quarter(
+    game_state *game, uint32_t quarter,
+    chum_mixed_mode_soak_report *report,
+    char *error, size_t error_size);
 bool game_validate(const game_state *game, char *error, size_t error_size);
 bool game_genre_selftest(char *error, size_t error_size);
 bool game_economy_selftest(char *error, size_t error_size,
