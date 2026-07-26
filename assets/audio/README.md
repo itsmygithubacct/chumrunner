@@ -72,6 +72,12 @@ generator checkout and its immutable asset catalog. The provenance checker
 also runs against the finished release archive. See
 `docs/audio-provenance.md` for the public inventory and update procedure.
 
+`make test-audio-review` independently decodes every file, checks its
+manifest levels and technical signal limits, and verifies the exact
+`docs/audio-review.m3u8` runtime/library audition order. The source and archive
+reports must have the same canonical hash. See `docs/audio-review.md` for the
+technical and physical review procedure.
+
 The remaining authored one-shots form the production reserve for weapon
 variants, reload and dry-fire feedback, explosives, stealth alarms,
 lockpicking, overwatch, runner state, transport, clinics, safehouses, Matrix

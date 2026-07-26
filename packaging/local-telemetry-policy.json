@@ -117,7 +117,7 @@
     "make_target": "test-local-telemetry",
     "schema_valid": true,
     "byte_replays": 2,
-    "expected_sha256": "411292dcb6ba64e3983f0599a53341d86b8937e7535460f720240a6cac29e4a9",
+    "expected_sha256": "9aad932984ee662972835e2e525c76f22c8614af8eae737fd41c8e97a5aeb91d",
     "archive_support_files": 3
   }
 }

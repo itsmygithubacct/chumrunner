@@ -67,7 +67,7 @@ DETERMINISM = {
     "native_replays": 2,
     "archive_replays": 1,
     "crc32": "d3b003f4",
-    "package_prefix": "chumrunner-0.63.0",
+    "package_prefix": "chumrunner-0.64.0",
 }
 ARCHIVE_SUPPORT = [
     "docs/save-corruption.md",

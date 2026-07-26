@@ -344,7 +344,9 @@ World exploration selects one of eight district sound beds and one of four
 campaign-act scores. New-game, combat, Matrix, cinematic/interlude, and finale
 states each select an authored score while facility alarms play enter/clear
 cues and smoothly duck and restore ambience and music. The listening and
-output-device review is in `docs/audio-state-checklist.md`.
+output-device review is in `docs/audio-state-checklist.md`; the complete
+technical report and 85-entry audition playlist are described in
+`docs/audio-review.md`.
 
 A deterministic local balance report can be written with
 `./chumrunner --telemetry-report FILE`. The export contains only fixed-seed
@@ -707,6 +709,14 @@ manifest, documentation, and release inventory; `make test-audio-state`
 rebuilds the adaptive bank for a byte comparison, executes the offline event
 trace, and validates `audio.cfg`.
 
+`packaging/audio-review-policy.json` independently decodes all 85 shipped
+WAVs, recomputes duration, peak, RMS, DC offset, clipping, and loop-boundary
+metrics, locks the 40/45 runtime/library and 75/10 procedural/recording
+classifications, and generates the exact `docs/audio-review.m3u8` listening
+order. `make test-audio-review` runs the technical gate; `make test-package`
+repeats it over the finished archive. Physical listening remains a separate
+release-blocking review.
+
 `packaging/audio-provenance-policy.json` accounts for all 85 shipped WAVs
 through six exact generator manifests. It resolves 29 recording inputs used
 by ten physical cues through a per-file CC0/public-domain source lock; the
@@ -769,7 +779,9 @@ project-owned score and `make adaptive-audio-check` requires an exact fresh
 render. The six checked-in manifests, source ledger, and exact Foley
 transformation record retain deterministic recipes and CC0 provenance. The
 release gate requires a one-to-one match between all six manifests and the 85
-packaged WAV paths and bytes.
+packaged WAV paths and bytes. The packaged `docs/audio-review.m3u8` playlist
+then presents all runtime-selected cues followed by the authored reserve for
+physical review.
 
 ## Graphics pack
 

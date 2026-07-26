@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-PROD-006",
+  "contract": "chumrunner-audio-review-v1",
+  "inventory": {
+    "manifests": [
+      "assets/audio/core/noir/manifest.json",
+      "assets/audio/state/world-ambience/manifest.json",
+      "assets/audio/state/world-music/manifest.json",
+      "assets/audio/state/combat-music/manifest.json",
+      "assets/audio/state/matrix-music/manifest.json",
+      "assets/audio/adaptive/manifest.json"
+    ],
+    "wav_files": 85,
+    "one_shots": 64,
+    "loops": 21,
+    "runtime_selected": 40,
+    "library_only": 45,
+    "procedural_only": 75,
+    "recording_backed": 10,
+    "recording_inputs": 29
+  },
+  "format": {
+    "container": "WAVE",
+    "encoding": "PCM",
+    "channels": 1,
+    "sample_width_bytes": 2,
+    "sample_rate_hz": 44100
+  },
+  "thresholds": {
+    "duration_tolerance_seconds": 0.00051,
+    "manifest_metric_tolerance_db": 0.0015,
+    "minimum_peak_dbfs": -15.1,
+    "maximum_peak_dbfs": -0.45,
+    "minimum_rms_dbfs": -26.5,
+    "maximum_rms_dbfs": -11.7,
+    "maximum_absolute_dc_offset_ratio": 0.02,
+    "maximum_clipped_samples": 0,
+    "maximum_loop_boundary_step_ratio": 0.19
+  },
+  "audition": {
+    "playlist": "docs/audio-review.m3u8",
+    "document": "docs/audio-review.md",
+    "format": "extended-m3u-utf8",
+    "entries": 85,
+    "runtime_tag": "RUNTIME",
+    "library_tag": "LIBRARY",
+    "recording_tag": "RECORDING",
+    "procedural_tag": "PROCEDURAL"
+  },
+  "automated_test": {
+    "checker": "tools/check_audio_review.py",
+    "command": "make test-audio-review",
+    "archive_replay": true,
+    "report_sha256": "d9abfc969f49f375f0a551acc17823bed74ca345ac83963d150ef0f9c180588b"
+  },
+  "manual_review": {
+    "release_blocking": true,
+    "devices": [
+      "headphones",
+      "stereo-speakers",
+      "integrated-speakers"
+    ],
+    "checks": [
+      "identity-and-intelligibility",
+      "relative-loudness",
+      "loop-seams",
+      "transition-and-ducking",
+      "recording-layer-cohesion",
+      "missing-device-fallback"
+    ]
+  }
+}

@@ -107,11 +107,16 @@ a second initialization with the same persistent settings.
    Master must scale all output; no child bus may alter another child bus.
 9. Enable mute, relaunch, and confirm silence without losing stored levels.
    Disable mute and confirm the prior mix returns.
-10. Listen through two cycles of all 17 adaptive loops on the release output
-    device. Reject audible seams, clicks, or stacked duplicate loops.
-11. Launch without an available output device. Gameplay, save/load, and clean
+10. Open the packaged `docs/audio-review.m3u8` playlist and review all 85
+    entries. Give explicit passes to all 21 loops and all 10
+    recording-backed cues.
+11. Listen through two cycles of all 17 adaptive loops in the game on the
+    release output device. Reject audible seams, clicks, or stacked duplicate
+    loops.
+12. Launch without an available output device. Gameplay, save/load, and clean
     shutdown must continue silently without blocking or crashing.
 
-Physical listening remains release-blocking because an offline trace cannot
-judge loop seams, perceived loudness, musical balance, or a specific output
-backend.
+`make test-audio-review` independently checks decoded waveform metrics and
+the exact playlist in source and archive. Physical listening remains release-blocking
+because an offline trace cannot judge cue identity, loop seams, perceived
+loudness, musical balance, or a specific output backend.

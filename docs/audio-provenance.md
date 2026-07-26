@@ -68,6 +68,11 @@ the complete audio tree with the manifest inventory.
 Any extra common audio format, missing WAV, duplicate path, unknown source,
 license drift, recipe drift, or checksum mismatch fails the gate.
 
+`make test-audio-review` adds decoded-signal checks and verifies the complete
+85-entry `docs/audio-review.m3u8` audition order. Its canonical source report
+must match the report recomputed from the finished archive. The thresholds
+and physical review procedure are documented in `docs/audio-review.md`.
+
 `make test-package` repeats the comparison inside the finished archive. The
 archive must contain exactly the same 85 audio paths and bytes plus byte-exact
 copies of the six manifests, renderer, provider ledger, exact source lock,

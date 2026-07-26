@@ -1,0 +1,172 @@
+#EXTM3U
+#CHUMRUNNER-AUDIO-REVIEW v1 runtime=40 library=45 recording=10 procedural=75 loops=21
+#EXTINF:0.320000,[RUNTIME] [PROCEDURAL] terminal_confirm
+../assets/audio/core/noir/interface/terminal_confirm.wav
+#EXTINF:0.820000,[RUNTIME] [PROCEDURAL] combat_start
+../assets/audio/core/noir/combat/combat_start.wav
+#EXTINF:0.820000,[RUNTIME] [PROCEDURAL] save_game
+../assets/audio/core/noir/world/save_game.wav
+#EXTINF:0.700000,[RUNTIME] [RECORDING] pistol_shot
+../assets/audio/core/noir/combat/pistol_shot.wav
+#EXTINF:0.460000,[RUNTIME] [RECORDING] melee_hit
+../assets/audio/core/noir/combat/melee_hit.wav
+#EXTINF:0.620000,[RUNTIME] [PROCEDURAL] program_attack
+../assets/audio/core/noir/matrix/program_attack.wav
+#EXTINF:0.920000,[RUNTIME] [PROCEDURAL] hack_success
+../assets/audio/core/noir/security/hack_success.wav
+#EXTINF:0.880000,[RUNTIME] [PROCEDURAL] trace_warning
+../assets/audio/core/noir/security/trace_warning.wav
+#EXTINF:0.600000,[RUNTIME] [PROCEDURAL] credits_transfer
+../assets/audio/core/noir/world/credits_transfer.wav
+#EXTINF:0.080000,[RUNTIME] [PROCEDURAL] dialogue_blip
+../assets/audio/core/noir/interface/dialogue_blip.wav
+#EXTINF:0.960000,[RUNTIME] [PROCEDURAL] alarm_raise
+../assets/audio/core/noir/stealth/alarm_raise.wav
+#EXTINF:0.680000,[RUNTIME] [PROCEDURAL] alarm_clear
+../assets/audio/core/noir/stealth/alarm_clear.wav
+#EXTINF:8.000000,[RUNTIME] [PROCEDURAL] crowd
+../assets/audio/state/world-ambience/world_crowd.wav
+#EXTINF:8.000000,[RUNTIME] [PROCEDURAL] mechanical
+../assets/audio/state/world-music/world_score.wav
+#EXTINF:12.000000,[RUNTIME] [PROCEDURAL] dungeon
+../assets/audio/state/combat-music/combat_score.wav
+#EXTINF:12.000000,[RUNTIME] [PROCEDURAL] space
+../assets/audio/state/matrix-music/matrix_score.wav
+#EXTINF:0.380000,[RUNTIME] [PROCEDURAL] melee_swing
+../assets/audio/core/noir/combat/melee_swing.wav
+#EXTINF:0.820000,[RUNTIME] [PROCEDURAL] magic_cast
+../assets/audio/core/noir/magic/magic_cast.wav
+#EXTINF:0.720000,[RUNTIME] [PROCEDURAL] magic_impact
+../assets/audio/core/noir/magic/magic_impact.wav
+#EXTINF:0.720000,[RUNTIME] [PROCEDURAL] hack_failure
+../assets/audio/core/noir/security/hack_failure.wav
+#EXTINF:0.880000,[RUNTIME] [PROCEDURAL] magic_drain
+../assets/audio/core/noir/magic/magic_drain.wav
+#EXTINF:1.100000,[RUNTIME] [PROCEDURAL] overclock
+../assets/audio/core/noir/cyberware/overclock.wav
+#EXTINF:1.050000,[RUNTIME] [PROCEDURAL] implant_boot
+../assets/audio/core/noir/cyberware/implant_boot.wav
+#EXTINF:12.000000,[RUNTIME] [PROCEDURAL] null-market-ambience
+../assets/audio/adaptive/ambience/null_market.wav
+#EXTINF:12.000000,[RUNTIME] [PROCEDURAL] azure-transit-ambience
+../assets/audio/adaptive/ambience/azure_transit.wav
+#EXTINF:12.000000,[RUNTIME] [PROCEDURAL] kestrel-lab-ambience
+../assets/audio/adaptive/ambience/kestrel_lab.wav
+#EXTINF:12.000000,[RUNTIME] [PROCEDURAL] brine-ward-ambience
+../assets/audio/adaptive/ambience/brine_ward.wav
+#EXTINF:12.000000,[RUNTIME] [PROCEDURAL] sump-gardens-ambience
+../assets/audio/adaptive/ambience/sump_gardens.wav
+#EXTINF:12.000000,[RUNTIME] [PROCEDURAL] cinder-steps-ambience
+../assets/audio/adaptive/ambience/cinder_steps.wav
+#EXTINF:12.000000,[RUNTIME] [PROCEDURAL] pale-quarter-ambience
+../assets/audio/adaptive/ambience/pale_quarter.wav
+#EXTINF:12.000000,[RUNTIME] [PROCEDURAL] glassbank-ambience
+../assets/audio/adaptive/ambience/glassbank.wav
+#EXTINF:16.000000,[RUNTIME] [PROCEDURAL] chumrunner-theme
+../assets/audio/adaptive/score/chumrunner_theme.wav
+#EXTINF:16.000000,[RUNTIME] [PROCEDURAL] missed-call
+../assets/audio/adaptive/score/missed_call.wav
+#EXTINF:16.000000,[RUNTIME] [PROCEDURAL] low-tide
+../assets/audio/adaptive/score/low_tide.wav
+#EXTINF:16.000000,[RUNTIME] [PROCEDURAL] borrowed-names
+../assets/audio/adaptive/score/borrowed_names.wav
+#EXTINF:16.000000,[RUNTIME] [PROCEDURAL] tideglass
+../assets/audio/adaptive/score/tideglass.wav
+#EXTINF:16.000000,[RUNTIME] [PROCEDURAL] red-water
+../assets/audio/adaptive/score/red_water.wav
+#EXTINF:16.000000,[RUNTIME] [PROCEDURAL] choir-of-locks
+../assets/audio/adaptive/score/choir_of_locks.wav
+#EXTINF:16.000000,[RUNTIME] [PROCEDURAL] names-in-glass
+../assets/audio/adaptive/score/names_in_glass.wav
+#EXTINF:16.000000,[RUNTIME] [PROCEDURAL] breakwater
+../assets/audio/adaptive/score/breakwater.wav
+#EXTINF:0.480000,[LIBRARY] [RECORDING] armor_hit
+../assets/audio/core/noir/combat/armor_hit.wav
+#EXTINF:1.060000,[LIBRARY] [PROCEDURAL] combat_victory
+../assets/audio/core/noir/combat/combat_victory.wav
+#EXTINF:0.180000,[LIBRARY] [RECORDING] dry_fire
+../assets/audio/core/noir/combat/dry_fire.wav
+#EXTINF:1.050000,[LIBRARY] [PROCEDURAL] grenade_explosion
+../assets/audio/core/noir/combat/grenade_explosion.wav
+#EXTINF:0.420000,[LIBRARY] [PROCEDURAL] grenade_throw
+../assets/audio/core/noir/combat/grenade_throw.wav
+#EXTINF:1.080000,[LIBRARY] [PROCEDURAL] mission_failure
+../assets/audio/core/noir/combat/mission_failure.wav
+#EXTINF:1.800000,[LIBRARY] [RECORDING] reload
+../assets/audio/core/noir/combat/reload.wav
+#EXTINF:0.580000,[LIBRARY] [PROCEDURAL] ricochet
+../assets/audio/core/noir/combat/ricochet.wav
+#EXTINF:0.980000,[LIBRARY] [RECORDING] rifle_shot
+../assets/audio/core/noir/combat/rifle_shot.wav
+#EXTINF:0.860000,[LIBRARY] [RECORDING] runner_downed
+../assets/audio/core/noir/combat/runner_downed.wav
+#EXTINF:1.120000,[LIBRARY] [PROCEDURAL] shotgun_blast
+../assets/audio/core/noir/combat/shotgun_blast.wav
+#EXTINF:0.960000,[LIBRARY] [RECORDING] smg_burst
+../assets/audio/core/noir/combat/smg_burst.wav
+#EXTINF:0.950000,[LIBRARY] [PROCEDURAL] emp_blast
+../assets/audio/core/noir/cyberware/emp_blast.wav
+#EXTINF:0.620000,[LIBRARY] [RECORDING] implant_activate
+../assets/audio/core/noir/cyberware/implant_activate.wav
+#EXTINF:0.780000,[LIBRARY] [PROCEDURAL] implant_malfunction
+../assets/audio/core/noir/cyberware/implant_malfunction.wav
+#EXTINF:0.100000,[LIBRARY] [PROCEDURAL] cursor_move
+../assets/audio/core/noir/interface/cursor_move.wav
+#EXTINF:0.480000,[LIBRARY] [PROCEDURAL] hologram_close
+../assets/audio/core/noir/interface/hologram_close.wav
+#EXTINF:0.550000,[LIBRARY] [PROCEDURAL] hologram_open
+../assets/audio/core/noir/interface/hologram_open.wav
+#EXTINF:0.240000,[LIBRARY] [PROCEDURAL] menu_cancel
+../assets/audio/core/noir/interface/menu_cancel.wav
+#EXTINF:0.360000,[LIBRARY] [PROCEDURAL] terminal_error
+../assets/audio/core/noir/interface/terminal_error.wav
+#EXTINF:0.120000,[LIBRARY] [RECORDING] terminal_key
+../assets/audio/core/noir/interface/terminal_key.wav
+#EXTINF:1.020000,[LIBRARY] [PROCEDURAL] dumpshock
+../assets/audio/core/noir/matrix/dumpshock.wav
+#EXTINF:0.780000,[LIBRARY] [PROCEDURAL] ice_spawn
+../assets/audio/core/noir/matrix/ice_spawn.wav
+#EXTINF:0.940000,[LIBRARY] [PROCEDURAL] jack_in
+../assets/audio/core/noir/matrix/jack_in.wav
+#EXTINF:0.580000,[LIBRARY] [PROCEDURAL] connection_lost
+../assets/audio/core/noir/network/connection_lost.wav
+#EXTINF:0.700000,[LIBRARY] [PROCEDURAL] connection_open
+../assets/audio/core/noir/network/connection_open.wav
+#EXTINF:0.800000,[LIBRARY] [PROCEDURAL] data_download
+../assets/audio/core/noir/network/data_download.wav
+#EXTINF:0.840000,[LIBRARY] [PROCEDURAL] data_upload
+../assets/audio/core/noir/network/data_upload.wav
+#EXTINF:0.760000,[LIBRARY] [PROCEDURAL] scan_ping
+../assets/audio/core/noir/network/scan_ping.wav
+#EXTINF:0.400000,[LIBRARY] [PROCEDURAL] hack_progress
+../assets/audio/core/noir/security/hack_progress.wav
+#EXTINF:0.660000,[LIBRARY] [PROCEDURAL] hack_start
+../assets/audio/core/noir/security/hack_start.wav
+#EXTINF:0.920000,[LIBRARY] [PROCEDURAL] escape
+../assets/audio/core/noir/stealth/escape.wav
+#EXTINF:0.540000,[LIBRARY] [PROCEDURAL] lockpick
+../assets/audio/core/noir/stealth/lockpick.wav
+#EXTINF:0.460000,[LIBRARY] [PROCEDURAL] overwatch_ready
+../assets/audio/core/noir/stealth/overwatch_ready.wav
+#EXTINF:0.520000,[LIBRARY] [PROCEDURAL] stealth_detect
+../assets/audio/core/noir/stealth/stealth_detect.wav
+#EXTINF:0.900000,[LIBRARY] [PROCEDURAL] clinic_heal
+../assets/audio/core/noir/world/clinic_heal.wav
+#EXTINF:0.860000,[LIBRARY] [PROCEDURAL] comms_incoming
+../assets/audio/core/noir/world/comms_incoming.wav
+#EXTINF:0.720000,[LIBRARY] [PROCEDURAL] door_open
+../assets/audio/core/noir/world/door_open.wav
+#EXTINF:0.950000,[LIBRARY] [PROCEDURAL] drone_alert
+../assets/audio/core/noir/world/drone_alert.wav
+#EXTINF:0.240000,[LIBRARY] [PROCEDURAL] footstep
+../assets/audio/core/noir/world/footstep.wav
+#EXTINF:0.720000,[LIBRARY] [PROCEDURAL] objective_update
+../assets/audio/core/noir/world/objective_update.wav
+#EXTINF:0.580000,[LIBRARY] [PROCEDURAL] purchase
+../assets/audio/core/noir/world/purchase.wav
+#EXTINF:0.960000,[LIBRARY] [PROCEDURAL] runner_hire
+../assets/audio/core/noir/world/runner_hire.wav
+#EXTINF:1.100000,[LIBRARY] [PROCEDURAL] safehouse_rest
+../assets/audio/core/noir/world/safehouse_rest.wav
+#EXTINF:0.920000,[LIBRARY] [PROCEDURAL] transport_arrive
+../assets/audio/core/noir/world/transport_arrive.wav
