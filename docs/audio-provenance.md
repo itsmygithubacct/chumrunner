@@ -1,6 +1,6 @@
 # Audio Provenance and Release Inventory
 
-Chumrunner 0.63 ships 85 mono 44.1 kHz signed 16-bit PCM WAV files. Every
+Chumrunner 0.64 ships 85 mono 44.1 kHz signed 16-bit PCM WAV files. Every
 file is accounted for by one of six generated manifests:
 
 - `assets/audio/core/noir/manifest.json` records the 64-cue one-shot bank.
