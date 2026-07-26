@@ -68,8 +68,8 @@ excerpt conversions, mix amounts, and final output hashes.
 `make test-audio-provenance` rejects missing, changed, duplicate, unsupported,
 or unmanifested audio and verifies the source/license chain. `make
 audio-check` additionally verifies the 29 source files against the configured
-generator checkout and its immutable asset catalog. The provenance checker
-also runs against the finished release archive. See
+generator checkout, its pinned Git revision, and its immutable asset catalog.
+The provenance checker also runs against the finished release archive. See
 `docs/audio-provenance.md` for the public inventory and update procedure.
 
 `make test-audio-review` independently decodes every file, checks its

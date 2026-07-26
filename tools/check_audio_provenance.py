@@ -8,6 +8,7 @@ import hashlib
 import json
 from pathlib import Path, PurePosixPath
 import re
+import subprocess
 import sys
 import tarfile
 from typing import Any
@@ -15,6 +16,7 @@ import wave
 
 
 SHA256 = re.compile(r"[0-9a-f]{64}\Z")
+GIT_REVISION = re.compile(r"[0-9a-f]{40}\Z")
 AUDIO_EXTENSIONS = frozenset(
     {".wav", ".wave", ".aif", ".aiff", ".flac", ".mp3", ".ogg", ".opus", ".m4a"}
 )
@@ -22,9 +24,15 @@ ROOT_KEYS = {
     "schema_version",
     "requirement_id",
     "audio_root",
+    "generator_checkout",
     "recipes",
     "licensed_sources",
     "release",
+}
+GENERATOR_CHECKOUT_KEYS = {
+    "package",
+    "version",
+    "revision",
 }
 RECIPE_KEYS = {
     "id",
@@ -66,6 +74,11 @@ EXPECTED_AUDIO = {
     "channels": 1,
     "sample_width": 2,
     "encoding": "signed PCM WAV",
+}
+EXPECTED_GENERATOR_CHECKOUT = {
+    "package": "python-sound-generator",
+    "version": "0.2.0",
+    "revision": "476ea448f9e60ac6a805a77c9d77806c6cf81280",
 }
 EXPECTED_RECIPE_DATA = {
     "core-noir": {
@@ -329,12 +342,21 @@ def load_json(path: Path, label: str) -> object:
 
 def validate_policy(value: object) -> dict[str, Any]:
     policy = exact_object(value, ROOT_KEYS, "audio provenance policy")
-    if policy["schema_version"] != 1:
+    if policy["schema_version"] != 2:
         fail("unsupported audio provenance policy schema")
     if policy["requirement_id"] != "CR-PROD-007":
         fail("audio provenance requirement ID differs")
     if policy["audio_root"] != "assets/audio":
         fail("audio provenance root differs")
+    generator_checkout = exact_object(
+        policy["generator_checkout"],
+        GENERATOR_CHECKOUT_KEYS,
+        "audio generator checkout",
+    )
+    if generator_checkout != EXPECTED_GENERATOR_CHECKOUT:
+        fail("audio generator checkout contract differs")
+    if not GIT_REVISION.fullmatch(generator_checkout["revision"]):
+        fail("audio generator revision is invalid")
     recipes = policy["recipes"]
     if not isinstance(recipes, list) or len(recipes) != 6:
         fail("audio provenance recipes must contain six records")
@@ -888,11 +910,55 @@ def validate_source_chain(
     return len(used_sources), len(discovered_uses), locked_collections
 
 
+def validate_generator_revision(
+    generator_root: Path,
+    expected_revision: str,
+) -> str:
+    root = generator_root.resolve()
+
+    def git(*arguments: str) -> subprocess.CompletedProcess[str]:
+        try:
+            return subprocess.run(
+                ("git", "-C", str(root), *arguments),
+                check=False,
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+        except (OSError, subprocess.SubprocessError) as error:
+            raise ValueError(
+                "audio generator revision is not readable"
+            ) from error
+
+    top_level = git("rev-parse", "--show-toplevel")
+    if (
+        top_level.returncode != 0
+        or Path(top_level.stdout.strip()).resolve() != root
+    ):
+        fail("audio generator root is not the pinned Git checkout")
+    revision = git("rev-parse", "--verify", "HEAD")
+    actual_revision = revision.stdout.strip()
+    if (
+        revision.returncode != 0
+        or not GIT_REVISION.fullmatch(actual_revision)
+        or actual_revision != expected_revision
+    ):
+        fail("audio generator revision differs")
+    tracked_status = git("status", "--porcelain=v1", "--untracked-files=no")
+    if tracked_status.returncode != 0 or tracked_status.stdout:
+        fail("audio generator tracked checkout differs from its revision")
+    return actual_revision
+
+
 def validate_generator_sources(
     generator_root: Path,
     project_root: Path,
     policy: dict[str, Any],
 ) -> int:
+    validate_generator_revision(
+        generator_root,
+        policy["generator_checkout"]["revision"],
+    )
     licensed = policy["licensed_sources"]
     source_lock_path = project_root / safe_relative(
         licensed["source_lock"],
@@ -1005,6 +1071,7 @@ def validate_project_wiring(root: Path, policy: dict[str, Any]) -> None:
             "85 mono 44.1 kHz signed 16-bit PCM WAV files",
             "Seventy-five shipped WAVs are entirely procedural",
             "29 exact recording inputs",
+            "476ea448f9e60ac6a805a77c9d77806c6cf81280",
             "assets/audio/recording-source-lock.json",
             "byte-for-byte reproducible",
             "CC0 1.0 physical layers",
@@ -1026,7 +1093,7 @@ def validate_project_wiring(root: Path, policy: dict[str, Any]) -> None:
             "test-audio-provenance:",
             "audio-provenance-policy:",
             "--archive $(DIST_ARCHIVE)",
-            "chumrunner-0.64.0.tar.gz",
+            "chumrunner-0.65.0.tar.gz",
         ),
         "audio provenance build wiring",
     )
@@ -1247,7 +1314,10 @@ def main() -> int:
     parser.add_argument(
         "--generator-root",
         type=Path,
-        help="optional python-sound-generator checkout to verify source bytes",
+        help=(
+            "optional pinned python-sound-generator checkout whose revision "
+            "and source bytes must match"
+        ),
     )
     args = parser.parse_args()
     try:
@@ -1277,7 +1347,9 @@ def main() -> int:
         else ""
     )
     generator_text = (
-        f" generator_sources={generator_sources}"
+        " generator_revision="
+        f"{EXPECTED_GENERATOR_CHECKOUT['revision'][:12]} "
+        f"generator_sources={generator_sources}"
         if generator_sources is not None
         else ""
     )

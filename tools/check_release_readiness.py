@@ -35,7 +35,7 @@ EXPECTED_PLATFORM = {
 }
 
 EXPECTED_COMMANDS = [
-    (["--version"], ["chumrunner 0.64.0"]),
+    (["--version"], ["chumrunner 0.65.0"]),
     (["--selftest"], ["PASS selftest", "hash=56383e1e"]),
     (
         ["--graphics-check"],
@@ -297,7 +297,7 @@ def validate(
             "release-readiness-policy",
             "$(RELEASE_READINESS_CHECKER)",
             "--archive $(DIST_ARCHIVE)",
-            "chumrunner-0.64.0.tar.gz",
+            "chumrunner-0.65.0.tar.gz",
         ],
         "release Makefile",
     )
@@ -305,7 +305,7 @@ def validate(
         workflow,
         [
             "make release-gate",
-            "dist/chumrunner-0.64.0.tar.gz",
+            "dist/chumrunner-0.65.0.tar.gz",
             "runs-on: ubuntu-latest",
         ],
         "release CI",
@@ -629,7 +629,7 @@ def validate_archive(
         install_parent = temporary / "install"
         install_parent.mkdir()
         package_root = extract_archive(archive, install_parent)
-        expected_prefix = "chumrunner-0.64.0"
+        expected_prefix = "chumrunner-0.65.0"
         if package_root.name != expected_prefix:
             fail("release archive prefix differs")
         for relative in policy["archive_support"]:

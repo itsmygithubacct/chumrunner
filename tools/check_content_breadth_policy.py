@@ -211,7 +211,7 @@ def validate(
     if (
         root["schema_version"] != 1
         or root["contract"] != "chumrunner-content-breadth-v1"
-        or root["release"] != "0.64.0"
+        or root["release"] != "0.65.0"
     ):
         fail("content breadth policy identity differs")
 

@@ -438,7 +438,7 @@ def validate(
             "test-conversation-ui: $(BIN) | build",
             "./$(BIN) --conversation-ui-test build/conversation-ui",
             "conversation-ui-policy:",
-            "chumrunner-0.64.0.tar.gz",
+            "chumrunner-0.65.0.tar.gz",
         ),
         "conversation release wiring",
     )

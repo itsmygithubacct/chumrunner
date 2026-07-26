@@ -1,7 +1,12 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "requirement_id": "CR-PROD-007",
   "audio_root": "assets/audio",
+  "generator_checkout": {
+    "package": "python-sound-generator",
+    "version": "0.2.0",
+    "revision": "476ea448f9e60ac6a805a77c9d77806c6cf81280"
+  },
   "recipes": [
     {
       "id": "core-noir",

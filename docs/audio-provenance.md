@@ -1,6 +1,6 @@
 # Audio Provenance and Release Inventory
 
-Chumrunner 0.64 ships 85 mono 44.1 kHz signed 16-bit PCM WAV files. Every
+Chumrunner 0.65 ships 85 mono 44.1 kHz signed 16-bit PCM WAV files. Every
 file is accounted for by one of six generated manifests:
 
 - `assets/audio/core/noir/manifest.json` records the 64-cue one-shot bank.
@@ -16,6 +16,12 @@ records also retain their seam measurement. The five existing recipes target
 `python-sound-generator` 0.2.0. The adaptive recipe targets the project-owned
 `chumrunner_adaptive_audio_generator` 1.0. Exact operations, manifest hashes,
 and counts are locked in `packaging/audio-provenance-policy.json`.
+
+The external authoring package is pinned to
+`python-sound-generator` revision
+`476ea448f9e60ac6a805a77c9d77806c6cf81280`. `make audio-check` requires the
+configured generator root to be that exact Git checkout with no tracked
+changes before it compares the locked provider source bytes.
 
 The adaptive renderer uses integer synthesis and fixed seeds. Running
 `make adaptive-audio-check` renders all 17 layers in a temporary directory

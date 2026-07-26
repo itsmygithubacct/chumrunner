@@ -7,6 +7,7 @@ import importlib.util
 import io
 import json
 from pathlib import Path, PurePosixPath
+import subprocess
 import tarfile
 import tempfile
 import unittest
@@ -95,6 +96,56 @@ class AudioProvenanceTests(unittest.TestCase):
         changed["recipes"][0]["generator_version"] = "0.3.0"
         with self.assertRaisesRegex(ValueError, "generator identity differs"):
             AUDIO.validate_policy(changed)
+
+    def test_rejects_generator_revision_drift(self) -> None:
+        changed = copy.deepcopy(self.policy_source)
+        changed["generator_checkout"]["revision"] = "0" * 40
+        with self.assertRaisesRegex(
+            ValueError, "generator checkout contract differs"
+        ):
+            AUDIO.validate_policy(changed)
+
+    def test_generator_revision_requires_exact_tracked_checkout(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            subprocess.run(
+                ("git", "init", "-q", "-b", "main", str(root)),
+                check=True,
+            )
+            (root / "source.txt").write_text("locked\n", encoding="utf-8")
+            subprocess.run(
+                ("git", "-C", str(root), "add", "source.txt"),
+                check=True,
+            )
+            subprocess.run(
+                (
+                    "git",
+                    "-C",
+                    str(root),
+                    "-c",
+                    "user.name=itsmygithubacct",
+                    "-c",
+                    "user.email=itsmygithubacct@users.noreply.github.com",
+                    "commit",
+                    "-q",
+                    "-m",
+                    "test fixture",
+                ),
+                check=True,
+            )
+            revision = subprocess.run(
+                ("git", "-C", str(root), "rev-parse", "HEAD"),
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout.strip()
+            self.assertEqual(
+                AUDIO.validate_generator_revision(root, revision),
+                revision,
+            )
+            (root / "source.txt").write_text("changed\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "tracked checkout differs"):
+                AUDIO.validate_generator_revision(root, revision)
 
     def test_rejects_recipe_invocation_drift(self) -> None:
         changed = copy.deepcopy(self.policy_source)

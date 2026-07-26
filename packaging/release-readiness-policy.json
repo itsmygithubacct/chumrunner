@@ -80,7 +80,7 @@
           "--version"
         ],
         "required_output": [
-          "chumrunner 0.64.0"
+          "chumrunner 0.65.0"
         ]
       },
       {

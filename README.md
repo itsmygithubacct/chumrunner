@@ -723,7 +723,9 @@ by ten physical cues through a per-file CC0/public-domain source lock; the
 provider ledger retains the broader approved inventory, and the two
 project-local excerpts are additionally pinned through original-file,
 transformation, mix, and output hashes. The other 75 WAVs are entirely
-procedural. `make test-audio-provenance`
+procedural. The policy also pins the exact external authoring-provider Git
+revision; `make audio-check` rejects a different or tracked-dirty provider
+checkout before comparing its source bytes. `make test-audio-provenance`
 compares the source tree with that inventory, while `make test-package` repeats
 the comparison inside the finished archive and rejects any extra audio file.
 The public chain and addition rules are in `docs/audio-provenance.md`.
