@@ -5698,6 +5698,78 @@
       "context": "authored-content"
     },
     {
+      "id": "content.site_kits.azure-detention-loop.name",
+      "kind": "text",
+      "source": "AZURE DETENTION LOOP",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.site_kits.azure-ghost-carriage.name",
+      "kind": "text",
+      "source": "AZURE GHOST CARRIAGE",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.site_kits.brine-swarm-reservoir.name",
+      "kind": "text",
+      "source": "BRINE SWARM RESERVOIR",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.site_kits.cinder-escrow-house.name",
+      "kind": "text",
+      "source": "CINDER ESCROW HOUSE",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.site_kits.crown-core-archive-site.name",
+      "kind": "text",
+      "source": "CROWN CORE ARCHIVE",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.site_kits.kestrel-ledger-annex.name",
+      "kind": "text",
+      "source": "KESTREL LEDGER ANNEX",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.site_kits.mercy-protocol-site.name",
+      "kind": "text",
+      "source": "MERCY PROTOCOL WARD",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.site_kits.outer-vault-chorus-site.name",
+      "kind": "text",
+      "source": "OUTER VAULT CHORUS",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.site_kits.pale-gatehouse-block.name",
+      "kind": "text",
+      "source": "PALE GATEHOUSE BLOCK",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.site_kits.relay-six-switchyard.name",
+      "kind": "text",
+      "source": "RELAY SIX SWITCHYARD",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.site_kits.sump-assembly-reservoir.name",
+      "kind": "text",
+      "source": "SUMP ASSEMBLY RESERVOIR",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.site_kits.tideglass-core-site.name",
+      "kind": "text",
+      "source": "TIDEGLASS CORE",
+      "context": "authored-content"
+    },
+    {
       "id": "content.spells.brine-aegis.name",
       "kind": "text",
       "source": "BRINE AEGIS",
@@ -8122,6 +8194,72 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.content-breadth-loud-site-route-failed.ce44cdb4b4",
+      "kind": "text",
+      "source": "content-breadth loud site route failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-magical-site-build-failed.bbd462f3c4",
+      "kind": "text",
+      "source": "content-breadth magical site build failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-magical-site-route-failed.1b7fd7f1be",
+      "kind": "text",
+      "source": "content-breadth magical site route failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-matrix-physical-objective-failed.a2f86b1152",
+      "kind": "text",
+      "source": "content-breadth Matrix physical objective failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-matrix-physical-objective-is-missing.5308fc990e",
+      "kind": "text",
+      "source": "content-breadth Matrix physical objective is missing",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-matrix-site-build-failed.b44f0fbcd3",
+      "kind": "text",
+      "source": "content-breadth Matrix site build failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-matrix-site-cinematic-did-not-return.3e5abaa9e6",
+      "kind": "text",
+      "source": "content-breadth Matrix site cinematic did not return",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-matrix-site-entry-failed.ad45cabdcd",
+      "kind": "text",
+      "source": "content-breadth Matrix site entry failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-matrix-site-objective-failed.b403a2ab1f",
+      "kind": "text",
+      "source": "content-breadth Matrix site objective failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-matrix-site-objective-is-missing.8113cb9a1b",
+      "kind": "text",
+      "source": "content-breadth Matrix site objective is missing",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-matrix-site-terminal-is-missing.eb63dfd233",
+      "kind": "text",
+      "source": "content-breadth Matrix site terminal is missing",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.content-breadth-melee-behavior-fixture-failed.e0862a985f",
       "kind": "text",
       "source": "content-breadth melee behavior fixture failed",
@@ -8152,6 +8290,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.content-breadth-quiet-site-route-failed.61b04373cd",
+      "kind": "text",
+      "source": "content-breadth quiet site route failed",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.content-breadth-run-template-coverage-is-incomplete.63dc0e1c8e",
       "kind": "text",
       "source": "content-breadth run-template coverage is incomplete",
@@ -8170,6 +8314,48 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.content-breadth-site-d-route-d-state-d.41f58d830b",
+      "kind": "format",
+      "source": "content-breadth site=%d route=%d state=%d/%d/%d/%d/%d",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-site-kit-battlefield-is-missing.b461d538b0",
+      "kind": "text",
+      "source": "content-breadth site-kit battlefield is missing",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-site-kit-coverage-is-incomplete.b75a518b38",
+      "kind": "text",
+      "source": "content-breadth site-kit coverage is incomplete",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-site-kit-fixture-failed.bfa48070b9",
+      "kind": "text",
+      "source": "content-breadth site-kit fixture failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-site-kit-metadata-is-invalid.74fc5554d8",
+      "kind": "text",
+      "source": "content-breadth site-kit metadata is invalid",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-site-route-is-invalid.c03c543644",
+      "kind": "text",
+      "source": "content-breadth site route is invalid",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-site-route-roundtrip-is-not-canonical.2cbfd8a1d1",
+      "kind": "text",
+      "source": "content-breadth site route roundtrip is not canonical",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.content-breadth-spell-metadata-is-invalid.454eaba7e9",
       "kind": "text",
       "source": "content-breadth spell metadata is invalid",
@@ -8185,6 +8371,12 @@
       "id": "source.content-breadth-supplier-metadata-is-invalid.1d507f375a",
       "kind": "text",
       "source": "content-breadth supplier metadata is invalid",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-technical-site-route-failed.7a3b737229",
+      "kind": "text",
+      "source": "content-breadth technical site route failed",
       "context": "runtime-presentation"
     },
     {
@@ -15667,6 +15859,42 @@
       "id": "source.this-site-cannot-provide-the-selected-service.d5400b31cb",
       "kind": "text",
       "source": "This site cannot provide the selected service.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.this-site-has-no-magical-threshold-to-reshape.9a4ac20c5f",
+      "kind": "text",
+      "source": "This site has no magical threshold to reshape.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.this-site-has-no-quiet-access-route-to.5393222031",
+      "kind": "text",
+      "source": "This site has no quiet access route to negotiate.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.this-site-has-no-viable-loud-breach-route.f56c94d7fc",
+      "kind": "text",
+      "source": "This site has no viable loud breach route.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.this-site-has-no-viable-matrix-approach.92a58b35b4",
+      "kind": "text",
+      "source": "This site has no viable Matrix approach.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.this-site-has-no-viable-quiet-approach.cb38403d6b",
+      "kind": "text",
+      "source": "This site has no viable quiet approach.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.this-site-has-no-viable-technical-bypass.7e625e03a2",
+      "kind": "text",
+      "source": "This site has no viable technical bypass.",
       "context": "runtime-presentation"
     },
     {

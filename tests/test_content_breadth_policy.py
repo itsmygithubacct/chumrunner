@@ -1,4 +1,4 @@
-"""Contracts for production-scale spell and hostile breadth."""
+"""Contracts for production-scale content breadth."""
 
 from __future__ import annotations
 
@@ -62,6 +62,9 @@ class ContentBreadthPolicyTests(unittest.TestCase):
                 "armor_tradeoffs": 16,
                 "cyberware_effects": 6,
                 "equipment_suppliers": 51,
+                "site_kits": 12,
+                "site_route_types": 5,
+                "site_security_tiers": 4,
                 "support": 2,
             },
         )
@@ -136,6 +139,33 @@ class ContentBreadthPolicyTests(unittest.TestCase):
             if identifier in vendor["equipment"]:
                 vendor["equipment"].remove(identifier)
         with self.assertRaisesRegex(ValueError, "supplier coverage"):
+            self.validate(campaign=campaign)
+
+    def test_rejects_missing_site_kit(self) -> None:
+        campaign = copy.deepcopy(self.sources["campaign"])
+        campaign["site_kits"].pop()
+        with self.assertRaisesRegex(ValueError, "site-kit record count"):
+            self.validate(campaign=campaign)
+
+    def test_rejects_incomplete_site_route_matrix(self) -> None:
+        campaign = copy.deepcopy(self.sources["campaign"])
+        campaign["site_kits"][0]["routes"].pop()
+        with self.assertRaisesRegex(ValueError, "route coverage"):
+            self.validate(campaign=campaign)
+
+    def test_rejects_site_kit_mission_reordering(self) -> None:
+        campaign = copy.deepcopy(self.sources["campaign"])
+        campaign["site_kits"][0]["mission"] = campaign["missions"][1]["id"]
+        with self.assertRaisesRegex(ValueError, "mission coverage"):
+            self.validate(campaign=campaign)
+
+    def test_rejects_missing_site_battlefield_feature(self) -> None:
+        campaign = copy.deepcopy(self.sources["campaign"])
+        campaign["battlefields"][0] = [
+            row.replace("t", ".")
+            for row in campaign["battlefields"][0]
+        ]
+        with self.assertRaisesRegex(ValueError, "battlefield feature"):
             self.validate(campaign=campaign)
 
     def test_rejects_non_string_run_template_dimensions(self) -> None:

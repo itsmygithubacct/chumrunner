@@ -20,6 +20,12 @@ const chum_mission *game_content_mission(int index)
            &CHUM_GENERATED_MISSIONS[index] : NULL;
 }
 
+const chum_site_kit *game_content_site_kit(int index)
+{
+    return index >= 0 && index < CHUM_SITE_KIT_COUNT ?
+           &CHUM_GENERATED_SITE_KITS[index] : NULL;
+}
+
 const chum_dialogue *game_content_dialogue(int index)
 {
     return index >= 0 && index < CHUM_DIALOGUE_COUNT ?
@@ -206,8 +212,10 @@ bool game_content_validate(char *error, size_t error_size)
     uint32_t hosted_role_mask = 0u;
     uint32_t public_service_mask = 0u;
     uint32_t public_vendor_mask = 0u;
+    uint32_t site_security_mask = 0u;
     if (ARRAY_COUNT(CHUM_GENERATED_AREAS) != CHUM_AREA_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_MISSIONS) != CHUM_MISSION_COUNT ||
+        ARRAY_COUNT(CHUM_GENERATED_SITE_KITS) != CHUM_SITE_KIT_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_DIALOGUES) != CHUM_DIALOGUE_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_INTERLUDES) != CHUM_INTERLUDE_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_ITEMS) != CHUM_ITEM_COUNT ||
@@ -1109,8 +1117,32 @@ bool game_content_validate(char *error, size_t error_size)
             (UINT32_C(1) << CHUM_VENDOR_COUNT) - UINT32_C(1))
         return content_fail(
             error, error_size, "compiled area topology count mismatch");
+    for (index = 0; index < CHUM_SITE_KIT_COUNT; ++index) {
+        const chum_site_kit *site_kit = game_content_site_kit(index);
+        if (!site_kit || !site_kit->id || !site_kit->name ||
+            site_kit->mission_id != index ||
+            site_kit->battlefield_id != index ||
+            !game_content_mission(site_kit->mission_id) ||
+            !game_content_battlefield(site_kit->battlefield_id) ||
+            site_kit->security_tier < 1 ||
+            site_kit->security_tier > 5 ||
+            site_kit->route_mask !=
+                (UINT32_C(1) << CHUM_SITE_ROUTE_COUNT) - UINT32_C(1))
+            return content_fail(
+                error, error_size,
+                "compiled site-kit metadata invalid");
+        site_security_mask |=
+            UINT32_C(1) << (unsigned int)site_kit->security_tier;
+    }
+    if (site_security_mask !=
+        ((UINT32_C(1) << 2) | (UINT32_C(1) << 3) |
+         (UINT32_C(1) << 4) | (UINT32_C(1) << 5)))
+        return content_fail(
+            error, error_size,
+            "compiled site-kit security coverage is incomplete");
     for (index = 0; index < CHUM_BATTLEFIELD_COUNT; ++index) {
         const chum_battlefield *field = game_content_battlefield(index);
+        int feature_counts[4] = {0, 0, 0, 0};
         for (row = 0; row < CHUM_BATTLE_ROWS; ++row) {
             int column;
             if (!field || !field->rows[row] ||
@@ -1121,7 +1153,20 @@ bool game_content_validate(char *error, size_t error_size)
                     return content_fail(
                         error, error_size,
                         "compiled battlefield tile invalid");
+                else if (field->rows[row][column] == 'd')
+                    feature_counts[0]++;
+                else if (field->rows[row][column] == 'h')
+                    feature_counts[1]++;
+                else if (field->rows[row][column] == 'o')
+                    feature_counts[2]++;
+                else if (field->rows[row][column] == 't')
+                    feature_counts[3]++;
         }
+        if (feature_counts[0] != 1 || feature_counts[1] != 1 ||
+            feature_counts[2] != 1 || feature_counts[3] != 1)
+            return content_fail(
+                error, error_size,
+                "compiled site-kit battlefield features invalid");
     }
     for (row = 0; row < CHUM_MATRIX_ROWS; ++row) {
         const char *tiles = game_content_matrix()->rows[row];

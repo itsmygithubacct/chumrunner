@@ -107,6 +107,31 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign["missions"].pop()
         self.rejected(campaign, "missions must be a list with 12 entries")
 
+    def test_rejects_incomplete_site_kit_scale(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["site_kits"].pop()
+        self.rejected(campaign, "site_kits must be a list with 12 entries")
+
+    def test_rejects_unknown_site_kit_mission(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["site_kits"][0]["mission"] = "missing-mission"
+        self.rejected(campaign, "site kit 0 mission is unknown")
+
+    def test_rejects_duplicate_site_kit_battlefield(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["site_kits"][0]["battlefield"] = 1
+        self.rejected(campaign, "site kit 0 battlefield coverage differs")
+
+    def test_rejects_incomplete_site_kit_routes(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["site_kits"][0]["routes"].pop()
+        self.rejected(campaign, "site kit 0 must support all five routes")
+
+    def test_rejects_incomplete_site_security_coverage(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["site_kits"][4]["security_tier"] = 3
+        self.rejected(campaign, "site kits must cover four security tiers")
+
     def test_rejects_duplicate_content_ids(self) -> None:
         campaign = copy.deepcopy(self.campaign)
         campaign["items"][0]["id"] = campaign["areas"][0]["id"]
@@ -421,7 +446,13 @@ class CampaignCompilerTests(unittest.TestCase):
             [row.replace("d", ".") for row in battlefield]
             for battlefield in campaign["battlefields"]
         ]
-        self.rejected(campaign, "missing ['d']")
+        self.rejected(campaign, "requires exactly one d feature")
+
+    def test_rejects_duplicate_site_objective_feature(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        row = campaign["battlefields"][0][0]
+        campaign["battlefields"][0][0] = "o" + row[1:]
+        self.rejected(campaign, "requires exactly one o feature")
 
     def test_rejects_invalid_vendor_policy(self) -> None:
         campaign = copy.deepcopy(self.campaign)
@@ -595,7 +626,7 @@ class CampaignCompilerTests(unittest.TestCase):
             campaign, "mission 0 deadline_hours must be an integer from 1 to 96"
         )
 
-    def test_emits_all_family_and_template_records(self) -> None:
+    def test_emits_all_family_template_and_site_records(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             generated = Path(directory) / "content.h"
             result = subprocess.run(
@@ -613,8 +644,11 @@ class CampaignCompilerTests(unittest.TestCase):
             output = generated.read_text(encoding="utf-8")
         self.assertIn("CHUM_GENERATED_RUN_FAMILIES", output)
         self.assertIn("CHUM_GENERATED_RUN_TEMPLATES", output)
+        self.assertIn("CHUM_GENERATED_SITE_KITS", output)
         self.assertIn("bodyguard-live-shadow", output)
         self.assertIn("extraction-data-double", output)
+        self.assertIn("kestrel-ledger-annex", output)
+        self.assertIn("tideglass-core-site", output)
         for objective in (
             "CHUM_OBJECTIVE_COMBAT",
             "CHUM_OBJECTIVE_MATRIX",

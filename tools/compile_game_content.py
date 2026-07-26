@@ -31,7 +31,7 @@ ROOT_FIELDS = frozenset({
     "items", "equipment", "spells", "cyberdecks", "programs",
     "matrix_files", "matrix_ice", "matrix_objectives", "matrix_systems",
     "ammunition", "vendors", "runner_ai_profiles", "starter_archetypes",
-    "enemies", "battlefields", "matrix",
+    "enemies", "site_kits", "battlefields", "matrix",
 })
 RECORD_SCHEMAS = {
     "areas": (
@@ -193,6 +193,13 @@ RECORD_SCHEMAS = {
         }),
         frozenset(),
     ),
+    "site_kits": (
+        frozenset({
+            "id", "name", "mission", "battlefield", "security_tier",
+            "routes",
+        }),
+        frozenset(),
+    ),
 }
 AREA_LINK_FIELDS = frozenset({
     "at", "destination", "arrival", "gate", "gate_value",
@@ -329,6 +336,7 @@ def validate(root: object) -> dict[str, object]:
     key_items = require_list(root, "key_items", 12)
     starter_archetypes = require_list(root, "starter_archetypes", 3)
     enemies = require_list(root, "enemies", 36)
+    site_kits = require_list(root, "site_kits", 12)
     battlefields = require_list(root, "battlefields", 12)
     for group_name, (required, optional) in RECORD_SCHEMAS.items():
         for index, record in enumerate(require_list(root, group_name)):
@@ -345,7 +353,8 @@ def validate(root: object) -> dict[str, object]:
             "matrix_ice", "matrix_objectives", "matrix_systems",
             "ammunition", "vendors", "runner_ai_profiles",
             "starter_archetypes", "enemies", "factions", "contacts",
-            "clues", "run_families", "run_templates", "key_items"):
+            "clues", "run_families", "run_templates", "key_items",
+            "site_kits"):
         for record in require_list(root, group_name):
             if not isinstance(record, dict):
                 fail(f"{group_name} entries must be objects")
@@ -1185,6 +1194,10 @@ def validate(root: object) -> dict[str, object]:
             pending_areas.append(destination_id)
     if len(connected) != len(areas):
         fail("area topology is not connected from Null Market")
+    mission_index = {
+        mission["id"]: index
+        for index, mission in enumerate(missions)
+    }
     for index, mission in enumerate(missions):
         if not isinstance(mission, dict):
             fail(f"mission {index} must be an object")
@@ -1244,6 +1257,42 @@ def validate(root: object) -> dict[str, object]:
         if not any(extraction_tiles.intersection(reachable(rows, terminal, doors_open=True))
                    for terminal in terminals):
             fail(f"mission {index} extraction route is unreachable")
+    site_routes = ["quiet", "loud", "technical", "magical", "matrix"]
+    site_missions: set[int] = set()
+    site_battlefields: set[int] = set()
+    site_security_tiers: set[int] = set()
+    for index, site_kit in enumerate(site_kits):
+        check_text(site_kit.get("name"), f"site kit {index} name", 48)
+        mission_name = site_kit.get("mission")
+        if mission_name not in mission_index:
+            fail(f"site kit {index} mission is unknown")
+        mission_id = mission_index[mission_name]
+        if mission_id != index or mission_id in site_missions:
+            fail(f"site kit {index} mission coverage differs")
+        site_missions.add(mission_id)
+        battlefield_id = check_integer(
+            site_kit.get("battlefield"),
+            f"site kit {index} battlefield",
+            0,
+            len(battlefields) - 1,
+        )
+        if battlefield_id != index or battlefield_id in site_battlefields:
+            fail(f"site kit {index} battlefield coverage differs")
+        site_battlefields.add(battlefield_id)
+        security_tier = check_integer(
+            site_kit.get("security_tier"),
+            f"site kit {index} security_tier",
+            1,
+            5,
+        )
+        site_security_tiers.add(security_tier)
+        if site_kit.get("routes") != site_routes:
+            fail(f"site kit {index} must support all five routes")
+    if (len(site_missions) != len(missions) or
+            len(site_battlefields) != len(battlefields)):
+        fail("site kits must cover every mission and battlefield")
+    if site_security_tiers != {2, 3, 4, 5}:
+        fail("site kits must cover four security tiers")
     dialogue_features: set[str] = set()
     dialogue_has_three_routes = False
     valid_dialogue_skills = {
@@ -1977,24 +2026,25 @@ def validate(root: object) -> dict[str, object]:
         checked = check_rows(rows, BATTLE_H, BATTLE_W,
                              BATTLE_TILES, f"battlefield {index}")
         for tile in battle_features:
-            battle_features[tile] += sum(row.count(tile) for row in checked)
+            count = sum(row.count(tile) for row in checked)
+            if count != 1:
+                fail(
+                    f"battlefield {index} requires exactly one {tile} feature"
+                )
+            battle_features[tile] += count
         for x, y in CREW_SPAWNS + ENEMY_SPAWNS:
             if checked[y][x] == "#":
                 fail(f"battlefield {index} blocks a runtime spawn at {x},{y}")
-    missing_features = [
-        tile for tile, count in battle_features.items() if count == 0
-    ]
-    if missing_features:
-        fail(
-            "battlefields require door, hazard, objective, and terminal "
-            f"features; missing {missing_features}"
-        )
-    facility = battlefields[2]
-    facility_reachable = reachable(
-        facility, CREW_SPAWNS[0], doors_open=True)
-    if (not positions(facility, "o").intersection(facility_reachable) or
-            not positions(facility, "t").intersection(facility_reachable)):
-        fail("facility objective and terminal must be reachable from crew spawn")
+        facility_reachable = reachable(
+            checked, CREW_SPAWNS[0], doors_open=True)
+        if (not positions(checked, "o").intersection(facility_reachable) or
+                not positions(checked, "t").intersection(facility_reachable)):
+            fail(
+                f"battlefield {index} objective and terminal must be "
+                "reachable from crew spawn"
+            )
+    if any(count != len(battlefields) for count in battle_features.values()):
+        fail("site-kit battlefield feature coverage differs")
     matrix = check_rows(root.get("matrix"), MATRIX_H, MATRIX_W, MATRIX_TILES, "matrix")
     if sum(row.count("S") for row in matrix) != 1 or sum(row.count("O") for row in matrix) != 1:
         fail("matrix requires exactly one start and one objective")
@@ -2084,6 +2134,10 @@ def emit(root: dict[str, object]) -> str:
     vendor_index = {
         vendor["id"]: index
         for index, vendor in enumerate(root["vendors"])
+    }
+    mission_index = {
+        mission["id"]: index
+        for index, mission in enumerate(root["missions"])
     }
     for index, area in enumerate(root["areas"]):
         lines.append(
@@ -2359,6 +2413,31 @@ def emit(root: dict[str, object]) -> str:
             f"{matrix_system_index[mission['matrix_system']]}, "
             f"{mission['risk']}, "
             f"{mission['deadline_hours']}}},"
+        )
+    lines.extend(["};", ""])
+    route_bits = {
+        "quiet": 0,
+        "loud": 1,
+        "technical": 2,
+        "magical": 3,
+        "matrix": 4,
+    }
+    lines.append(
+        "static const chum_site_kit "
+        "CHUM_GENERATED_SITE_KITS[CHUM_SITE_KIT_COUNT] = {"
+    )
+    for site_kit in root["site_kits"]:
+        route_mask = sum(
+            1 << route_bits[route]
+            for route in site_kit["routes"]
+        )
+        lines.append(
+            f"    {{{c_string(site_kit['id'])}, "
+            f"{c_string(site_kit['name'])}, "
+            f"{mission_index[site_kit['mission']]}, "
+            f"{site_kit['battlefield']}, "
+            f"{site_kit['security_tier']}, "
+            f"UINT32_C(0x{route_mask:08x})}},"
         )
     lines.extend(["};", ""])
     skill_ids = {

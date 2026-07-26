@@ -54,7 +54,7 @@ class CompatibilityPolicyTests(unittest.TestCase):
 
     def test_current_policy_locks_content_and_every_save_reader(self) -> None:
         report = self.validate()
-        self.assertEqual(report["content_ids"], 329)
+        self.assertEqual(report["content_ids"], 341)
         self.assertEqual(
             report["save_versions"],
             [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
@@ -69,6 +69,12 @@ class CompatibilityPolicyTests(unittest.TestCase):
         policy = copy.deepcopy(self.policy)
         policy["content_ids"]["missions"][0] = "renamed-ledger"
         with self.assertRaisesRegex(ValueError, "missions content IDs drifted"):
+            self.validate(policy=policy)
+
+    def test_rejects_unmigrated_site_kit_id_rename(self) -> None:
+        policy = copy.deepcopy(self.policy)
+        policy["content_ids"]["site_kits"][0] = "renamed-site"
+        with self.assertRaisesRegex(ValueError, "site_kits content IDs drifted"):
             self.validate(policy=policy)
 
     def test_identity_lock_requires_explicit_policy_review(self) -> None:

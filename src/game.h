@@ -67,6 +67,8 @@
 #define CHUM_ENEMY_TACTIC_COUNT 3
 #define CHUM_ENEMY_VISUAL_COUNT 4
 #define CHUM_ENEMY_MAX 3
+#define CHUM_SITE_KIT_COUNT 12
+#define CHUM_SITE_ROUTE_COUNT 5
 #define CHUM_BATTLEFIELD_COUNT 12
 #define CHUM_BATTLE_COLUMNS 10
 #define CHUM_BATTLE_ROWS 7
@@ -80,23 +82,23 @@
 #define CHUM_CINEMATIC_CAPTION_LINES 2
 
 /* Updated only after deterministic release-gate output is reviewed. */
-#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x3e7b6128)
+#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0xbf14ee3c)
 #define GAME_EXPECTED_ECONOMY_CRC UINT32_C(0x0c9af8d4)
 #define GAME_EXPECTED_CONTRACT_CRC UINT32_C(0x1098c00a)
-#define GAME_EXPECTED_RENDER_CRC UINT32_C(0x3f4b6c6e)
-#define GAME_EXPECTED_RECOIL_RENDER_CRC UINT32_C(0xe6118ddf)
-#define GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC UINT32_C(0xaa288f5f)
-#define GAME_EXPECTED_MELEE_RENDER_CRC UINT32_C(0x70173049)
-#define GAME_EXPECTED_SPELL_RENDER_CRC UINT32_C(0x52723c66)
-#define GAME_EXPECTED_SPELL_RESIST_RENDER_CRC UINT32_C(0x1b654dac)
-#define GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC UINT32_C(0x13b5e86a)
-#define GAME_EXPECTED_CYBERWARE_RENDER_CRC UINT32_C(0xc2363728)
+#define GAME_EXPECTED_RENDER_CRC UINT32_C(0xf03e6d99)
+#define GAME_EXPECTED_RECOIL_RENDER_CRC UINT32_C(0xd9ce7607)
+#define GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC UINT32_C(0xa8904652)
+#define GAME_EXPECTED_MELEE_RENDER_CRC UINT32_C(0x431011e1)
+#define GAME_EXPECTED_SPELL_RENDER_CRC UINT32_C(0x914623b4)
+#define GAME_EXPECTED_SPELL_RESIST_RENDER_CRC UINT32_C(0xc729d77b)
+#define GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC UINT32_C(0x852fdc0a)
+#define GAME_EXPECTED_CYBERWARE_RENDER_CRC UINT32_C(0x875b28d7)
 #define GAME_EXPECTED_COOLDOWN_RENDER_CRC UINT32_C(0x7815f953)
-#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x3529f275)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0x650a7ccf)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0x83a4b6bc)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC UINT32_C(0xbfea0feb)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0x949fa273)
+#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x481b451e)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0x1838cba4)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0x4132f17a)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC UINT32_C(0x4131be3c)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0x0c5dd4b6)
 #define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0xec6f4ce6)
 #define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0x7aeb941e)
 #define GAME_EXPECTED_MATRIX_RENDER_CRC UINT32_C(0xf29de502)
@@ -139,8 +141,8 @@
 #define GAME_EXPECTED_ACCESSIBILITY_SMALL_CRC UINT32_C(0x70772bdc)
 #define GAME_EXPECTED_ACCESSIBILITY_MEDIUM_CRC UINT32_C(0xec6f4ce6)
 #define GAME_EXPECTED_ACCESSIBILITY_LARGE_CRC UINT32_C(0x827e616a)
-#define GAME_EXPECTED_ACCESSIBILITY_TACTICAL_CRC UINT32_C(0x1c3dbb3f)
-#define GAME_EXPECTED_ACCESSIBILITY_REDUCED_CRC UINT32_C(0xd983fd3a)
+#define GAME_EXPECTED_ACCESSIBILITY_TACTICAL_CRC UINT32_C(0xed50e1e1)
+#define GAME_EXPECTED_ACCESSIBILITY_REDUCED_CRC UINT32_C(0x98eb57c4)
 #define GAME_MIXED_SOAK_UPDATE_HZ UINT32_C(30)
 #define GAME_MIXED_SOAK_QUARTER_UPDATES UINT32_C(27000)
 #define GAME_MIXED_SOAK_QUARTERS UINT32_C(96)
@@ -701,6 +703,14 @@ typedef enum chum_facility_route {
     CHUM_FACILITY_MAGICAL = 8
 } chum_facility_route;
 
+typedef enum chum_site_route {
+    CHUM_SITE_ROUTE_QUIET = 0,
+    CHUM_SITE_ROUTE_LOUD = 1,
+    CHUM_SITE_ROUTE_TECHNICAL = 2,
+    CHUM_SITE_ROUTE_MAGICAL = 3,
+    CHUM_SITE_ROUTE_MATRIX = 4
+} chum_site_route;
+
 typedef enum chum_story_trigger {
     CHUM_STORY_TRIGGER_COMPLETION = 0,
     CHUM_STORY_TRIGGER_ENCOUNTER = 1,
@@ -815,6 +825,15 @@ typedef struct chum_mission {
     int risk;
     int deadline_hours;
 } chum_mission;
+
+typedef struct chum_site_kit {
+    const char *id;
+    const char *name;
+    int mission_id;
+    int battlefield_id;
+    int security_tier;
+    uint32_t route_mask;
+} chum_site_kit;
 
 typedef struct chum_dialogue_choice {
     const char *label;
@@ -1546,6 +1565,11 @@ typedef struct chum_content_breadth_report {
     int equipment_supplier_routes;
     int equipment_behavior_routes;
     int equipment_roundtrips;
+    int site_kits;
+    int site_route_types;
+    int site_route_replays;
+    int site_security_tiers;
+    int site_roundtrips;
     int seeded_turns;
 } chum_content_breadth_report;
 
@@ -1798,6 +1822,7 @@ extern const game_profile GAME_PROFILE;
 
 const chum_area *game_content_area(int index);
 const chum_mission *game_content_mission(int index);
+const chum_site_kit *game_content_site_kit(int index);
 const chum_dialogue *game_content_dialogue(int index);
 const chum_item *game_content_item(int index);
 const chum_equipment *game_content_equipment(int index);

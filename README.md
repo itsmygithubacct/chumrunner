@@ -27,6 +27,10 @@ counters cover every vendor and preparation service, including clinics,
 transport, hiring, deck work, program loadouts, spell training, augmentation,
 and stash access. Each interior is entered and left through the same
 data-defined action graph used by the campaign sites.
+The 12 site kits bind every milestone mission to its own security tier and
+tactical layout. Every kit supports quiet, loud, technical, magical, and
+Matrix approaches; each battlefield carries a door, hazard, terminal, and
+protected objective instead of falling back to a generic encounter space.
 In Sump Gardens,
 protecting the threatened vote unlocks its illustrated outcome; evacuating the
 meeting records Kestrel's receiver without showing a contradictory victory
@@ -509,6 +513,8 @@ seven operational roles and their canonical save, as documented in
 16 weapons, 16 armor records, and 18 installable cyberware records plus the
 unmodified sentinel, including supplier coverage and live tactical, stealth,
 capacity, clinic, and save behavior.
+It also replays all five approaches through all 12 site kits for 60 playable
+routes and 60 canonical save round trips across four security tiers.
 The special-capability replay installs, rejects, removes, and reloads
 cyberware; exercises all six spell roles plus resistance, drain,
 unconsciousness, recovery, and sustaining; and proves combat, technical,
@@ -548,10 +554,10 @@ prints a PASS/FAIL/evidence line for every requirement.
 `make profile-complete` is the final completion gate; it deliberately remains
 red while any required item is partial or missing.
 
-`packaging/compatibility-policy.json` freezes 329 ordered campaign, cinematic,
-archetype, runner-AI, ammunition, vendor, faction, contact, clue, run-family,
-run-template, and key-item IDs, including spells, cyberware, decks, programs,
-files, ICE, objectives, and systems, and save versions 1-14,
+`packaging/compatibility-policy.json` freezes 341 ordered campaign, cinematic,
+site-kit, archetype, runner-AI, ammunition, vendor, faction, contact, clue,
+run-family, run-template, and key-item IDs, including spells, cyberware, decks,
+programs, files, ICE, objectives, and systems, and save versions 1-14,
 including their wire sizes, production-state boundaries, migration readers,
 and thirteen prior-version
 golden fixtures.

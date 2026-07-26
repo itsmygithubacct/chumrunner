@@ -446,6 +446,8 @@ static int content_breadth_test(void)
         "armor=%d armor-tradeoffs=%d cyberware=%d "
         "cyberware-effects=%d suppliers=%d "
         "equipment-behaviors=%d equipment-roundtrips=%d "
+        "site-kits=%d site-route-types=%d site-routes=%d "
+        "site-security-tiers=%d site-roundtrips=%d "
         "turns=%d hash=%08x\n",
         report.spell_records, report.spell_roles,
         report.spell_variants_per_role, report.enemy_records,
@@ -465,6 +467,9 @@ static int content_breadth_test(void)
         report.equipment_supplier_routes,
         report.equipment_behavior_routes,
         report.equipment_roundtrips,
+        report.site_kits, report.site_route_types,
+        report.site_route_replays, report.site_security_tiers,
+        report.site_roundtrips,
         report.seeded_turns, report.hash);
     return EXIT_SUCCESS;
 }
@@ -5150,7 +5155,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.59.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.60.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

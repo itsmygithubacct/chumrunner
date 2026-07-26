@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the locked spell and hostile production-breadth contract."""
+"""Validate Chumrunner's locked production-content breadth contract."""
 
 from __future__ import annotations
 
@@ -88,6 +88,8 @@ CYBERWARE_EFFECTS = (
     "resilience",
     "sensor",
 )
+SITE_ROUTES = ("quiet", "loud", "technical", "magical", "matrix")
+SITE_SECURITY_TIERS = (2, 3, 4, 5)
 RUN_MECHANIC_FIELDS = (
     "reward_delta",
     "risk_delta",
@@ -97,7 +99,7 @@ RUN_MECHANIC_FIELDS = (
     "collateral_pay_percent",
     "optional_bonus_percent",
 )
-EXPECTED_HASH = "be116905"
+EXPECTED_HASH = "fa948c49"
 EXPECTED_OUTPUT = (
     "PASS content-breadth spells=18 spell-roles=6 spell-variants=3 "
     "hostiles=36 hostile-roles=12 kinds=6 tactics=3 "
@@ -107,7 +109,9 @@ EXPECTED_OUTPUT = (
     "contact-roundtrips=1 equipment=51 weapons=16 weapon-roles=6 "
     "armor=16 armor-tradeoffs=16 cyberware=18 cyberware-effects=6 "
     "suppliers=51 equipment-behaviors=11 equipment-roundtrips=1 "
-    "turns=1000 hash=be116905"
+    "site-kits=12 site-route-types=5 site-routes=60 "
+    "site-security-tiers=4 site-roundtrips=60 "
+    "turns=1000 hash=fa948c49"
 )
 SUPPORT_PATHS = (
     "docs/content-breadth.md",
@@ -195,6 +199,7 @@ def validate(
             "run_templates",
             "contacts",
             "equipment",
+            "site_kits",
             "runtime",
             "release_support",
         },
@@ -203,7 +208,7 @@ def validate(
     if (
         root["schema_version"] != 1
         or root["contract"] != "chumrunner-content-breadth-v1"
-        or root["release"] != "0.59.0"
+        or root["release"] != "0.60.0"
     ):
         fail("content breadth policy identity differs")
 
@@ -311,6 +316,19 @@ def validate(
     ):
         fail("equipment breadth targets differ")
 
+    site_policy = exact_object(
+        root["site_kits"],
+        {"records", "routes", "routes_per_kit", "security_tiers"},
+        "site-kit policy",
+    )
+    exact_strings(site_policy["routes"], SITE_ROUTES, "site-kit routes")
+    if (
+        site_policy["records"] != 12
+        or site_policy["routes_per_kit"] != 5
+        or site_policy["security_tiers"] != list(SITE_SECURITY_TIERS)
+    ):
+        fail("site-kit breadth targets differ")
+
     runtime = exact_object(
         root["runtime"],
         {
@@ -325,6 +343,8 @@ def validate(
             "canonical_contact_roundtrips",
             "equipment_behavior_routes",
             "canonical_equipment_roundtrips",
+            "site_route_replays",
+            "canonical_site_roundtrips",
             "hash",
             "expected_output",
         },
@@ -342,6 +362,8 @@ def validate(
         "canonical_contact_roundtrips": 1,
         "equipment_behavior_routes": 11,
         "canonical_equipment_roundtrips": 1,
+        "site_route_replays": 60,
+        "canonical_site_roundtrips": 60,
         "hash": EXPECTED_HASH,
         "expected_output": EXPECTED_OUTPUT,
     }:
@@ -359,6 +381,9 @@ def validate(
     contacts = campaign_root.get("contacts")
     equipment = campaign_root.get("equipment")
     vendors = campaign_root.get("vendors")
+    site_kits = campaign_root.get("site_kits")
+    missions = campaign_root.get("missions")
+    battlefields = campaign_root.get("battlefields")
     if not isinstance(spells, list) or len(spells) != 18:
         fail("campaign spell record count differs")
     if not isinstance(enemies, list) or len(enemies) != 36:
@@ -371,6 +396,12 @@ def validate(
         fail("campaign equipment record count differs")
     if not isinstance(vendors, list) or not vendors:
         fail("campaign vendor records are missing")
+    if not isinstance(site_kits, list) or len(site_kits) != 12:
+        fail("campaign site-kit record count differs")
+    if not isinstance(missions, list) or len(missions) != 12:
+        fail("campaign mission records are missing")
+    if not isinstance(battlefields, list) or len(battlefields) != 12:
+        fail("campaign site-kit battlefields are missing")
 
     spell_counts = {role: 0 for role in SPELL_ROLES}
     spell_ids: set[str] = set()
@@ -551,6 +582,45 @@ def validate(
     if stocked_equipment != equipment_ids:
         fail("campaign equipment supplier coverage differs")
 
+    mission_ids = [
+        record.get("id") if isinstance(record, dict) else None
+        for record in missions
+    ]
+    site_ids: set[str] = set()
+    site_security_tiers: set[int] = set()
+    for index, record in enumerate(site_kits):
+        if not isinstance(record, dict):
+            fail("campaign site-kit record is not an object")
+        identifier = record.get("id")
+        if not isinstance(identifier, str) or identifier in site_ids:
+            fail("campaign site-kit IDs are invalid or duplicated")
+        if record.get("mission") != mission_ids[index]:
+            fail("campaign site-kit mission coverage differs")
+        if record.get("battlefield") != index:
+            fail("campaign site-kit battlefield coverage differs")
+        if record.get("routes") != list(SITE_ROUTES):
+            fail("campaign site-kit route coverage differs")
+        security_tier = record.get("security_tier")
+        if (
+            type(security_tier) is not int
+            or security_tier not in SITE_SECURITY_TIERS
+        ):
+            fail("campaign site-kit security tier is invalid")
+        site_ids.add(identifier)
+        site_security_tiers.add(security_tier)
+    if site_security_tiers != set(SITE_SECURITY_TIERS):
+        fail("campaign site-kit security coverage differs")
+    for battlefield in battlefields:
+        if not isinstance(battlefield, list):
+            fail("campaign site-kit battlefield is invalid")
+        for feature in "dhot":
+            if sum(
+                row.count(feature)
+                for row in battlefield
+                if isinstance(row, str)
+            ) != 1:
+                fail("campaign site-kit battlefield feature coverage differs")
+
     require_tokens(
         compiler_source,
         (
@@ -559,6 +629,8 @@ def validate(
             'run_templates = require_list(root, "run_templates", 21)',
             'contacts = require_list(root, "contacts", 24)',
             'equipment = require_list(root, "equipment", 51)',
+            'site_kits = require_list(root, "site_kits", 12)',
+            'battlefields = require_list(root, "battlefields", 12)',
             '"kind", "tactic",',
             '"breacher", "suppressor", "controller", "saboteur", "adept",',
             '"enemy roles must provide exactly three variants"',
@@ -573,7 +645,11 @@ def validate(
             '"armor records must have distinct protection/carry/stealth tradeoffs"',
             '"cyberware must provide three records for each active effect"',
             '"every equipment record must have at least one supplier route"',
+            '"site kits must cover every mission and battlefield"',
+            '"site kits must cover four security tiers"',
+            '"site-kit battlefield feature coverage differs"',
             "CHUM_GENERATED_RUN_TEMPLATES[CHUM_RUN_TEMPLATE_COUNT]",
+            "CHUM_GENERATED_SITE_KITS[CHUM_SITE_KIT_COUNT]",
             "contact_role_ids = {",
         ),
         "content compiler breadth contract",
@@ -595,6 +671,8 @@ def validate(
             "#define CHUM_INSTALLABLE_CYBERWARE_COUNT 18",
             "#define CHUM_CYBERWARE_RECORD_COUNT 19",
             "#define CHUM_EQUIPMENT_COUNT 51",
+            "#define CHUM_SITE_KIT_COUNT 12",
+            "#define CHUM_SITE_ROUTE_COUNT 5",
             "CHUM_AI_BREACHER = 6",
             "CHUM_AI_MATRIX_LINKED = 11",
             "CHUM_ENEMY_OPPORTUNIST = 2",
@@ -610,6 +688,9 @@ def validate(
             "chum_weapon_role weapon_role;",
             "int carry_bonus;",
             "int stealth_modifier;",
+            "typedef enum chum_site_route",
+            "typedef struct chum_site_kit",
+            "uint32_t route_mask;",
         ),
         "runtime breadth types",
     )
@@ -627,6 +708,10 @@ def validate(
             "compiled non-armor metadata invalid",
             "compiled cyberware metadata invalid",
             "game_content_run_template(int index)",
+            "game_content_site_kit(int index)",
+            "compiled site-kit metadata invalid",
+            "compiled site-kit security coverage is incomplete",
+            "compiled site-kit battlefield features invalid",
         ),
         "compiled-content breadth validation",
     )
@@ -655,6 +740,9 @@ def validate(
             "content-breadth nonlethal weapon behavior failed",
             "content-breadth cyberware effect behavior failed",
             "content-breadth equipment save roundtrip is not canonical",
+            "content-breadth site-kit coverage is incomplete",
+            "content-breadth site route roundtrip is not canonical",
+            "replay_site_kit_route(",
             "game_contract_world_selftest(error, error_size)",
         ),
         "hostile behavior breadth",
@@ -684,6 +772,8 @@ def validate(
             "discoveries=%d",
             "equipment=%d weapons=%d weapon-roles=%d",
             "equipment-behaviors=%d equipment-roundtrips=%d",
+            "site-kits=%d site-route-types=%d site-routes=%d",
+            "site-security-tiers=%d site-roundtrips=%d",
         ),
         "content breadth command",
     )
@@ -725,6 +815,13 @@ def validate(
                 "16 weapons",
                 "16 armor",
                 "18 installable cyberware",
+                "12 site kits",
+                "60",
+                "quiet",
+                "loud",
+                "technical",
+                "magical",
+                "Matrix",
                 "discreet",
                 "contested",
                 "pressure",
@@ -764,6 +861,9 @@ def validate(
         "armor_tradeoffs": len(armor_signatures),
         "cyberware_effects": len(cyberware_counts),
         "equipment_suppliers": len(stocked_equipment),
+        "site_kits": len(site_kits),
+        "site_route_types": len(SITE_ROUTES),
+        "site_security_tiers": len(site_security_tiers),
         "support": len(SUPPORT_PATHS),
     }
 
@@ -861,6 +961,9 @@ def main() -> int:
         f"weapon-roles={result['weapon_roles']} "
         f"armor-tradeoffs={result['armor_tradeoffs']} "
         f"cyberware-effects={result['cyberware_effects']} "
+        f"site-kits={result['site_kits']} "
+        f"site-routes={result['site_route_types']} "
+        f"site-security-tiers={result['site_security_tiers']} "
         f"native={native} archive={packaged} hash={EXPECTED_HASH}"
     )
     return 0

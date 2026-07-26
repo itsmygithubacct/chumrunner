@@ -14,6 +14,7 @@ import sys
 EXPECTED_GROUPS = (
     "areas",
     "missions",
+    "site_kits",
     "dialogues",
     "interludes",
     "items",
@@ -39,7 +40,7 @@ EXPECTED_GROUPS = (
     "cinematics",
 )
 EXPECTED_POLICY_FINGERPRINT = (
-    "18f90b46547c56314d5c9d7e9f366c9742b4dbb48faeee7ebbcfd769fa57d0d8"
+    "fadebaf8f3850421f203fa5701fbf6abb1138db056bf4ff39e7ba573ffc1eae3"
 )
 CONTENT_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 

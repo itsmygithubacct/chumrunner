@@ -135,12 +135,12 @@ EXPECTED_GOLDENS = [
     {
         "id": "tactical-symbols",
         "size": [960, 540],
-        "crc32": "1c3dbb3f",
+        "crc32": "ed50e1e1",
     },
     {
         "id": "reduced-effects",
         "size": [960, 540],
-        "crc32": "d983fd3a",
+        "crc32": "98eb57c4",
     },
 ]
 EXPECTED_AUTOMATED = {
@@ -360,7 +360,7 @@ def validate(
             "--accessibility-check",
             "--accessibility",
             "PASS accessibility settings=6 text-speeds=4 battle-speeds=3",
-            "0.59.0",
+            "0.60.0",
         ),
         "accessibility CLI acceptance",
     )
@@ -389,7 +389,7 @@ def validate(
             "$(ACCESSIBILITY_CHECKER)",
             "./$(BIN) --accessibility-test build/accessibility",
             "./$(BIN) --accessibility-check accessibility.cfg",
-            "chumrunner-0.59.0.tar.gz",
+            "chumrunner-0.60.0.tar.gz",
         ),
         "accessibility build wiring",
     )

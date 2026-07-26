@@ -64,15 +64,15 @@
       "updates": 36000,
       "simulated_seconds": 1200,
       "checks": "0000003f",
-      "world_updates": 165,
-      "encounter_updates": 35835,
+      "world_updates": 163,
+      "encounter_updates": 35837,
       "matrix_updates": 0,
       "other_updates": 0,
       "mode_transitions": 3,
       "save_roundtrips": 4,
       "durable_saves": 2,
       "log_records": 4,
-      "crc32": "5b4bed33"
+      "crc32": "9bffab9c"
     },
     "clean_install_commands": [
       {
@@ -80,7 +80,7 @@
           "--version"
         ],
         "required_output": [
-          "chumrunner 0.59.0"
+          "chumrunner 0.60.0"
         ]
       },
       {
@@ -89,7 +89,7 @@
         ],
         "required_output": [
           "PASS selftest",
-          "hash=3e7b6128"
+          "hash=bf14ee3c"
         ]
       },
       {
@@ -116,7 +116,7 @@
         ],
         "required_output": [
           "PASS campaign-routes",
-          "aggregate=949fa273"
+          "aggregate=0c5dd4b6"
         ]
       },
       {
@@ -129,7 +129,7 @@
           "checks=0000003f",
           "updates=36000",
           "seconds=1200",
-          "hash=5b4bed33"
+          "hash=9bffab9c"
         ]
       }
     ],

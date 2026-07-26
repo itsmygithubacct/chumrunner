@@ -795,17 +795,50 @@ static int active_target_area(const game_state *game)
     return -1;
 }
 
+static const chum_site_kit *active_site_kit(const game_state *game)
+{
+    const chum_site_kit *site_kit;
+    if (!game ||
+        game->story_contract.state != CHUM_CONTRACT_ACTIVE ||
+        game->mission_id < 0 ||
+        game->mission_id >= CHUM_SITE_KIT_COUNT)
+        return NULL;
+    site_kit = game_content_site_kit(game->mission_id);
+    return site_kit && site_kit->mission_id == game->mission_id ?
+           site_kit : NULL;
+}
+
+static bool site_route_available(
+    const game_state *game, chum_site_route route)
+{
+    const chum_site_kit *site_kit = active_site_kit(game);
+    if (!game || route < CHUM_SITE_ROUTE_QUIET ||
+        route > CHUM_SITE_ROUTE_MATRIX)
+        return false;
+    if (!site_kit)
+        return game->story_contract.state != CHUM_CONTRACT_ACTIVE;
+    return (site_kit->route_mask &
+            (UINT32_C(1) << (unsigned int)route)) != 0u;
+}
+
 static int district_security(const game_state *game, int area_id)
 {
     static const int base_security[CHUM_DISTRICT_COUNT] =
         {1, 2, 4, 3, 2, 4, 5, 5};
+    const chum_site_kit *site_kit;
     int district_id = area_district_id(area_id);
     int security;
     int faction_id;
     if (!game || district_id < 0 ||
         district_id >= CHUM_DISTRICT_COUNT)
         return 1;
-    security = base_security[district_id] + game->mission_stage / 3;
+    site_kit = active_site_kit(game);
+    security = (
+        site_kit &&
+        active_target_area(game) == district_id ?
+        site_kit->security_tier :
+        base_security[district_id]
+    ) + game->mission_stage / 3;
     faction_id = district_id % CHUM_FACTION_COUNT;
     if (game_faction_hostile(game, faction_id)) security++;
     else if (game->faction_reputation[faction_id] >= 4) security--;
@@ -934,6 +967,10 @@ game_event game_toggle_stealth(game_state *game)
         set_message(game, "Stealth routing is only available at an active job site.");
         return GAME_EVENT_CONFIRM;
     }
+    if (!site_route_available(game, CHUM_SITE_ROUTE_QUIET)) {
+        set_message(game, "This site has no viable quiet approach.");
+        return GAME_EVENT_CONFIRM;
+    }
     if (game->facility_area != target_area)
         prepare_facility(game, target_area);
     if (game->facility_alert >= CHUM_ALERT_ALARMED) {
@@ -960,6 +997,10 @@ game_event game_facility_negotiate(game_state *game)
     target_area = active_target_area(game);
     if (target_area < 0 || !game_in_district(game, target_area)) {
         set_message(game, "There is no active restricted-site access to negotiate.");
+        return GAME_EVENT_CONFIRM;
+    }
+    if (!site_route_available(game, CHUM_SITE_ROUTE_QUIET)) {
+        set_message(game, "This site has no quiet access route to negotiate.");
         return GAME_EVENT_CONFIRM;
     }
     if (game->facility_area != target_area)
@@ -1004,6 +1045,10 @@ game_event game_facility_technical(game_state *game)
         set_message(game, "There is no active facility system to bypass.");
         return GAME_EVENT_CONFIRM;
     }
+    if (!site_route_available(game, CHUM_SITE_ROUTE_TECHNICAL)) {
+        set_message(game, "This site has no viable technical bypass.");
+        return GAME_EVENT_CONFIRM;
+    }
     if (game->facility_area != target_area)
         prepare_facility(game, target_area);
     if (!game_derive_stats(&game->crew[game->active_crew], &derived))
@@ -1044,6 +1089,10 @@ game_event game_facility_magic(game_state *game)
     target_area = active_target_area(game);
     if (target_area < 0 || !game_in_district(game, target_area)) {
         set_message(game, "There is no active facility threshold to reshape.");
+        return GAME_EVENT_CONFIRM;
+    }
+    if (!site_route_available(game, CHUM_SITE_ROUTE_MAGICAL)) {
+        set_message(game, "This site has no magical threshold to reshape.");
         return GAME_EVENT_CONFIRM;
     }
     member = &game->crew[game->active_crew];
@@ -2448,8 +2497,17 @@ static int battle_distance(int x0, int y0, int x1, int y1)
 
 static bool facility_battle(const game_state *game)
 {
-    return facility_active(game) &&
-           current_battlefield_id(game) == CHUM_FACILITY_BATTLEFIELD;
+    const chum_site_kit *site_kit = active_site_kit(game);
+    char entry_tile;
+    if (!facility_active(game)) return false;
+    entry_tile =
+        world_tile(game, game->player_x, game->player_y);
+    if (entry_tile != 'J' && entry_tile != 'D')
+        return false;
+    if (site_kit)
+        return current_battlefield_id(game) ==
+               site_kit->battlefield_id;
+    return current_battlefield_id(game) == CHUM_FACILITY_BATTLEFIELD;
 }
 
 static void secure_facility_objective(
@@ -2630,7 +2688,9 @@ static void finish_encounter(game_state *game)
     game->enemy_count = 0;
     (void)snprintf(game->message, sizeof game->message,
                    "Site secured. %d credits and field salvage recovered.", reward);
-    if (game->mission_phase == 3)
+    if (game->mission_phase == 3 ||
+        (game->mission_phase == 4 &&
+         game->facility_objective_secured))
         (void)start_mission_cinematic(
             game, game->mission_id, CHUM_STORY_TRIGGER_ENCOUNTER);
 }
@@ -4875,6 +4935,11 @@ game_event game_begin_encounter(game_state *game)
     restricted = facility_active(game) &&
                  active_target_area(game) == game->facility_area;
     if (!restricted) game->encounter_origin = CHUM_ENCOUNTER_WORLD;
+    if (restricted &&
+        !site_route_available(game, CHUM_SITE_ROUTE_LOUD)) {
+        set_message(game, "This site has no viable loud breach route.");
+        return GAME_EVENT_CONFIRM;
+    }
     security = district_security(game, game->area_id);
     if (restricted && game->facility_alert < CHUM_ALERT_ALARMED &&
         game->encounter_origin != CHUM_ENCOUNTER_REINFORCEMENT) {
@@ -8106,6 +8171,12 @@ game_event game_enter_matrix(game_state *game)
         game_in_district(game, active_target_area(game)) &&
         game->facility_area != current_district_id(game))
         prepare_facility(game, current_district_id(game));
+    if (game->mode == GAME_MODE_WORLD &&
+        game_in_district(game, active_target_area(game)) &&
+        !site_route_available(game, CHUM_SITE_ROUTE_MATRIX)) {
+        set_message(game, "This site has no viable Matrix approach.");
+        return GAME_EVENT_CONFIRM;
+    }
     if (game->mode == GAME_MODE_WORLD &&
         !nearby_area_effect(game, CHUM_AREA_EFFECT_MATRIX)) {
         set_message(game, "A physical terminal is required to enter the Matrix.");
@@ -13923,7 +13994,8 @@ static bool route_world_to(game_state *game, char wanted)
             world_tile(game, game->player_x, game->player_y) == wanted)
             return true;
         if (game->mode == GAME_MODE_ENCOUNTER && wanted == 'J' &&
-            (game->mission_phase == 2 ||
+            (facility_battle(game) ||
+             game->mission_phase == 2 ||
              game->generated_contract.state == CHUM_CONTRACT_ACTIVE) &&
             world_tile(game, game->player_x, game->player_y) == 'J')
             return true;
@@ -14400,18 +14472,24 @@ static bool place_world_adjacent_to(game_state *game, char wanted,
     return false;
 }
 
-static bool setup_infiltration_fixture(
-    game_state *game, int *move_x, int *move_y)
+static bool setup_site_kit_fixture(
+    game_state *game, int mission_id, int *move_x, int *move_y)
 {
+    const chum_mission *mission;
+    const chum_site_kit *site_kit;
     int index;
     if (!game) return false;
+    mission = game_content_mission(mission_id);
+    site_kit = game_content_site_kit(mission_id);
+    if (!mission || !site_kit || site_kit->mission_id != mission_id)
+        return false;
     game_init(game);
     game->map_mask =
         (UINT32_C(1) << CHUM_AREA_COUNT) - UINT32_C(1);
-    game->mission_stage = CHUM_FACILITY_BATTLEFIELD;
-    game->mission_id = CHUM_FACILITY_BATTLEFIELD;
+    game->mission_stage = mission_id;
+    game->mission_id = mission_id;
     game->mission_phase = 1;
-    game->area_id = CHUM_FACILITY_BATTLEFIELD;
+    game->area_id = mission->target_area;
     if (!game_contract_begin_story(game, game->mission_id))
         return false;
     prepare_facility(game, game->area_id);
@@ -14422,6 +14500,13 @@ static bool setup_infiltration_fixture(
         game->crew[index].recovery_runs = 0;
     }
     return place_world_adjacent_to(game, 'J', move_x, move_y);
+}
+
+static bool setup_infiltration_fixture(
+    game_state *game, int *move_x, int *move_y)
+{
+    return setup_site_kit_fixture(
+        game, CHUM_FACILITY_BATTLEFIELD, move_x, move_y);
 }
 
 static bool find_matrix_objective(const game_state *game,
@@ -15771,6 +15856,168 @@ static uint32_t content_breadth_hash_text(
     return hash;
 }
 
+static bool replay_site_kit_route(
+    int site_id, chum_site_route route,
+    game_state *result, char *error, size_t error_size)
+{
+    game_state game;
+    game_state restored;
+    uint8_t first[GAME_SAVE_BYTES];
+    uint8_t second[GAME_SAVE_BYTES];
+    chum_facility_route expected_route;
+    int move_x;
+    int move_y;
+    int objective_x;
+    int objective_y;
+    int cinematic_guard;
+    if (!setup_site_kit_fixture(
+            &game, site_id, &move_x, &move_y))
+        return fail_test(
+            error, error_size,
+            "content-breadth site-kit fixture failed");
+    switch (route) {
+    case CHUM_SITE_ROUTE_QUIET:
+        expected_route = CHUM_FACILITY_UNNOTICED;
+        if (game_toggle_stealth(&game) == GAME_EVENT_NONE ||
+            game_move(&game, move_x, move_y) == GAME_EVENT_NONE)
+            return fail_test(
+                error, error_size,
+                "content-breadth quiet site route failed");
+        break;
+    case CHUM_SITE_ROUTE_LOUD:
+        expected_route = CHUM_FACILITY_TACTICAL;
+        if (game_move(&game, move_x, move_y) != GAME_EVENT_ENCOUNTER ||
+            !resolve_scripted_encounter(&game))
+            return fail_test(
+                error, error_size,
+                "content-breadth loud site route failed");
+        break;
+    case CHUM_SITE_ROUTE_TECHNICAL:
+        expected_route = CHUM_FACILITY_TECHNICAL;
+        game.crew[0].attributes[CHUM_ATTRIBUTE_REFLEX] = 8;
+        game.crew[0].skills[CHUM_SKILL_SECURITY] = 8;
+        sync_member_derived(&game.crew[0], false);
+        if (game_facility_technical(&game) != GAME_EVENT_REWARD)
+            return fail_test(
+                error, error_size,
+                "content-breadth technical site route failed");
+        break;
+    case CHUM_SITE_ROUTE_MAGICAL:
+        expected_route = CHUM_FACILITY_MAGICAL;
+        if (!apply_starter_archetype(
+                &game, CHUM_ARCHETYPE_EMBER_SEER))
+            return fail_test(
+                error, error_size,
+                "content-breadth magical site build failed");
+        game.crew[0].known_spell_mask |= spell_bit(5);
+        game.crew[0].active_spell = 5;
+        if (game_facility_magic(&game) != GAME_EVENT_REWARD)
+            return fail_test(
+                error, error_size,
+                "content-breadth magical site route failed");
+        break;
+    case CHUM_SITE_ROUTE_MATRIX:
+    {
+        const chum_mission *mission = game_content_mission(site_id);
+        const chum_matrix_system *system =
+            mission ? game_content_matrix_system(
+                mission->matrix_system_id) : NULL;
+        const chum_matrix_objective *objective =
+            system ? game_content_matrix_objective(
+                system->objective_id) : NULL;
+        int required_program =
+            objective ? (int)objective->required_effect : -1;
+        expected_route = CHUM_FACILITY_MATRIX_ASSISTED;
+        if (!apply_starter_archetype(
+                &game, CHUM_ARCHETYPE_GHOST_WIRE) ||
+            required_program < 0 ||
+            required_program >= CHUM_PROGRAM_COUNT)
+            return fail_test(
+                error, error_size,
+                "content-breadth Matrix site build failed");
+        game.crew[0].program_library_mask |=
+            program_bit(required_program);
+        game.crew[0].active_program_mask =
+            program_bit(required_program);
+        if (!find_world_tile(
+                &game, 'T', &game.player_x, &game.player_y))
+            return fail_test(
+                error, error_size,
+                "content-breadth Matrix site terminal is missing");
+        if (game_enter_matrix(&game) != GAME_EVENT_MATRIX)
+            return fail_test(
+                error, error_size,
+                "content-breadth Matrix site entry failed");
+        if (!find_matrix_objective(
+                &game, &objective_x, &objective_y))
+            return fail_test(
+                error, error_size,
+                "content-breadth Matrix site objective is missing");
+        if (!complete_matrix_objective_script(&game))
+            return fail_test(
+                error, error_size,
+                "content-breadth Matrix site objective failed");
+        for (cinematic_guard = 0;
+             game.mode == GAME_MODE_CINEMATIC &&
+             cinematic_guard < CHUM_CINEMATIC_CAPTION_LINES + 2;
+             ++cinematic_guard)
+            (void)game_cinematic_advance(&game);
+        if (game.mode != GAME_MODE_WORLD)
+            return fail_test(
+                error, error_size,
+                "content-breadth Matrix site cinematic did not return");
+        if (!place_world_adjacent_to(
+                &game, 'J', &move_x, &move_y))
+            return fail_test(
+                error, error_size,
+                "content-breadth Matrix physical objective is missing");
+        if (game_move(&game, move_x, move_y) == GAME_EVENT_NONE)
+            return fail_test(
+                error, error_size,
+                "content-breadth Matrix physical objective failed");
+        break;
+    }
+    default:
+        return fail_test(
+            error, error_size,
+            "content-breadth site route is invalid");
+    }
+    for (cinematic_guard = 0;
+         game.mode == GAME_MODE_CINEMATIC &&
+         cinematic_guard < CHUM_CINEMATIC_CAPTION_LINES + 2;
+         ++cinematic_guard)
+        (void)game_cinematic_advance(&game);
+    if (game.mode != GAME_MODE_WORLD ||
+        game.facility_route != expected_route ||
+        !game.facility_objective_secured ||
+        game.mission_phase != 4 ||
+        !game.extraction_ready) {
+        if (error && error_size)
+            (void)snprintf(
+                error, error_size,
+                "content-breadth site=%d route=%d state=%d/%d/%d/%d/%d",
+                site_id, (int)route, (int)game.mode,
+                (int)game.facility_route,
+                game.facility_objective_secured,
+                game.mission_phase, game.extraction_ready);
+        return false;
+    }
+    if (!game_validate(&game, error, error_size))
+        return false;
+    if (game_save_encode(&game, first) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, first, sizeof first) ||
+        game_save_encode(&restored, second) != GAME_SAVE_BYTES ||
+        memcmp(first, second, sizeof first) != 0 ||
+        restored.mission_id != site_id ||
+        restored.facility_route != expected_route ||
+        !restored.facility_objective_secured)
+        return fail_test(
+            error, error_size,
+            "content-breadth site route roundtrip is not canonical");
+    if (result) *result = restored;
+    return true;
+}
+
 bool game_content_breadth_selftest(
     char *error, size_t error_size,
     chum_content_breadth_report *report)
@@ -15788,6 +16035,8 @@ bool game_content_breadth_selftest(
     uint32_t kind_mask = 0u;
     uint32_t tactic_mask = 0u;
     uint32_t weapon_role_mask = 0u;
+    uint32_t site_route_mask = 0u;
+    uint32_t site_security_mask = 0u;
     uint64_t stocked_equipment_mask = UINT64_C(0);
     uint32_t hash = UINT32_C(2166136261);
     int index;
@@ -15799,6 +16048,72 @@ bool game_content_breadth_selftest(
         !game_equipment_preview_selftest(
             error, error_size, NULL))
         return false;
+
+    for (index = 0; index < CHUM_SITE_KIT_COUNT; ++index) {
+        const chum_site_kit *site_kit = game_content_site_kit(index);
+        const chum_battlefield *field;
+        int route;
+        int row;
+        if (!site_kit || site_kit->mission_id != index ||
+            site_kit->battlefield_id != index ||
+            site_kit->route_mask !=
+                (UINT32_C(1) << CHUM_SITE_ROUTE_COUNT) - UINT32_C(1) ||
+            site_kit->security_tier < 1 ||
+            site_kit->security_tier > 5)
+            return fail_test(
+                error, error_size,
+                "content-breadth site-kit metadata is invalid");
+        field = game_content_battlefield(site_kit->battlefield_id);
+        if (!field)
+            return fail_test(
+                error, error_size,
+                "content-breadth site-kit battlefield is missing");
+        hash = content_breadth_hash_text(hash, site_kit->id);
+        hash = content_breadth_hash_text(hash, site_kit->name);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)site_kit->mission_id);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)site_kit->battlefield_id);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)site_kit->security_tier);
+        hash = content_breadth_hash_u32(hash, site_kit->route_mask);
+        for (row = 0; row < CHUM_BATTLE_ROWS; ++row)
+            hash = content_breadth_hash_text(hash, field->rows[row]);
+        site_route_mask |= site_kit->route_mask;
+        site_security_mask |=
+            UINT32_C(1) << (unsigned int)site_kit->security_tier;
+        result.site_kits++;
+        for (route = CHUM_SITE_ROUTE_QUIET;
+             route <= CHUM_SITE_ROUTE_MATRIX; ++route) {
+            game_state route_result = {0};
+            if (!replay_site_kit_route(
+                    index, (chum_site_route)route, &route_result,
+                    error, error_size))
+                return false;
+            hash = content_breadth_hash_u32(
+                hash, (uint32_t)route_result.facility_route);
+            hash = content_breadth_hash_u32(
+                hash, (uint32_t)route_result.facility_alert);
+            hash = content_breadth_hash_u32(
+                hash, (uint32_t)route_result.facility_awareness);
+            hash = content_breadth_hash_u32(
+                hash, (uint32_t)route_result.campaign_hour);
+            result.site_route_replays++;
+            result.site_roundtrips++;
+        }
+    }
+    result.site_route_types = mask_count(site_route_mask);
+    result.site_security_tiers = mask_count(site_security_mask);
+    if (result.site_kits != CHUM_SITE_KIT_COUNT ||
+        result.site_route_types != CHUM_SITE_ROUTE_COUNT ||
+        result.site_route_replays !=
+            CHUM_SITE_KIT_COUNT * CHUM_SITE_ROUTE_COUNT ||
+        result.site_security_tiers != 4 ||
+        result.site_roundtrips !=
+            CHUM_SITE_KIT_COUNT * CHUM_SITE_ROUTE_COUNT)
+        return fail_test(
+            error, error_size,
+            "content-breadth site-kit coverage is incomplete");
 
     for (index = 0; index < CHUM_SPELL_COUNT; ++index) {
         const chum_spell *spell = game_content_spell(index);
@@ -21854,6 +22169,9 @@ static bool run_campaign_mission_script(
     const chum_dialogue *dialogue =
         game_content_dialogue(mission_index);
     const chum_mission *mission;
+    bool negotiated_site_route =
+        mission_index == CHUM_MISSION_COUNT - 1 &&
+        choice_index == 3;
     if (!dialogue) {
         set_message(game, "Campaign replay found no authored dialogue.");
         return false;
@@ -21875,17 +22193,49 @@ static bool run_campaign_mission_script(
     mission = game_content_mission(game->mission_id);
     if (!mission || !travel_to_area(game, mission->target_area))
         return false;
-    if (!route_world_to(game, 'J') ||
-        game->mode != GAME_MODE_ENCOUNTER ||
-        !resolve_scripted_encounter(game))
-        return false;
+    if (negotiated_site_route) {
+        int best_crew = -1;
+        int best_social = -1;
+        int crew_index;
+        for (crew_index = 0;
+             crew_index < CHUM_CREW_COUNT; ++crew_index) {
+            chum_derived_stats derived;
+            if (!member_conscious(&game->crew[crew_index]) ||
+                !game_derive_stats(
+                    &game->crew[crew_index], &derived))
+                continue;
+            if (derived.social_score > best_social) {
+                best_crew = crew_index;
+                best_social = derived.social_score;
+            }
+        }
+        if (best_crew < 0)
+            return false;
+        game->active_crew = best_crew;
+        if (game_facility_negotiate(game) == GAME_EVENT_NONE ||
+            !game->facility_clearance ||
+            !route_world_to(game, 'J') ||
+            (game->mode == GAME_MODE_ENCOUNTER &&
+             !resolve_scripted_encounter(game)))
+            return false;
+    } else {
+        if (!route_world_to(game, 'J') ||
+            game->mode != GAME_MODE_ENCOUNTER ||
+            !resolve_scripted_encounter(game))
+            return false;
+    }
     if (mission->cinematic_trigger == CHUM_STORY_TRIGGER_ENCOUNTER &&
         !resolve_campaign_story(game, mission->cinematic_id))
         return false;
     if (game->mode != GAME_MODE_WORLD ||
         (game->mission_phase != 3 && game->mission_phase != 4))
         return false;
-    if (game->mission_phase == 3) {
+    if (game->mission_phase == 3 ||
+        mission->cinematic_trigger == CHUM_STORY_TRIGGER_MATRIX ||
+        ((game->story_contract.objective_mask &
+          CHUM_OBJECTIVE_MATRIX) != 0u &&
+         (game->story_contract.completed_mask &
+          CHUM_OBJECTIVE_MATRIX) == 0u)) {
         if (!route_world_to(game, 'T') ||
             game_enter_matrix(game) != GAME_EVENT_MATRIX)
             return false;

@@ -50,6 +50,20 @@
       "all-our-names",
       "chumrunner"
     ],
+    "site_kits": [
+      "kestrel-ledger-annex",
+      "azure-ghost-carriage",
+      "mercy-protocol-site",
+      "relay-six-switchyard",
+      "sump-assembly-reservoir",
+      "cinder-escrow-house",
+      "pale-gatehouse-block",
+      "azure-detention-loop",
+      "brine-swarm-reservoir",
+      "outer-vault-chorus-site",
+      "crown-core-archive-site",
+      "tideglass-core-site"
+    ],
     "dialogues": [
       "mara-velle",
       "uncle-static",

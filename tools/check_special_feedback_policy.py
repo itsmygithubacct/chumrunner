@@ -70,24 +70,24 @@ REDUCED = {
     "modes": 2,
 }
 RENDERS = [
-    {"id": "spell", "width": 960, "height": 540, "crc32": "52723c66"},
+    {"id": "spell", "width": 960, "height": 540, "crc32": "914623b4"},
     {
         "id": "spell-resisted",
         "width": 960,
         "height": 540,
-        "crc32": "1b654dac",
+        "crc32": "c729d77b",
     },
     {
         "id": "spell-reduced",
         "width": 960,
         "height": 540,
-        "crc32": "13b5e86a",
+        "crc32": "852fdc0a",
     },
     {
         "id": "cyberware",
         "width": 960,
         "height": 540,
-        "crc32": "c2363728",
+        "crc32": "875b28d7",
     },
     {
         "id": "cooldown",
@@ -160,10 +160,10 @@ SUPPORT_PATHS = (
     "packaging/special-feedback-policy.json",
 )
 HASH_MACROS = {
-    "GAME_EXPECTED_SPELL_RENDER_CRC": "52723c66",
-    "GAME_EXPECTED_SPELL_RESIST_RENDER_CRC": "1b654dac",
-    "GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC": "13b5e86a",
-    "GAME_EXPECTED_CYBERWARE_RENDER_CRC": "c2363728",
+    "GAME_EXPECTED_SPELL_RENDER_CRC": "914623b4",
+    "GAME_EXPECTED_SPELL_RESIST_RENDER_CRC": "c729d77b",
+    "GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC": "852fdc0a",
+    "GAME_EXPECTED_CYBERWARE_RENDER_CRC": "875b28d7",
     "GAME_EXPECTED_COOLDOWN_RENDER_CRC": "7815f953",
 }
 
@@ -487,7 +487,7 @@ def validate(
             "test-special-feedback: $(BIN)",
             "./$(BIN) --special-feedback-test",
             "--binary ./$(BIN) --archive $(DIST_ARCHIVE)",
-            "chumrunner-0.59.0.tar.gz",
+            "chumrunner-0.60.0.tar.gz",
         ),
         "build and archive integration",
     )
@@ -529,8 +529,8 @@ def validate(
     require_tokens(
         ci_source,
         (
-            "dist/chumrunner-0.59.0.tar.gz",
-            "dist/chumrunner-0.59.0.tar.gz.sha256",
+            "dist/chumrunner-0.60.0.tar.gz",
+            "dist/chumrunner-0.60.0.tar.gz.sha256",
         ),
         "CI release artifact",
     )

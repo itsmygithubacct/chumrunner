@@ -3149,13 +3149,111 @@
     {"id": "trace-puppet", "name": "TRACE PUPPET", "hp": 42, "armor": 4, "damage": 8, "range": 6, "preferred_range": 5, "perception": 21, "morale": 76, "visual_row": 2, "ai": "matrix-linked", "kind": "matrix-linked", "tactic": "guard"},
     {"id": "chorus-proxy", "name": "CHORUS PROXY", "hp": 32, "armor": 2, "damage": 10, "range": 8, "preferred_range": 6, "perception": 23, "morale": 60, "visual_row": 1, "ai": "matrix-linked", "kind": "matrix-linked", "tactic": "opportunist"}
   ],
+  "site_kits": [
+    {
+      "id": "kestrel-ledger-annex",
+      "name": "KESTREL LEDGER ANNEX",
+      "mission": "glass-ledger",
+      "battlefield": 0,
+      "security_tier": 5,
+      "routes": ["quiet", "loud", "technical", "magical", "matrix"]
+    },
+    {
+      "id": "azure-ghost-carriage",
+      "name": "AZURE GHOST CARRIAGE",
+      "mission": "ghost-carriage",
+      "battlefield": 1,
+      "security_tier": 3,
+      "routes": ["quiet", "loud", "technical", "magical", "matrix"]
+    },
+    {
+      "id": "mercy-protocol-site",
+      "name": "MERCY PROTOCOL WARD",
+      "mission": "mercy-protocol",
+      "battlefield": 2,
+      "security_tier": 4,
+      "routes": ["quiet", "loud", "technical", "magical", "matrix"]
+    },
+    {
+      "id": "relay-six-switchyard",
+      "name": "RELAY SIX SWITCHYARD",
+      "mission": "dead-letters-live-wires",
+      "battlefield": 3,
+      "security_tier": 3,
+      "routes": ["quiet", "loud", "technical", "magical", "matrix"]
+    },
+    {
+      "id": "sump-assembly-reservoir",
+      "name": "SUMP ASSEMBLY RESERVOIR",
+      "mission": "sump-votes-at-midnight",
+      "battlefield": 4,
+      "security_tier": 2,
+      "routes": ["quiet", "loud", "technical", "magical", "matrix"]
+    },
+    {
+      "id": "cinder-escrow-house",
+      "name": "CINDER ESCROW HOUSE",
+      "mission": "knife-with-a-receipt",
+      "battlefield": 5,
+      "security_tier": 5,
+      "routes": ["quiet", "loud", "technical", "magical", "matrix"]
+    },
+    {
+      "id": "pale-gatehouse-block",
+      "name": "PALE GATEHOUSE BLOCK",
+      "mission": "the-last-good-order",
+      "battlefield": 6,
+      "security_tier": 4,
+      "routes": ["quiet", "loud", "technical", "magical", "matrix"]
+    },
+    {
+      "id": "azure-detention-loop",
+      "name": "AZURE DETENTION LOOP",
+      "mission": "no-such-passenger",
+      "battlefield": 7,
+      "security_tier": 4,
+      "routes": ["quiet", "loud", "technical", "magical", "matrix"]
+    },
+    {
+      "id": "brine-swarm-reservoir",
+      "name": "BRINE SWARM RESERVOIR",
+      "mission": "the-things-we-repair",
+      "battlefield": 8,
+      "security_tier": 3,
+      "routes": ["quiet", "loud", "technical", "magical", "matrix"]
+    },
+    {
+      "id": "outer-vault-chorus-site",
+      "name": "OUTER VAULT CHORUS",
+      "mission": "choir-of-locks",
+      "battlefield": 9,
+      "security_tier": 5,
+      "routes": ["quiet", "loud", "technical", "magical", "matrix"]
+    },
+    {
+      "id": "crown-core-archive-site",
+      "name": "CROWN CORE ARCHIVE",
+      "mission": "all-our-names",
+      "battlefield": 10,
+      "security_tier": 5,
+      "routes": ["quiet", "loud", "technical", "magical", "matrix"]
+    },
+    {
+      "id": "tideglass-core-site",
+      "name": "TIDEGLASS CORE",
+      "mission": "chumrunner",
+      "battlefield": 11,
+      "security_tier": 5,
+      "routes": ["quiet", "loud", "technical", "magical", "matrix"]
+    }
+  ],
   "battlefields": [
-    ["..........", "..c....#..", ".....c.#..", ".c........", "....#.....", "....#..c..", ".........."],
-    ["...#......", ".c.#..c...", "...#......", "..........", "..c...#...", "......#c..", ".........."],
+    ["..c..#....", ".c...#..c.", "..d..#....", ".c..o.c...", "..h###....", ".c..t..#c.", ".........."],
+    ["...#..c...", ".c.#....c.", "..d#......", ".c..o.c...", "..h##.....", ".c..t...c.", ".........."],
     ["..#...hc..", "..#..t.d..", ".....#....", ".c...#o.c.", ".....#....", "..c.......", ".........."],
-    ["..c....#..", "...#...#..", "...#......", ".c.......#", "....c.#...", "......#c..", ".........."],
-    ["..c..#....", ".c...#..c.", ".....#....", ".c.......c", "..###.....", ".c....#...", "....c....."],
-    ["..#..c....", ".c#.....c.", "..#.......", ".c....c...", "...###....", ".c......c.", ".....c...."],
+    ["..c...#...", ".c....#..c", "...d..#...", ".c..o.c...", "..h###....", ".c..t...c.", ".........."],
+    ["..c..#....", ".c...#..c.", "..d..#....", ".c..o...c.", "..h###....", ".c..t...c.", ".........."],
+    ["..#..c....", ".c#.....c.", "..#d......", ".c..o.c...", "..h###....", ".c..t...c.", ".........."],
     ["..c...#...", "...c..#...", "..d...#...", "..h.o.....", "...###....", ".c..t....c", "....c....."],
     ["..c..#....", ".c...#..c.", ".....#....", "..d..o..c.", "..h###....", ".c..t...c.", ".........."],
     ["..c...#...", ".c....#..c", "...d..#...", ".c..o...c.", "..h###....", ".c..t...c.", ".........."],

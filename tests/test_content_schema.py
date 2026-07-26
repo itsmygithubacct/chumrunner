@@ -27,9 +27,9 @@ class ContentSchemaTests(unittest.TestCase):
         self.assertEqual(
             report,
             {
-                "campaign_records": 31,
+                "campaign_records": 32,
                 "cinematic_records": 5,
-                "record_cases": 36,
+                "record_cases": 37,
                 "relation_cases": 50,
             },
         )

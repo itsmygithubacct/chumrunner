@@ -1,6 +1,6 @@
 # Content breadth contract
 
-Chumrunner's production-scale content gate locks five complete catalog
+Chumrunner's production-scale content gate locks six complete catalog
 families:
 
 - 18 original spells cover offensive, defensive, healing, detection,
@@ -20,6 +20,10 @@ families:
   pieces with distinct protection/carry/stealth tradeoffs, and
   18 installable cyberware records—three for each of six effects—plus the unmodified
   sentinel. Every record has at least one supplier route.
+- 12 site kits bind the milestone missions to twelve tactical layouts and
+  four security tiers. Every site supports quiet, loud, technical, magical,
+  and Matrix routes and contains one door, hazard, terminal, and protected
+  objective.
 
 The three hostile tactics change target selection, cover and withdrawal
 decisions, and pressure damage. The expanded roles also add breaching,
@@ -40,6 +44,12 @@ light and heavy armor are compared for both capacity and facility exposure;
 and one augmentation from every cyberware effect is installed through clinic
 rules. A canonical high-ID equipment save proves 64-bit ownership, ammunition,
 installed augmentation, and stash masks survive byte-identical round trips.
+
+Site behavior is replayed through the normal infiltration, negotiation,
+technical bypass, spell, Matrix, tactical-interaction, cinematic, and
+save-codec paths. The 12-by-5 matrix produces 60 completed routes and 60
+canonical round trips, so route labels cannot pass without functioning game
+behavior.
 
 All twelve district-discovery paths are replayed before every contact is
 checked at and immediately below their willingness threshold, for 48
@@ -62,11 +72,12 @@ round trips, plus the 48 contact-threshold routes and the canonical
 24-contact save. It also validates all 51 equipment records, 11 live equipment
 behavior routes, one canonical high-ID equipment round trip, and all supplier
 routes, then walks every district and verifies all twelve visit-discovered
-contacts. `make content-breadth-policy` checks the same contract without
+contacts. It also completes all 60 site routes across the 12 site kits and
+checks every site battlefield and security tier. `make
+content-breadth-policy` checks the same contract without
 rebuilding. Release packaging repeats the locked command from the finished
 archive.
 
 These gates close the spell, hostile, repeatable-template, contact, weapon,
-armor, cyberware, and public/service-interior rows of the production content
-table. Restricted site kits and recruitable runners remain separate scale
-work.
+armor, cyberware, public/service-interior, and restricted/mission-site rows of
+the production content table. Recruitable runners remain separate scale work.

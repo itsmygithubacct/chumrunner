@@ -27,6 +27,9 @@ objective, extraction when required, and terminal settlement. Recovery uses
 the normal safehouse, clinic, deck bench, stash, vendor, and ammunition paths;
 the replay does not grant objectives, rewards, health, equipment, or campaign
 progress directly.
+The high profile uses its earned social standing to negotiate the final
+Tideglass checkpoint, exercising a noncombat site route after the full
+repeatable-contract matrix.
 
 The seven families are bodyguard, bounty, courier, enforcement, Matrix,
 acquisition, and extraction. Each has discreet, standard, and contested
@@ -48,10 +51,10 @@ three profile saves must remain distinct.
 The locked save fingerprints are:
 
 ```text
-low       650a7ccf
-median    83a4b6bc
-high      bfea0feb
-aggregate 949fa273
+low       1838cba4
+median    4132f17a
+high      4131be3c
+aggregate 0c5dd4b6
 ```
 
 Across the first replay of each profile, the gate completes 36 story missions
