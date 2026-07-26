@@ -8,7 +8,7 @@ ELF64 ABI and the glibc x86-64 loader. The executable is a position-independent
 complete dynamic-library allowlist is `libc.so.6`, `libm.so.6`, and
 `libz.so.1`; RPATH and RUNPATH are prohibited.
 
-Extract `chumrunner-0.55.0.tar.gz`, enter its top-level directory, and run
+Extract `chumrunner-0.56.0.tar.gz`, enter its top-level directory, and run
 `./chumrunner`. The archive is self-contained and requires no network access.
 When a launcher starts the executable from another working directory, it sets
 `CHUMRUNNER_ASSET_ROOT` to the extracted package root. Missing optional

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "contract": "chumrunner-content-breadth-v1",
-  "release": "0.55.0",
+  "release": "0.56.0",
   "spells": {
     "records": 18,
     "roles": [
@@ -46,13 +46,33 @@
     "variants_per_role": 3,
     "tactics_per_role": 3
   },
+  "run_templates": {
+    "records": 21,
+    "families": [
+      "bodyguard-run",
+      "bounty-run",
+      "courier-run",
+      "enforcement-run",
+      "matrix-run",
+      "acquisition-run",
+      "extraction-run"
+    ],
+    "approaches": [
+      "discreet",
+      "standard",
+      "contested"
+    ],
+    "variants_per_family": 3
+  },
   "runtime": {
     "function": "game_content_breadth_selftest",
     "command": "--content-breadth-test",
     "make_target": "test-content-breadth",
     "seeded_enemy_turns": 1000,
-    "hash": "6dfae325",
-    "expected_output": "PASS content-breadth spells=18 spell-roles=6 spell-variants=3 hostiles=36 hostile-roles=12 kinds=6 tactics=3 hostile-variants=3 turns=1000 hash=6dfae325"
+    "seeded_template_routes": 21,
+    "canonical_template_roundtrips": 21,
+    "hash": "8305df72",
+    "expected_output": "PASS content-breadth spells=18 spell-roles=6 spell-variants=3 hostiles=36 hostile-roles=12 kinds=6 tactics=3 hostile-variants=3 run-templates=21 run-families=7 run-variants=3 approaches=3 routes=21 roundtrips=21 turns=1000 hash=8305df72"
   },
   "release_support": [
     "docs/content-breadth.md",

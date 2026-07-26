@@ -116,6 +116,12 @@ const chum_run_family *game_content_run_family(int index)
            &CHUM_GENERATED_RUN_FAMILIES[index] : NULL;
 }
 
+const chum_run_template *game_content_run_template(int index)
+{
+    return index >= 0 && index < CHUM_RUN_TEMPLATE_COUNT ?
+           &CHUM_GENERATED_RUN_TEMPLATES[index] : NULL;
+}
+
 const chum_key_item *game_content_key_item(int index)
 {
     return index >= 0 && index < CHUM_KEY_ITEM_COUNT ?
@@ -216,6 +222,8 @@ bool game_content_validate(char *error, size_t error_size)
         ARRAY_COUNT(CHUM_GENERATED_CONTACTS) != CHUM_CONTACT_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_CLUES) != CHUM_CLUE_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_RUN_FAMILIES) != CHUM_RUN_FAMILY_COUNT ||
+        ARRAY_COUNT(CHUM_GENERATED_RUN_TEMPLATES) !=
+            CHUM_RUN_TEMPLATE_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_KEY_ITEMS) != CHUM_KEY_ITEM_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_STARTER_ARCHETYPES) !=
             CHUM_STARTER_ARCHETYPE_COUNT ||
@@ -499,6 +507,49 @@ bool game_content_validate(char *error, size_t error_size)
              family->optional_objective_mask) != 0u)
             return content_fail(error, error_size,
                                 "compiled run-family metadata invalid");
+    }
+    {
+        int family_counts[CHUM_RUN_FAMILY_COUNT] = {0};
+        uint32_t approach_masks[CHUM_RUN_FAMILY_COUNT] = {0u};
+        for (index = 0; index < CHUM_RUN_TEMPLATE_COUNT; ++index) {
+            const chum_run_template *template =
+                game_content_run_template(index);
+            if (!template || !template->id || !template->name ||
+                !template->objective || !template->optional_objective ||
+                !game_content_run_family(template->family_id) ||
+                template->family_id !=
+                    index / CHUM_RUN_TEMPLATE_VARIANTS ||
+                template->approach < CHUM_RUN_APPROACH_DISCREET ||
+                template->approach > CHUM_RUN_APPROACH_CONTESTED ||
+                template->reward_delta < -50 ||
+                template->reward_delta > 100 ||
+                template->risk_delta < -2 ||
+                template->risk_delta > 3 ||
+                template->opposition_delta < -1 ||
+                template->opposition_delta > 2 ||
+                template->deadline_delta < -8 ||
+                template->deadline_delta > 12 ||
+                template->quiet_bonus_percent < 0 ||
+                template->quiet_bonus_percent > 25 ||
+                template->collateral_pay_percent < 25 ||
+                template->collateral_pay_percent > 75 ||
+                template->optional_bonus_percent < 5 ||
+                template->optional_bonus_percent > 25)
+                return content_fail(
+                    error, error_size,
+                    "compiled run-template metadata invalid");
+            family_counts[template->family_id]++;
+            approach_masks[template->family_id] |=
+                UINT32_C(1) << (unsigned int)template->approach;
+        }
+        for (index = 0; index < CHUM_RUN_FAMILY_COUNT; ++index)
+            if (family_counts[index] != CHUM_RUN_TEMPLATE_VARIANTS ||
+                approach_masks[index] !=
+                    (UINT32_C(1) << CHUM_RUN_TEMPLATE_VARIANTS) -
+                        UINT32_C(1))
+                return content_fail(
+                    error, error_size,
+                    "compiled run-template coverage is incomplete");
     }
     for (index = 0; index < CHUM_CONTACT_COUNT; ++index) {
         const chum_contact *contact = game_content_contact(index);

@@ -2929,12 +2929,17 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
             const chum_contract *contract = contracts[index];
             const chum_run_family *family =
                 game_content_run_family((int)contract->family);
+            const chum_run_template *template =
+                game_contract_template(contract);
+            const char *contract_name =
+                template ? template->name :
+                (family ? family->name : "UNKNOWN");
             bool selected = index == game->terminal_cursor;
             (void)snprintf(
-                line, sizeof line, "%c %-6s %-12s %-11s C%03d",
+                line, sizeof line, "%c %-6s %-12.12s %-11s C%03d",
                 selected ? '>' : ' ', sources[index],
                 contract->state == CHUM_CONTRACT_EMPTY ?
-                "--" : (family ? family->name : "UNKNOWN"),
+                "--" : contract_name,
                 game_contract_state_name(contract->state),
                 contract->offered_reward);
             text_at(canvas, view, 18.0f, 66.0f + (float)row++ * 16.0f,
@@ -2955,7 +2960,12 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
                 else
                     (void)snprintf(
                         detail, sizeof detail,
-                        "TARGET %s // RISK %d // DUE %d // REQ %02x/%02x // OPT %s",
+                        "%s %.42s // %s R%d D%d // REQ %02x/%02x // OPT %s",
+                        template ?
+                            game_run_approach_name(template->approach) :
+                            "AUTHORED",
+                        template ? template->objective :
+                            (family ? family->objective : "UNKNOWN"),
                         game_content_area(contract->target_area) ?
                         game_content_area(contract->target_area)->name : "--",
                         contract->risk, contract->deadline,
@@ -2976,10 +2986,15 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
                     game->contract_history_count - 1 - index];
             const chum_run_family *family =
                 game_content_run_family((int)contract->family);
+            const chum_run_template *template =
+                game_contract_template(contract);
+            const char *contract_name =
+                template ? template->name :
+                (family ? family->name : "UNKNOWN");
             bool selected = index == game->terminal_cursor;
             (void)snprintf(
-                line, sizeof line, "%c %-12s %-10s GROSS C%03d",
-                selected ? '>' : ' ', family ? family->name : "UNKNOWN",
+                line, sizeof line, "%c %-12.12s %-10s GROSS C%03d",
+                selected ? '>' : ' ', contract_name,
                 game_contract_outcome_name(contract->outcome),
                 contract->settled_reward);
             text_at(canvas, view, 18.0f, 66.0f + (float)row++ * 14.0f,
@@ -3004,6 +3019,8 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
         for (index = 0; index < 2; ++index) {
             const chum_contract *contract = contracts[index];
             const chum_run_family *family;
+            const chum_run_template *template;
+            const char *contract_name;
             bool relevant =
                 contract->state == CHUM_CONTRACT_ACTIVE ||
                 (index == 1 &&
@@ -3011,10 +3028,13 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
             bool selected;
             if (!relevant) continue;
             family = game_content_run_family((int)contract->family);
+            template = game_contract_template(contract);
+            contract_name = template ? template->name :
+                (family ? family->name : "UNKNOWN");
             selected = ordinal == game->terminal_cursor;
             (void)snprintf(
-                line, sizeof line, "%c %-12s DUE %04d  %d HOURS",
-                selected ? '>' : ' ', family ? family->name : "UNKNOWN",
+                line, sizeof line, "%c %-12.12s DUE %04d  %d HOURS",
+                selected ? '>' : ' ', contract_name,
                 contract->deadline,
                 contract->deadline - game->campaign_hour);
             text_at(canvas, view, 18.0f, 66.0f + (float)row++ * 16.0f,
@@ -3325,10 +3345,13 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
         const chum_contract *contract = &game->generated_contract;
         const chum_run_family *family =
             game_content_run_family((int)contract->family);
+        const chum_run_template *template =
+            game_contract_template(contract);
         (void)snprintf(
             mission_line, sizeof mission_line,
             "RUN: %s  REQ %02x/%02x  OPTIONAL %s",
-            family ? family->name : "UNKNOWN",
+            template ? template->name :
+            (family ? family->name : "UNKNOWN"),
             (unsigned int)(
                 contract->completed_mask & contract->objective_mask),
             (unsigned int)contract->objective_mask,

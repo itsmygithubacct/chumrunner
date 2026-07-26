@@ -142,6 +142,7 @@ static int campaign_routes_test(void)
     (void)printf(
         "PASS campaign-routes routes=%d missions=%d "
         "optional=%d/%d/%d total=%d families=%02x/%02x "
+        "templates=%06x/%06x "
         "matrix=%d physical=%d endings=%d pairs=%d "
         "roundtrips=%d ticks=%d hashes=%08x/%08x/%08x "
         "aggregate=%08x\n",
@@ -151,6 +152,7 @@ static int campaign_routes_test(void)
         report.high_optional_contracts,
         report.optional_contracts,
         report.median_family_mask, report.high_family_mask,
+        report.median_template_mask, report.high_template_mask,
         report.matrix_optional_contracts,
         report.physical_optional_contracts,
         report.ending_variants, report.deterministic_pairs,
@@ -347,9 +349,10 @@ static int contract_test(void)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS contracts generated=%d families=%d transitions=%d "
+        "PASS contracts generated=%d families=%d templates=%d transitions=%d "
         "rewards=%d..%d hash=%08x\n",
-        report.generated, report.playable_families, report.transitions,
+        report.generated, report.playable_families,
+        report.playable_templates, report.transitions,
         report.lowest_reward, report.highest_reward, report.hash);
     return EXIT_SUCCESS;
 }
@@ -434,11 +437,17 @@ static int content_breadth_test(void)
     (void)printf(
         "PASS content-breadth spells=%d spell-roles=%d "
         "spell-variants=%d hostiles=%d hostile-roles=%d "
-        "kinds=%d tactics=%d hostile-variants=%d turns=%d hash=%08x\n",
+        "kinds=%d tactics=%d hostile-variants=%d "
+        "run-templates=%d run-families=%d run-variants=%d "
+        "approaches=%d routes=%d roundtrips=%d "
+        "turns=%d hash=%08x\n",
         report.spell_records, report.spell_roles,
         report.spell_variants_per_role, report.enemy_records,
         report.enemy_roles, report.enemy_kinds,
         report.enemy_tactics, report.enemy_variants_per_role,
+        report.run_templates, report.run_families,
+        report.run_variants_per_family, report.run_approaches,
+        report.run_routes, report.run_roundtrips,
         report.seeded_turns, report.hash);
     return EXIT_SUCCESS;
 }
@@ -5111,7 +5120,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.55.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.56.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

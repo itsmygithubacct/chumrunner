@@ -34,11 +34,12 @@ EXPECTED_GROUPS = (
     "contacts",
     "clues",
     "run_families",
+    "run_templates",
     "key_items",
     "cinematics",
 )
 EXPECTED_POLICY_FINGERPRINT = (
-    "c9650dbdb46df0f53d2b1f070244673a0ad994157b708f2f698afe194ef8c9bd"
+    "30d1c9e77e9c82db1c62a15bf42acbdf028946cdabd8a921fb67f0c315e879f1"
 )
 CONTENT_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 

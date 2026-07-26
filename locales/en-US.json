@@ -4210,6 +4210,12 @@
       "context": "authored-content"
     },
     {
+      "id": "content.run_families.acquisition-run.optional_objective",
+      "kind": "text",
+      "source": "Trace a deniable handoff for the recovered asset.",
+      "context": "authored-content"
+    },
+    {
       "id": "content.run_families.bodyguard-run.name",
       "kind": "text",
       "source": "BODYGUARD",
@@ -4219,6 +4225,12 @@
       "id": "content.run_families.bodyguard-run.objective",
       "kind": "text",
       "source": "Hold a principal through contact and extract them alive.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_families.bodyguard-run.optional_objective",
+      "kind": "text",
+      "source": "Map a protected escape route for the principal.",
       "context": "authored-content"
     },
     {
@@ -4234,6 +4246,12 @@
       "context": "authored-content"
     },
     {
+      "id": "content.run_families.bounty-run.optional_objective",
+      "kind": "text",
+      "source": "Recover proof tying the target to the posted bounty.",
+      "context": "authored-content"
+    },
+    {
       "id": "content.run_families.courier-run.name",
       "kind": "text",
       "source": "COURIER",
@@ -4243,6 +4261,12 @@
       "id": "content.run_families.courier-run.objective",
       "kind": "text",
       "source": "Secure a package and deliver it before the handoff closes.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_families.courier-run.optional_objective",
+      "kind": "text",
+      "source": "Scout a covert handoff that protects the package trail.",
       "context": "authored-content"
     },
     {
@@ -4258,6 +4282,12 @@
       "context": "authored-content"
     },
     {
+      "id": "content.run_families.enforcement-run.optional_objective",
+      "kind": "text",
+      "source": "Document the pressure campaign before leaving.",
+      "context": "authored-content"
+    },
+    {
       "id": "content.run_families.extraction-run.name",
       "kind": "text",
       "source": "EXTRACTION",
@@ -4270,6 +4300,12 @@
       "context": "authored-content"
     },
     {
+      "id": "content.run_families.extraction-run.optional_objective",
+      "kind": "text",
+      "source": "Mark a safehouse corridor for the principal.",
+      "context": "authored-content"
+    },
+    {
       "id": "content.run_families.matrix-run.name",
       "kind": "text",
       "source": "MATRIX",
@@ -4279,6 +4315,390 @@
       "id": "content.run_families.matrix-run.objective",
       "kind": "text",
       "source": "Reach a live terminal and complete the assigned intrusion.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_families.matrix-run.optional_objective",
+      "kind": "text",
+      "source": "Map an offline exit before touching the live system.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.acquisition-bonded-cache.name",
+      "kind": "text",
+      "source": "BONDED CACHE",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.acquisition-bonded-cache.objective",
+      "kind": "text",
+      "source": "Open a guarded cache and carry its bonded asset to extraction.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.acquisition-bonded-cache.optional_objective",
+      "kind": "text",
+      "source": "Trace the cache's prior custodian before opening it.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.acquisition-clean-lift.name",
+      "kind": "text",
+      "source": "CLEAN LIFT",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.acquisition-clean-lift.objective",
+      "kind": "text",
+      "source": "Recover a protected asset without teaching its owner how it vanished.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.acquisition-clean-lift.optional_objective",
+      "kind": "text",
+      "source": "Identify a deniable handoff before touching the asset.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.acquisition-mirrored-key.name",
+      "kind": "text",
+      "source": "MIRRORED KEY",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.acquisition-mirrored-key.objective",
+      "kind": "text",
+      "source": "Recover a duplicated access key before both owners converge on the site.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.acquisition-mirrored-key.optional_objective",
+      "kind": "text",
+      "source": "Locate the mirror handoff before taking possession.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.bodyguard-cold-corridor.name",
+      "kind": "text",
+      "source": "COLD CORRIDOR",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.bodyguard-cold-corridor.objective",
+      "kind": "text",
+      "source": "Hold a clinic courier through contact and clear the district together.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.bodyguard-cold-corridor.optional_objective",
+      "kind": "text",
+      "source": "Mark a staffed medical fallback before the escort begins.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.bodyguard-live-shadow.name",
+      "kind": "text",
+      "source": "LIVE SHADOW",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.bodyguard-live-shadow.objective",
+      "kind": "text",
+      "source": "Keep a transit auditor unseen through a watched district and extract alive.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.bodyguard-live-shadow.optional_objective",
+      "kind": "text",
+      "source": "Survey a quiet fallback corridor before contact.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.bodyguard-siege-witness.name",
+      "kind": "text",
+      "source": "SIEGE WITNESS",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.bodyguard-siege-witness.objective",
+      "kind": "text",
+      "source": "Protect a public witness through an expected interception and extract alive.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.bodyguard-siege-witness.optional_objective",
+      "kind": "text",
+      "source": "Prepare a decoy handoff before the interception lands.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.bounty-live-warrant.name",
+      "kind": "text",
+      "source": "LIVE WARRANT",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.bounty-live-warrant.objective",
+      "kind": "text",
+      "source": "Corner a fugitive without drawing a district-wide response.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.bounty-live-warrant.optional_objective",
+      "kind": "text",
+      "source": "Recover the signed warrant chain before making contact.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.bounty-open-season.name",
+      "kind": "text",
+      "source": "OPEN SEASON",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.bounty-open-season.objective",
+      "kind": "text",
+      "source": "Reach a fortified target before competing claimants close the contract.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.bounty-open-season.optional_objective",
+      "kind": "text",
+      "source": "Tag the rival claimant route before the first exchange.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.bounty-proof-chain.name",
+      "kind": "text",
+      "source": "PROOF CHAIN",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.bounty-proof-chain.objective",
+      "kind": "text",
+      "source": "Neutralize a posted target and preserve a verifiable chain of proof.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.bounty-proof-chain.optional_objective",
+      "kind": "text",
+      "source": "Locate an independent witness to the posted claim.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.courier-ghost-drop.name",
+      "kind": "text",
+      "source": "GHOST DROP",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.courier-ghost-drop.objective",
+      "kind": "text",
+      "source": "Move an anonymous package to a broker-selected district handoff.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.courier-ghost-drop.optional_objective",
+      "kind": "text",
+      "source": "Audit the dead drop for a second tracker before delivery.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.courier-hot-parcel.name",
+      "kind": "text",
+      "source": "HOT PARCEL",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.courier-hot-parcel.objective",
+      "kind": "text",
+      "source": "Deliver a tracked package before its pursuers can seal the district exits.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.courier-hot-parcel.optional_objective",
+      "kind": "text",
+      "source": "Plant a false route marker before committing to extraction.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.courier-sealed-relay.name",
+      "kind": "text",
+      "source": "SEALED RELAY",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.courier-sealed-relay.objective",
+      "kind": "text",
+      "source": "Carry a sealed relay key through quiet streets before its signature expires.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.courier-sealed-relay.optional_objective",
+      "kind": "text",
+      "source": "Verify an unobserved handoff point before collecting the key.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.enforcement-account-freeze.name",
+      "kind": "text",
+      "source": "ACCOUNT FREEZE",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.enforcement-account-freeze.objective",
+      "kind": "text",
+      "source": "Cripple a hostile collection crew before its debt sweep finishes.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.enforcement-account-freeze.optional_objective",
+      "kind": "text",
+      "source": "Copy the collection route before the crew is confronted.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.enforcement-hard-eviction.name",
+      "kind": "text",
+      "source": "HARD EVICTION",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.enforcement-hard-eviction.objective",
+      "kind": "text",
+      "source": "Break an illegal checkpoint and leave employer proof at the site.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.enforcement-hard-eviction.optional_objective",
+      "kind": "text",
+      "source": "Record the checkpoint inventory before applying pressure.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.enforcement-public-notice.name",
+      "kind": "text",
+      "source": "PUBLIC NOTICE",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.enforcement-public-notice.objective",
+      "kind": "text",
+      "source": "Deliver visible pressure without giving security grounds for a sweep.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.enforcement-public-notice.optional_objective",
+      "kind": "text",
+      "source": "Document civilian exits before the demonstration begins.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.extraction-data-double.name",
+      "kind": "text",
+      "source": "DATA DOUBLE",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.extraction-data-double.objective",
+      "kind": "text",
+      "source": "Extract a hunted courier while a hostile mesh profile mirrors every move.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.extraction-data-double.optional_objective",
+      "kind": "text",
+      "source": "Stage a false safehouse route before the pursuit begins.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.extraction-hostile-perimeter.name",
+      "kind": "text",
+      "source": "HOSTILE PERIMETER",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.extraction-hostile-perimeter.objective",
+      "kind": "text",
+      "source": "Reach a stranded principal, hold the perimeter, and clear the district.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.extraction-hostile-perimeter.optional_objective",
+      "kind": "text",
+      "source": "Mark a safehouse corridor before the perimeter closes.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.extraction-willing-witness.name",
+      "kind": "text",
+      "source": "WILLING WITNESS",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.extraction-willing-witness.objective",
+      "kind": "text",
+      "source": "Reach a consenting witness and clear the district without exposing shelter.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.extraction-willing-witness.optional_objective",
+      "kind": "text",
+      "source": "Confirm a consent-safe fallback before making contact.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.matrix-countertrace.name",
+      "kind": "text",
+      "source": "COUNTERTRACE",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.matrix-countertrace.objective",
+      "kind": "text",
+      "source": "Beat an active trace into a fortified system and complete the intrusion.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.matrix-countertrace.optional_objective",
+      "kind": "text",
+      "source": "Seed a false origin before the trace acquires a lock.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.matrix-dead-drop-scrub.name",
+      "kind": "text",
+      "source": "DEAD-DROP SCRUB",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.matrix-dead-drop-scrub.objective",
+      "kind": "text",
+      "source": "Reach a public terminal and remove a compromised dead-drop route.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.matrix-dead-drop-scrub.optional_objective",
+      "kind": "text",
+      "source": "Fingerprint the backup node before altering the route.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.matrix-silent-audit.name",
+      "kind": "text",
+      "source": "SILENT AUDIT",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.matrix-silent-audit.objective",
+      "kind": "text",
+      "source": "Inspect a live system and leave its operator unaware of the access.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_templates.matrix-silent-audit.optional_objective",
+      "kind": "text",
+      "source": "Map an offline exit before loading the intrusion suite.",
       "context": "authored-content"
     },
     {
@@ -5530,6 +5950,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.authored.82b11bb8e1",
+      "kind": "text",
+      "source": "AUTHORED",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.available-accepted-zero-hp.14940f4c41",
       "kind": "text",
       "source": "AVAILABLE accepted zero HP",
@@ -5644,15 +6070,15 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.c-12s-10s-gross-c-03d.6f1d6861b7",
+      "id": "source.c-12-12s-10s-gross-c-03d.44ff007b65",
       "kind": "format",
-      "source": "%c %-12s %-10s GROSS C%03d",
+      "source": "%c %-12.12s %-10s GROSS C%03d",
       "context": "runtime-presentation"
     },
     {
-      "id": "source.c-12s-due-04d-d-hours.617f2d21de",
+      "id": "source.c-12-12s-due-04d-d-hours.e0e2330a4a",
       "kind": "format",
-      "source": "%c %-12s DUE %04d  %d HOURS",
+      "source": "%c %-12.12s DUE %04d  %d HOURS",
       "context": "runtime-presentation"
     },
     {
@@ -5722,9 +6148,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.c-6s-12s-11s-c-03d.9ffe3f96fc",
+      "id": "source.c-6s-12-12s-11s-c-03d.80af5e8daa",
       "kind": "format",
-      "source": "%c %-6s %-12s %-11s C%03d",
+      "source": "%c %-6s %-12.12s %-11s C%03d",
       "context": "runtime-presentation"
     },
     {
@@ -5887,6 +6313,12 @@
       "id": "source.canonical-save-round-trip.4e8cd3be2c",
       "kind": "text",
       "source": "canonical save round trip",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.canonical-template-round-trip.02f0561a18",
+      "kind": "text",
+      "source": "canonical template round trip",
       "context": "runtime-presentation"
     },
     {
@@ -6547,6 +6979,18 @@
       "id": "source.content-breadth-hostile-variants-are-incomplete.de3c073464",
       "kind": "text",
       "source": "content-breadth hostile variants are incomplete",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-run-template-coverage-is-incomplete.63dc0e1c8e",
+      "kind": "text",
+      "source": "content-breadth run-template coverage is incomplete",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-run-template-metadata-is-invalid.5c20006b23",
+      "kind": "text",
+      "source": "content-breadth run-template metadata is invalid",
       "context": "runtime-presentation"
     },
     {
@@ -11620,6 +12064,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.run-template-has-no-playable-seed.09fe9c0d46",
+      "kind": "text",
+      "source": "run template has no playable seed",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.run-the-common-drill-with-1-combat-2.52d87f9322",
       "kind": "text",
       "source": "Run the common drill with 1 Combat, 2 Matrix, or 3 Magic.",
@@ -11791,6 +12241,12 @@
       "id": "source.s-140s.695b3e501f",
       "kind": "format",
       "source": "%s // %.140s",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.s-42s-s-r-d-d-d-req.f3ff393f15",
+      "kind": "format",
+      "source": "%s %.42s // %s R%d D%d // REQ %02x/%02x // OPT %s",
       "context": "runtime-presentation"
     },
     {
@@ -13498,12 +13954,6 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.target-s-risk-d-due-d-req-02x.ca70c1f2c6",
-      "kind": "format",
-      "source": "TARGET %s // RISK %d // DUE %d // REQ %02x/%02x // OPT %s",
-      "context": "runtime-presentation"
-    },
-    {
       "id": "source.target-s-risk-d-state-s.8add8e4b80",
       "kind": "format",
       "source": "TARGET %s // RISK %d // STATE %s",
@@ -14662,9 +15112,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.world-contract-family-d-failed-at-s-mode.989c93a90a",
+      "id": "source.world-contract-template-d-failed-at-s-mode.329d5e474c",
       "kind": "format",
-      "source": "world contract family=%d failed at %s (mode=%d area=%d state=%d objectives=%02x/%02x): %.40s",
+      "source": "world contract template=%d failed at %s (mode=%d area=%d state=%d objectives=%02x/%02x): %.40s",
       "context": "runtime-presentation"
     },
     {

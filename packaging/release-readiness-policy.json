@@ -80,7 +80,7 @@
           "--version"
         ],
         "required_output": [
-          "chumrunner 0.55.0"
+          "chumrunner 0.56.0"
         ]
       },
       {
@@ -116,7 +116,7 @@
         ],
         "required_output": [
           "PASS campaign-routes",
-          "aggregate=268ac4ae"
+          "aggregate=147cebc6"
         ]
       },
       {

@@ -10,6 +10,7 @@
       "optional_cycles": 0,
       "optional_contracts": 0,
       "family_mask": "00",
+      "template_mask": "000000",
       "finale_choice": 0,
       "ending": "breakwater"
     },
@@ -19,6 +20,7 @@
       "optional_cycles": 1,
       "optional_contracts": 7,
       "family_mask": "7f",
+      "template_mask": "092492",
       "finale_choice": 2,
       "ending": "glass-harbor"
     },
@@ -28,14 +30,16 @@
       "optional_cycles": 3,
       "optional_contracts": 21,
       "family_mask": "7f",
+      "template_mask": "1fffff",
       "finale_choice": 3,
       "ending": "price-of-friends"
     }
   ],
   "optional_work": {
     "run_families": 7,
+    "run_templates": 21,
     "seed_attempts": 64,
-    "seed_stride": 7,
+    "seed_stride": 21,
     "cycle_stride": 700,
     "median_seed_base": 7000,
     "high_seed_base": 14000,
@@ -60,9 +64,9 @@
     "soak_ticks_total": 12288,
     "ending_variants": 3,
     "low_hash": "60fd26b6",
-    "median_hash": "b832fd8b",
-    "high_hash": "f346b7b2",
-    "aggregate_hash": "268ac4ae"
+    "median_hash": "d026982e",
+    "high_hash": "d3c7be64",
+    "aggregate_hash": "147cebc6"
   },
   "acceptance": {
     "make_target": "test-campaign-routes",

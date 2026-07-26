@@ -28,6 +28,7 @@ HUMAN_FIELDS = {
     "message",
     "name",
     "objective",
+    "optional_objective",
     "outcome",
     "prompt",
     "quiet_outcome",

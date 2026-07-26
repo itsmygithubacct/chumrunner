@@ -44,11 +44,32 @@ HOSTILE_KINDS = (
     "matrix-linked",
 )
 HOSTILE_TACTICS = ("pressure", "guard", "opportunist")
-EXPECTED_HASH = "6dfae325"
+RUN_FAMILIES = (
+    "bodyguard-run",
+    "bounty-run",
+    "courier-run",
+    "enforcement-run",
+    "matrix-run",
+    "acquisition-run",
+    "extraction-run",
+)
+RUN_APPROACHES = ("discreet", "standard", "contested")
+RUN_MECHANIC_FIELDS = (
+    "reward_delta",
+    "risk_delta",
+    "opposition_delta",
+    "deadline_delta",
+    "quiet_bonus_percent",
+    "collateral_pay_percent",
+    "optional_bonus_percent",
+)
+EXPECTED_HASH = "8305df72"
 EXPECTED_OUTPUT = (
     "PASS content-breadth spells=18 spell-roles=6 spell-variants=3 "
     "hostiles=36 hostile-roles=12 kinds=6 tactics=3 "
-    "hostile-variants=3 turns=1000 hash=6dfae325"
+    "hostile-variants=3 run-templates=21 run-families=7 "
+    "run-variants=3 approaches=3 routes=21 roundtrips=21 "
+    "turns=1000 hash=8305df72"
 )
 SUPPORT_PATHS = (
     "docs/content-breadth.md",
@@ -89,6 +110,9 @@ def load_inputs(root: Path) -> dict[str, object]:
         "campaign": load_json(root / "content/campaign.json"),
         "game_header": (root / "src/game.h").read_text(encoding="utf-8"),
         "game_source": (root / "src/game.c").read_text(encoding="utf-8"),
+        "contracts_source": (
+            root / "src/contracts.c"
+        ).read_text(encoding="utf-8"),
         "content_source": (root / "src/content.c").read_text(encoding="utf-8"),
         "compiler_source": (
             root / "tools/compile_game_content.py"
@@ -112,6 +136,7 @@ def validate(
     campaign: object,
     game_header: str,
     game_source: str,
+    contracts_source: str,
     content_source: str,
     compiler_source: str,
     main_source: str,
@@ -129,6 +154,7 @@ def validate(
             "release",
             "spells",
             "hostiles",
+            "run_templates",
             "runtime",
             "release_support",
         },
@@ -137,7 +163,7 @@ def validate(
     if (
         root["schema_version"] != 1
         or root["contract"] != "chumrunner-content-breadth-v1"
-        or root["release"] != "0.55.0"
+        or root["release"] != "0.56.0"
     ):
         fail("content breadth policy identity differs")
 
@@ -183,6 +209,19 @@ def validate(
     ):
         fail("hostile breadth targets differ")
 
+    run_policy = exact_object(
+        root["run_templates"],
+        {"records", "families", "approaches", "variants_per_family"},
+        "run-template policy",
+    )
+    exact_strings(run_policy["families"], RUN_FAMILIES, "run families")
+    exact_strings(run_policy["approaches"], RUN_APPROACHES, "run approaches")
+    if (
+        run_policy["records"] != 21
+        or run_policy["variants_per_family"] != 3
+    ):
+        fail("run-template breadth targets differ")
+
     runtime = exact_object(
         root["runtime"],
         {
@@ -190,6 +229,8 @@ def validate(
             "command",
             "make_target",
             "seeded_enemy_turns",
+            "seeded_template_routes",
+            "canonical_template_roundtrips",
             "hash",
             "expected_output",
         },
@@ -200,6 +241,8 @@ def validate(
         "command": "--content-breadth-test",
         "make_target": "test-content-breadth",
         "seeded_enemy_turns": 1000,
+        "seeded_template_routes": 21,
+        "canonical_template_roundtrips": 21,
         "hash": EXPECTED_HASH,
         "expected_output": EXPECTED_OUTPUT,
     }:
@@ -213,10 +256,13 @@ def validate(
     )
     spells = campaign_root.get("spells")
     enemies = campaign_root.get("enemies")
+    templates = campaign_root.get("run_templates")
     if not isinstance(spells, list) or len(spells) != 18:
         fail("campaign spell record count differs")
     if not isinstance(enemies, list) or len(enemies) != 36:
         fail("campaign hostile record count differs")
+    if not isinstance(templates, list) or len(templates) != 21:
+        fail("campaign run-template record count differs")
 
     spell_counts = {role: 0 for role in SPELL_ROLES}
     spell_ids: set[str] = set()
@@ -266,16 +312,56 @@ def validate(
     if kinds != set(HOSTILE_KINDS) or tactics != set(HOSTILE_TACTICS):
         fail("campaign hostile coverage is incomplete")
 
+    template_counts = {family: 0 for family in RUN_FAMILIES}
+    template_approaches = {family: set() for family in RUN_FAMILIES}
+    template_signatures = {family: set() for family in RUN_FAMILIES}
+    template_ids: set[str] = set()
+    for index, record in enumerate(templates):
+        if not isinstance(record, dict):
+            fail("campaign run-template record is not an object")
+        identifier = record.get("id")
+        family = record.get("family")
+        approach = record.get("approach")
+        if not isinstance(identifier, str) or identifier in template_ids:
+            fail("campaign run-template IDs are invalid or duplicated")
+        if not isinstance(family, str) or family not in template_counts:
+            fail("campaign run-template family is invalid")
+        if not isinstance(approach, str) or approach not in RUN_APPROACHES:
+            fail("campaign run-template approach is invalid")
+        if RUN_FAMILIES[index // 3] != family:
+            fail("campaign run templates are not grouped by family")
+        signature = tuple(record.get(field) for field in RUN_MECHANIC_FIELDS)
+        if (
+            not all(type(value) is int for value in signature)
+            or signature in template_signatures[str(family)]
+        ):
+            fail("campaign run-template mechanics are invalid or duplicated")
+        template_ids.add(identifier)
+        template_counts[str(family)] += 1
+        template_approaches[str(family)].add(str(approach))
+        template_signatures[str(family)].add(signature)
+    if set(template_counts.values()) != {3}:
+        fail("campaign does not provide three templates per run family")
+    if any(
+        approaches != set(RUN_APPROACHES)
+        for approaches in template_approaches.values()
+    ):
+        fail("campaign run families lack the full approach matrix")
+
     require_tokens(
         compiler_source,
         (
             'spells = require_list(root, "spells", 18)',
             'enemies = require_list(root, "enemies", 36)',
+            'run_templates = require_list(root, "run_templates", 21)',
             '"kind", "tactic",',
             '"breacher", "suppressor", "controller", "saboteur", "adept",',
             '"enemy roles must provide exactly three variants"',
             '"enemy role variants must cover all three tactics"',
             '"spells must provide three records for every functional role"',
+            '"run families must provide exactly three templates"',
+            '"run family templates must cover all three approaches"',
+            "CHUM_GENERATED_RUN_TEMPLATES[CHUM_RUN_TEMPLATE_COUNT]",
         ),
         "content compiler breadth contract",
     )
@@ -287,11 +373,15 @@ def validate(
             "#define CHUM_ENEMY_ROLE_COUNT 12",
             "#define CHUM_ENEMY_KIND_COUNT 6",
             "#define CHUM_ENEMY_TACTIC_COUNT 3",
+            "#define CHUM_RUN_TEMPLATE_VARIANTS 3",
+            "#define CHUM_RUN_TEMPLATE_COUNT 21",
             "CHUM_AI_BREACHER = 6",
             "CHUM_AI_MATRIX_LINKED = 11",
             "CHUM_ENEMY_OPPORTUNIST = 2",
             "chum_enemy_kind kind;",
             "chum_enemy_tactic tactic;",
+            "typedef struct chum_run_template",
+            "chum_run_approach approach;",
         ),
         "runtime breadth types",
     )
@@ -302,6 +392,8 @@ def validate(
             "enemy_role_counts[index] != 3",
             "compiled enemy role variants are incomplete",
             "compiled enemy setting-kind coverage is incomplete",
+            "compiled run-template coverage is incomplete",
+            "game_content_run_template(int index)",
         ),
         "compiled-content breadth validation",
     )
@@ -318,8 +410,25 @@ def validate(
             "archetype->ai == CHUM_AI_MATRIX_LINKED",
             "game_content_breadth_selftest(",
             "seeded AI replay did not cover every hostile variant",
+            "content-breadth run-template coverage is incomplete",
+            "game_contract_world_selftest(error, error_size)",
         ),
         "hostile behavior breadth",
+    )
+    require_tokens(
+        contracts_source,
+        (
+            "game_contract_template_index(",
+            "template->reward_delta",
+            "template->risk_delta",
+            "template->opposition_delta",
+            "template->deadline_delta",
+            "template->quiet_bonus_percent",
+            "template->collateral_pay_percent",
+            "template->optional_bonus_percent",
+            "not every run template was playable",
+        ),
+        "run-template behavior breadth",
     )
     require_tokens(
         main_source,
@@ -357,7 +466,16 @@ def validate(
     ):
         require_tokens(
             text,
-            ("18", "36", "12 tactical roles", "pressure", "opportunist"),
+            (
+                "18",
+                "36",
+                "12 tactical roles",
+                "21",
+                "discreet",
+                "contested",
+                "pressure",
+                "opportunist",
+            ),
             label,
         )
 
@@ -381,6 +499,9 @@ def validate(
         "hostile_roles": len(enemy_counts),
         "kinds": len(kinds),
         "tactics": len(tactics),
+        "run_templates": len(templates),
+        "run_families": len(template_counts),
+        "run_approaches": len(RUN_APPROACHES),
         "support": len(SUPPORT_PATHS),
     }
 
@@ -469,6 +590,9 @@ def main() -> int:
         f"hostiles={result['hostiles']} "
         f"hostile-roles={result['hostile_roles']} "
         f"kinds={result['kinds']} tactics={result['tactics']} "
+        f"run-templates={result['run_templates']} "
+        f"run-families={result['run_families']} "
+        f"approaches={result['run_approaches']} "
         f"native={native} archive={packaged} hash={EXPECTED_HASH}"
     )
     return 0

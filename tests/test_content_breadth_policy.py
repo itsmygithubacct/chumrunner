@@ -51,6 +51,9 @@ class ContentBreadthPolicyTests(unittest.TestCase):
                 "hostile_roles": 12,
                 "kinds": 6,
                 "tactics": 3,
+                "run_templates": 21,
+                "run_families": 7,
+                "run_approaches": 3,
                 "support": 2,
             },
         )
@@ -72,6 +75,41 @@ class ContentBreadthPolicyTests(unittest.TestCase):
         campaign["enemies"][0]["ai"] = "missing-role"
         with self.assertRaisesRegex(ValueError, "hostile role is invalid"):
             self.validate(campaign=campaign)
+
+    def test_rejects_missing_run_template(self) -> None:
+        campaign = copy.deepcopy(self.sources["campaign"])
+        campaign["run_templates"].pop()
+        with self.assertRaisesRegex(ValueError, "run-template record count"):
+            self.validate(campaign=campaign)
+
+    def test_rejects_non_string_run_template_dimensions(self) -> None:
+        for field, message in (
+            ("family", "family is invalid"),
+            ("approach", "approach is invalid"),
+        ):
+            with self.subTest(field=field):
+                campaign = copy.deepcopy(self.sources["campaign"])
+                campaign["run_templates"][0][field] = []
+                with self.assertRaisesRegex(ValueError, message):
+                    self.validate(campaign=campaign)
+
+    def test_rejects_duplicate_run_template_mechanics(self) -> None:
+        campaign = copy.deepcopy(self.sources["campaign"])
+        source = campaign["run_templates"][0]
+        duplicate = campaign["run_templates"][1]
+        for field in CONTENT_BREADTH.RUN_MECHANIC_FIELDS:
+            duplicate[field] = source[field]
+        with self.assertRaisesRegex(ValueError, "mechanics"):
+            self.validate(campaign=campaign)
+
+    def test_rejects_removed_run_template_behavior(self) -> None:
+        source = self.sources["contracts_source"].replace(
+            "template->deadline_delta",
+            "template->risk_delta",
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "run-template behavior"):
+            self.validate(contracts_source=source)
 
     def test_rejects_removed_runtime_behavior(self) -> None:
         source = self.sources["game_source"].replace(

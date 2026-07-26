@@ -30,11 +30,13 @@ PROFILE_KEYS = {
     "optional_cycles",
     "optional_contracts",
     "family_mask",
+    "template_mask",
     "finale_choice",
     "ending",
 }
 OPTIONAL_KEYS = {
     "run_families",
+    "run_templates",
     "seed_attempts",
     "seed_stride",
     "cycle_stride",
@@ -71,6 +73,7 @@ EXPECTED_PROFILES = [
         "optional_cycles": 0,
         "optional_contracts": 0,
         "family_mask": "00",
+        "template_mask": "000000",
         "finale_choice": 0,
         "ending": "breakwater",
     },
@@ -80,6 +83,7 @@ EXPECTED_PROFILES = [
         "optional_cycles": 1,
         "optional_contracts": 7,
         "family_mask": "7f",
+        "template_mask": "092492",
         "finale_choice": 2,
         "ending": "glass-harbor",
     },
@@ -89,14 +93,16 @@ EXPECTED_PROFILES = [
         "optional_cycles": 3,
         "optional_contracts": 21,
         "family_mask": "7f",
+        "template_mask": "1fffff",
         "finale_choice": 3,
         "ending": "price-of-friends",
     },
 ]
 EXPECTED_OPTIONAL = {
     "run_families": 7,
+    "run_templates": 21,
     "seed_attempts": 64,
-    "seed_stride": 7,
+    "seed_stride": 21,
     "cycle_stride": 700,
     "median_seed_base": 7000,
     "high_seed_base": 14000,
@@ -121,9 +127,9 @@ EXPECTED_REPLAY = {
     "soak_ticks_total": 12288,
     "ending_variants": 3,
     "low_hash": "60fd26b6",
-    "median_hash": "b832fd8b",
-    "high_hash": "f346b7b2",
-    "aggregate_hash": "268ac4ae",
+    "median_hash": "d026982e",
+    "high_hash": "d3c7be64",
+    "aggregate_hash": "147cebc6",
 }
 EXPECTED_ACCEPTANCE = {
     "make_target": "test-campaign-routes",
@@ -136,10 +142,11 @@ EXPECTED_ACCEPTANCE = {
 EXPECTED_OUTPUT = (
     "PASS campaign-routes routes=3 missions=36 "
     "optional=0/7/21 total=28 families=7f/7f "
+    "templates=092492/1fffff "
     "matrix=4 physical=24 endings=3 pairs=3 "
     "roundtrips=6 ticks=12288 "
-    "hashes=60fd26b6/b832fd8b/f346b7b2 "
-    "aggregate=268ac4ae\n"
+    "hashes=60fd26b6/d026982e/d3c7be64 "
+    "aggregate=147cebc6\n"
 )
 SUPPORT_PATHS = (
     "docs/campaign-route-replays.md",
@@ -273,10 +280,12 @@ def validate(
         header,
         (
             "typedef struct chum_campaign_route_report",
+            "uint32_t median_template_mask;",
+            "uint32_t high_template_mask;",
             "GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0x60fd26b6)",
-            "GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0xb832fd8b)",
-            "GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC UINT32_C(0xf346b7b2)",
-            "GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0x268ac4ae)",
+            "GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0xd026982e)",
+            "GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC UINT32_C(0xd3c7be64)",
+            "GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0x147cebc6)",
             "game_campaign_route_selftest(",
         ),
         "campaign route API",
@@ -288,7 +297,10 @@ def validate(
             '"median", 1, UINT32_C(7000), 2,',
             '"high", 3, UINT32_C(14000), 3,',
             "CAMPAIGN_OPTIONAL_SEED_ATTEMPTS = 64",
+            "attempt * CHUM_RUN_TEMPLATE_COUNT",
             "cycle * 700 + family",
+            "result.median_template_mask != UINT32_C(0x092492)",
+            "result.high_template_mask !=",
             "prepare_campaign_route_crew(game)",
             "CAMPAIGN_ROUTE_SOAK_TICKS = 4096",
             "game_campaign_route_selftest(",
@@ -357,7 +369,7 @@ def validate(
             "./$(BIN) --campaign-routes-test",
             "campaign-route-policy:",
             "--archive $(DIST_ARCHIVE)",
-            "chumrunner-0.55.0.tar.gz",
+            "chumrunner-0.56.0.tar.gz",
         ),
         "campaign route build wiring",
     )
@@ -365,8 +377,8 @@ def validate(
         ci_source,
         (
             "run: make release-gate",
-            "dist/chumrunner-0.55.0.tar.gz",
-            "dist/chumrunner-0.55.0.tar.gz.sha256",
+            "dist/chumrunner-0.56.0.tar.gz",
+            "dist/chumrunner-0.56.0.tar.gz.sha256",
         ),
         "campaign route CI wiring",
     )

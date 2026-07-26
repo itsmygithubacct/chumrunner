@@ -26,7 +26,8 @@ CREW_SPAWNS = ((1, 1), (1, 3), (1, 5))
 ENEMY_SPAWNS = ((8, 1), (8, 5), (6, 3))
 ROOT_FIELDS = frozenset({
     "schema_version", "areas", "factions", "contacts", "clues",
-    "run_families", "key_items", "missions", "dialogues", "interludes",
+    "run_families", "run_templates", "key_items", "missions", "dialogues",
+    "interludes",
     "items", "equipment", "spells", "cyberdecks", "programs",
     "matrix_files", "matrix_ice", "matrix_objectives", "matrix_systems",
     "ammunition", "vendors", "runner_ai_profiles", "starter_archetypes",
@@ -60,6 +61,15 @@ RECORD_SCHEMAS = {
             "id", "name", "objective", "optional_objective",
             "base_reward", "base_risk", "objectives",
             "optional_objectives", "quiet_outcome", "alternate_outcome",
+        }),
+        frozenset(),
+    ),
+    "run_templates": (
+        frozenset({
+            "id", "family", "approach", "name", "objective",
+            "optional_objective", "reward_delta", "risk_delta",
+            "opposition_delta", "deadline_delta", "quiet_bonus_percent",
+            "collateral_pay_percent", "optional_bonus_percent",
         }),
         frozenset(),
     ),
@@ -313,6 +323,7 @@ def validate(root: object) -> dict[str, object]:
     contacts = require_list(root, "contacts", 12)
     clues = require_list(root, "clues", 14)
     run_families = require_list(root, "run_families", 7)
+    run_templates = require_list(root, "run_templates", 21)
     key_items = require_list(root, "key_items", 12)
     starter_archetypes = require_list(root, "starter_archetypes", 3)
     enemies = require_list(root, "enemies", 36)
@@ -332,7 +343,7 @@ def validate(root: object) -> dict[str, object]:
             "matrix_ice", "matrix_objectives", "matrix_systems",
             "ammunition", "vendors", "runner_ai_profiles",
             "starter_archetypes", "enemies", "factions", "contacts",
-            "clues", "run_families", "key_items"):
+            "clues", "run_families", "run_templates", "key_items"):
         for record in require_list(root, group_name):
             if not isinstance(record, dict):
                 fail(f"{group_name} entries must be objects")
@@ -447,6 +458,102 @@ def validate(root: object) -> dict[str, object]:
         for key in ("quiet_outcome", "alternate_outcome"):
             if type(family.get(key)) is not bool:
                 fail(f"run family {index} {key} must be a boolean")
+    template_approaches = {"discreet", "standard", "contested"}
+    template_counts = [0] * len(run_families)
+    template_approach_masks = [set() for _ in run_families]
+    template_signatures = [set() for _ in run_families]
+    for index, template in enumerate(run_templates):
+        if not isinstance(template, dict):
+            fail(f"run template {index} must be an object")
+        family_id = template.get("family")
+        if not isinstance(family_id, str) or family_id not in family_index:
+            fail(f"run template {index} family is unknown")
+        family_id_index = family_index[family_id]
+        if family_id_index != index // 3:
+            fail("run templates must be grouped three per family")
+        approach = template.get("approach")
+        if (
+            not isinstance(approach, str)
+            or approach not in template_approaches
+        ):
+            fail(f"run template {index} approach is invalid")
+        check_text(template.get("name"), f"run template {index} name", 24)
+        check_text(
+            template.get("objective"),
+            f"run template {index} objective",
+            95,
+        )
+        check_text(
+            template.get("optional_objective"),
+            f"run template {index} optional_objective",
+            95,
+        )
+        reward_delta = check_integer(
+            template.get("reward_delta"),
+            f"run template {index} reward_delta",
+            -50,
+            100,
+        )
+        risk_delta = check_integer(
+            template.get("risk_delta"),
+            f"run template {index} risk_delta",
+            -2,
+            3,
+        )
+        opposition_delta = check_integer(
+            template.get("opposition_delta"),
+            f"run template {index} opposition_delta",
+            -1,
+            2,
+        )
+        deadline_delta = check_integer(
+            template.get("deadline_delta"),
+            f"run template {index} deadline_delta",
+            -8,
+            12,
+        )
+        quiet_bonus = check_integer(
+            template.get("quiet_bonus_percent"),
+            f"run template {index} quiet_bonus_percent",
+            0,
+            25,
+        )
+        collateral_pay = check_integer(
+            template.get("collateral_pay_percent"),
+            f"run template {index} collateral_pay_percent",
+            25,
+            75,
+        )
+        optional_bonus = check_integer(
+            template.get("optional_bonus_percent"),
+            f"run template {index} optional_bonus_percent",
+            5,
+            25,
+        )
+        signature = (
+            reward_delta,
+            risk_delta,
+            opposition_delta,
+            deadline_delta,
+            quiet_bonus,
+            collateral_pay,
+            optional_bonus,
+        )
+        if signature in template_signatures[family_id_index]:
+            fail(
+                f"run family {family_id_index} templates duplicate "
+                "mechanical terms"
+            )
+        template_signatures[family_id_index].add(signature)
+        template_approach_masks[family_id_index].add(approach)
+        template_counts[family_id_index] += 1
+    if any(count != 3 for count in template_counts):
+        fail("run families must provide exactly three templates")
+    if any(
+        approaches != template_approaches
+        for approaches in template_approach_masks
+    ):
+        fail("run family templates must cover all three approaches")
     family_coverage = 0
     valid_runner_postures = {"hold", "follow", "aggressive"}
     valid_retreat_rules = {"health", "pressure", "isolation"}
@@ -1873,6 +1980,32 @@ def emit(root: dict[str, object]) -> str:
             f"{optional_objective_mask}, "
             f"{str(family['quiet_outcome']).lower()}, "
             f"{str(family['alternate_outcome']).lower()}}},"
+        )
+    lines.extend(["};", ""])
+    approach_ids = {
+        "discreet": "CHUM_RUN_APPROACH_DISCREET",
+        "standard": "CHUM_RUN_APPROACH_STANDARD",
+        "contested": "CHUM_RUN_APPROACH_CONTESTED",
+    }
+    lines.append(
+        "static const chum_run_template "
+        "CHUM_GENERATED_RUN_TEMPLATES[CHUM_RUN_TEMPLATE_COUNT] = {"
+    )
+    for template in root["run_templates"]:
+        lines.append(
+            f"    {{{c_string(template['id'])}, "
+            f"{c_string(template['name'])}, "
+            f"{c_string(template['objective'])}, "
+            f"{c_string(template['optional_objective'])}, "
+            f"{family_index[template['family']]}, "
+            f"{approach_ids[template['approach']]}, "
+            f"{template['reward_delta']}, "
+            f"{template['risk_delta']}, "
+            f"{template['opposition_delta']}, "
+            f"{template['deadline_delta']}, "
+            f"{template['quiet_bonus_percent']}, "
+            f"{template['collateral_pay_percent']}, "
+            f"{template['optional_bonus_percent']}}},"
         )
     lines.extend(["};", ""])
     posture_ids = {

@@ -5038,12 +5038,14 @@ static game_event area_contract_opportunity_action(
 {
     chum_contract *contract;
     const chum_run_family *family;
+    const chum_run_template *template;
     const chum_area *safehouse;
     uint32_t required_before_extraction;
     if (!game || !action || !action->contract_opportunity)
         return GAME_EVENT_NONE;
     contract = &game->generated_contract;
     family = game_content_run_family((int)contract->family);
+    template = game_contract_template(contract);
     if (game->story_contract.state == CHUM_CONTRACT_ACTIVE ||
         contract->state != CHUM_CONTRACT_ACTIVE || !family ||
         !game_in_district(game, contract->target_area) ||
@@ -5060,7 +5062,8 @@ static game_event area_contract_opportunity_action(
         (void)snprintf(
             game->message, sizeof game->message,
             "OPTIONAL: %.46s // bonus and route banked.",
-            family->optional_objective);
+            template ? template->optional_objective :
+                       family->optional_objective);
         return GAME_EVENT_REWARD;
     }
     if ((contract->objective_mask & CHUM_OBJECTIVE_EXTRACT) == 0u ||
@@ -5068,7 +5071,8 @@ static game_event area_contract_opportunity_action(
         (void)snprintf(
             game->message, sizeof game->message,
             "Optional objective banked: %.58s",
-            family->optional_objective);
+            template ? template->optional_objective :
+                       family->optional_objective);
         return GAME_EVENT_CONFIRM;
     }
     required_before_extraction =
@@ -13732,15 +13736,15 @@ static bool complete_matrix_objective_script(game_state *game)
 }
 
 static bool fail_contract_world_test(char *error, size_t error_size,
-                                     int family, const char *step,
+                                     int template_id, const char *step,
                                      const game_state *game)
 {
     if (error && error_size)
         (void)snprintf(
             error, error_size,
-            "world contract family=%d failed at %s "
+            "world contract template=%d failed at %s "
             "(mode=%d area=%d state=%d objectives=%02x/%02x): %.40s",
-            family, step, game ? (int)game->mode : -1,
+            template_id, step, game ? (int)game->mode : -1,
             game ? game->area_id : -1,
             game ? (int)game->generated_contract.state : -1,
             game ? (unsigned int)game->generated_contract.completed_mask : 0u,
@@ -13749,77 +13753,125 @@ static bool fail_contract_world_test(char *error, size_t error_size,
     return false;
 }
 
+static bool run_contract_world_template(
+    int expected_template, uint32_t seed,
+    char *error, size_t error_size)
+{
+    game_state game;
+    game_state restored;
+    chum_contract contract;
+    uint8_t payload[GAME_SAVE_BYTES];
+    int expected_family =
+        expected_template / CHUM_RUN_TEMPLATE_VARIANTS;
+    int target_area;
+    int adjacent_area;
+    int crew;
+    game_init(&game);
+    game.contact_mask =
+        (UINT32_C(1) << CHUM_CONTACT_COUNT) - UINT32_C(1);
+    game.map_mask =
+        (UINT32_C(1) << CHUM_AREA_COUNT) - UINT32_C(1);
+    for (crew = 0; crew < CHUM_CREW_COUNT; ++crew) {
+        game.crew[crew].hp = game.crew[crew].max_hp;
+        game.crew[crew].stun = 0;
+    }
+    if (!game_contract_generate(&game, seed) ||
+        (int)game.generated_contract.family != expected_family ||
+        game_contract_template_index(&game.generated_contract) !=
+            expected_template)
+        return fail_contract_world_test(
+            error, error_size, expected_template, "generation", &game);
+    if (game_contract_negotiate(&game, false) == GAME_EVENT_NONE ||
+        game_contract_accept(&game) == GAME_EVENT_NONE ||
+        game_contract_activate(&game) == GAME_EVENT_NONE)
+        return fail_contract_world_test(
+            error, error_size, expected_template, "activation", &game);
+    if (game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, payload, sizeof payload) ||
+        game_contract_template_index(&restored.generated_contract) !=
+            expected_template)
+        return fail_contract_world_test(
+            error, error_size, expected_template,
+            "canonical template round trip", &game);
+    game = restored;
+    contract = game.generated_contract;
+    target_area = contract.target_area;
+    if (!travel_to_area(&game, target_area))
+        return fail_contract_world_test(
+            error, error_size, expected_template, "travel", &game);
+    if ((contract.objective_mask & CHUM_OBJECTIVE_MATRIX) != 0u) {
+        if (!route_world_to(&game, 'T') ||
+            game_enter_matrix(&game) != GAME_EVENT_MATRIX ||
+            !complete_matrix_objective_script(&game))
+            return fail_contract_world_test(
+                error, error_size, expected_template, "matrix", &game);
+    } else {
+        if (!route_world_to(&game, 'J'))
+            return fail_contract_world_test(
+                error, error_size, expected_template, "objective", &game);
+        if (game.mode == GAME_MODE_ENCOUNTER &&
+            !resolve_scripted_encounter(&game))
+            return fail_contract_world_test(
+                error, error_size, expected_template, "encounter", &game);
+    }
+    if ((contract.objective_mask & CHUM_OBJECTIVE_EXTRACT) != 0u) {
+        adjacent_area =
+            target_area +
+            (target_area + 1 < CHUM_DISTRICT_COUNT ? 1 : -1);
+        if (!travel_to_area(&game, adjacent_area))
+            return fail_contract_world_test(
+                error, error_size, expected_template, "extraction", &game);
+    }
+    if (game.generated_contract.state != CHUM_CONTRACT_SUCCESS)
+        return fail_contract_world_test(
+            error, error_size, expected_template, "resolution", &game);
+    if (game_open_terminal(&game) == GAME_EVENT_NONE ||
+        game_terminal_move(&game, 0, 1) == GAME_EVENT_NONE ||
+        game_terminal_action(&game) == GAME_EVENT_NONE ||
+        game.generated_contract.state != CHUM_CONTRACT_SETTLED ||
+        game.contract_history_count != 1 ||
+        (int)game.contract_history[0].family != expected_family ||
+        game_contract_template_index(&game.contract_history[0]) !=
+            expected_template ||
+        game.contract_history[0].settled_reward <= 0)
+        return fail_contract_world_test(
+            error, error_size, expected_template, "terminal settlement",
+            &game);
+    return game_validate(&game, error, error_size);
+}
+
 bool game_contract_world_selftest(char *error, size_t error_size)
 {
-    int expected_family;
-    for (expected_family = 0;
-         expected_family < CHUM_RUN_FAMILY_COUNT; ++expected_family) {
-        game_state game;
-        chum_contract contract;
-        int target_area;
-        int adjacent_area;
-        int crew;
-        game_init(&game);
-        game.contact_mask =
-            (UINT32_C(1) << CHUM_CONTACT_COUNT) - UINT32_C(1);
-        game.map_mask =
-            (UINT32_C(1) << CHUM_AREA_COUNT) - UINT32_C(1);
-        for (crew = 0; crew < CHUM_CREW_COUNT; ++crew) {
-            game.crew[crew].hp = game.crew[crew].max_hp;
-            game.crew[crew].stun = 0;
+    enum { CONTRACT_TEMPLATE_SEED_ATTEMPTS = 64 };
+    char candidate_error[160] = {0};
+    int expected_template;
+    for (expected_template = 0;
+         expected_template < CHUM_RUN_TEMPLATE_COUNT; ++expected_template) {
+        int expected_family =
+            expected_template / CHUM_RUN_TEMPLATE_VARIANTS;
+        int expected_variant =
+            expected_template % CHUM_RUN_TEMPLATE_VARIANTS;
+        int attempt;
+        for (attempt = 0;
+             attempt < CONTRACT_TEMPLATE_SEED_ATTEMPTS; ++attempt) {
+            uint32_t seed =
+                (uint32_t)expected_family +
+                (uint32_t)CHUM_RUN_FAMILY_COUNT *
+                    (uint32_t)(expected_variant +
+                               CHUM_RUN_TEMPLATE_VARIANTS) +
+                (uint32_t)attempt *
+                    (uint32_t)CHUM_RUN_TEMPLATE_COUNT;
+            if (run_contract_world_template(
+                    expected_template, seed,
+                    candidate_error, sizeof candidate_error))
+                break;
         }
-        if (!game_contract_generate(
-                &game, (uint32_t)(CHUM_RUN_FAMILY_COUNT + expected_family)) ||
-            (int)game.generated_contract.family != expected_family)
-            return fail_contract_world_test(
-                error, error_size, expected_family, "generation", &game);
-        if (game_contract_negotiate(&game, false) == GAME_EVENT_NONE ||
-            game_contract_accept(&game) == GAME_EVENT_NONE ||
-            game_contract_activate(&game) == GAME_EVENT_NONE)
-            return fail_contract_world_test(
-                error, error_size, expected_family, "activation", &game);
-        contract = game.generated_contract;
-        target_area = contract.target_area;
-        if (!travel_to_area(&game, target_area))
-            return fail_contract_world_test(
-                error, error_size, expected_family, "travel", &game);
-        if ((contract.objective_mask & CHUM_OBJECTIVE_MATRIX) != 0u) {
-            if (!route_world_to(&game, 'T') ||
-                game_enter_matrix(&game) != GAME_EVENT_MATRIX ||
-                !complete_matrix_objective_script(&game))
-                return fail_contract_world_test(
-                    error, error_size, expected_family, "matrix", &game);
-        } else {
-            if (!route_world_to(&game, 'J'))
-                return fail_contract_world_test(
-                    error, error_size, expected_family, "objective", &game);
-            if (game.mode == GAME_MODE_ENCOUNTER &&
-                !resolve_scripted_encounter(&game))
-                return fail_contract_world_test(
-                    error, error_size, expected_family, "encounter", &game);
-        }
-        if ((contract.objective_mask & CHUM_OBJECTIVE_EXTRACT) != 0u) {
-            adjacent_area =
-                target_area +
-                (target_area + 1 < CHUM_DISTRICT_COUNT ? 1 : -1);
-            if (!travel_to_area(&game, adjacent_area))
-                return fail_contract_world_test(
-                    error, error_size, expected_family, "extraction", &game);
-        }
-        if (game.generated_contract.state != CHUM_CONTRACT_SUCCESS)
-            return fail_contract_world_test(
-                error, error_size, expected_family, "resolution", &game);
-        if (game_open_terminal(&game) == GAME_EVENT_NONE ||
-            game_terminal_move(&game, 0, 1) == GAME_EVENT_NONE ||
-            game_terminal_action(&game) == GAME_EVENT_NONE ||
-            game.generated_contract.state != CHUM_CONTRACT_SETTLED ||
-            game.contract_history_count != 1 ||
-            (int)game.contract_history[0].family != expected_family ||
-            game.contract_history[0].settled_reward <= 0)
-            return fail_contract_world_test(
-                error, error_size, expected_family, "terminal settlement",
-                &game);
-        if (!game_validate(&game, error, error_size)) return false;
+        if (attempt == CONTRACT_TEMPLATE_SEED_ATTEMPTS)
+            return fail_test(
+                error, error_size,
+                candidate_error[0] != '\0' ?
+                    candidate_error :
+                    "run template has no playable seed");
     }
     if (error && error_size) error[0] = '\0';
     return true;
@@ -15228,6 +15280,8 @@ bool game_content_breadth_selftest(
     int spell_counts[6] = {0, 0, 0, 0, 0, 0};
     int enemy_counts[CHUM_ENEMY_ROLE_COUNT] = {0};
     uint32_t enemy_tactics[CHUM_ENEMY_ROLE_COUNT] = {0u};
+    int run_template_counts[CHUM_RUN_FAMILY_COUNT] = {0};
+    uint32_t run_approaches[CHUM_RUN_FAMILY_COUNT] = {0u};
     uint32_t kind_mask = 0u;
     uint32_t tactic_mask = 0u;
     uint32_t hash = UINT32_C(2166136261);
@@ -15235,7 +15289,8 @@ bool game_content_breadth_selftest(
 
     if (!game_content_validate(error, error_size) ||
         !game_special_selftest(error, error_size) ||
-        !game_infiltration_selftest(error, error_size))
+        !game_infiltration_selftest(error, error_size) ||
+        !game_contract_world_selftest(error, error_size))
         return false;
 
     for (index = 0; index < CHUM_SPELL_COUNT; ++index) {
@@ -15312,6 +15367,54 @@ bool game_content_breadth_selftest(
             error, error_size,
             "content-breadth hostile coverage is incomplete");
 
+    for (index = 0; index < CHUM_RUN_TEMPLATE_COUNT; ++index) {
+        const chum_run_template *template =
+            game_content_run_template(index);
+        if (!template || template->family_id < CHUM_RUN_BODYGUARD ||
+            template->family_id > CHUM_RUN_EXTRACTION ||
+            template->approach < CHUM_RUN_APPROACH_DISCREET ||
+            template->approach > CHUM_RUN_APPROACH_CONTESTED)
+            return fail_test(
+                error, error_size,
+                "content-breadth run-template metadata is invalid");
+        run_template_counts[template->family_id]++;
+        run_approaches[template->family_id] |=
+            UINT32_C(1) << (unsigned int)template->approach;
+        hash = content_breadth_hash_text(hash, template->id);
+        hash = content_breadth_hash_text(hash, template->name);
+        hash = content_breadth_hash_text(hash, template->objective);
+        hash = content_breadth_hash_text(
+            hash, template->optional_objective);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)template->family_id);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)template->approach);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)template->reward_delta);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)template->risk_delta);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)template->opposition_delta);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)template->deadline_delta);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)template->quiet_bonus_percent);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)template->collateral_pay_percent);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)template->optional_bonus_percent);
+    }
+    for (index = 0; index < CHUM_RUN_FAMILY_COUNT; ++index) {
+        if (run_template_counts[index] != CHUM_RUN_TEMPLATE_VARIANTS ||
+            run_approaches[index] !=
+                (UINT32_C(1) << CHUM_RUN_TEMPLATE_VARIANTS) -
+                    UINT32_C(1))
+            return fail_test(
+                error, error_size,
+                "content-breadth run-template coverage is incomplete");
+        result.run_families++;
+    }
+
     result.hash = hash;
     result.spell_records = CHUM_SPELL_COUNT;
     result.spell_variants_per_role = 3;
@@ -15319,6 +15422,11 @@ bool game_content_breadth_selftest(
     result.enemy_kinds = CHUM_ENEMY_KIND_COUNT;
     result.enemy_tactics = CHUM_ENEMY_TACTIC_COUNT;
     result.enemy_variants_per_role = 3;
+    result.run_templates = CHUM_RUN_TEMPLATE_COUNT;
+    result.run_variants_per_family = CHUM_RUN_TEMPLATE_VARIANTS;
+    result.run_approaches = CHUM_RUN_TEMPLATE_VARIANTS;
+    result.run_routes = CHUM_RUN_TEMPLATE_COUNT;
+    result.run_roundtrips = CHUM_RUN_TEMPLATE_COUNT;
     result.seeded_turns = 1000;
     if (report) *report = result;
     if (error && error_size) error[0] = '\0';
@@ -20489,7 +20597,7 @@ static bool run_campaign_optional_contract(
 
 static bool run_campaign_optional_family(
     game_state *game, uint32_t first_seed, int expected_family,
-    const char *profile, uint32_t *family_mask,
+    const char *profile, uint32_t *family_mask, uint32_t *template_mask,
     chum_campaign_route_report *report,
     char *error, size_t error_size)
 {
@@ -20501,11 +20609,20 @@ static bool run_campaign_optional_family(
         game_state candidate = *game;
         uint32_t seed =
             first_seed +
-            (uint32_t)(attempt * CHUM_RUN_FAMILY_COUNT);
+            (uint32_t)(attempt * CHUM_RUN_TEMPLATE_COUNT);
         if (!run_campaign_optional_contract(
                 &candidate, seed, expected_family, profile,
                 NULL, NULL, candidate_error, sizeof candidate_error))
             continue;
+        {
+            int template_id =
+                game_contract_template_index(
+                    &candidate.generated_contract);
+            if (template_id < 0) continue;
+            if (template_mask)
+                *template_mask |=
+                    UINT32_C(1) << (unsigned int)template_id;
+        }
         *game = candidate;
         if (family_mask)
             *family_mask |=
@@ -20608,7 +20725,8 @@ static bool run_campaign_script(game_state *game)
 
 static bool run_campaign_route_script(
     game_state *game, const campaign_route_profile *profile,
-    uint32_t *family_mask, chum_campaign_route_report *report,
+    uint32_t *family_mask, uint32_t *template_mask,
+    chum_campaign_route_report *report,
     char *error, size_t error_size)
 {
     int mission_index;
@@ -20627,7 +20745,8 @@ static bool run_campaign_route_script(
                         (uint32_t)(cycle * 700 + family);
                     if (!run_campaign_optional_family(
                             game, seed, family, profile->id,
-                            family_mask, report, error, error_size))
+                            family_mask, template_mask, report,
+                            error, error_size))
                         return false;
                     if (!prepare_campaign_route_crew(game))
                         return fail_campaign_route_test(
@@ -20709,16 +20828,19 @@ bool game_campaign_route_selftest(
         uint32_t *family_mask = profile_index == 1u ?
             &result.median_family_mask :
             (profile_index == 2u ? &result.high_family_mask : NULL);
+        uint32_t *template_mask = profile_index == 1u ?
+            &result.median_template_mask :
+            (profile_index == 2u ? &result.high_template_mask : NULL);
         int optional_before = result.optional_contracts;
         int tick;
 
         game_init(&first);
         game_init(&second);
         if (!run_campaign_route_script(
-                &first, profile, family_mask, &result,
+                &first, profile, family_mask, template_mask, &result,
                 error, error_size) ||
             !run_campaign_route_script(
-                &second, profile, NULL, NULL,
+                &second, profile, NULL, NULL, NULL,
                 error, error_size))
             return false;
         if (profile_index == 0u)
@@ -20786,6 +20908,9 @@ bool game_campaign_route_selftest(
             (UINT32_C(1) << CHUM_RUN_FAMILY_COUNT) - UINT32_C(1) ||
         result.high_family_mask !=
             (UINT32_C(1) << CHUM_RUN_FAMILY_COUNT) - UINT32_C(1) ||
+        result.median_template_mask != UINT32_C(0x092492) ||
+        result.high_template_mask !=
+            (UINT32_C(1) << CHUM_RUN_TEMPLATE_COUNT) - UINT32_C(1) ||
         result.matrix_optional_contracts != 4 ||
         result.physical_optional_contracts != 24 ||
         result.ending_variants != 3 ||

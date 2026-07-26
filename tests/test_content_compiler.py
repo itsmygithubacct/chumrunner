@@ -177,6 +177,50 @@ class CampaignCompilerTests(unittest.TestCase):
             campaign, "optional objectives are invalid"
         )
 
+    def test_rejects_incomplete_run_template_scale(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["run_templates"].pop()
+        self.rejected(
+            campaign, "run_templates must be a list with 21 entries"
+        )
+
+    def test_rejects_unknown_run_template_family(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["run_templates"][0]["family"] = "missing-family"
+        self.rejected(campaign, "run template 0 family is unknown")
+
+    def test_rejects_non_string_run_template_approach(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["run_templates"][0]["approach"] = []
+        self.rejected(campaign, "run template 0 approach is invalid")
+
+    def test_rejects_duplicate_run_template_terms(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        source = campaign["run_templates"][0]
+        duplicate = campaign["run_templates"][1]
+        for field in (
+            "reward_delta",
+            "risk_delta",
+            "opposition_delta",
+            "deadline_delta",
+            "quiet_bonus_percent",
+            "collateral_pay_percent",
+            "optional_bonus_percent",
+        ):
+            duplicate[field] = source[field]
+        self.rejected(
+            campaign,
+            "run family 0 templates duplicate mechanical terms",
+        )
+
+    def test_rejects_incomplete_run_template_approaches(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["run_templates"][1]["approach"] = "discreet"
+        self.rejected(
+            campaign,
+            "run family templates must cover all three approaches",
+        )
+
     def test_rejects_item_consumption_without_requirement(self) -> None:
         campaign = copy.deepcopy(self.campaign)
         choice = campaign["dialogues"][0]["choices"][0]
@@ -520,7 +564,7 @@ class CampaignCompilerTests(unittest.TestCase):
             campaign, "mission 0 deadline_hours must be an integer from 1 to 96"
         )
 
-    def test_emits_all_seven_contract_family_records(self) -> None:
+    def test_emits_all_family_and_template_records(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             generated = Path(directory) / "content.h"
             result = subprocess.run(
@@ -537,6 +581,9 @@ class CampaignCompilerTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             output = generated.read_text(encoding="utf-8")
         self.assertIn("CHUM_GENERATED_RUN_FAMILIES", output)
+        self.assertIn("CHUM_GENERATED_RUN_TEMPLATES", output)
+        self.assertIn("bodyguard-live-shadow", output)
+        self.assertIn("extraction-data-double", output)
         for objective in (
             "CHUM_OBJECTIVE_COMBAT",
             "CHUM_OBJECTIVE_MATRIX",

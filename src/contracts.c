@@ -34,6 +34,31 @@ static uint32_t contract_bit(int index)
            UINT32_C(1) << (unsigned int)index : 0u;
 }
 
+int game_contract_template_index(const chum_contract *contract)
+{
+    int variant;
+    int index;
+    const chum_run_template *template;
+    if (!contract || contract->source != CHUM_CONTRACT_GENERATED ||
+        contract->seed == 0u || contract->family < CHUM_RUN_BODYGUARD ||
+        contract->family > CHUM_RUN_EXTRACTION)
+        return -1;
+    variant =
+        (int)((contract->seed / (uint32_t)CHUM_RUN_FAMILY_COUNT) %
+              (uint32_t)CHUM_RUN_TEMPLATE_VARIANTS);
+    index = (int)contract->family * CHUM_RUN_TEMPLATE_VARIANTS + variant;
+    template = game_content_run_template(index);
+    return template && template->family_id == (int)contract->family ?
+           index : -1;
+}
+
+const chum_run_template *game_contract_template(
+    const chum_contract *contract)
+{
+    int index = game_contract_template_index(contract);
+    return index >= 0 ? game_content_run_template(index) : NULL;
+}
+
 static void contract_message(game_state *game, const char *message)
 {
     if (!game) return;
@@ -316,6 +341,8 @@ static void apply_generated_contract_loyalty(
 static int settle_contract(game_state *game, chum_contract *contract)
 {
     chum_runner_payroll payroll = {0};
+    const chum_run_template *template =
+        game_contract_template(contract);
     chum_contract_state resolution;
     int employer_delta = 0;
     int contact_delta = 0;
@@ -342,10 +369,16 @@ static int settle_contract(game_state *game, chum_contract *contract)
         global_delta = -1;
     }
     if (contract->outcome == CHUM_OUTCOME_QUIET) {
-        reward += contract_maximum(1, reward / 10);
+        reward += contract_maximum(
+            1,
+            template ?
+                reward * template->quiet_bonus_percent / 100 :
+                reward / 10);
         employer_delta++;
     } else if (contract->outcome == CHUM_OUTCOME_COLLATERAL) {
-        reward /= 2;
+        reward = template ?
+            reward * template->collateral_pay_percent / 100 :
+            reward / 2;
         employer_delta -= 2;
         contact_delta--;
     } else if (contract->outcome == CHUM_OUTCOME_ALTERNATE) {
@@ -369,8 +402,11 @@ static int settle_contract(game_state *game, chum_contract *contract)
         game_contract_optional_complete(contract)) {
         reward += contract_maximum(
             CHUM_OPTIONAL_OBJECTIVE_BONUS_MINIMUM,
-            contract->offered_reward /
-                CHUM_OPTIONAL_OBJECTIVE_BONUS_DIVISOR);
+            template ?
+                contract->offered_reward *
+                    template->optional_bonus_percent / 100 :
+                contract->offered_reward /
+                    CHUM_OPTIONAL_OBJECTIVE_BONUS_DIVISOR);
         contact_delta++;
     }
     reward = contract_clamp(reward, 0, 9999);
@@ -423,6 +459,16 @@ const char *game_contract_outcome_name(chum_contract_outcome outcome)
            names[(int)outcome] : "INVALID";
 }
 
+const char *game_run_approach_name(chum_run_approach approach)
+{
+    static const char *const names[] = {
+        "DISCREET", "STANDARD", "CONTESTED"
+    };
+    return approach >= CHUM_RUN_APPROACH_DISCREET &&
+           approach <= CHUM_RUN_APPROACH_CONTESTED ?
+           names[(int)approach] : "INVALID";
+}
+
 bool game_contact_available(const game_state *game, int contact_id)
 {
     const chum_contact *contact = game_content_contact(contact_id);
@@ -446,6 +492,7 @@ bool game_contract_generate(game_state *game, uint32_t seed)
 {
     chum_contract generated;
     const chum_run_family *family;
+    const chum_run_template *template;
     const chum_contact *employer;
     const chum_faction *faction;
     int family_id;
@@ -463,7 +510,11 @@ bool game_contract_generate(game_state *game, uint32_t seed)
     (void)memset(&generated, 0, sizeof generated);
     family_id = (int)(seed % (uint32_t)CHUM_RUN_FAMILY_COUNT);
     family = game_content_run_family(family_id);
-    if (!family) return false;
+    generated.seed = seed;
+    generated.source = CHUM_CONTRACT_GENERATED;
+    generated.family = (chum_run_family_id)family_id;
+    template = game_contract_template(&generated);
+    if (!family || !template) return false;
     for (contact = 0; contact < CHUM_CONTACT_COUNT; ++contact) {
         const chum_contact *candidate = game_content_contact(contact);
         if (!candidate || !game_contact_available(game, contact) ||
@@ -495,29 +546,33 @@ bool game_contract_generate(game_state *game, uint32_t seed)
          (int)(contract_random(&random_state) %
                (uint32_t)(CHUM_FACTION_COUNT - 1))) %
         CHUM_FACTION_COUNT;
-    generated.opposition =
-        1 + (int)(contract_random(&random_state) % UINT32_C(3));
+    generated.opposition = contract_clamp(
+        1 + (int)(contract_random(&random_state) % UINT32_C(3)) +
+            template->opposition_delta,
+        1, 5);
     pressure = (int)(contract_random(&random_state) % UINT32_C(4));
     distance = contract_absolute(employer->area_id - generated.target_area);
     generated.risk = contract_clamp(
         family->base_risk + generated.target_area % 3 +
-        generated.opposition + pressure / 2, 1, 10);
+        generated.opposition + pressure / 2 + template->risk_delta,
+        1, 10);
     generated.base_reward = contract_clamp(
-        faction->base_pay + family->base_reward + generated.risk * 12 +
-        distance * 6 + generated.opposition * 8, 25, 9999);
+        faction->base_pay + family->base_reward + template->reward_delta +
+        generated.risk * 12 + distance * 6 +
+        generated.opposition * 8, 25, 9999);
     generated.offered_reward = contract_clamp(
         generated.base_reward +
         game->faction_reputation[generated.employer_faction_id] * 3 +
         game->contact_reputation[generated.employer_contact_id] * 2,
         20, 9999);
     generated.deadline = game->campaign_hour +
-        contract_maximum(6, 24 - generated.risk + distance * 2 - pressure);
+        contract_maximum(
+            6,
+            24 - generated.risk + distance * 2 - pressure +
+                template->deadline_delta);
     generated.uid = ++game->contract_serial;
     if (generated.uid == 0u) generated.uid = ++game->contract_serial;
-    generated.seed = seed;
-    generated.source = CHUM_CONTRACT_GENERATED;
     generated.state = CHUM_CONTRACT_EMPTY;
-    generated.family = (chum_run_family_id)family_id;
     generated.objective_mask = family->objective_mask;
     generated.outcome = CHUM_OUTCOME_NONE;
     if (!contract_transition(&generated, CHUM_CONTRACT_NEGOTIATION) ||
@@ -526,9 +581,9 @@ bool game_contract_generate(game_state *game, uint32_t seed)
     game->generated_contract = generated;
     (void)snprintf(
         game->message, sizeof game->message,
-        "%s offers %s work for %d credits; deadline hour %d.",
-        employer->name, family->name, generated.offered_reward,
-        generated.deadline);
+        "%.12s: %.9s %.20s // C%d D%d",
+        employer->name, game_run_approach_name(template->approach),
+        template->name, generated.offered_reward, generated.deadline);
     return true;
 }
 
@@ -981,6 +1036,7 @@ bool game_contract_selftest(char *error, size_t error_size,
     game_state game;
     uint32_t hash = UINT32_C(2166136261);
     uint32_t family_mask = 0u;
+    uint32_t template_mask = 0u;
     int lowest = INT_MAX;
     int highest = 0;
     int transitions = 0;
@@ -1027,10 +1083,14 @@ bool game_contract_selftest(char *error, size_t error_size,
             return contract_test_fail(error, error_size,
                                       "generated contract invariant failed");
         family_mask |= contract_bit((int)snapshot.family);
+        template_mask |= contract_bit(
+            game_contract_template_index(&snapshot));
         lowest = contract_minimum(lowest, snapshot.offered_reward);
         highest = contract_maximum(highest, snapshot.offered_reward);
         hash = contract_hash_u32(hash, snapshot.seed);
         hash = contract_hash_u32(hash, (uint32_t)snapshot.family);
+        hash = contract_hash_u32(
+            hash, (uint32_t)game_contract_template_index(&snapshot));
         hash = contract_hash_u32(hash, (uint32_t)snapshot.target_area);
         hash = contract_hash_u32(hash, (uint32_t)snapshot.risk);
         hash = contract_hash_u32(hash, (uint32_t)snapshot.offered_reward);
@@ -1065,6 +1125,10 @@ bool game_contract_selftest(char *error, size_t error_size,
         (UINT32_C(1) << CHUM_RUN_FAMILY_COUNT) - UINT32_C(1))
         return contract_test_fail(error, error_size,
                                   "not every run family was playable");
+    if (template_mask !=
+        (UINT32_C(1) << CHUM_RUN_TEMPLATE_COUNT) - UINT32_C(1))
+        return contract_test_fail(error, error_size,
+                                  "not every run template was playable");
     {
         game_state quiet;
         game_state loud;
@@ -1246,6 +1310,7 @@ bool game_contract_selftest(char *error, size_t error_size,
         report->hash = hash;
         report->generated = 10000;
         report->playable_families = CHUM_RUN_FAMILY_COUNT;
+        report->playable_templates = CHUM_RUN_TEMPLATE_COUNT;
         report->transitions = transitions;
         report->lowest_reward = lowest;
         report->highest_reward = highest;

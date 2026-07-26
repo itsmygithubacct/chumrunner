@@ -78,11 +78,12 @@ saved.
 
 `content/campaign.json` is the only authoritative source for eleven maps,
 collision tiles, area actions, battlefields, Matrix systems, cyberdecks,
-programs, ICE, files and objectives, contracts, seven run families, five
-factions, twelve contacts, clues, key items, conversations, items, ammunition,
-equipment, five vendor catalogs, three starter archetypes, enemy archetypes,
-18 spells across six functional roles, 36 hostile records across 12 tactical
-roles, cyberware capacity and effects, matrix-success text, and
+programs, ICE, files and objectives, contracts, seven run families, 21
+repeatable run templates, five factions, twelve contacts, clues, key items,
+conversations, items, ammunition, equipment, five vendor catalogs, three
+starter archetypes, enemy archetypes, 18 spells across six functional roles,
+36 hostile records across 12 tactical roles, cyberware capacity and effects,
+matrix-success text, and
 mission-to-cinematic trigger policy. The strict
 game-local compiler validates exact record fields, IDs, dimensions, tile
 alphabets, references,
@@ -91,8 +92,8 @@ coverage, ranges, cyberware metadata, spell targeting and sustaining, runtime
 spawn cells, campaign routes, cinematic policy, program compatibility, and
 Matrix topology before generating
 `build/content_generated.h`. Generated output is never checked in.
-`make content-schema` executes a locked negative corpus for all 35 campaign
-and cinematic record shapes and all 49 cross-reference families, including
+`make content-schema` executes a locked negative corpus for all 36 campaign
+and cinematic record shapes and all 50 cross-reference families, including
 mission and interlude links to the independently authored cinematic index.
 
 `kilix-content` remains the separate immutable application catalog and
@@ -336,8 +337,9 @@ The noninteractive `./chumrunner --campaign-routes-test` gate completes low-,
 median-, and high-content campaigns before graphics initialization. The three
 profiles finish all twelve story missions with 0, 7, and 21 optional contracts;
 the latter two cover all seven generated-run families through real world,
-physical, Matrix, extraction, and settlement paths. Each profile is replayed
-twice, compared byte for byte, and canonically round-tripped through v12 saves.
+physical, Matrix, extraction, and settlement paths, while the high profile
+plays all 21 templates. Each profile is replayed twice, compared byte for
+byte, and canonically round-tripped through v12 saves.
 The exact route contract is documented in
 `docs/campaign-route-replays.md`.
 
@@ -481,14 +483,17 @@ and 6,144 seeded economy campaigns covering three runner-payroll profiles,
 through public, specialist, and underground routes, checks three price/risk
 profiles and six access failures, and canonically saves each result. Contract
 tests validate
-10,000 generated offers and then play all seven families end to end through
-world travel, encounters or Matrix routing, extraction, and terminal
-settlement. The infiltration replay covers five facility outcomes, four
+10,000 generated offers and then play all 21 templates across seven families
+end to end through world travel, encounters or Matrix routing, extraction,
+canonical save round trips, and terminal settlement. The infiltration replay
+covers five facility outcomes, four
 combat-entry origins, three district-security profiles, deadline escape,
 hazards, terminals, reinforcements, postures, morale, nonlethal capture, and
 all 36 hostile variants across 12 tactical roles and three tactics over 1,000
 seeded turns. `make test-content-breadth` locks that hostile matrix together
-with 18 spells—three choices for each of six roles—as documented in
+with 18 spells—three choices for each of six roles—and three mechanically
+distinct discreet, standard, and contested repeatable templates for each
+family, as documented in
 `docs/content-breadth.md`.
 The special-capability replay installs, rejects, removes, and reloads
 cyberware; exercises all six spell roles plus resistance, drain,
@@ -529,10 +534,10 @@ prints a PASS/FAIL/evidence line for every requirement.
 `make profile-complete` is the final completion gate; it deliberately remains
 red while any required item is partial or missing.
 
-`packaging/compatibility-policy.json` freezes 196 ordered campaign, cinematic,
+`packaging/compatibility-policy.json` freezes 259 ordered campaign, cinematic,
 archetype, runner-AI, ammunition, vendor, faction, contact, clue, run-family,
-and key-item IDs, including spells, cyberware, decks, programs, files, ICE,
-objectives, and systems, and save versions 1-12,
+run-template, and key-item IDs, including spells, cyberware, decks, programs,
+files, ICE, objectives, and systems, and save versions 1-12,
 including their wire sizes, production-state boundaries, migration readers,
 and eleven prior-version
 golden fixtures.

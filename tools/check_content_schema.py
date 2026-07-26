@@ -50,6 +50,12 @@ RELATION_CASES: tuple[RelationCase, ...] = (
         "run family 0 optional objectives are invalid",
     ),
     (
+        "run-template-family",
+        "campaign",
+        ((("run_templates", 0, "family"), "missing-family"),),
+        "run template 0 family is unknown",
+    ),
+    (
         "clue-contact",
         "campaign",
         ((("clues", 0, "contact"), "missing-contact"),),

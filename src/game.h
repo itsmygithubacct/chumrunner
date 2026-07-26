@@ -49,6 +49,8 @@
 #define CHUM_CONTACT_COUNT 12
 #define CHUM_CLUE_COUNT 14
 #define CHUM_RUN_FAMILY_COUNT 7
+#define CHUM_RUN_TEMPLATE_VARIANTS 3
+#define CHUM_RUN_TEMPLATE_COUNT 21
 #define CHUM_KEY_ITEM_COUNT 12
 #define CHUM_CONTRACT_HISTORY_COUNT 8
 #define CHUM_PERSONAL_CAPACITY 12
@@ -75,7 +77,7 @@
 /* Updated only after deterministic release-gate output is reviewed. */
 #define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x5bf9bf99)
 #define GAME_EXPECTED_ECONOMY_CRC UINT32_C(0x0c9af8d4)
-#define GAME_EXPECTED_CONTRACT_CRC UINT32_C(0xcf5e0094)
+#define GAME_EXPECTED_CONTRACT_CRC UINT32_C(0x2e48e008)
 #define GAME_EXPECTED_RENDER_CRC UINT32_C(0xdb160c3b)
 #define GAME_EXPECTED_RECOIL_RENDER_CRC UINT32_C(0x6e794964)
 #define GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC UINT32_C(0x76570fe9)
@@ -87,9 +89,9 @@
 #define GAME_EXPECTED_COOLDOWN_RENDER_CRC UINT32_C(0x0c66d496)
 #define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x30dea80c)
 #define GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0x60fd26b6)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0xb832fd8b)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC UINT32_C(0xf346b7b2)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0x268ac4ae)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0xd026982e)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC UINT32_C(0xd3c7be64)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0x147cebc6)
 #define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0x8e4c31ad)
 #define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0xdf93df19)
 #define GAME_EXPECTED_MATRIX_RENDER_CRC UINT32_C(0x86eec8c7)
@@ -541,6 +543,12 @@ typedef enum chum_run_family_id {
     CHUM_RUN_EXTRACTION = 6
 } chum_run_family_id;
 
+typedef enum chum_run_approach {
+    CHUM_RUN_APPROACH_DISCREET = 0,
+    CHUM_RUN_APPROACH_STANDARD = 1,
+    CHUM_RUN_APPROACH_CONTESTED = 2
+} chum_run_approach;
+
 typedef enum chum_contract_source {
     CHUM_CONTRACT_STORY = 0,
     CHUM_CONTRACT_GENERATED = 1
@@ -976,6 +984,22 @@ typedef struct chum_run_family {
     bool alternate_outcome;
 } chum_run_family;
 
+typedef struct chum_run_template {
+    const char *id;
+    const char *name;
+    const char *objective;
+    const char *optional_objective;
+    int family_id;
+    chum_run_approach approach;
+    int reward_delta;
+    int risk_delta;
+    int opposition_delta;
+    int deadline_delta;
+    int quiet_bonus_percent;
+    int collateral_pay_percent;
+    int optional_bonus_percent;
+} chum_run_template;
+
 typedef struct chum_key_item {
     const char *id;
     const char *name;
@@ -1238,6 +1262,7 @@ typedef struct chum_contract_report {
     uint32_t hash;
     int generated;
     int playable_families;
+    int playable_templates;
     int transitions;
     int lowest_reward;
     int highest_reward;
@@ -1250,6 +1275,8 @@ typedef struct chum_campaign_route_report {
     uint32_t aggregate_hash;
     uint32_t median_family_mask;
     uint32_t high_family_mask;
+    uint32_t median_template_mask;
+    uint32_t high_template_mask;
     int routes;
     int story_missions;
     int low_optional_contracts;
@@ -1456,6 +1483,12 @@ typedef struct chum_content_breadth_report {
     int enemy_kinds;
     int enemy_tactics;
     int enemy_variants_per_role;
+    int run_templates;
+    int run_families;
+    int run_variants_per_family;
+    int run_approaches;
+    int run_routes;
+    int run_roundtrips;
     int seeded_turns;
 } chum_content_breadth_report;
 
@@ -1724,6 +1757,7 @@ const chum_runner_ai_profile *game_content_runner_ai_profile(int index);
 const chum_contact *game_content_contact(int index);
 const chum_clue *game_content_clue(int index);
 const chum_run_family *game_content_run_family(int index);
+const chum_run_template *game_content_run_template(int index);
 const chum_key_item *game_content_key_item(int index);
 const chum_enemy_archetype *game_content_enemy(int index);
 const chum_battlefield *game_content_battlefield(int index);
@@ -1760,6 +1794,7 @@ const char *game_special_feedback_outcome_name(
     chum_special_feedback_outcome outcome);
 const char *game_contract_state_name(chum_contract_state state);
 const char *game_contract_outcome_name(chum_contract_outcome outcome);
+const char *game_run_approach_name(chum_run_approach approach);
 const chum_runner_ai_profile *game_authored_runner_ai_profile(
     int crew_index);
 const chum_runner_ai_profile *game_generate_runner_ai_profile(
@@ -1918,6 +1953,9 @@ game_event game_reload(game_state *game, int crew_index);
 bool game_contact_available(const game_state *game, int contact_id);
 bool game_faction_hostile(const game_state *game, int faction_id);
 bool game_contract_valid(const chum_contract *contract);
+int game_contract_template_index(const chum_contract *contract);
+const chum_run_template *game_contract_template(
+    const chum_contract *contract);
 uint32_t game_contract_optional_mask(const chum_contract *contract);
 bool game_contract_required_complete(const chum_contract *contract);
 bool game_contract_optional_complete(const chum_contract *contract);

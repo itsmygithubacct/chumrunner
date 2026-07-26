@@ -14,11 +14,11 @@ and fresh package checks.
 
 ## Profiles
 
-| Profile | Story missions | Optional work | Run-family coverage | Finale |
+| Profile | Story missions | Optional work | Repeatable coverage | Finale |
 |---|---:|---:|---|---|
 | low | 12 | 0 | critical path only | Breakwater |
-| median | 12 | 7 | one of every family | Glass Harbor |
-| high | 12 | 21 | three cycles of every family | The Price of Friends |
+| median | 12 | 7 | one standard template from every family | Glass Harbor |
+| high | 12 | 21 | all three templates from every family | The Price of Friends |
 
 Optional contracts are inserted before the finale after the critical route has
 unlocked the campaign's districts and contacts. Each contract uses generation,
@@ -29,11 +29,14 @@ the replay does not grant objectives, rewards, health, equipment, or campaign
 progress directly.
 
 The seven families are bodyguard, bounty, courier, enforcement, Matrix,
-acquisition, and extraction. A fixed seed base selects each family. If a seed
-does not produce a playable target for the route's current persistent state,
-the replay tries the next same-family seed at a stride of seven, up to 64
-attempts. The first successful path becomes the route state, so selection is
-deterministic without weakening runtime availability rules.
+acquisition, and extraction. Each has discreet, standard, and contested
+templates with different pay, risk, opposition, deadline, quiet, collateral,
+and optional-objective terms. A fixed seed base selects both family and
+template. If a seed does not produce a playable target for the route's current
+persistent state, the replay tries the next seed for that same template at a
+stride of 21, up to 64 attempts. The first successful path becomes the route
+state, so selection is deterministic without weakening runtime availability
+rules.
 
 ## Determinism and saves
 
@@ -46,9 +49,9 @@ The locked save fingerprints are:
 
 ```text
 low       60fd26b6
-median    b832fd8b
-high      f346b7b2
-aggregate 268ac4ae
+median    d026982e
+high      d3c7be64
+aggregate 147cebc6
 ```
 
 Across the first replay of each profile, the gate completes 36 story missions
