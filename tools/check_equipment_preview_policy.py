@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path, PurePosixPath
 import subprocess
 import sys
@@ -205,17 +206,24 @@ def require_tokens(
 
 
 def run_replay(binary: Path, marker: str) -> None:
+    binary = binary.resolve()
+    environment = os.environ.copy()
+    for candidate in (binary.parent, binary.parent.parent):
+        if (candidate / "assets/graphics/manifest.json").is_file():
+            environment["CHUMRUNNER_ASSET_ROOT"] = str(candidate)
+            break
     with tempfile.TemporaryDirectory(
         prefix=f"chumrunner-equipment-preview-{marker}-"
     ) as directory:
         prefix = Path(directory) / "capture"
         completed = subprocess.run(
             [
-                str(binary.resolve()),
+                str(binary),
                 "--equipment-preview-test",
                 str(prefix),
             ],
-            cwd=binary.resolve().parent,
+            cwd=binary.parent,
+            env=environment,
             check=False,
             capture_output=True,
             text=True,
@@ -462,7 +470,7 @@ def validate(
             "tools/check_equipment_preview_policy.py",
             "test-equipment-preview: $(BIN) | build",
             "./$(BIN) --equipment-preview-test build/equipment-preview",
-            "--binary ./$(BIN) --archive $(DIST_ARCHIVE)",
+            "--binary ./$(RELEASE_BIN) --archive $(DIST_ARCHIVE)",
             "chumrunner-0.65.0.tar.gz",
         ),
         "equipment preview build and archive integration",

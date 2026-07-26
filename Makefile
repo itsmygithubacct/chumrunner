@@ -1,6 +1,7 @@
 CC ?= cc
 PYTHON ?= python3
 NM ?= nm
+STRIP ?= strip
 .DEFAULT_GOAL := all
 
 KILIX_GAME_KIT_DIR ?= third_party/kilix-game-kit
@@ -33,6 +34,7 @@ override CPPFLAGS += -D_DEFAULT_SOURCE -D_POSIX_C_SOURCE=200809L \
 	$(KILIX_WORLD_CPPFLAGS) $(KILIX_ASSETS_CPPFLAGS) \
 	$(KILIX_UI_CPPFLAGS) $(KILIX_STORY_CPPFLAGS)
 CFLAGS ?= -O2 -g -std=c11 -Wall -Wextra -Wpedantic
+PATH_MAP_CFLAGS := -ffile-prefix-map=$(CURDIR)=.
 HARDEN_CFLAGS := -fPIE
 HARDEN_LDFLAGS := -pie -Wl,-z,relro,-z,now
 LDLIBS := $(KILIX_ASSETS_LDLIBS) $(KILIX_WORLD_LDLIBS) \
@@ -43,6 +45,7 @@ SANITIZE_CFLAGS := -O1 -g -std=c11 -Wall -Wextra -Wpedantic \
 	-fsanitize=address,undefined -fno-omit-frame-pointer
 
 BIN := chumrunner
+RELEASE_BIN := build/chumrunner-release
 SRC := src/main.c src/input.c src/accessibility.c src/game.c src/contracts.c \
 	src/render.c src/audio.c src/telemetry.c src/profile.c src/content.c \
 	src/localization.c src/release.c src/save_corruption.c
@@ -165,6 +168,14 @@ $(BIN): $(OBJ) $(KILIX_UI_LIB) $(KILIX_WORLD_LIBS) $(KILIX_TD_LIBS) \
 		$(KILIX_TD_LIBS) \
 		$(KILIX_ASSETS_LIB) $(KILIX_STORY_LIB) $(KILIX_GAME_KIT_LIB) $(LDLIBS)
 
+$(RELEASE_BIN): $(BIN) | build
+	@set -eu; \
+		temporary="$@.tmp"; \
+		cp "$<" "$$temporary"; \
+		$(STRIP) --strip-all "$$temporary"; \
+		chmod 0755 "$$temporary"; \
+		mv -f "$$temporary" "$@"
+
 build/%.o: src/%.c src/game.h src/input.h src/accessibility.h src/audio.h \
 	src/telemetry.h src/localization.h src/release.h src/save_corruption.h \
 	$(KILIX_TD_PUBLIC_HEADERS) \
@@ -173,7 +184,7 @@ build/%.o: src/%.c src/game.h src/input.h src/accessibility.h src/audio.h \
 	$(KILIX_STORY_ROOT)/include/kilix_story.h \
 	$(KILIX_WORLD_ROOT)/include/kilix_world.h \
 	$(KILIX_WORLD_ROOT)/include/kilix_world_top_down.h | build
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(HARDEN_CFLAGS) -c -o $@ $<
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(PATH_MAP_CFLAGS) $(HARDEN_CFLAGS) -c -o $@ $<
 
 build/content.o: $(CONTENT_GENERATED) $(CINEMATIC_GENERATED)
 build/localization.o: $(LOCALE_GENERATED)
@@ -688,10 +699,10 @@ release-gate:
 DIST_DIR := dist
 DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.65.0.tar.gz
 
-dist: $(BIN) test-package
+dist: $(RELEASE_BIN) test-package
 
-test-package: $(BIN) test-graphics test-provenance
-	$(PYTHON) tools/package_release.py --binary ./$(BIN) \
+test-package: $(RELEASE_BIN) test-graphics test-provenance
+	$(PYTHON) tools/package_release.py --binary ./$(RELEASE_BIN) \
 		--output $(DIST_ARCHIVE) --source-root .
 	$(PYTHON) $(PROVENANCE_CHECKER) $(PROVENANCE_POLICY) --source-root . \
 		--archive $(DIST_ARCHIVE)
@@ -703,53 +714,53 @@ test-package: $(BIN) test-graphics test-provenance
 		--archive $(DIST_ARCHIVE)
 	$(PYTHON) $(LOCAL_TELEMETRY_CHECKER) \
 		$(LOCAL_TELEMETRY_POLICY) --project-root . \
-		--binary ./$(BIN) --archive $(DIST_ARCHIVE)
+		--binary ./$(RELEASE_BIN) --archive $(DIST_ARCHIVE)
 	$(PYTHON) $(CAMPAIGN_ROUTE_CHECKER) \
 		$(CAMPAIGN_ROUTE_POLICY) --project-root . \
-		--binary ./$(BIN) --archive $(DIST_ARCHIVE)
+		--binary ./$(RELEASE_BIN) --archive $(DIST_ARCHIVE)
 	$(PYTHON) $(CAMPAIGN_CADENCE_CHECKER) \
 		$(CAMPAIGN_CADENCE_POLICY) --project-root . \
-		--binary ./$(BIN) --archive $(DIST_ARCHIVE)
+		--binary ./$(RELEASE_BIN) --archive $(DIST_ARCHIVE)
 	$(PYTHON) $(RUN_RESOLUTION_CHECKER) \
 		$(RUN_RESOLUTION_POLICY) --project-root . \
-		--binary ./$(BIN) --archive $(DIST_ARCHIVE)
+		--binary ./$(RELEASE_BIN) --archive $(DIST_ARCHIVE)
 	$(PYTHON) $(RUNNER_AI_CHECKER) \
 		$(RUNNER_AI_POLICY) --project-root . \
-		--binary ./$(BIN) --archive $(DIST_ARCHIVE)
+		--binary ./$(RELEASE_BIN) --archive $(DIST_ARCHIVE)
 	$(PYTHON) $(CHARACTER_SHEET_CHECKER) \
 		$(CHARACTER_SHEET_POLICY) --project-root . \
-		--binary ./$(BIN) --archive $(DIST_ARCHIVE)
+		--binary ./$(RELEASE_BIN) --archive $(DIST_ARCHIVE)
 	$(PYTHON) $(SPECIAL_FEEDBACK_CHECKER) \
 		$(SPECIAL_FEEDBACK_POLICY) --project-root . \
-		--binary ./$(BIN) --archive $(DIST_ARCHIVE)
+		--binary ./$(RELEASE_BIN) --archive $(DIST_ARCHIVE)
 	$(PYTHON) $(MATRIX_UI_CHECKER) \
 		$(MATRIX_UI_POLICY) --project-root . \
-		--binary ./$(BIN) --archive $(DIST_ARCHIVE)
+		--binary ./$(RELEASE_BIN) --archive $(DIST_ARCHIVE)
 	$(PYTHON) $(EQUIPMENT_PREVIEW_CHECKER) \
 		$(EQUIPMENT_PREVIEW_POLICY) --project-root . \
-		--binary ./$(BIN) --archive $(DIST_ARCHIVE)
+		--binary ./$(RELEASE_BIN) --archive $(DIST_ARCHIVE)
 	$(PYTHON) $(CONVERSATION_UI_CHECKER) \
 		$(CONVERSATION_UI_POLICY) --project-root . \
-		--binary ./$(BIN) --archive $(DIST_ARCHIVE)
+		--binary ./$(RELEASE_BIN) --archive $(DIST_ARCHIVE)
 	$(PYTHON) $(LOCALIZATION_CHECKER) \
 		$(LOCALIZATION_POLICY) --project-root . \
-		--binary ./$(BIN) --archive $(DIST_ARCHIVE)
+		--binary ./$(RELEASE_BIN) --archive $(DIST_ARCHIVE)
 	$(PYTHON) $(RELEASE_READINESS_CHECKER) \
 		$(RELEASE_READINESS_POLICY) --project-root . \
-		--binary ./$(BIN) --archive $(DIST_ARCHIVE)
+		--binary ./$(RELEASE_BIN) --archive $(DIST_ARCHIVE)
 	$(RM) -r build/mixed-mode-soak-package
 	$(PYTHON) $(MIXED_MODE_SOAK_CHECKER) \
 		$(MIXED_MODE_SOAK_POLICY) --project-root . \
-		--binary ./$(BIN) --state-root build/mixed-mode-soak-package \
+		--binary ./$(RELEASE_BIN) --state-root build/mixed-mode-soak-package \
 		--archive $(DIST_ARCHIVE)
 	$(RM) -r build/save-corruption-package
 	$(PYTHON) $(SAVE_CORRUPTION_CHECKER) \
 		$(SAVE_CORRUPTION_POLICY) --project-root . \
-		--binary ./$(BIN) --state-root build/save-corruption-package \
+		--binary ./$(RELEASE_BIN) --state-root build/save-corruption-package \
 		--archive $(DIST_ARCHIVE)
 	$(PYTHON) $(CONTENT_BREADTH_CHECKER) \
 		$(CONTENT_BREADTH_POLICY) --project-root . \
-		--binary ./$(BIN) --archive $(DIST_ARCHIVE)
+		--binary ./$(RELEASE_BIN) --archive $(DIST_ARCHIVE)
 
 clean:
 	$(RM) -r build $(BIN) $(DIST_DIR)

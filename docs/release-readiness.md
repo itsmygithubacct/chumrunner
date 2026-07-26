@@ -6,7 +6,9 @@ The release archive targets Linux x86-64 with the little-endian System V
 ELF64 ABI and the glibc x86-64 loader. The executable is a position-independent
 `DYN` object with RELRO, immediate binding, and a non-executable stack. Its
 complete dynamic-library allowlist is `libc.so.6`, `libm.so.6`, and
-`libz.so.1`; RPATH and RUNPATH are prohibited.
+`libz.so.1`; RPATH and RUNPATH are prohibited. The archived executable is
+stripped. Debug/static-symbol sections, private build paths, and credential
+markers are prohibited.
 
 Extract `chumrunner-0.65.0.tar.gz`, enter its top-level directory, and run
 `./chumrunner`. The archive is self-contained and requires no network access.
@@ -58,7 +60,8 @@ and CRC `092c312a`.
 
 `make test-package` additionally:
 
-1. validates the declared ELF header, loader, hardening, and library allowlist;
+1. validates the declared ELF header, loader, hardening, library allowlist,
+   stripped state, and absence of private build paths;
 2. extracts only safe regular archive members;
 3. makes the installation and an unrelated working directory read-only;
 4. starts version, self-test, graphics, audio, campaign-route, and readiness

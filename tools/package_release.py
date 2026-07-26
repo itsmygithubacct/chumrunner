@@ -8,6 +8,7 @@ import gzip
 import hashlib
 import io
 from pathlib import Path, PurePosixPath
+import re
 import tarfile
 import tempfile
 
@@ -121,6 +122,36 @@ LICENSE_FILES = (
      "licenses/kitty-keyboard.txt"),
 )
 
+PRINTABLE_STRING = re.compile(rb"[\x20-\x7e]{4,}")
+PRIVATE_PATH = re.compile(
+    rb"(?:^|[^A-Za-z0-9])(?:"
+    rb"/" rb"home/[A-Za-z0-9._-]+|"
+    rb"/" rb"Users/[A-Za-z0-9._-]+|"
+    rb"[A-Za-z]:\\" rb"Users\\[A-Za-z0-9._-]+"
+    rb")",
+    re.IGNORECASE,
+)
+SECRET_MARKER = re.compile(
+    rb"(?:"
+    rb"gh" rb"p_|"
+    rb"gh" rb"o_|"
+    rb"oauth" rb"_token|"
+    rb"BEGIN [A-Z ]*PRIVATE" rb" KEY"
+    rb")",
+    re.IGNORECASE,
+)
+DEBUG_SECTION_MARKERS = (
+    b".debug_abbrev",
+    b".debug_aranges",
+    b".debug_info",
+    b".debug_line",
+    b".debug_loclists",
+    b".debug_rnglists",
+    b".debug_str",
+    b".strtab",
+    b".symtab",
+)
+
 
 def archive_prefix(output: Path) -> PurePosixPath:
     suffix = ".tar.gz"
@@ -131,6 +162,22 @@ def archive_prefix(output: Path) -> PurePosixPath:
     if not name or len(prefix.parts) != 1 or prefix.name != name:
         raise ValueError("release archive name does not define a safe prefix")
     return prefix
+
+
+def audit_public_binary(data: bytes, source_root: Path | None = None) -> None:
+    strings = b"\n".join(PRINTABLE_STRING.findall(data))
+    if source_root is not None:
+        root = source_root.resolve().as_posix().encode("utf-8")
+        if root in strings:
+            raise ValueError("release binary contains its private source root")
+    if PRIVATE_PATH.search(strings):
+        raise ValueError("release binary contains a private filesystem path")
+    if SECRET_MARKER.search(strings):
+        raise ValueError("release binary contains a credential marker")
+    if data.startswith(b"\x7fELF") and any(
+        marker in strings for marker in DEBUG_SECTION_MARKERS
+    ):
+        raise ValueError("release ELF contains debug or static-symbol sections")
 
 
 def package_files(root: Path, binary: Path) -> list[tuple[Path, PurePosixPath, int]]:
@@ -172,6 +219,7 @@ def package_files(root: Path, binary: Path) -> list[tuple[Path, PurePosixPath, i
         raise ValueError("release must contain the reviewed runtime WAV bank")
     if sum(archive.suffix == ".png" for _, archive, _ in files) < 11:
         raise ValueError("release must contain the reviewed graphics pack")
+    audit_public_binary(binary.read_bytes(), root)
     return sorted(files, key=lambda item: item[1].as_posix())
 
 
@@ -220,6 +268,10 @@ def audit_archive(
         executable = archive.getmember((prefix / "chumrunner").as_posix())
         if executable.mode & 0o111 == 0:
             raise ValueError("packaged game binary is not executable")
+        extracted = archive.extractfile(executable)
+        if extracted is None:
+            raise ValueError("packaged game binary is unreadable")
+        audit_public_binary(extracted.read())
 
 
 def main() -> int:

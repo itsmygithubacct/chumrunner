@@ -22,7 +22,9 @@
     "require_pie": true,
     "require_relro": true,
     "require_bind_now": true,
-    "require_non_executable_stack": true
+    "require_non_executable_stack": true,
+    "require_stripped": true,
+    "forbid_private_build_paths": true
   },
   "runtime": {
     "data_environment": "XDG_DATA_HOME",

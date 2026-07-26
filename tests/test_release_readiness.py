@@ -52,6 +52,12 @@ class ReleaseReadinessTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "platform contract"):
             self.validate(changed)
 
+    def test_rejects_unstripped_platform_contract(self) -> None:
+        changed = copy.deepcopy(self.policy)
+        changed["platform"]["require_stripped"] = False
+        with self.assertRaisesRegex(ValueError, "platform contract"):
+            self.validate(changed)
+
     def test_rejects_writable_install_contract(self) -> None:
         changed = copy.deepcopy(self.policy)
         changed["runtime"]["read_only_install"] = False
@@ -90,6 +96,13 @@ class ReleaseReadinessTests(unittest.TestCase):
     def test_rejects_missing_packager_support(self) -> None:
         source = self.sources["packager_source"].replace(
             '    "docs/release-readiness.md",\n', ""
+        )
+        with self.assertRaisesRegex(ValueError, "release packager"):
+            self.validate(packager_source=source)
+
+    def test_rejects_missing_packager_binary_audit(self) -> None:
+        source = self.sources["packager_source"].replace(
+            "def audit_public_binary(", "def removed_binary_audit("
         )
         with self.assertRaisesRegex(ValueError, "release packager"):
             self.validate(packager_source=source)

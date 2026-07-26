@@ -32,6 +32,8 @@ EXPECTED_PLATFORM = {
     "require_relro": True,
     "require_bind_now": True,
     "require_non_executable_stack": True,
+    "require_stripped": True,
+    "forbid_private_build_paths": True,
 }
 
 EXPECTED_COMMANDS = [
@@ -292,6 +294,10 @@ def validate(
         [
             "HARDEN_CFLAGS := -fPIE",
             "HARDEN_LDFLAGS := -pie -Wl,-z,relro,-z,now",
+            "PATH_MAP_CFLAGS := -ffile-prefix-map=$(CURDIR)=.",
+            "RELEASE_BIN := build/chumrunner-release",
+            "$(STRIP) --strip-all",
+            "--binary ./$(RELEASE_BIN) --archive $(DIST_ARCHIVE)",
             "src/localization.c src/release.c",
             "test-release-readiness",
             "release-readiness-policy",
@@ -317,6 +323,8 @@ def validate(
             "`$XDG_DATA_HOME/chumrunner`",
             "`CHUMRUNNER_ASSET_ROOT`",
             "Linux x86-64",
+            "stripped",
+            "private build paths",
             "`make test-release-readiness`",
             "`make test-package`",
         ],
@@ -331,6 +339,8 @@ def validate(
             "`0600`",
             "`runtime.log`",
             "read-only",
+            "stripped",
+            "private build paths",
             "uninstall",
             "SIGTERM",
             "36,000",
@@ -343,6 +353,9 @@ def validate(
         [
             '"docs/release-readiness.md"',
             '"packaging/release-readiness-policy.json"',
+            "def audit_public_binary(",
+            "private filesystem path",
+            "debug or static-symbol sections",
         ],
         "release packager",
     )
@@ -502,6 +515,7 @@ def validate_elf(binary: Path, platform: dict[str, Any]) -> None:
     header = run_readelf(binary, "-hW")
     program = run_readelf(binary, "-lW")
     dynamic = run_readelf(binary, "-dW")
+    sections = run_readelf(binary, "-SW")
     require_tokens(
         header,
         [
@@ -541,6 +555,29 @@ def validate_elf(binary: Path, platform: dict[str, Any]) -> None:
     flags = re.search(r"\s([RWE ]+)\s+0x[0-9a-fA-F]+\s*$", stack)
     if not flags or "E" in flags.group(1):
         fail("packaged ELF stack is executable")
+    section_names = set(
+        re.findall(r"\[\s*[0-9]+\]\s+(\.[^\s]+)", sections)
+    )
+    if platform["require_stripped"] and (
+        ".symtab" in section_names
+        or ".strtab" in section_names
+        or any(name.startswith(".debug") for name in section_names)
+    ):
+        fail("packaged ELF is not stripped")
+    if platform["forbid_private_build_paths"]:
+        printable = b"\n".join(
+            re.findall(rb"[\x20-\x7e]{4,}", binary.read_bytes())
+        )
+        private_path = re.compile(
+            rb"(?:^|[^A-Za-z0-9])(?:"
+            rb"/home/[A-Za-z0-9._-]+|"
+            rb"/Users/[A-Za-z0-9._-]+|"
+            rb"[A-Za-z]:\\Users\\[A-Za-z0-9._-]+"
+            rb")",
+            re.IGNORECASE,
+        )
+        if private_path.search(printable):
+            fail("packaged ELF contains a private build path")
 
 
 def tree_snapshot(root: Path) -> dict[str, tuple[str, int, str]]:

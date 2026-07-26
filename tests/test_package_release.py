@@ -100,6 +100,32 @@ class PackageReleaseTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "escapes the source root"):
             PACKAGE.package_files(self.root.resolve(), self.binary.resolve())
 
+    def test_rejects_private_path_in_release_binary(self) -> None:
+        self.binary.write_bytes(
+            b"\x7fELF fixture\x00/"
+            b"home/build-user/project/src/main.c\x00"
+        )
+        with self.assertRaisesRegex(ValueError, "private filesystem path"):
+            PACKAGE.package_files(self.root.resolve(), self.binary.resolve())
+
+    def test_rejects_debug_or_static_symbol_sections(self) -> None:
+        for marker in (b".debug_info", b".symtab", b".strtab"):
+            with self.subTest(marker=marker):
+                self.binary.write_bytes(b"\x7fELF fixture\x00" + marker + b"\x00")
+                with self.assertRaisesRegex(
+                    ValueError, "debug or static-symbol sections"
+                ):
+                    PACKAGE.package_files(
+                        self.root.resolve(), self.binary.resolve()
+                    )
+
+    def test_rejects_credential_marker_in_release_binary(self) -> None:
+        self.binary.write_bytes(
+            b"\x7fELF fixture\x00oauth" b"_token\x00"
+        )
+        with self.assertRaisesRegex(ValueError, "credential marker"):
+            PACKAGE.package_files(self.root.resolve(), self.binary.resolve())
+
 
 if __name__ == "__main__":
     unittest.main()
