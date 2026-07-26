@@ -6,7 +6,8 @@
 #include <string.h>
 
 #define GAME_SAVE_MAGIC UINT32_C(0x4d554843)
-#define GAME_SAVE_VERSION UINT32_C(13)
+#define GAME_SAVE_VERSION UINT32_C(14)
+#define GAME_V13_VERSION UINT32_C(13)
 #define GAME_V12_VERSION UINT32_C(12)
 #define GAME_V11_VERSION UINT32_C(11)
 #define GAME_V10_VERSION UINT32_C(10)
@@ -34,6 +35,8 @@
 #define GAME_V11_STATE_BYTES 2376u
 #define GAME_V12_STATE_BYTES 2384u
 #define GAME_V13_STATE_BYTES 2432u
+#define GAME_V14_STATE_BYTES 2940u
+#define GAME_V13_EQUIPMENT_COUNT 12
 #define GAME_V12_CONTACT_COUNT 12
 #define GAME_CONTACT_REPUTATION_OFFSET 1084u
 #define GAME_V2_BYTES 160u
@@ -64,11 +67,13 @@
 #define CHUM_CINEMATIC_GLASS_HARBOR 17
 
 static uint32_t cinematic_bit(int cinematic_id);
-static uint32_t equipment_bit(int equipment_id);
+static uint64_t equipment_bit(int equipment_id);
 static uint32_t spell_bit(int spell_id);
 static uint32_t program_bit(int program_id);
 static uint32_t matrix_file_bit(int file_id);
 static bool safehouse_access(const game_state *game);
+static int member_armor_carry_bonus(const chum_crew_member *member);
+static int member_armor_stealth_modifier(const chum_crew_member *member);
 static int vendor_price(const game_state *game, const chum_vendor *vendor,
                         int owner, int base, bool selling);
 static void normalize_migrated_member(chum_crew_member *member);
@@ -357,6 +362,16 @@ const char *game_facility_route_name(chum_facility_route route)
     };
     return route >= CHUM_FACILITY_NONE && route <= CHUM_FACILITY_MAGICAL ?
            names[(int)route] : "?";
+}
+
+const char *game_weapon_role_name(chum_weapon_role role)
+{
+    static const char *const names[] = {
+        "MELEE", "SIDEARM", "AUTOMATIC", "LONG-RANGE", "AREA",
+        "NONLETHAL"
+    };
+    return role >= CHUM_WEAPON_MELEE && role <= CHUM_WEAPON_NONLETHAL ?
+           names[(int)role - 1] : "?";
 }
 
 const char *game_spell_role_name(chum_spell_role role)
@@ -883,6 +898,10 @@ static game_event observe_facility_step(game_state *game, char tile)
         maximum_int(1, district_security(game, game->area_id) * 3 -
                        security_score / 3) :
         8 + district_security(game, game->area_id) * 2;
+    exposure = maximum_int(
+        0, exposure -
+           member_armor_stealth_modifier(
+               &game->crew[game->active_crew]));
     if (game->sensors_disabled) exposure = maximum_int(0, exposure - 7);
     game->facility_awareness = clamp_int(
         game->facility_awareness + exposure, 0, 100);
@@ -1294,6 +1313,22 @@ static int equipment_power(int id, chum_equipment_slot slot)
     return item && item->slot == slot ? item->power : 0;
 }
 
+static int member_armor_carry_bonus(const chum_crew_member *member)
+{
+    const chum_equipment *armor =
+        member ? game_content_equipment(member->armor_id) : NULL;
+    return armor && armor->slot == CHUM_SLOT_ARMOR ?
+           armor->carry_bonus : 0;
+}
+
+static int member_armor_stealth_modifier(const chum_crew_member *member)
+{
+    const chum_equipment *armor =
+        member ? game_content_equipment(member->armor_id) : NULL;
+    return armor && armor->slot == CHUM_SLOT_ARMOR ?
+           armor->stealth_modifier : 0;
+}
+
 static int member_armor(const chum_crew_member *member)
 {
     int index;
@@ -1435,6 +1470,12 @@ bool game_equip(game_state *game, int crew_index,
     if (!member_inventory_accessible(member)) return false;
     if ((member->owned_equipment_mask & equipment_bit(equipment_id)) == 0u)
         return false;
+    if (slot == CHUM_SLOT_ARMOR &&
+        game_inventory_load(game, crew_index) >
+            CHUM_PERSONAL_CAPACITY + equipment->carry_bonus) {
+        set_message(game, "That armor cannot carry the current load.");
+        return false;
+    }
     if (slot == CHUM_SLOT_WEAPON) member->weapon_id = equipment_id;
     else member->armor_id = equipment_id;
     (void)snprintf(game->message, sizeof game->message,
@@ -1479,9 +1520,13 @@ static int section_count(chum_inventory_section section)
     return 0;
 }
 
-static int owner_capacity(int owner)
+int game_inventory_capacity(const game_state *game, int owner)
 {
-    return owner < 0 ? CHUM_STASH_CAPACITY : CHUM_PERSONAL_CAPACITY;
+    if (!game || owner < -1 || owner >= CHUM_CREW_COUNT) return 0;
+    return owner < 0 ?
+           CHUM_STASH_CAPACITY :
+           CHUM_PERSONAL_CAPACITY +
+               member_armor_carry_bonus(&game->crew[owner]);
 }
 
 static int *owner_items(game_state *game, int owner)
@@ -1494,7 +1539,7 @@ static int *owner_ammo(game_state *game, int owner)
     return owner < 0 ? game->stash_ammo : game->crew[owner].ammo;
 }
 
-static uint32_t *owner_equipment(game_state *game, int owner)
+static uint64_t *owner_equipment(game_state *game, int owner)
 {
     return owner < 0 ? &game->stash_equipment_mask :
                        &game->crew[owner].owned_equipment_mask;
@@ -1538,7 +1583,7 @@ static bool owner_has_capacity(const game_state *game, int owner,
                 ammunition->bundle;
         extra = after - before;
     } else if (section == CHUM_INVENTORY_EQUIPMENT) {
-        uint32_t mask;
+        uint64_t mask;
         if (record_id < 0 || record_id >= CHUM_EQUIPMENT_COUNT ||
             quantity != 1)
             return false;
@@ -1549,7 +1594,7 @@ static bool owner_has_capacity(const game_state *game, int owner,
     } else {
         return false;
     }
-    return current + extra <= owner_capacity(owner);
+    return current + extra <= game_inventory_capacity(game, owner);
 }
 
 game_event game_inventory_transfer(game_state *game, int from_owner,
@@ -1591,9 +1636,9 @@ game_event game_inventory_transfer(game_state *game, int from_owner,
         source[record_id] -= quantity;
         destination[record_id] += quantity;
     } else if (section == CHUM_INVENTORY_EQUIPMENT) {
-        uint32_t *source;
-        uint32_t *destination;
-        uint32_t bit;
+        uint64_t *source;
+        uint64_t *destination;
+        uint64_t bit;
         if (record_id < 0 || record_id >= CHUM_EQUIPMENT_COUNT ||
             quantity != 1)
             return GAME_EVENT_NONE;
@@ -1698,8 +1743,8 @@ game_event game_inventory_drop(game_state *game, int owner,
             return GAME_EVENT_NONE;
         ammo[record_id] -= quantity;
     } else if (section == CHUM_INVENTORY_EQUIPMENT) {
-        uint32_t *mask;
-        uint32_t bit;
+        uint64_t *mask;
+        uint64_t bit;
         if (record_id < 0 || record_id >= CHUM_EQUIPMENT_COUNT ||
             quantity != 1 ||
             (owner >= 0 &&
@@ -1764,12 +1809,16 @@ bool game_equipment_preview(const game_state *game, int owner,
     preview->accessible =
         !member || member_inventory_accessible(member);
     preview->carry_before = game_inventory_load(game, owner);
-    preview->carry_capacity = owner_capacity(owner);
+    preview->carry_capacity = game_inventory_capacity(game, owner);
+    preview->carry_capacity_after = preview->carry_capacity;
+    if (member && candidate->slot == CHUM_SLOT_ARMOR)
+        preview->carry_capacity_after =
+            CHUM_PERSONAL_CAPACITY + candidate->carry_bonus;
     preview->load_after = preview->carry_before +
         (preview->owned ||
          equipment_id == CHUM_UNAUGMENTED_EQUIPMENT ? 0 : 1);
     preview->carry_fits =
-        preview->load_after <= preview->carry_capacity;
+        preview->load_after <= preview->carry_capacity_after;
     preview->capacity_limit = CHUM_CYBERWARE_CAPACITY;
     preview->capacity_before =
         member ? game_cyberware_capacity_used(member) : 0;
@@ -1808,6 +1857,12 @@ bool game_equipment_preview(const game_state *game, int owner,
     preview->candidate_magazine = candidate->magazine;
     preview->current_noise = current ? current->noise : 0;
     preview->candidate_noise = candidate->noise;
+    preview->current_carry_bonus = current ? current->carry_bonus : 0;
+    preview->candidate_carry_bonus = candidate->carry_bonus;
+    preview->current_stealth_modifier =
+        current ? current->stealth_modifier : 0;
+    preview->candidate_stealth_modifier =
+        candidate->stealth_modifier;
     if (!member) return true;
 
     projected = *member;
@@ -1819,7 +1874,7 @@ bool game_equipment_preview(const game_state *game, int owner,
     } else if (candidate->slot == CHUM_SLOT_ARMOR) {
         projected.armor_id = equipment_id;
     } else if (candidate->capacity_cost > 0) {
-        uint32_t bit = equipment_bit(equipment_id);
+        uint64_t bit = equipment_bit(equipment_id);
         if (preview->installed) {
             int index;
             projected.installed_cyberware_mask &= ~bit;
@@ -2001,12 +2056,12 @@ static bool vendor_stocked(const chum_vendor *vendor,
     uint32_t bit;
     if (!vendor || record_id < 0 || record_id >= section_count(section))
         return false;
+    if (section == CHUM_INVENTORY_EQUIPMENT)
+        return (vendor->equipment_mask & equipment_bit(record_id)) != 0u;
     bit = UINT32_C(1) << (unsigned int)record_id;
     if (section == CHUM_INVENTORY_ITEMS)
         return (vendor->item_mask & bit) != 0u;
-    if (section == CHUM_INVENTORY_AMMO)
-        return (vendor->ammo_mask & bit) != 0u;
-    return (vendor->equipment_mask & bit) != 0u;
+    return (vendor->ammo_mask & bit) != 0u;
 }
 
 int game_vendor_quote(const game_state *game, int vendor_id, int owner,
@@ -2269,7 +2324,7 @@ game_event game_vendor_sell(game_state *game, int owner,
     } else if (section == CHUM_INVENTORY_EQUIPMENT) {
         const chum_equipment *equipment =
             game_content_equipment(record_id);
-        uint32_t bit = equipment_bit(record_id);
+        uint64_t bit = equipment_bit(record_id);
         if (!equipment || equipment->price < 1 ||
             (game->crew[owner].owned_equipment_mask & bit) == 0u ||
             equipment_is_equipped(&game->crew[owner], record_id))
@@ -3757,10 +3812,10 @@ bool game_validate_build(const chum_crew_member *member,
     return message == NULL;
 }
 
-static uint32_t equipment_bit(int equipment_id)
+static uint64_t equipment_bit(int equipment_id)
 {
-    return equipment_id >= 0 && equipment_id < 32 ?
-           UINT32_C(1) << (unsigned int)equipment_id : 0u;
+    return equipment_id >= 0 && equipment_id < 64 ?
+           UINT64_C(1) << (unsigned int)equipment_id : UINT64_C(0);
 }
 
 static uint32_t spell_bit(int spell_id)
@@ -3786,6 +3841,16 @@ static int mask_count(uint32_t mask)
     int count = 0;
     while (mask != 0u) {
         count += (int)(mask & UINT32_C(1));
+        mask >>= 1;
+    }
+    return count;
+}
+
+static int equipment_mask_count(uint64_t mask)
+{
+    int count = 0;
+    while (mask != UINT64_C(0)) {
+        count += (int)(mask & UINT64_C(1));
         mask >>= 1;
     }
     return count;
@@ -3823,9 +3888,9 @@ int game_matrix_storage_used(const chum_crew_member *member)
 
 static int carried_load(const int items[CHUM_ITEM_COUNT],
                         const int ammo[CHUM_AMMO_COUNT],
-                        uint32_t equipment_mask)
+                        uint64_t equipment_mask)
 {
-    int load = mask_count(
+    int load = equipment_mask_count(
         equipment_mask & ~equipment_bit(CHUM_UNAUGMENTED_EQUIPMENT));
     int index;
     for (index = 0; index < CHUM_ITEM_COUNT; ++index)
@@ -5285,7 +5350,7 @@ static game_event execute_area_action(
 {
     const chum_dialogue *dialogue;
     const chum_area_link *link;
-    uint32_t bit;
+    uint64_t bit;
     if (!game || !action || game->mode != GAME_MODE_WORLD)
         return GAME_EVENT_NONE;
     switch (action->effect) {
@@ -5868,7 +5933,7 @@ game_event game_cyberware_install(game_state *game, int owner,
 {
     chum_crew_member *member;
     const chum_equipment *equipment;
-    uint32_t bit;
+    uint64_t bit;
     int capacity;
     const int cost = 20;
     if (!game || game->mode != GAME_MODE_SERVICES ||
@@ -5923,7 +5988,7 @@ game_event game_cyberware_remove(game_state *game, int owner,
 {
     chum_crew_member *member;
     const chum_equipment *equipment;
-    uint32_t bit;
+    uint64_t bit;
     int index;
     const int cost = 10;
     if (!game || game->mode != GAME_MODE_SERVICES ||
@@ -6279,7 +6344,7 @@ game_event game_service_option_move(game_state *game, int direction)
 
 static game_event cyberware_service(game_state *game, int owner)
 {
-    uint32_t bit = equipment_bit(game->service_option);
+    uint64_t bit = equipment_bit(game->service_option);
     if ((game->crew[owner].installed_cyberware_mask & bit) != 0u)
         return game_cyberware_remove(game, owner, game->service_option);
     return game_cyberware_install(game, owner, game->service_option);
@@ -7313,6 +7378,8 @@ game_event game_tactical_action(game_state *game, chum_action action)
     if (action == CHUM_ACTION_MELEE ||
         action == CHUM_ACTION_NONLETHAL) {
         chum_derived_stats derived;
+        const chum_equipment *close_weapon =
+            game_content_equipment(actor->weapon_id);
         int distance = battle_distance(
             actor->battle_x, actor->battle_y, target->x, target->y);
         int score;
@@ -7359,13 +7426,25 @@ game_event game_tactical_action(game_state *game, chum_action action)
             spend_action_points(game, 2);
             return GAME_EVENT_HIT;
         }
-        facility_add_noise(game, 1);
-        damage = CHUM_MELEE_BASE_DAMAGE + score + target->armor / 2;
+        if (close_weapon &&
+            close_weapon->weapon_role == CHUM_WEAPON_MELEE &&
+            actor->weapon_ammo[actor->weapon_id] > 0) {
+            actor->weapon_ammo[actor->weapon_id]--;
+            facility_add_noise(
+                game, maximum_int(1, close_weapon->noise));
+            damage = close_weapon->power + score + target->armor / 2;
+        } else {
+            facility_add_noise(game, 1);
+            damage = CHUM_MELEE_BASE_DAMAGE + score + target->armor / 2;
+        }
         if (damage_enemy(game, game->target_enemy, damage, false))
             return GAME_EVENT_MELEE_HIT;
         (void)snprintf(
             game->message, sizeof game->message,
-            "Pistol butt uses skill %d for %d raw damage at noise 1.",
+            "%s uses skill %d for %d raw damage.",
+            close_weapon &&
+            close_weapon->weapon_role == CHUM_WEAPON_MELEE ?
+                close_weapon->name : "Pistol butt",
             score, damage);
         spend_action_points(game, 1);
         return GAME_EVENT_MELEE_HIT;
@@ -7379,6 +7458,7 @@ game_event game_tactical_action(game_state *game, chum_action action)
     }
     if (action == CHUM_ACTION_FIRE) {
         chum_shot_preview preview;
+        const chum_equipment *fired_weapon;
         int aimed_actor = game->standard_aim_actor;
         int aimed_target = game->standard_aim_target;
         int roll;
@@ -7404,6 +7484,8 @@ game_event game_tactical_action(game_state *game, chum_action action)
         }
         game->target_enemy = aimed_target;
         target = &game->enemies[aimed_target];
+        fired_weapon = game_content_equipment(
+            game->crew[aimed_actor].weapon_id);
         roll = (int)(next_random(game) % UINT32_C(100)) + 1;
         clear_standard_attack(game);
         game->standard_attack_ticks = CHUM_STANDARD_ATTACK_TICKS;
@@ -7423,6 +7505,37 @@ game_event game_tactical_action(game_state *game, chum_action action)
             return GAME_EVENT_ATTACK;
         }
         damage = game_standard_attack_raw_damage(game, aimed_actor);
+        if (fired_weapon &&
+            fired_weapon->weapon_role == CHUM_WEAPON_NONLETHAL) {
+            int pressure = maximum_int(1, damage);
+            target->morale = maximum_int(0, target->morale - pressure);
+            target->status = CHUM_STATUS_SUPPRESSED;
+            if (target->morale == 0) {
+                surrender_enemy(game, aimed_target);
+                if (game->mode != GAME_MODE_ENCOUNTER)
+                    return GAME_EVENT_REWARD;
+            }
+            (void)snprintf(
+                game->message, sizeof game->message,
+                "%s lands nonlethal pressure %d; hostile morale %d.",
+                fired_weapon->name, pressure, target->morale);
+            spend_action_points(game, preview.action_cost);
+            return GAME_EVENT_HIT;
+        }
+        if (fired_weapon &&
+            fired_weapon->weapon_role == CHUM_WEAPON_AREA) {
+            int splash;
+            for (splash = 0; splash < game->enemy_count; ++splash) {
+                chum_enemy *other = &game->enemies[splash];
+                if (splash == aimed_target || !enemy_active(other) ||
+                    battle_distance(
+                        target->x, target->y,
+                        other->x, other->y) > 1)
+                    continue;
+                (void)damage_enemy(
+                    game, splash, maximum_int(1, damage / 2), false);
+            }
+        }
         if (damage_enemy(game, aimed_target, damage, false))
             return GAME_EVENT_HIT;
         (void)snprintf(game->message, sizeof game->message,
@@ -8764,15 +8877,15 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
     int cinematic_count = game_content_cinematic_count();
     int index;
     bool living = false;
-    uint32_t valid_equipment_mask =
-        (UINT32_C(1) << CHUM_EQUIPMENT_COUNT) - UINT32_C(1);
+    uint64_t valid_equipment_mask =
+        (UINT64_C(1) << CHUM_EQUIPMENT_COUNT) - UINT64_C(1);
     uint32_t valid_spell_mask =
         (UINT32_C(1) << CHUM_SPELL_COUNT) - UINT32_C(1);
     uint32_t valid_program_mask =
         (UINT32_C(1) << CHUM_PROGRAM_COUNT) - UINT32_C(1);
     uint32_t valid_matrix_file_mask =
         (UINT32_C(1) << CHUM_MATRIX_FILE_COUNT) - UINT32_C(1);
-    uint32_t valid_cyberware_mask = 0u;
+    uint64_t valid_cyberware_mask = UINT64_C(0);
     uint32_t valid_contact_mask =
         (UINT32_C(1) << CHUM_CONTACT_COUNT) - UINT32_C(1);
     uint32_t valid_clue_mask =
@@ -9029,7 +9142,8 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
             }
         }
         if (!message &&
-            game_inventory_load(game, index) > CHUM_PERSONAL_CAPACITY)
+            game_inventory_load(game, index) >
+                game_inventory_capacity(game, index))
             message = "personal inventory capacity is exceeded";
         if (!message &&
             (game->crew_posture[index] < CHUM_POSTURE_HOLD ||
@@ -9443,6 +9557,24 @@ static bool read_u32(const uint8_t *payload, size_t size,
     return true;
 }
 
+static bool read_mask_low(const uint8_t *payload, size_t size,
+                          size_t *offset, uint64_t *value)
+{
+    uint32_t low;
+    if (!value || !read_u32(payload, size, offset, &low)) return false;
+    *value = (uint64_t)low;
+    return true;
+}
+
+static bool read_mask_high(const uint8_t *payload, size_t size,
+                           size_t *offset, uint64_t *value)
+{
+    uint32_t high;
+    if (!value || !read_u32(payload, size, offset, &high)) return false;
+    *value |= (uint64_t)high << 32;
+    return true;
+}
+
 static void write_contract(uint8_t *payload, size_t *offset,
                            const chum_contract *contract)
 {
@@ -9612,7 +9744,9 @@ size_t game_save_encode(const game_state *game,
             write_int(payload, &offset, member->attributes[value]);
         for (value = 0; value < CHUM_SKILL_COUNT; ++value)
             write_int(payload, &offset, member->skills[value]);
-        write_u32(payload, &offset, member->owned_equipment_mask);
+        write_u32(
+            payload, &offset,
+            (uint32_t)(member->owned_equipment_mask & UINT32_MAX));
         write_int(payload, &offset, member->availability);
         write_int(payload, &offset, member->fee);
         write_int(payload, &offset, member->recovery_runs);
@@ -9620,7 +9754,9 @@ size_t game_save_encode(const game_state *game,
     }
     for (index = 0; index < CHUM_AMMO_COUNT; ++index)
         write_int(payload, &offset, game->stash_ammo[index]);
-    write_u32(payload, &offset, game->stash_equipment_mask);
+    write_u32(
+        payload, &offset,
+        (uint32_t)(game->stash_equipment_mask & UINT32_MAX));
     WRITE_STATE_INT(economy_owner);
     write_int(payload, &offset, (int)game->economy_section);
     WRITE_STATE_INT(economy_cursor);
@@ -9633,7 +9769,8 @@ size_t game_save_encode(const game_state *game,
             write_int(payload, &offset, member->inventory[record]);
         for (record = 0; record < CHUM_AMMO_COUNT; ++record)
             write_int(payload, &offset, member->ammo[record]);
-        for (record = 0; record < CHUM_EQUIPMENT_COUNT; ++record)
+        for (record = 0;
+             record < GAME_V13_EQUIPMENT_COUNT; ++record)
             write_int(payload, &offset, member->weapon_ammo[record]);
         write_int(payload, &offset, member->deck_condition);
     }
@@ -9681,8 +9818,12 @@ size_t game_save_encode(const game_state *game,
     WRITE_STATE_INT(service_option);
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
         const chum_crew_member *member = &game->crew[index];
-        write_u32(payload, &offset, member->installed_cyberware_mask);
-        write_u32(payload, &offset, member->integrated_cyberware_mask);
+        write_u32(
+            payload, &offset,
+            (uint32_t)(member->installed_cyberware_mask & UINT32_MAX));
+        write_u32(
+            payload, &offset,
+            (uint32_t)(member->integrated_cyberware_mask & UINT32_MAX));
         write_u32(payload, &offset, member->known_spell_mask);
         write_int(payload, &offset, member->active_spell);
         write_int(payload, &offset, member->sustained_spell);
@@ -9717,8 +9858,33 @@ size_t game_save_encode(const game_state *game,
     WRITE_STATE_INT(matrix_trace_consequence);
     write_u32(payload, &offset, game->dialogue_choice_history);
     WRITE_STATE_INT(dialogue_cursor);
+    for (index = 0; index < CHUM_CREW_COUNT; ++index)
+        write_u32(
+            payload, &offset,
+            (uint32_t)(game->crew[index].owned_equipment_mask >> 32));
+    write_u32(
+        payload, &offset,
+        (uint32_t)(game->stash_equipment_mask >> 32));
+    for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+        int record;
+        for (record = GAME_V13_EQUIPMENT_COUNT;
+             record < CHUM_EQUIPMENT_COUNT; ++record)
+            write_int(
+                payload, &offset,
+                game->crew[index].weapon_ammo[record]);
+    }
+    for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+        write_u32(
+            payload, &offset,
+            (uint32_t)(
+                game->crew[index].installed_cyberware_mask >> 32));
+        write_u32(
+            payload, &offset,
+            (uint32_t)(
+                game->crew[index].integrated_cyberware_mask >> 32));
+    }
 #undef WRITE_STATE_INT
-    return offset == GAME_V13_STATE_BYTES ? GAME_SAVE_BYTES : 0u;
+    return offset == GAME_V14_STATE_BYTES ? GAME_SAVE_BYTES : 0u;
 }
 
 static bool decode_legacy(game_state *game, const uint8_t *payload,
@@ -9992,7 +10158,7 @@ static void normalize_migrated_specials(game_state *game)
         chum_crew_member *member = &game->crew[index];
         const chum_equipment *cyber =
             game_content_equipment(member->cyberware_id);
-        uint32_t cyber_bit = equipment_bit(member->cyberware_id);
+        uint64_t cyber_bit = equipment_bit(member->cyberware_id);
         member->owned_equipment_mask |=
             equipment_bit(CHUM_UNAUGMENTED_EQUIPMENT);
         member->installed_cyberware_mask = 0u;
@@ -10134,7 +10300,8 @@ static bool decode_production(game_state *game, const uint8_t *payload,
                               bool has_infiltration_state,
                               bool has_special_state,
                               bool has_matrix_state,
-                              bool has_dialogue_choice_state)
+                              bool has_dialogue_choice_state,
+                              bool has_equipment_breadth)
 {
     game_state restored;
     size_t wire_size =
@@ -10144,12 +10311,13 @@ static bool decode_production(game_state *game, const uint8_t *payload,
         (has_economy_state ? GAME_V7_BYTES :
          (has_character_state ? GAME_V6_BYTES : GAME_V5_BYTES))));
     int equipment_count =
-        has_special_state ? CHUM_EQUIPMENT_COUNT : GAME_V9_EQUIPMENT_COUNT;
+        has_special_state ?
+        GAME_V13_EQUIPMENT_COUNT : GAME_V9_EQUIPMENT_COUNT;
     size_t equipment_extension =
         (size_t)(equipment_count - GAME_V9_EQUIPMENT_COUNT) *
         CHUM_CREW_COUNT * 4u;
     int contact_count =
-        version >= GAME_SAVE_VERSION ?
+        version >= GAME_V13_VERSION ?
         CHUM_CONTACT_COUNT : GAME_V12_CONTACT_COUNT;
     size_t contact_extension =
         (size_t)(contact_count - GAME_V12_CONTACT_COUNT) * 4u;
@@ -10283,8 +10451,9 @@ static bool decode_production(game_state *game, const uint8_t *payload,
                 if (!read_int(payload, payload_size, &offset,
                               &member->skills[value]))
                     return false;
-            if (!read_u32(payload, payload_size, &offset,
-                          &member->owned_equipment_mask) ||
+            if (!read_mask_low(
+                    payload, payload_size, &offset,
+                    &member->owned_equipment_mask) ||
                 !read_int(payload, payload_size, &offset,
                           &member->availability) ||
                 !read_int(payload, payload_size, &offset, &member->fee) ||
@@ -10304,8 +10473,9 @@ static bool decode_production(game_state *game, const uint8_t *payload,
             if (!read_int(payload, payload_size, &offset,
                           &restored.stash_ammo[index]))
                 return false;
-        if (!read_u32(payload, payload_size, &offset,
-                      &restored.stash_equipment_mask) ||
+        if (!read_mask_low(
+                payload, payload_size, &offset,
+                &restored.stash_equipment_mask) ||
             !READ_STATE_INT(economy_owner) ||
             !read_int(payload, payload_size, &offset, &mode) ||
             !READ_STATE_INT(economy_cursor) ||
@@ -10427,10 +10597,12 @@ static bool decode_production(game_state *game, const uint8_t *payload,
             return false;
         for (index = 0; index < CHUM_CREW_COUNT; ++index) {
             chum_crew_member *member = &restored.crew[index];
-            if (!read_u32(payload, payload_size, &offset,
-                          &member->installed_cyberware_mask) ||
-                !read_u32(payload, payload_size, &offset,
-                          &member->integrated_cyberware_mask) ||
+            if (!read_mask_low(
+                    payload, payload_size, &offset,
+                    &member->installed_cyberware_mask) ||
+                !read_mask_low(
+                    payload, payload_size, &offset,
+                    &member->integrated_cyberware_mask) ||
                 !read_u32(payload, payload_size, &offset,
                           &member->known_spell_mask) ||
                 !read_int(payload, payload_size, &offset,
@@ -10503,6 +10675,61 @@ static bool decode_production(game_state *game, const uint8_t *payload,
     } else {
         normalize_migrated_dialogue_choices(&restored);
     }
+    if (has_equipment_breadth) {
+        for (index = 0; index < CHUM_CREW_COUNT; ++index)
+            if (!read_mask_high(
+                    payload, payload_size, &offset,
+                    &restored.crew[index].owned_equipment_mask))
+                return false;
+        if (!read_mask_high(
+                payload, payload_size, &offset,
+                &restored.stash_equipment_mask))
+            return false;
+        for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+            int record;
+            for (record = GAME_V13_EQUIPMENT_COUNT;
+                 record < CHUM_EQUIPMENT_COUNT; ++record)
+                if (!read_int(
+                        payload, payload_size, &offset,
+                        &restored.crew[index].weapon_ammo[record]))
+                    return false;
+        }
+        for (index = 0; index < CHUM_CREW_COUNT; ++index)
+            if (!read_mask_high(
+                    payload, payload_size, &offset,
+                    &restored.crew[index].installed_cyberware_mask) ||
+                !read_mask_high(
+                    payload, payload_size, &offset,
+                    &restored.crew[index].integrated_cyberware_mask))
+                return false;
+        if (offset != GAME_V14_STATE_BYTES) return false;
+    } else {
+        uint64_t released_equipment_mask =
+            (UINT64_C(1) << equipment_count) - UINT64_C(1);
+        restored.stash_equipment_mask &= released_equipment_mask;
+        for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+            int installed;
+            restored.crew[index].owned_equipment_mask &=
+                released_equipment_mask;
+            restored.crew[index].installed_cyberware_mask &=
+                released_equipment_mask;
+            restored.crew[index].integrated_cyberware_mask &=
+                released_equipment_mask;
+            if ((restored.crew[index].installed_cyberware_mask &
+                 equipment_bit(restored.crew[index].cyberware_id)) == 0u) {
+                restored.crew[index].cyberware_id =
+                    CHUM_UNAUGMENTED_EQUIPMENT;
+                for (installed = 0;
+                     installed < equipment_count; ++installed)
+                    if ((restored.crew[index].installed_cyberware_mask &
+                         equipment_bit(installed)) != 0u) {
+                        restored.crew[index].cyberware_id = installed;
+                        break;
+                    }
+            }
+            sync_member_derived(&restored.crew[index], false);
+        }
+    }
 #undef READ_STATE_INT
     while (offset < wire_size) {
         if (!read_u32(payload, payload_size, &offset, &unused) || unused != 0u)
@@ -10512,6 +10739,8 @@ static bool decode_production(game_state *game, const uint8_t *payload,
     set_message(
         &restored,
         version >= GAME_SAVE_VERSION ?
+        "Version-14 expanded equipment and loadout state restored." :
+        (version >= GAME_V13_VERSION ?
         "Version-13 contact roles and reputation roster restored." :
         (has_dialogue_choice_state ?
         "Version-12 authored choices and campaign callbacks restored." :
@@ -10531,7 +10760,7 @@ static bool decode_production(game_state *game, const uint8_t *payload,
         "Version-5 campaign migrated with deterministic runner builds." :
         (has_cinematics ?
          "Version-4 campaign migrated with story transitions enabled." :
-         "Version-3 campaign migrated with an empty cinematic journal."))))))))));
+         "Version-3 campaign migrated with an empty cinematic journal.")))))))))));
     if (!game_validate(&restored, NULL, 0u)) return false;
     *game = restored;
     return true;
@@ -10542,7 +10771,8 @@ static bool decode_v3(game_state *game, const uint8_t *payload,
 {
     return decode_production(
         game, payload, payload_size, GAME_V3_VERSION,
-        false, false, false, false, false, false, false, false, false);
+        false, false, false, false, false, false, false, false, false,
+        false);
 }
 
 static bool decode_v4(game_state *game, const uint8_t *payload,
@@ -10551,7 +10781,8 @@ static bool decode_v4(game_state *game, const uint8_t *payload,
     int index;
         if (!decode_production(
             game, payload, payload_size, GAME_V4_VERSION,
-            true, false, false, false, false, false, false, false, false))
+            true, false, false, false, false, false, false, false, false,
+            false))
         return false;
     if (game->mode == GAME_MODE_WORLD) {
         for (index = 0; index < CHUM_INTERLUDE_COUNT; ++index) {
@@ -10581,7 +10812,8 @@ static bool decode_v5(game_state *game, const uint8_t *payload,
 {
     return decode_production(
         game, payload, payload_size, GAME_V5_VERSION,
-        true, true, false, false, false, false, false, false, false);
+        true, true, false, false, false, false, false, false, false,
+        false);
 }
 
 static bool decode_v6(game_state *game, const uint8_t *payload,
@@ -10589,7 +10821,8 @@ static bool decode_v6(game_state *game, const uint8_t *payload,
 {
     return decode_production(
         game, payload, payload_size, GAME_V6_VERSION,
-        true, true, true, false, false, false, false, false, false);
+        true, true, true, false, false, false, false, false, false,
+        false);
 }
 
 static bool decode_v7(game_state *game, const uint8_t *payload,
@@ -10597,7 +10830,8 @@ static bool decode_v7(game_state *game, const uint8_t *payload,
 {
     return decode_production(
         game, payload, payload_size, GAME_V7_VERSION,
-        true, true, true, true, false, false, false, false, false);
+        true, true, true, true, false, false, false, false, false,
+        false);
 }
 
 static bool decode_v8(game_state *game, const uint8_t *payload,
@@ -10605,7 +10839,8 @@ static bool decode_v8(game_state *game, const uint8_t *payload,
 {
     return decode_production(
         game, payload, payload_size, GAME_V8_VERSION,
-        true, true, true, true, true, false, false, false, false);
+        true, true, true, true, true, false, false, false, false,
+        false);
 }
 
 static bool decode_v9(game_state *game, const uint8_t *payload,
@@ -10613,7 +10848,8 @@ static bool decode_v9(game_state *game, const uint8_t *payload,
 {
     return decode_production(
         game, payload, payload_size, GAME_V9_VERSION,
-        true, true, true, true, true, true, false, false, false);
+        true, true, true, true, true, true, false, false, false,
+        false);
 }
 
 static bool decode_v10(game_state *game, const uint8_t *payload,
@@ -10621,7 +10857,8 @@ static bool decode_v10(game_state *game, const uint8_t *payload,
 {
     return decode_production(
         game, payload, payload_size, GAME_V10_VERSION,
-        true, true, true, true, true, true, true, false, false);
+        true, true, true, true, true, true, true, false, false,
+        false);
 }
 
 static bool decode_v11(game_state *game, const uint8_t *payload,
@@ -10629,7 +10866,8 @@ static bool decode_v11(game_state *game, const uint8_t *payload,
 {
     return decode_production(
         game, payload, payload_size, GAME_V11_VERSION,
-        true, true, true, true, true, true, true, true, false);
+        true, true, true, true, true, true, true, true, false,
+        false);
 }
 
 static bool decode_v12(game_state *game, const uint8_t *payload,
@@ -10637,15 +10875,26 @@ static bool decode_v12(game_state *game, const uint8_t *payload,
 {
     return decode_production(
         game, payload, payload_size, GAME_V12_VERSION,
-        true, true, true, true, true, true, true, true, true);
+        true, true, true, true, true, true, true, true, true,
+        false);
 }
 
 static bool decode_v13(game_state *game, const uint8_t *payload,
                        size_t payload_size)
 {
     return decode_production(
+        game, payload, payload_size, GAME_V13_VERSION,
+        true, true, true, true, true, true, true, true, true,
+        false);
+}
+
+static bool decode_v14(game_state *game, const uint8_t *payload,
+                       size_t payload_size)
+{
+    return decode_production(
         game, payload, payload_size, GAME_SAVE_VERSION,
-        true, true, true, true, true, true, true, true, true);
+        true, true, true, true, true, true, true, true, true,
+        true);
 }
 
 typedef struct save_decode_context {
@@ -10751,6 +11000,13 @@ static bool migrate_v13(kilixstate_reader *reader, void *context)
         decode_v13(decode->game, decode->payload, decode->payload_size));
 }
 
+static bool migrate_v14(kilixstate_reader *reader, void *context)
+{
+    save_decode_context *decode = context;
+    return finish_migration(reader,
+        decode_v14(decode->game, decode->payload, decode->payload_size));
+}
+
 bool game_save_decode(game_state *game, const uint8_t *payload,
                       size_t payload_size)
 {
@@ -10767,7 +11023,8 @@ bool game_save_decode(game_state *game, const uint8_t *payload,
         {GAME_V10_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v10},
         {GAME_V11_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v11},
         {GAME_V12_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v12},
-        {GAME_SAVE_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v13}
+        {GAME_V13_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v13},
+        {GAME_SAVE_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v14}
     };
     save_decode_context context = {game, payload, payload_size};
     if (!game || !payload || payload_size < 8u) return false;
@@ -10852,6 +11109,7 @@ bool game_genre_selftest(char *error, size_t error_size)
     game_state game;
     game_state restored;
     uint8_t payload[GAME_SAVE_BYTES];
+    uint8_t v13[GAME_SAVE_BYTES];
     uint8_t v11[GAME_SAVE_BYTES];
     uint8_t v10[GAME_SAVE_BYTES];
     uint8_t v6[GAME_V6_BYTES];
@@ -11270,6 +11528,14 @@ bool game_genre_selftest(char *error, size_t error_size)
     game.stash_ammo[2] = 17;
     game.crew[1].ammo[1] = 19;
     game.crew[1].deck_condition = 77;
+    game.crew[1].owned_equipment_mask |=
+        equipment_bit(12) | equipment_bit(32) | equipment_bit(50);
+    game.crew[1].weapon_ammo[12] = 5;
+    game.crew[1].installed_cyberware_mask |= equipment_bit(50);
+    game.crew[1].integrated_cyberware_mask |= equipment_bit(50);
+    game.crew[1].cyberware_id = 50;
+    game.stash_equipment_mask |= equipment_bit(38);
+    sync_member_derived(&game.crew[1], false);
     if (game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
         !game_save_decode(&restored, payload, sizeof payload) ||
         restored.mission_phase != game.mission_phase ||
@@ -11280,8 +11546,28 @@ bool game_genre_selftest(char *error, size_t error_size)
         restored.crew[1].deck_id != game.crew[1].deck_id ||
         restored.crew[1].program_library_mask !=
             game.crew[1].program_library_mask ||
-        restored.matrix_system_id != game.matrix_system_id)
-        return fail_test(error, error_size, "v13 save round-trip failed");
+        restored.matrix_system_id != game.matrix_system_id ||
+        restored.crew[1].owned_equipment_mask !=
+            game.crew[1].owned_equipment_mask ||
+        restored.crew[1].weapon_ammo[12] != 5 ||
+        restored.crew[1].installed_cyberware_mask !=
+            game.crew[1].installed_cyberware_mask ||
+        restored.crew[1].integrated_cyberware_mask !=
+            game.crew[1].integrated_cyberware_mask ||
+        restored.stash_equipment_mask != game.stash_equipment_mask)
+        return fail_test(error, error_size, "v14 save round-trip failed");
+    (void)memcpy(v13, payload, sizeof v13);
+    put_u32(v13 + 4u, GAME_V13_VERSION);
+    (void)memset(v13 + GAME_V13_STATE_BYTES, 0,
+                 GAME_SAVE_BYTES - GAME_V13_STATE_BYTES);
+    if (!game_save_decode(&restored, v13, sizeof v13) ||
+        (restored.crew[1].owned_equipment_mask &
+         ~((UINT64_C(1) << GAME_V13_EQUIPMENT_COUNT) -
+           UINT64_C(1))) != 0u ||
+        restored.crew[1].weapon_ammo[12] != 0 ||
+        (restored.stash_equipment_mask &
+         equipment_bit(38)) != 0u)
+        return fail_test(error, error_size, "v13 migration failed");
     (void)memcpy(v11, payload, sizeof v11);
     collapse_current_contact_reputation(v11);
     put_u32(v11 + 4u, GAME_V11_VERSION);
@@ -11520,7 +11806,8 @@ bool game_economy_selftest(char *error, size_t error_size,
     hp_before = game.crew[0].hp;
     if (game_inventory_use(&game, 0, 0) != GAME_EVENT_REWARD ||
         game.crew[0].hp <= hp_before ||
-        game_inventory_load(&game, 0) > CHUM_PERSONAL_CAPACITY ||
+        game_inventory_load(&game, 0) >
+            game_inventory_capacity(&game, 0) ||
         game_inventory_load(&game, -1) > CHUM_STASH_CAPACITY)
         return fail_test(
             error, error_size,
@@ -11614,7 +11901,7 @@ bool game_economy_selftest(char *error, size_t error_size,
         game_open_vendor(&game) == GAME_EVENT_NONE ||
         !game_equipment_preview(&game, 0, 1, &preview) ||
         !preview.compatible || !preview.affordable ||
-        preview.load_after > CHUM_PERSONAL_CAPACITY)
+        preview.load_after > preview.carry_capacity_after)
         return fail_test(error, error_size,
                          "equipment purchase preview was incomplete");
     {
@@ -12794,7 +13081,7 @@ bool game_inventory_ownership_selftest(
              ~member->program_library_mask) != 0u ||
             game_program_memory_used(member) > deck->memory ||
             game_inventory_load(&game, owner) >
-                CHUM_PERSONAL_CAPACITY)
+                game_inventory_capacity(&game, owner))
             return fail_test(
                 error, error_size,
                 "runner ownership family is incomplete or invalid");
@@ -12803,6 +13090,7 @@ bool game_inventory_ownership_selftest(
     result.ownership_families = 7;
 
     for (owner = 0; owner < CHUM_CREW_COUNT; ++owner) {
+        int capacity;
         int destination_before;
         int room;
         int source_before;
@@ -12811,7 +13099,8 @@ bool game_inventory_ownership_selftest(
             return fail_test(
                 error, error_size,
                 "capacity replay could not open inventory");
-        room = CHUM_PERSONAL_CAPACITY -
+        capacity = game_inventory_capacity(&game, owner);
+        room = capacity -
                game_inventory_load(&game, owner);
         if (room < 1)
             return fail_test(
@@ -12821,8 +13110,7 @@ bool game_inventory_ownership_selftest(
         if (game_inventory_transfer(
                 &game, -1, owner, CHUM_INVENTORY_ITEMS,
                 0, room) == GAME_EVENT_NONE ||
-            game_inventory_load(&game, owner) !=
-                CHUM_PERSONAL_CAPACITY)
+            game_inventory_load(&game, owner) != capacity)
             return fail_test(
                 error, error_size,
                 "exact personal capacity transfer failed");
@@ -12833,12 +13121,45 @@ bool game_inventory_ownership_selftest(
                 0, 1) != GAME_EVENT_CONFIRM ||
             game.inventory[0] != source_before ||
             game.crew[owner].inventory[0] != destination_before ||
-            game_inventory_load(&game, owner) !=
-                CHUM_PERSONAL_CAPACITY)
+            game_inventory_load(&game, owner) != capacity)
             return fail_test(
                 error, error_size,
                 "full personal capacity did not reject atomically");
         result.capacity_rejections++;
+    }
+
+    game_init(&game);
+    {
+        const int expanded_armor_id = 3;
+        const int lower_capacity_armor_id = game.crew[0].armor_id;
+        int room;
+
+        game.crew[0].owned_equipment_mask |=
+            equipment_bit(expanded_armor_id);
+        if (lower_capacity_armor_id == expanded_armor_id ||
+            !game_equip(
+                &game, 0, CHUM_SLOT_ARMOR, expanded_armor_id))
+            return fail_test(
+                error, error_size,
+                "expanded-capacity armor fixture failed");
+        room = game_inventory_capacity(&game, 0) -
+               game_inventory_load(&game, 0);
+        if (room < 1)
+            return fail_test(
+                error, error_size,
+                "expanded-capacity armor left no boundary");
+        game.crew[0].inventory[0] += room;
+        if (game_equip(
+                &game, 0, CHUM_SLOT_ARMOR,
+                lower_capacity_armor_id) ||
+            game.crew[0].armor_id != expanded_armor_id ||
+            game_inventory_load(&game, 0) !=
+                game_inventory_capacity(&game, 0) ||
+            !game_validate(&game, error, error_size))
+            return fail_test(
+                error, error_size,
+                "lower-capacity armor did not reject atomically");
+        result.equip_checks++;
     }
 
     game_init(&game);
@@ -12882,9 +13203,9 @@ bool game_inventory_ownership_selftest(
             "owned weapon could not be equipped");
     result.equip_checks++;
     {
-        uint32_t source_before =
+        uint64_t source_before =
             game.crew[0].owned_equipment_mask;
-        uint32_t destination_before =
+        uint64_t destination_before =
             game.crew[2].owned_equipment_mask;
         if (game_inventory_transfer(
                 &game, 0, 2, CHUM_INVENTORY_EQUIPMENT,
@@ -12956,7 +13277,7 @@ bool game_inventory_ownership_selftest(
         result.ownership_families != 7 ||
         result.capacity_rejections != CHUM_CREW_COUNT ||
         result.transfer_checks != 4 ||
-        result.equip_checks != 5 ||
+        result.equip_checks != 6 ||
         result.roundtrips != 1)
         return fail_test(
             error, error_size,
@@ -13048,8 +13369,8 @@ bool game_runner_loadout_selftest(
             "traded weapon did not remain with its selected owner");
     result.loadout_paths++;
     {
-        uint32_t source = game.crew[1].owned_equipment_mask;
-        uint32_t destination = game.crew[2].owned_equipment_mask;
+        uint64_t source = game.crew[1].owned_equipment_mask;
+        uint64_t destination = game.crew[2].owned_equipment_mask;
         if (game_inventory_transfer(
                 &game, 1, 2, CHUM_INVENTORY_EQUIPMENT, 0, 1) !=
                 GAME_EVENT_CONFIRM ||
@@ -14834,7 +15155,7 @@ bool game_recovery_economy_selftest(
     int hour_before;
     int armor_before;
     int armor_id_before;
-    uint32_t owned_armor_before;
+    uint64_t owned_armor_before;
 
     if (!medpatch || strcmp(medpatch->id, "medpatch") != 0 ||
         medpatch->power != 30 || medpatch->price != 18 ||
@@ -15367,17 +15688,23 @@ bool game_content_breadth_selftest(
     uint32_t enemy_tactics[CHUM_ENEMY_ROLE_COUNT] = {0u};
     int run_template_counts[CHUM_RUN_FAMILY_COUNT] = {0};
     int contact_role_counts[CHUM_CONTACT_ROLE_COUNT] = {0};
+    int equipment_slot_counts[3] = {0, 0, 0};
+    int cyberware_effect_counts[CHUM_CYBERWARE_SENSOR + 1] = {0};
     int visit_discovery_count = 0;
     uint32_t run_approaches[CHUM_RUN_FAMILY_COUNT] = {0u};
     uint32_t kind_mask = 0u;
     uint32_t tactic_mask = 0u;
+    uint32_t weapon_role_mask = 0u;
+    uint64_t stocked_equipment_mask = UINT64_C(0);
     uint32_t hash = UINT32_C(2166136261);
     int index;
 
     if (!game_content_validate(error, error_size) ||
         !game_special_selftest(error, error_size) ||
         !game_infiltration_selftest(error, error_size) ||
-        !game_contract_world_selftest(error, error_size))
+        !game_contract_world_selftest(error, error_size) ||
+        !game_equipment_preview_selftest(
+            error, error_size, NULL))
         return false;
 
     for (index = 0; index < CHUM_SPELL_COUNT; ++index) {
@@ -15403,6 +15730,367 @@ bool game_content_breadth_selftest(
                 error, error_size,
                 "content-breadth spells are not three per role");
         result.spell_roles++;
+    }
+
+    for (index = 0; index < CHUM_EQUIPMENT_COUNT; ++index) {
+        const chum_equipment *equipment =
+            game_content_equipment(index);
+        int prior;
+        if (!equipment ||
+            equipment->slot < CHUM_SLOT_WEAPON ||
+            equipment->slot > CHUM_SLOT_CYBERWARE)
+            return fail_test(
+                error, error_size,
+                "content-breadth equipment metadata is invalid");
+        equipment_slot_counts[(int)equipment->slot]++;
+        if (equipment->slot == CHUM_SLOT_WEAPON)
+            weapon_role_mask |=
+                UINT32_C(1) <<
+                    (unsigned int)(equipment->weapon_role - 1);
+        if (equipment->slot == CHUM_SLOT_ARMOR) {
+            for (prior = 0; prior < index; ++prior) {
+                const chum_equipment *other =
+                    game_content_equipment(prior);
+                if (other && other->slot == CHUM_SLOT_ARMOR &&
+                    other->power == equipment->power &&
+                    other->carry_bonus == equipment->carry_bonus &&
+                    other->stealth_modifier ==
+                        equipment->stealth_modifier)
+                    return fail_test(
+                        error, error_size,
+                        "content-breadth armor tradeoff is duplicated");
+            }
+            result.armor_tradeoffs++;
+        }
+        if (equipment->slot == CHUM_SLOT_CYBERWARE &&
+            equipment->cyberware_effect != CHUM_CYBERWARE_NONE)
+            cyberware_effect_counts[
+                (int)equipment->cyberware_effect]++;
+        hash = content_breadth_hash_text(hash, equipment->id);
+        hash = content_breadth_hash_text(hash, equipment->name);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)equipment->slot);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)equipment->weapon_role);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)equipment->power);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)equipment->range);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)equipment->optimal_range);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)equipment->action_cost);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)equipment->price);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)equipment->accuracy);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)equipment->magazine);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)equipment->noise);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)equipment->ammo_id);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)equipment->carry_bonus);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)equipment->stealth_modifier);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)equipment->capacity_cost);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)equipment->cyberware_effect);
+    }
+    if (equipment_slot_counts[CHUM_SLOT_WEAPON] !=
+            CHUM_WEAPON_COUNT ||
+        equipment_slot_counts[CHUM_SLOT_ARMOR] !=
+            CHUM_ARMOR_COUNT ||
+        equipment_slot_counts[CHUM_SLOT_CYBERWARE] !=
+            CHUM_CYBERWARE_RECORD_COUNT ||
+        weapon_role_mask !=
+            (UINT32_C(1) << CHUM_WEAPON_ROLE_COUNT) -
+                UINT32_C(1))
+        return fail_test(
+            error, error_size,
+            "content-breadth equipment family coverage is incomplete");
+    result.weapon_roles = CHUM_WEAPON_ROLE_COUNT;
+    for (index = CHUM_CYBERWARE_REFLEX;
+         index <= CHUM_CYBERWARE_SENSOR; ++index) {
+        if (cyberware_effect_counts[index] != 3)
+            return fail_test(
+                error, error_size,
+                "content-breadth cyberware effects are incomplete");
+        result.cyberware_effects++;
+    }
+    for (index = 0; index < CHUM_VENDOR_COUNT; ++index) {
+        const chum_vendor *vendor = game_content_vendor(index);
+        if (!vendor)
+            return fail_test(
+                error, error_size,
+                "content-breadth supplier metadata is invalid");
+        stocked_equipment_mask |= vendor->equipment_mask;
+    }
+    if (stocked_equipment_mask !=
+        (UINT64_C(1) << CHUM_EQUIPMENT_COUNT) - UINT64_C(1))
+        return fail_test(
+            error, error_size,
+            "content-breadth equipment lacks a supplier route");
+    result.equipment_supplier_routes = CHUM_EQUIPMENT_COUNT;
+
+    {
+        game_state light;
+        game_state heavy;
+        int move_x;
+        int move_y;
+        int light_capacity;
+        int heavy_capacity;
+        if (!setup_infiltration_fixture(&light, &move_x, &move_y) ||
+            !setup_infiltration_fixture(&heavy, &move_x, &move_y))
+            return fail_test(
+                error, error_size,
+                "content-breadth armor behavior fixture failed");
+        light.crew[0].owned_equipment_mask |= equipment_bit(25);
+        heavy.crew[0].owned_equipment_mask |= equipment_bit(32);
+        if (!game_equip(&light, 0, CHUM_SLOT_ARMOR, 25) ||
+            !game_equip(&heavy, 0, CHUM_SLOT_ARMOR, 32))
+            return fail_test(
+                error, error_size,
+                "content-breadth armor behavior equip failed");
+        light_capacity = game_inventory_capacity(&light, 0);
+        heavy_capacity = game_inventory_capacity(&heavy, 0);
+        light.stealth_mode = 1;
+        heavy.stealth_mode = 1;
+        (void)observe_facility_step(&light, 'D');
+        (void)observe_facility_step(&heavy, 'D');
+        if (light_capacity != CHUM_PERSONAL_CAPACITY + 4 ||
+            heavy_capacity != CHUM_PERSONAL_CAPACITY ||
+            light.facility_awareness >= heavy.facility_awareness)
+            return fail_test(
+                error, error_size,
+                "content-breadth armor tradeoffs have no live effect");
+        result.equipment_behavior_routes += 2;
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)light_capacity);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)heavy_capacity);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)light.facility_awareness);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)heavy.facility_awareness);
+    }
+    {
+        game_state melee;
+        int hp_before;
+        int ammo_before;
+        game_init(&melee);
+        melee.crew[0].owned_equipment_mask |= equipment_bit(12);
+        if (!game_equip(&melee, 0, CHUM_SLOT_WEAPON, 12) ||
+            game_begin_encounter(&melee) != GAME_EVENT_ENCOUNTER)
+            return fail_test(
+                error, error_size,
+                "content-breadth melee behavior fixture failed");
+        melee.active_crew = 0;
+        melee.target_enemy = 0;
+        melee.action_points = CHUM_MAX_ACTION_POINTS;
+        melee.crew[0].battle_x = 1;
+        melee.crew[0].battle_y = 1;
+        melee.enemies[0].x = 2;
+        melee.enemies[0].y = 1;
+        melee.enemies[0].armor = 0;
+        melee.crew[0].weapon_ammo[12] = 2;
+        hp_before = melee.enemies[0].hp;
+        ammo_before = melee.crew[0].weapon_ammo[12];
+        if (game_tactical_action(&melee, CHUM_ACTION_MELEE) !=
+                GAME_EVENT_MELEE_HIT ||
+            melee.enemies[0].hp >= hp_before ||
+            melee.crew[0].weapon_ammo[12] != ammo_before - 1)
+            return fail_test(
+                error, error_size,
+                "content-breadth melee weapon behavior failed");
+        result.equipment_behavior_routes++;
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)(hp_before - melee.enemies[0].hp));
+    }
+    {
+        game_state area;
+        int primary_hp;
+        int splash_hp;
+        game_init(&area);
+        area.crew[0].owned_equipment_mask |= equipment_bit(23);
+        if (!game_equip(&area, 0, CHUM_SLOT_WEAPON, 23) ||
+            game_begin_encounter(&area) != GAME_EVENT_ENCOUNTER)
+            return fail_test(
+                error, error_size,
+                "content-breadth area behavior fixture failed");
+        area.active_crew = 0;
+        area.target_enemy = 0;
+        area.action_points = CHUM_MAX_ACTION_POINTS;
+        area.crew[0].attributes[CHUM_ATTRIBUTE_REFLEX] = 8;
+        area.crew[0].skills[CHUM_SKILL_FIREARMS] = 8;
+        sync_member_derived(&area.crew[0], false);
+        area.crew[0].battle_x = 1;
+        area.crew[0].battle_y = 1;
+        area.enemies[0].x = 5;
+        area.enemies[0].y = 1;
+        area.enemies[1].x = 5;
+        area.enemies[1].y = 2;
+        area.enemies[0].armor = 0;
+        area.enemies[1].armor = 0;
+        area.enemies[0].hp = area.enemies[0].max_hp = 100;
+        area.enemies[1].hp = area.enemies[1].max_hp = 100;
+        area.enemies[0].morale = 100;
+        area.enemies[1].morale = 100;
+        area.crew[0].weapon_ammo[23] = 1;
+        primary_hp = area.enemies[0].hp;
+        splash_hp = area.enemies[1].hp;
+        if (game_tactical_action(&area, CHUM_ACTION_AIM) ==
+                GAME_EVENT_NONE)
+            return fail_test(
+                error, error_size,
+                "content-breadth area weapon could not aim");
+        area.rng = UINT32_C(1);
+        if (game_tactical_action(&area, CHUM_ACTION_FIRE) !=
+                GAME_EVENT_HIT ||
+            area.enemies[0].hp >= primary_hp ||
+            area.enemies[1].hp >= splash_hp ||
+            area.crew[0].weapon_ammo[23] != 0)
+            return fail_test(
+                error, error_size,
+                "content-breadth area weapon behavior failed");
+        result.equipment_behavior_routes++;
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)(primary_hp - area.enemies[0].hp));
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)(splash_hp - area.enemies[1].hp));
+    }
+    {
+        game_state nonlethal;
+        int hp_before;
+        int morale_before;
+        game_init(&nonlethal);
+        nonlethal.crew[0].owned_equipment_mask |= equipment_bit(24);
+        if (!game_equip(&nonlethal, 0, CHUM_SLOT_WEAPON, 24) ||
+            game_begin_encounter(&nonlethal) != GAME_EVENT_ENCOUNTER)
+            return fail_test(
+                error, error_size,
+                "content-breadth nonlethal behavior fixture failed");
+        nonlethal.active_crew = 0;
+        nonlethal.target_enemy = 0;
+        nonlethal.action_points = CHUM_MAX_ACTION_POINTS;
+        nonlethal.crew[0].attributes[CHUM_ATTRIBUTE_REFLEX] = 8;
+        nonlethal.crew[0].skills[CHUM_SKILL_FIREARMS] = 8;
+        sync_member_derived(&nonlethal.crew[0], false);
+        nonlethal.crew[0].battle_x = 1;
+        nonlethal.crew[0].battle_y = 1;
+        nonlethal.enemies[0].x = 3;
+        nonlethal.enemies[0].y = 1;
+        nonlethal.enemies[0].hp =
+            nonlethal.enemies[0].max_hp = 100;
+        nonlethal.enemies[0].morale = 100;
+        nonlethal.crew[0].weapon_ammo[24] = 1;
+        hp_before = nonlethal.enemies[0].hp;
+        morale_before = nonlethal.enemies[0].morale;
+        if (game_tactical_action(&nonlethal, CHUM_ACTION_AIM) ==
+                GAME_EVENT_NONE)
+            return fail_test(
+                error, error_size,
+                "content-breadth nonlethal weapon could not aim");
+        nonlethal.rng = UINT32_C(1);
+        if (game_tactical_action(&nonlethal, CHUM_ACTION_FIRE) !=
+                GAME_EVENT_HIT ||
+            nonlethal.enemies[0].hp != hp_before ||
+            nonlethal.enemies[0].morale >= morale_before ||
+            nonlethal.enemies[0].status != CHUM_STATUS_SUPPRESSED ||
+            nonlethal.crew[0].weapon_ammo[24] != 0)
+            return fail_test(
+                error, error_size,
+                "content-breadth nonlethal weapon behavior failed");
+        result.equipment_behavior_routes++;
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)(
+                morale_before - nonlethal.enemies[0].morale));
+    }
+    {
+        static const int cyberware_ids[6] = {
+            39, 41, 43, 45, 47, 49
+        };
+        static const chum_cyberware_effect effects[6] = {
+            CHUM_CYBERWARE_REFLEX,
+            CHUM_CYBERWARE_MATRIX,
+            CHUM_CYBERWARE_CONTROL,
+            CHUM_CYBERWARE_ARMOR,
+            CHUM_CYBERWARE_RESILIENCE,
+            CHUM_CYBERWARE_SENSOR
+        };
+        for (index = 0; index < 6; ++index) {
+            game_state clinic;
+            const chum_equipment *equipment =
+                game_content_equipment(cyberware_ids[index]);
+            int effect_before;
+            int capacity_before;
+            game_init(&clinic);
+            clinic.credits = 100;
+            clinic.crew[0].owned_equipment_mask |=
+                equipment_bit(cyberware_ids[index]);
+            effect_before = member_cyberware_effect(
+                &clinic.crew[0], effects[index]);
+            capacity_before =
+                game_cyberware_capacity_used(&clinic.crew[0]);
+            if (!equipment ||
+                game_open_services(&clinic) == GAME_EVENT_NONE ||
+                game_cyberware_install(
+                    &clinic, 0, cyberware_ids[index]) !=
+                    GAME_EVENT_REWARD ||
+                member_cyberware_effect(
+                    &clinic.crew[0], effects[index]) !=
+                    effect_before + equipment->power ||
+                game_cyberware_capacity_used(&clinic.crew[0]) !=
+                    capacity_before + equipment->capacity_cost)
+                return fail_test(
+                    error, error_size,
+                    "content-breadth cyberware effect behavior failed");
+            result.equipment_behavior_routes++;
+            hash = content_breadth_hash_u32(
+                hash, (uint32_t)member_cyberware_effect(
+                    &clinic.crew[0], effects[index]));
+        }
+    }
+    {
+        game_state source;
+        game_state restored;
+        uint8_t first[GAME_SAVE_BYTES];
+        uint8_t second[GAME_SAVE_BYTES];
+        game_init(&source);
+        source.crew[0].owned_equipment_mask |=
+            equipment_bit(12) |
+            equipment_bit(32) |
+            equipment_bit(39);
+        source.crew[0].weapon_ammo[12] = 5;
+        source.crew[0].installed_cyberware_mask |= equipment_bit(39);
+        source.crew[0].integrated_cyberware_mask |= equipment_bit(39);
+        source.crew[0].cyberware_id = 39;
+        source.stash_equipment_mask |= equipment_bit(38);
+        if (!game_equip(&source, 0, CHUM_SLOT_WEAPON, 12) ||
+            !game_equip(&source, 0, CHUM_SLOT_ARMOR, 32))
+            return fail_test(
+                error, error_size,
+                "content-breadth save fixture could not equip records");
+        sync_member_derived(&source.crew[0], false);
+        if (game_save_encode(&source, first) != GAME_SAVE_BYTES ||
+            !game_save_decode(&restored, first, sizeof first) ||
+            restored.crew[0].owned_equipment_mask !=
+                source.crew[0].owned_equipment_mask ||
+            restored.crew[0].weapon_ammo[12] != 5 ||
+            restored.crew[0].installed_cyberware_mask !=
+                source.crew[0].installed_cyberware_mask ||
+            restored.crew[0].integrated_cyberware_mask !=
+                source.crew[0].integrated_cyberware_mask ||
+            restored.stash_equipment_mask !=
+                source.stash_equipment_mask ||
+            game_save_encode(&restored, second) != GAME_SAVE_BYTES ||
+            memcmp(first, second, sizeof first) != 0)
+            return fail_test(
+                error, error_size,
+                "content-breadth equipment save roundtrip is not canonical");
+        result.equipment_roundtrips++;
     }
 
     for (index = 0; index < CHUM_ENEMY_ARCHETYPE_COUNT; ++index) {
@@ -15633,6 +16321,10 @@ bool game_content_breadth_selftest(
     result.run_routes = CHUM_RUN_TEMPLATE_COUNT;
     result.run_roundtrips = CHUM_RUN_TEMPLATE_COUNT;
     result.contact_records = CHUM_CONTACT_COUNT;
+    result.equipment_records = CHUM_EQUIPMENT_COUNT;
+    result.weapon_records = CHUM_WEAPON_COUNT;
+    result.armor_records = CHUM_ARMOR_COUNT;
+    result.cyberware_records = CHUM_INSTALLABLE_CYBERWARE_COUNT;
     result.seeded_turns = 1000;
     if (report) *report = result;
     if (error && error_size) error[0] = '\0';
@@ -16366,7 +17058,7 @@ bool game_matrix_selftest(char *error, size_t error_size)
             GAME_EVENT_NONE ||
         game_matrix_file_acquire(
             &game, game.matrix_operator, 6) != GAME_EVENT_REWARD)
-        return fail_test(error, error_size, "v13 Matrix save fixture failed");
+        return fail_test(error, error_size, "v14 Matrix save fixture failed");
     game.matrix_mapped_high |= CHUM_MATRIX_CORE_ACCESS;
     game.crew[game.matrix_operator].
         program_cooldown[CHUM_PROGRAM_SPOOF] = 2;
@@ -16383,7 +17075,7 @@ bool game_matrix_selftest(char *error, size_t error_size)
         memcmp(first, second, sizeof first) != 0)
         return fail_test(
             error, error_size,
-            "v13 Matrix state did not round-trip canonically");
+            "v14 Matrix state did not round-trip canonically");
 
     if (error && error_size) error[0] = '\0';
     return true;
@@ -16701,7 +17393,7 @@ bool game_dialogue_selftest(char *error, size_t error_size)
         game_dialogue_recorded_choice(&callback, prior_dialogue) != 0)
         return fail_test(
             error, error_size,
-            "migrated choice callback did not survive v13 round trip");
+            "migrated choice callback did not survive v14 round trip");
     callback.area_id = dialogue->area_id;
     callback.player_x =
         game_content_area(callback.area_id)->entry_x;
@@ -17569,7 +18261,7 @@ static void normalize_save_boundary_transients(game_state *game)
     (void)memset(game->message, 0, sizeof game->message);
     set_message(
         game,
-        "Version-13 contact roles and reputation roster restored.");
+        "Version-14 expanded equipment and loadout state restored.");
 }
 
 static bool fail_save_boundary(char *error, size_t error_size,
@@ -18845,8 +19537,14 @@ bool game_equipment_preview_selftest(
             preview.candidate_accuracy != equipment->accuracy ||
             preview.candidate_magazine != equipment->magazine ||
             preview.candidate_noise != equipment->noise ||
+            preview.candidate_carry_bonus != equipment->carry_bonus ||
+            preview.candidate_stealth_modifier !=
+                equipment->stealth_modifier ||
             preview.carry_before != game_inventory_load(&game, 0) ||
-            preview.carry_capacity != CHUM_PERSONAL_CAPACITY ||
+            preview.carry_capacity !=
+                game_inventory_capacity(&game, 0) ||
+            preview.carry_capacity_after <
+                CHUM_PERSONAL_CAPACITY ||
             preview.load_after <
                 preview.carry_before ||
             preview.capacity_limit != CHUM_CYBERWARE_CAPACITY)
@@ -18863,7 +19561,7 @@ bool game_equipment_preview_selftest(
             error, error_size,
             "equipment preview omits a slot family");
     result.families = 3;
-    result.stat_fields = 7;
+    result.stat_fields = 9;
 
     game_init(&game);
     game.credits = 1000;
@@ -18915,6 +19613,12 @@ bool game_equipment_preview_selftest(
     if (!game_equipment_preview(&game, 0, 3, &preview) ||
         preview.current_equipment_id != 4 ||
         preview.armor_after != preview.armor_before - 1 ||
+        preview.current_carry_bonus != 0 ||
+        preview.candidate_carry_bonus != 2 ||
+        preview.current_stealth_modifier != -1 ||
+        preview.candidate_stealth_modifier != 2 ||
+        preview.carry_capacity_after !=
+            CHUM_PERSONAL_CAPACITY + 2 ||
         !preview.carry_fits || !preview.compatible ||
         game_vendor_buy(
             &game, 0, CHUM_INVENTORY_EQUIPMENT, 3) !=
@@ -19002,7 +19706,7 @@ bool game_equipment_preview_selftest(
             "over-capacity cyberware preview is not blocked");
     {
         int credits = game.credits;
-        uint32_t installed =
+        uint64_t installed =
             game.crew[0].installed_cyberware_mask;
         if (game_cyberware_install(&game, 0, 10) !=
                 GAME_EVENT_CONFIRM ||
@@ -19036,7 +19740,7 @@ bool game_equipment_preview_selftest(
 
     if (result.families != 3 ||
         result.records != CHUM_EQUIPMENT_COUNT ||
-        result.stat_fields != 7 ||
+        result.stat_fields != 9 ||
         result.capacity_checks != 3 ||
         result.compatibility_checks != 6 ||
         result.tradeoff_checks != 4 ||
@@ -20143,11 +20847,11 @@ bool game_roster_consequence_selftest(
 typedef struct stash_lifecycle_snapshot {
     int shared_items[CHUM_ITEM_COUNT];
     int shared_ammo[CHUM_AMMO_COUNT];
-    uint32_t shared_equipment;
+    uint64_t shared_equipment;
     int personal_items[CHUM_ITEM_COUNT];
     int personal_ammo[CHUM_AMMO_COUNT];
     int weapon_ammo[CHUM_EQUIPMENT_COUNT];
-    uint32_t owned_equipment;
+    uint64_t owned_equipment;
     int weapon_id;
     int armor_id;
     int cyberware_id;
@@ -20156,8 +20860,8 @@ typedef struct stash_lifecycle_snapshot {
     uint32_t program_library;
     uint32_t active_programs;
     uint32_t matrix_files;
-    uint32_t installed_cyberware;
-    uint32_t integrated_cyberware;
+    uint64_t installed_cyberware;
+    uint64_t integrated_cyberware;
     uint32_t known_spells;
     int active_spell;
     uint32_t key_items;
@@ -20269,6 +20973,8 @@ static bool stash_lifecycle_seed(game_state *game, int owner)
     game->stash_equipment_mask |= equipment_bit(1);
     member->inventory[0] += 2;
     member->ammo[0] += 2;
+    member->owned_equipment_mask |= equipment_bit(39);
+    member->integrated_cyberware_mask |= equipment_bit(39);
     member->matrix_file_mask |= matrix_file_bit(0);
     game->key_item_mask |= UINT32_C(1);
     return game_validate(game, NULL, 0u);

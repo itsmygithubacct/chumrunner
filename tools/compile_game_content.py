@@ -106,7 +106,8 @@ RECORD_SCHEMAS = {
         frozenset({
             "id", "name", "slot", "power", "price", "accuracy",
             "magazine", "noise", "range", "optimal_range", "action_cost",
-            "ammo", "capacity_cost", "cyberware_effect",
+            "ammo", "weapon_role", "carry_bonus", "stealth_modifier",
+            "capacity_cost", "cyberware_effect",
         }),
         frozenset(),
     ),
@@ -309,7 +310,7 @@ def validate(root: object) -> dict[str, object]:
     dialogues = require_list(root, "dialogues", 12)
     interludes = require_list(root, "interludes", 2)
     items = require_list(root, "items", 4)
-    equipment = require_list(root, "equipment", 12)
+    equipment = require_list(root, "equipment", 51)
     spells = require_list(root, "spells", 18)
     cyberdecks = require_list(root, "cyberdecks", 3)
     programs = require_list(root, "programs", 12)
@@ -1312,13 +1313,26 @@ def validate(root: object) -> dict[str, object]:
         check_integer(ammo.get("bundle"), f"ammunition {index} bundle", 1, 99)
         ammo_by_id[ammo["id"]] = index
     valid_slots = {"weapon", "armor", "cyberware"}
+    valid_weapon_roles = {
+        "melee", "sidearm", "automatic", "long-range", "area",
+        "nonlethal",
+    }
     valid_cyberware_effects = {
         "none", "reflex", "matrix", "control", "armor", "resilience",
         "sensor",
     }
+    slot_counts = {slot: 0 for slot in valid_slots}
+    weapon_roles: set[str] = set()
+    armor_signatures: set[tuple[int, int, int]] = set()
+    cyberware_effect_counts = {
+        effect: 0
+        for effect in valid_cyberware_effects
+        if effect != "none"
+    }
     for index, item in enumerate(equipment):
         if not isinstance(item, dict) or item.get("slot") not in valid_slots:
             fail(f"equipment {index} slot is invalid")
+        slot_counts[item["slot"]] += 1
         check_text(item.get("name"), f"equipment {index} name", 48)
         check_integer(
             item.get("power"),
@@ -1341,7 +1355,23 @@ def validate(root: object) -> dict[str, object]:
         cyberware_effect = item.get("cyberware_effect")
         if cyberware_effect not in valid_cyberware_effects:
             fail(f"equipment {index} cyberware_effect is invalid")
+        weapon_role = item.get("weapon_role")
+        carry_bonus = check_integer(
+            item.get("carry_bonus"),
+            f"equipment {index} carry_bonus",
+            0,
+            4,
+        )
+        stealth_modifier = check_integer(
+            item.get("stealth_modifier"),
+            f"equipment {index} stealth_modifier",
+            -3,
+            3,
+        )
         if item["slot"] == "weapon":
+            if weapon_role not in valid_weapon_roles:
+                fail(f"equipment {index} weapon_role is invalid")
+            weapon_roles.add(weapon_role)
             check_integer(item.get("range"), f"equipment {index} range", 1, 20)
             check_integer(
                 item.get("optimal_range"),
@@ -1360,6 +1390,8 @@ def validate(root: object) -> dict[str, object]:
             if item["magazine"] < 1:
                 fail(f"equipment {index} weapon magazine must be positive")
         else:
+            if weapon_role != "none":
+                fail(f"equipment {index} non-weapon role must be none")
             if (type(item.get("range")) is not int or item["range"] != 0 or
                     type(item.get("optimal_range")) is not int or
                     item["optimal_range"] != 0 or
@@ -1372,6 +1404,14 @@ def validate(root: object) -> dict[str, object]:
             if (item.get("ammo") is not None or item["accuracy"] != 0 or
                     item["magazine"] != 0 or item["noise"] != 0):
                 fail(f"equipment {index} non-weapon fields must be zero/null")
+        if item["slot"] == "armor":
+            armor_signatures.add(
+                (item["power"], carry_bonus, stealth_modifier)
+            )
+        elif carry_bonus != 0 or stealth_modifier != 0:
+            fail(
+                f"equipment {index} non-armor carry/stealth must be zero"
+            )
         if item["slot"] != "cyberware":
             if capacity_cost != 0 or cyberware_effect != "none":
                 fail(
@@ -1383,6 +1423,16 @@ def validate(root: object) -> dict[str, object]:
                 f"equipment {index} cyberware capacity/effect must "
                 "both be active or both be absent"
             )
+        elif cyberware_effect != "none":
+            cyberware_effect_counts[cyberware_effect] += 1
+    if slot_counts != {"weapon": 16, "armor": 16, "cyberware": 19}:
+        fail("equipment must provide 16 weapons, 16 armor, and 19 cyber records")
+    if weapon_roles != valid_weapon_roles:
+        fail("weapons must cover melee, sidearm, automatic, long-range, area, and nonlethal")
+    if len(armor_signatures) != 16:
+        fail("armor records must have distinct protection/carry/stealth tradeoffs")
+    if set(cyberware_effect_counts.values()) != {3}:
+        fail("cyberware must provide three records for each active effect")
     valid_spell_roles = {
         "offensive", "defensive", "healing", "detection", "concealment",
         "manipulation",
@@ -1698,6 +1748,13 @@ def validate(root: object) -> dict[str, object]:
                 fail(f"vendor {index} {key} stock has an invalid reference")
     if {vendor["policy"] for vendor in vendors} != valid_vendor_policies:
         fail("vendors must cover all five store policies exactly once")
+    stocked_equipment = {
+        equipment_id
+        for vendor in vendors
+        for equipment_id in vendor["equipment"]
+    }
+    if stocked_equipment != set(equipment_by_id):
+        fail("every equipment record must have at least one supplier route")
     for index, archetype in enumerate(starter_archetypes):
         if not isinstance(archetype, dict):
             fail(f"starter archetype {index} must be an object")
@@ -2251,6 +2308,15 @@ def emit(root: dict[str, object]) -> str:
         )
     lines.extend(["};", ""])
     slot_ids = {"weapon": "CHUM_SLOT_WEAPON", "armor": "CHUM_SLOT_ARMOR", "cyberware": "CHUM_SLOT_CYBERWARE"}
+    weapon_role_ids = {
+        "none": "CHUM_WEAPON_NONE",
+        "melee": "CHUM_WEAPON_MELEE",
+        "sidearm": "CHUM_WEAPON_SIDEARM",
+        "automatic": "CHUM_WEAPON_AUTOMATIC",
+        "long-range": "CHUM_WEAPON_LONG_RANGE",
+        "area": "CHUM_WEAPON_AREA",
+        "nonlethal": "CHUM_WEAPON_NONLETHAL",
+    }
     cyberware_effect_ids = {
         "none": "CHUM_CYBERWARE_NONE",
         "reflex": "CHUM_CYBERWARE_REFLEX",
@@ -2271,10 +2337,13 @@ def emit(root: dict[str, object]) -> str:
         )
         lines.append(
             f"    {{{c_string(item['id'])}, {c_string(item['name'])}, "
-            f"{slot_ids[item['slot']]}, {item['power']}, {item['range']}, "
+            f"{slot_ids[item['slot']]}, "
+            f"{weapon_role_ids[item['weapon_role']]}, "
+            f"{item['power']}, {item['range']}, "
             f"{item['optimal_range']}, {item['action_cost']}, {item['price']}, "
             f"{item['accuracy']}, {item['magazine']}, {item['noise']}, "
-            f"{linked_ammo}, {item['capacity_cost']}, "
+            f"{linked_ammo}, {item['carry_bonus']}, "
+            f"{item['stealth_modifier']}, {item['capacity_cost']}, "
             f"{cyberware_effect_ids[item['cyberware_effect']]}}},"
         )
     lines.extend(["};", ""])
@@ -2469,7 +2538,7 @@ def emit(root: dict[str, object]) -> str:
             f"{vendor['faction_favor_cost']}, "
             f"{vendor['open_hour']}, {vendor['close_hour']}, "
             f"UINT32_C(0x{item_mask:08x}), UINT32_C(0x{ammo_mask:08x}), "
-            f"UINT32_C(0x{equipment_mask:08x})}},"
+            f"UINT64_C(0x{equipment_mask:016x})}},"
         )
     lines.extend(["};", ""])
     lines.append(

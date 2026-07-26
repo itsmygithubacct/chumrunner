@@ -72,6 +72,22 @@ CONTACT_ROLE_COUNTS = {
     "gear": 4,
     "information": 5,
 }
+WEAPON_ROLES = (
+    "melee",
+    "sidearm",
+    "automatic",
+    "long-range",
+    "area",
+    "nonlethal",
+)
+CYBERWARE_EFFECTS = (
+    "reflex",
+    "matrix",
+    "control",
+    "armor",
+    "resilience",
+    "sensor",
+)
 RUN_MECHANIC_FIELDS = (
     "reward_delta",
     "risk_delta",
@@ -81,14 +97,17 @@ RUN_MECHANIC_FIELDS = (
     "collateral_pay_percent",
     "optional_bonus_percent",
 )
-EXPECTED_HASH = "1985a193"
+EXPECTED_HASH = "be116905"
 EXPECTED_OUTPUT = (
     "PASS content-breadth spells=18 spell-roles=6 spell-variants=3 "
     "hostiles=36 hostile-roles=12 kinds=6 tactics=3 "
     "hostile-variants=3 run-templates=21 run-families=7 "
     "run-variants=3 approaches=3 routes=21 roundtrips=21 "
     "contacts=24 contact-roles=7 discoveries=12 availability=48 "
-    "contact-roundtrips=1 turns=1000 hash=1985a193"
+    "contact-roundtrips=1 equipment=51 weapons=16 weapon-roles=6 "
+    "armor=16 armor-tradeoffs=16 cyberware=18 cyberware-effects=6 "
+    "suppliers=51 equipment-behaviors=11 equipment-roundtrips=1 "
+    "turns=1000 hash=be116905"
 )
 SUPPORT_PATHS = (
     "docs/content-breadth.md",
@@ -175,6 +194,7 @@ def validate(
             "hostiles",
             "run_templates",
             "contacts",
+            "equipment",
             "runtime",
             "release_support",
         },
@@ -183,7 +203,7 @@ def validate(
     if (
         root["schema_version"] != 1
         or root["contract"] != "chumrunner-content-breadth-v1"
-        or root["release"] != "0.57.0"
+        or root["release"] != "0.58.0"
     ):
         fail("content breadth policy identity differs")
 
@@ -255,6 +275,42 @@ def validate(
     ):
         fail("contact breadth targets differ")
 
+    equipment_policy = exact_object(
+        root["equipment"],
+        {
+            "records",
+            "weapon_records",
+            "weapon_roles",
+            "armor_records",
+            "unique_armor_tradeoffs",
+            "cyberware_records",
+            "cyberware_effects",
+            "variants_per_cyberware_effect",
+            "supplier_routes",
+        },
+        "equipment policy",
+    )
+    exact_strings(
+        equipment_policy["weapon_roles"],
+        WEAPON_ROLES,
+        "weapon roles",
+    )
+    exact_strings(
+        equipment_policy["cyberware_effects"],
+        CYBERWARE_EFFECTS,
+        "cyberware effects",
+    )
+    if (
+        equipment_policy["records"] != 51
+        or equipment_policy["weapon_records"] != 16
+        or equipment_policy["armor_records"] != 16
+        or equipment_policy["unique_armor_tradeoffs"] != 16
+        or equipment_policy["cyberware_records"] != 18
+        or equipment_policy["variants_per_cyberware_effect"] != 3
+        or equipment_policy["supplier_routes"] != 51
+    ):
+        fail("equipment breadth targets differ")
+
     runtime = exact_object(
         root["runtime"],
         {
@@ -267,6 +323,8 @@ def validate(
             "contact_discovery_routes",
             "contact_availability_routes",
             "canonical_contact_roundtrips",
+            "equipment_behavior_routes",
+            "canonical_equipment_roundtrips",
             "hash",
             "expected_output",
         },
@@ -282,6 +340,8 @@ def validate(
         "contact_discovery_routes": 12,
         "contact_availability_routes": 48,
         "canonical_contact_roundtrips": 1,
+        "equipment_behavior_routes": 11,
+        "canonical_equipment_roundtrips": 1,
         "hash": EXPECTED_HASH,
         "expected_output": EXPECTED_OUTPUT,
     }:
@@ -297,6 +357,8 @@ def validate(
     enemies = campaign_root.get("enemies")
     templates = campaign_root.get("run_templates")
     contacts = campaign_root.get("contacts")
+    equipment = campaign_root.get("equipment")
+    vendors = campaign_root.get("vendors")
     if not isinstance(spells, list) or len(spells) != 18:
         fail("campaign spell record count differs")
     if not isinstance(enemies, list) or len(enemies) != 36:
@@ -305,6 +367,10 @@ def validate(
         fail("campaign run-template record count differs")
     if not isinstance(contacts, list) or len(contacts) != 24:
         fail("campaign contact record count differs")
+    if not isinstance(equipment, list) or len(equipment) != 51:
+        fail("campaign equipment record count differs")
+    if not isinstance(vendors, list) or not vendors:
+        fail("campaign vendor records are missing")
 
     spell_counts = {role: 0 for role in SPELL_ROLES}
     spell_ids: set[str] = set()
@@ -414,6 +480,77 @@ def validate(
     if contact_discoveries != 12:
         fail("campaign contact discovery coverage differs")
 
+    equipment_ids: set[str] = set()
+    slot_counts = {"weapon": 0, "armor": 0, "cyberware": 0}
+    weapon_roles: set[str] = set()
+    armor_signatures: set[tuple[int, int, int]] = set()
+    cyberware_counts = {effect: 0 for effect in CYBERWARE_EFFECTS}
+    installable_cyberware = 0
+    for record in equipment:
+        if not isinstance(record, dict):
+            fail("campaign equipment record is not an object")
+        identifier = record.get("id")
+        slot = record.get("slot")
+        if not isinstance(identifier, str) or identifier in equipment_ids:
+            fail("campaign equipment IDs are invalid or duplicated")
+        if not isinstance(slot, str) or slot not in slot_counts:
+            fail("campaign equipment slot is invalid")
+        equipment_ids.add(identifier)
+        slot_counts[slot] += 1
+        if slot == "weapon":
+            role = record.get("weapon_role")
+            if not isinstance(role, str) or role not in WEAPON_ROLES:
+                fail("campaign weapon role is invalid")
+            weapon_roles.add(role)
+        elif record.get("weapon_role") != "none":
+            fail("campaign non-weapon role is invalid")
+        if slot == "armor":
+            signature = (
+                record.get("power"),
+                record.get("carry_bonus"),
+                record.get("stealth_modifier"),
+            )
+            if not all(type(value) is int for value in signature):
+                fail("campaign armor tradeoff is invalid")
+            if signature in armor_signatures:
+                fail("campaign armor tradeoff is duplicated")
+            armor_signatures.add(signature)
+        if slot == "cyberware":
+            effect = record.get("cyberware_effect")
+            capacity = record.get("capacity_cost")
+            if effect == "none" and capacity == 0:
+                continue
+            if (
+                not isinstance(effect, str)
+                or effect not in cyberware_counts
+                or type(capacity) is not int
+                or capacity < 1
+            ):
+                fail("campaign cyberware effect is invalid")
+            cyberware_counts[effect] += 1
+            installable_cyberware += 1
+    if slot_counts != {"weapon": 16, "armor": 16, "cyberware": 19}:
+        fail("campaign equipment family counts differ")
+    if weapon_roles != set(WEAPON_ROLES):
+        fail("campaign weapon role coverage differs")
+    if len(armor_signatures) != 16:
+        fail("campaign armor tradeoff coverage differs")
+    if (
+        installable_cyberware != 18
+        or set(cyberware_counts.values()) != {3}
+    ):
+        fail("campaign cyberware effect coverage differs")
+    stocked_equipment: set[str] = set()
+    for vendor in vendors:
+        stock = vendor.get("equipment") if isinstance(vendor, dict) else None
+        if not isinstance(stock, list) or not all(
+            isinstance(identifier, str) for identifier in stock
+        ):
+            fail("campaign vendor equipment stock is invalid")
+        stocked_equipment.update(stock)
+    if stocked_equipment != equipment_ids:
+        fail("campaign equipment supplier coverage differs")
+
     require_tokens(
         compiler_source,
         (
@@ -421,6 +558,7 @@ def validate(
             'enemies = require_list(root, "enemies", 36)',
             'run_templates = require_list(root, "run_templates", 21)',
             'contacts = require_list(root, "contacts", 24)',
+            'equipment = require_list(root, "equipment", 51)',
             '"kind", "tactic",',
             '"breacher", "suppressor", "controller", "saboteur", "adept",',
             '"enemy roles must provide exactly three variants"',
@@ -430,6 +568,11 @@ def validate(
             '"run family templates must cover all three approaches"',
             '"contacts must cover every operational role"',
             '"contacts must provide exactly 12 visit discoveries"',
+            '"equipment must provide 16 weapons, 16 armor, and 19 cyber records"',
+            '"weapons must cover melee, sidearm, automatic, long-range, area, and nonlethal"',
+            '"armor records must have distinct protection/carry/stealth tradeoffs"',
+            '"cyberware must provide three records for each active effect"',
+            '"every equipment record must have at least one supplier route"',
             "CHUM_GENERATED_RUN_TEMPLATES[CHUM_RUN_TEMPLATE_COUNT]",
             "contact_role_ids = {",
         ),
@@ -447,6 +590,11 @@ def validate(
             "#define CHUM_RUN_TEMPLATE_COUNT 21",
             "#define CHUM_CONTACT_COUNT 24",
             "#define CHUM_CONTACT_ROLE_COUNT 7",
+            "#define CHUM_WEAPON_COUNT 16",
+            "#define CHUM_ARMOR_COUNT 16",
+            "#define CHUM_INSTALLABLE_CYBERWARE_COUNT 18",
+            "#define CHUM_CYBERWARE_RECORD_COUNT 19",
+            "#define CHUM_EQUIPMENT_COUNT 51",
             "CHUM_AI_BREACHER = 6",
             "CHUM_AI_MATRIX_LINKED = 11",
             "CHUM_ENEMY_OPPORTUNIST = 2",
@@ -457,6 +605,11 @@ def validate(
             "typedef enum chum_contact_role",
             "chum_contact_role role;",
             "bool discover_on_visit;",
+            "typedef enum chum_weapon_role",
+            "CHUM_WEAPON_ROLE_COUNT = 6",
+            "chum_weapon_role weapon_role;",
+            "int carry_bonus;",
+            "int stealth_modifier;",
         ),
         "runtime breadth types",
     )
@@ -470,6 +623,9 @@ def validate(
             "compiled run-template coverage is incomplete",
             "compiled contact role coverage is incomplete",
             "compiled contact discovery coverage is incomplete",
+            "compiled weapon metadata invalid",
+            "compiled non-armor metadata invalid",
+            "compiled cyberware metadata invalid",
             "game_content_run_template(int index)",
         ),
         "compiled-content breadth validation",
@@ -491,6 +647,14 @@ def validate(
             "content-breadth contact role coverage is incomplete",
             "content-breadth visit contact was not discovered",
             "content-breadth contact save roundtrip is not canonical",
+            "content-breadth equipment family coverage is incomplete",
+            "content-breadth armor tradeoff is duplicated",
+            "content-breadth cyberware effects are incomplete",
+            "content-breadth equipment lacks a supplier route",
+            "content-breadth area weapon behavior failed",
+            "content-breadth nonlethal weapon behavior failed",
+            "content-breadth cyberware effect behavior failed",
+            "content-breadth equipment save roundtrip is not canonical",
             "game_contract_world_selftest(error, error_size)",
         ),
         "hostile behavior breadth",
@@ -518,6 +682,8 @@ def validate(
             "return content_breadth_test();",
             "PASS content-breadth spells=%d",
             "discoveries=%d",
+            "equipment=%d weapons=%d weapon-roles=%d",
+            "equipment-behaviors=%d equipment-roundtrips=%d",
         ),
         "content breadth command",
     )
@@ -555,6 +721,10 @@ def validate(
                 "21",
                 "24 contacts",
                 "seven operational roles",
+                "51 equipment records",
+                "16 weapons",
+                "16 armor",
+                "18 installable cyberware",
                 "discreet",
                 "contested",
                 "pressure",
@@ -589,6 +759,11 @@ def validate(
         "contacts": len(contacts),
         "contact_roles": len(contact_counts),
         "contact_discoveries": contact_discoveries,
+        "equipment": len(equipment),
+        "weapon_roles": len(weapon_roles),
+        "armor_tradeoffs": len(armor_signatures),
+        "cyberware_effects": len(cyberware_counts),
+        "equipment_suppliers": len(stocked_equipment),
         "support": len(SUPPORT_PATHS),
     }
 
@@ -682,6 +857,10 @@ def main() -> int:
         f"approaches={result['run_approaches']} "
         f"contacts={result['contacts']} "
         f"contact-roles={result['contact_roles']} "
+        f"equipment={result['equipment']} "
+        f"weapon-roles={result['weapon_roles']} "
+        f"armor-tradeoffs={result['armor_tradeoffs']} "
+        f"cyberware-effects={result['cyberware_effects']} "
         f"native={native} archive={packaged} hash={EXPECTED_HASH}"
     )
     return 0

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "contract": "chumrunner-content-breadth-v1",
-  "release": "0.57.0",
+  "release": "0.58.0",
   "spells": {
     "records": 18,
     "roles": [
@@ -86,6 +86,31 @@
     },
     "visit_discoveries": 12
   },
+  "equipment": {
+    "records": 51,
+    "weapon_records": 16,
+    "weapon_roles": [
+      "melee",
+      "sidearm",
+      "automatic",
+      "long-range",
+      "area",
+      "nonlethal"
+    ],
+    "armor_records": 16,
+    "unique_armor_tradeoffs": 16,
+    "cyberware_records": 18,
+    "cyberware_effects": [
+      "reflex",
+      "matrix",
+      "control",
+      "armor",
+      "resilience",
+      "sensor"
+    ],
+    "variants_per_cyberware_effect": 3,
+    "supplier_routes": 51
+  },
   "runtime": {
     "function": "game_content_breadth_selftest",
     "command": "--content-breadth-test",
@@ -96,8 +121,10 @@
     "contact_discovery_routes": 12,
     "contact_availability_routes": 48,
     "canonical_contact_roundtrips": 1,
-    "hash": "1985a193",
-    "expected_output": "PASS content-breadth spells=18 spell-roles=6 spell-variants=3 hostiles=36 hostile-roles=12 kinds=6 tactics=3 hostile-variants=3 run-templates=21 run-families=7 run-variants=3 approaches=3 routes=21 roundtrips=21 contacts=24 contact-roles=7 discoveries=12 availability=48 contact-roundtrips=1 turns=1000 hash=1985a193"
+    "equipment_behavior_routes": 11,
+    "canonical_equipment_roundtrips": 1,
+    "hash": "be116905",
+    "expected_output": "PASS content-breadth spells=18 spell-roles=6 spell-variants=3 hostiles=36 hostile-roles=12 kinds=6 tactics=3 hostile-variants=3 run-templates=21 run-families=7 run-variants=3 approaches=3 routes=21 roundtrips=21 contacts=24 contact-roles=7 discoveries=12 availability=48 contact-roundtrips=1 equipment=51 weapons=16 weapon-roles=6 armor=16 armor-tradeoffs=16 cyberware=18 cyberware-effects=6 suppliers=51 equipment-behaviors=11 equipment-roundtrips=1 turns=1000 hash=be116905"
   },
   "release_support": [
     "docs/content-breadth.md",

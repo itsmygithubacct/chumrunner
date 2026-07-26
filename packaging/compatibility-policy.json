@@ -72,7 +72,46 @@
       "unaugmented",
       "dermal-weave",
       "pain-buffer",
-      "echo-lens"
+      "echo-lens",
+      "tide-knife",
+      "breaker-baton",
+      "dockhand-gauntlet",
+      "gull-pistol",
+      "hush-pistol",
+      "quay-revolver",
+      "rain-carbine",
+      "cinder-burst",
+      "sump-sweeper",
+      "glass-needle",
+      "rail-lantern",
+      "bloom-caster",
+      "mercy-stunner",
+      "dock-leathers",
+      "hushweave-jacket",
+      "courier-harness",
+      "rain-shell",
+      "cinder-vest",
+      "brine-plates",
+      "riot-mantle",
+      "vault-shell",
+      "signal-cloak",
+      "medica-apron",
+      "relay-harness",
+      "breaker-suit",
+      "glass-fiber",
+      "tideglass-carapace",
+      "quicksilver-relay",
+      "storm-reflex",
+      "whisper-jack",
+      "abyss-bridge",
+      "handline-rig",
+      "swarm-crown",
+      "subdermal-mesh",
+      "bulkhead-lattice",
+      "clot-governor",
+      "anchor-heart",
+      "salt-eye",
+      "horizon-array"
     ],
     "spells": [
       "ember-lance",
@@ -327,10 +366,10 @@
     ]
   },
   "save_policy": {
-    "current_version": 13,
+    "current_version": 14,
     "payload_bytes": 4096,
-    "supported_versions": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
-    "fixture_versions": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+    "supported_versions": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+    "fixture_versions": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
     "wire_bytes": {
       "1": 40,
       "2": 160,
@@ -344,7 +383,8 @@
       "10": 4096,
       "11": 4096,
       "12": 4096,
-      "13": 4096
+      "13": 4096,
+      "14": 4096
     },
     "state_bytes": {
       "3": 436,
@@ -357,7 +397,8 @@
       "10": 2120,
       "11": 2376,
       "12": 2384,
-      "13": 2432
+      "13": 2432,
+      "14": 2940
     },
     "rules": [
       "Never reinterpret bytes within a released version.",

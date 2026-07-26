@@ -1,6 +1,6 @@
 # Content breadth contract
 
-Chumrunner's production-scale content gate locks four complete catalog
+Chumrunner's production-scale content gate locks five complete catalog
 families:
 
 - 18 original spells cover offensive, defensive, healing, detection,
@@ -16,6 +16,10 @@ families:
   pocket terminal and remains independent from contract-generation kind.
   The original twelve retain their authored story and clue unlocks; the
   appended twelve are discovered through first visits to their districts.
+- 51 equipment records provide 16 weapons across six tactical roles, 16 armor
+  pieces with distinct protection/carry/stealth tradeoffs, and
+  18 installable cyberware records—three for each of six effects—plus the unmodified
+  sentinel. Every record has at least one supplier route.
 
 The three hostile tactics change target selection, cover and withdrawal
 decisions, and pressure damage. The expanded roles also add breaching,
@@ -31,21 +35,29 @@ and effective terms remain visible in offers and the pocket terminal. The
 high-content campaign route plays all 21; the dedicated gate also replays each
 template from a canonical save round trip.
 
+Equipment behavior is replayed through live melee, area, and nonlethal attacks;
+light and heavy armor are compared for both capacity and facility exposure;
+and one augmentation from every cyberware effect is installed through clinic
+rules. A canonical high-ID equipment save proves 64-bit ownership, ammunition,
+installed augmentation, and stash masks survive byte-identical round trips.
+
 All twelve district-discovery paths are replayed before every contact is
 checked at and immediately below their willingness threshold, for 48
-availability routes. A canonical v13 round trip preserves all 24 reputation
-entries, while the golden v12 fixture proves that the first 12 entries migrate
-without shifting the released layout and the appended entries begin neutral.
+availability routes. A canonical v14 round trip preserves all 24 reputation
+entries, while the golden v13 fixture proves that its released equipment
+layout migrates without shifting and all appended records begin absent.
 
 `make test-content-breadth` validates the authored catalog, compiler contract,
 runtime enums and behavior routes, then runs 1,000 seeded hostile turns, the
 full spell-role replay, and 21 repeatable-template routes with 21 canonical
 round trips, plus the 48 contact-threshold routes and the canonical
-24-contact save. It also walks every district and verifies all twelve
-visit-discovered contacts. `make content-breadth-policy` checks the same contract
-without rebuilding. Release packaging repeats the locked command from the
-finished archive.
+24-contact save. It also validates all 51 equipment records, 11 live equipment
+behavior routes, one canonical high-ID equipment round trip, and all supplier
+routes, then walks every district and verifies all twelve visit-discovered
+contacts. `make content-breadth-policy` checks the same contract without
+rebuilding. Release packaging repeats the locked command from the finished
+archive.
 
-This gate closes the spell, hostile, repeatable-template, and contact rows of the
-production content table. District interiors, site kits, recruitable runners,
-and equipment remain separate scale work.
+This gate closes the spell, hostile, repeatable-template, contact, weapon,
+armor, and cyberware rows of the production content table. District interiors,
+site kits, and recruitable runners remain separate scale work.

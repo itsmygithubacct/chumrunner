@@ -57,14 +57,14 @@ PERSISTENCE = {
     "filename": "mixed-mode-soak.save",
     "file_mode": "0600",
     "save_sha256": (
-        "8163418e7a7ace88b5a8d75a9ab570c8650102f809676358a81ce6a7a3db865d"
+        "11a0f8c19453b6632864f5549366f5890b8f76b2e66322966b41beb5c1e8ad43"
     ),
 }
 DETERMINISM = {
     "native_replays": 2,
     "archive_replays": 1,
-    "crc32": "2a130739",
-    "package_prefix": "chumrunner-0.57.0",
+    "crc32": "23b00e59",
+    "package_prefix": "chumrunner-0.58.0",
 }
 ARCHIVE_SUPPORT = [
     "docs/mixed-mode-soak.md",
@@ -219,7 +219,7 @@ def validate(
         release_header,
         (
             "#define CHUM_MIXED_SOAK_EXPECTED_CRC "
-            "UINT32_C(0x2a130739)",
+            "UINT32_C(0x23b00e59)",
             "bool chum_mixed_mode_soak_test(",
         ),
         "release header",
@@ -283,7 +283,7 @@ def validate(
             "13 game modes",
             "96 codec round trips",
             "24 disk save/reloads",
-            "`2a130739`",
+            "`23b00e59`",
             PERSISTENCE["save_sha256"],
         ),
         "mixed-mode soak guide",

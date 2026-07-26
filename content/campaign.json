@@ -2192,18 +2192,57 @@
     {"id": "edge-stim", "name": "EDGE STIM", "kind": "consumable", "power": 2, "price": 25}
   ],
   "equipment": [
-    {"id": "predator", "name": "PREDATOR", "slot": "weapon", "power": 13, "range": 6, "optimal_range": 4, "action_cost": 1, "price": 120, "accuracy": 2, "magazine": 12, "noise": 6, "ammo": "heavy-pistol-rounds", "capacity_cost": 0, "cyberware_effect": "none"},
-    {"id": "needle-smg", "name": "NEEDLE SMG", "slot": "weapon", "power": 10, "range": 5, "optimal_range": 3, "action_cost": 1, "price": 145, "accuracy": 1, "magazine": 24, "noise": 4, "ammo": "needle-caseless", "capacity_cost": 0, "cyberware_effect": "none"},
-    {"id": "drone-rifle", "name": "DRONE RIFLE", "slot": "weapon", "power": 11, "range": 7, "optimal_range": 6, "action_cost": 2, "price": 170, "accuracy": 0, "magazine": 8, "noise": 7, "ammo": "drone-rifle-rounds", "capacity_cost": 0, "cyberware_effect": "none"},
-    {"id": "mesh-coat", "name": "MESH COAT", "slot": "armor", "power": 2, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 70, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "capacity_cost": 0, "cyberware_effect": "none"},
-    {"id": "dermal-plate", "name": "DERMAL PLATE", "slot": "armor", "power": 3, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 110, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "capacity_cost": 0, "cyberware_effect": "none"},
-    {"id": "ghost-link", "name": "GHOST LINK", "slot": "cyberware", "power": 3, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 180, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "capacity_cost": 2, "cyberware_effect": "matrix"},
-    {"id": "reflex-rig", "name": "REFLEX RIG", "slot": "cyberware", "power": 4, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 240, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "capacity_cost": 3, "cyberware_effect": "reflex"},
-    {"id": "control-rig", "name": "CONTROL RIG", "slot": "cyberware", "power": 3, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 210, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "capacity_cost": 2, "cyberware_effect": "control"},
-    {"id": "unaugmented", "name": "UNMODIFIED", "slot": "cyberware", "power": 0, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 0, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "capacity_cost": 0, "cyberware_effect": "none"},
-    {"id": "dermal-weave", "name": "DERMAL WEAVE", "slot": "cyberware", "power": 2, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 220, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "capacity_cost": 2, "cyberware_effect": "armor"},
-    {"id": "pain-buffer", "name": "PAIN BUFFER", "slot": "cyberware", "power": 3, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 200, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "capacity_cost": 2, "cyberware_effect": "resilience"},
-    {"id": "echo-lens", "name": "ECHO LENS", "slot": "cyberware", "power": 2, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 160, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "capacity_cost": 1, "cyberware_effect": "sensor"}
+    {"id": "predator", "name": "PREDATOR", "slot": "weapon", "weapon_role": "sidearm", "power": 13, "range": 6, "optimal_range": 4, "action_cost": 1, "price": 120, "accuracy": 2, "magazine": 12, "noise": 6, "ammo": "heavy-pistol-rounds", "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "needle-smg", "name": "NEEDLE SMG", "slot": "weapon", "weapon_role": "automatic", "power": 10, "range": 5, "optimal_range": 3, "action_cost": 1, "price": 145, "accuracy": 1, "magazine": 24, "noise": 4, "ammo": "needle-caseless", "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "drone-rifle", "name": "DRONE RIFLE", "slot": "weapon", "weapon_role": "long-range", "power": 11, "range": 7, "optimal_range": 6, "action_cost": 2, "price": 170, "accuracy": 0, "magazine": 8, "noise": 7, "ammo": "drone-rifle-rounds", "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "mesh-coat", "name": "MESH COAT", "slot": "armor", "weapon_role": "none", "power": 2, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 70, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 2, "stealth_modifier": 2, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "dermal-plate", "name": "DERMAL PLATE", "slot": "armor", "weapon_role": "none", "power": 3, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 110, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 0, "stealth_modifier": -1, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "ghost-link", "name": "GHOST LINK", "slot": "cyberware", "weapon_role": "none", "power": 3, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 180, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 2, "cyberware_effect": "matrix"},
+    {"id": "reflex-rig", "name": "REFLEX RIG", "slot": "cyberware", "weapon_role": "none", "power": 4, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 240, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 3, "cyberware_effect": "reflex"},
+    {"id": "control-rig", "name": "CONTROL RIG", "slot": "cyberware", "weapon_role": "none", "power": 3, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 210, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 2, "cyberware_effect": "control"},
+    {"id": "unaugmented", "name": "UNMODIFIED", "slot": "cyberware", "weapon_role": "none", "power": 0, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 0, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "dermal-weave", "name": "DERMAL WEAVE", "slot": "cyberware", "weapon_role": "none", "power": 2, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 220, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 2, "cyberware_effect": "armor"},
+    {"id": "pain-buffer", "name": "PAIN BUFFER", "slot": "cyberware", "weapon_role": "none", "power": 3, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 200, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 2, "cyberware_effect": "resilience"},
+    {"id": "echo-lens", "name": "ECHO LENS", "slot": "cyberware", "weapon_role": "none", "power": 2, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 160, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 1, "cyberware_effect": "sensor"},
+    {"id": "tide-knife", "name": "TIDE KNIFE", "slot": "weapon", "weapon_role": "melee", "power": 7, "range": 1, "optimal_range": 1, "action_cost": 1, "price": 45, "accuracy": 3, "magazine": 8, "noise": 1, "ammo": "needle-caseless", "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "breaker-baton", "name": "BREAKER BATON", "slot": "weapon", "weapon_role": "melee", "power": 9, "range": 1, "optimal_range": 1, "action_cost": 2, "price": 75, "accuracy": 2, "magazine": 6, "noise": 2, "ammo": "heavy-pistol-rounds", "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "dockhand-gauntlet", "name": "DOCKHAND GAUNTLET", "slot": "weapon", "weapon_role": "melee", "power": 11, "range": 1, "optimal_range": 1, "action_cost": 2, "price": 115, "accuracy": 1, "magazine": 4, "noise": 3, "ammo": "drone-rifle-rounds", "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "gull-pistol", "name": "GULL PISTOL", "slot": "weapon", "weapon_role": "sidearm", "power": 8, "range": 5, "optimal_range": 3, "action_cost": 1, "price": 60, "accuracy": 3, "magazine": 15, "noise": 3, "ammo": "needle-caseless", "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "hush-pistol", "name": "HUSH PISTOL", "slot": "weapon", "weapon_role": "sidearm", "power": 10, "range": 5, "optimal_range": 4, "action_cost": 1, "price": 105, "accuracy": 2, "magazine": 10, "noise": 1, "ammo": "needle-caseless", "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "quay-revolver", "name": "QUAY REVOLVER", "slot": "weapon", "weapon_role": "sidearm", "power": 15, "range": 6, "optimal_range": 4, "action_cost": 2, "price": 155, "accuracy": 1, "magazine": 6, "noise": 8, "ammo": "heavy-pistol-rounds", "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "rain-carbine", "name": "RAIN CARBINE", "slot": "weapon", "weapon_role": "automatic", "power": 9, "range": 6, "optimal_range": 4, "action_cost": 1, "price": 120, "accuracy": 2, "magazine": 18, "noise": 5, "ammo": "needle-caseless", "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "cinder-burst", "name": "CINDER BURST", "slot": "weapon", "weapon_role": "automatic", "power": 12, "range": 6, "optimal_range": 3, "action_cost": 2, "price": 180, "accuracy": 0, "magazine": 30, "noise": 8, "ammo": "heavy-pistol-rounds", "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "sump-sweeper", "name": "SUMP SWEEPER", "slot": "weapon", "weapon_role": "automatic", "power": 14, "range": 4, "optimal_range": 2, "action_cost": 2, "price": 205, "accuracy": -1, "magazine": 20, "noise": 10, "ammo": "drone-rifle-rounds", "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "glass-needle", "name": "GLASS NEEDLE", "slot": "weapon", "weapon_role": "long-range", "power": 12, "range": 9, "optimal_range": 7, "action_cost": 2, "price": 210, "accuracy": 2, "magazine": 7, "noise": 5, "ammo": "drone-rifle-rounds", "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "rail-lantern", "name": "RAIL LANTERN", "slot": "weapon", "weapon_role": "long-range", "power": 17, "range": 10, "optimal_range": 8, "action_cost": 3, "price": 290, "accuracy": 1, "magazine": 5, "noise": 11, "ammo": "drone-rifle-rounds", "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "bloom-caster", "name": "BLOOM CASTER", "slot": "weapon", "weapon_role": "area", "power": 14, "range": 5, "optimal_range": 3, "action_cost": 3, "price": 260, "accuracy": -1, "magazine": 4, "noise": 10, "ammo": "drone-rifle-rounds", "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "mercy-stunner", "name": "MERCY STUNNER", "slot": "weapon", "weapon_role": "nonlethal", "power": 7, "range": 4, "optimal_range": 2, "action_cost": 2, "price": 130, "accuracy": 3, "magazine": 10, "noise": 2, "ammo": "needle-caseless", "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "dock-leathers", "name": "DOCK LEATHERS", "slot": "armor", "weapon_role": "none", "power": 1, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 35, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 4, "stealth_modifier": 2, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "hushweave-jacket", "name": "HUSHWEAVE JACKET", "slot": "armor", "weapon_role": "none", "power": 1, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 65, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 2, "stealth_modifier": 3, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "courier-harness", "name": "COURIER HARNESS", "slot": "armor", "weapon_role": "none", "power": 1, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 55, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 4, "stealth_modifier": 1, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "rain-shell", "name": "RAIN SHELL", "slot": "armor", "weapon_role": "none", "power": 2, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 85, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 3, "stealth_modifier": 2, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "cinder-vest", "name": "CINDER VEST", "slot": "armor", "weapon_role": "none", "power": 3, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 125, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 2, "stealth_modifier": 0, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "brine-plates", "name": "BRINE PLATES", "slot": "armor", "weapon_role": "none", "power": 4, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 165, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 1, "stealth_modifier": -1, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "riot-mantle", "name": "RIOT MANTLE", "slot": "armor", "weapon_role": "none", "power": 5, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 215, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 0, "stealth_modifier": -2, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "vault-shell", "name": "VAULT SHELL", "slot": "armor", "weapon_role": "none", "power": 6, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 275, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 0, "stealth_modifier": -3, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "signal-cloak", "name": "SIGNAL CLOAK", "slot": "armor", "weapon_role": "none", "power": 2, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 115, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 1, "stealth_modifier": 3, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "medica-apron", "name": "MEDICA APRON", "slot": "armor", "weapon_role": "none", "power": 2, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 95, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 4, "stealth_modifier": 0, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "relay-harness", "name": "RELAY HARNESS", "slot": "armor", "weapon_role": "none", "power": 3, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 145, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 3, "stealth_modifier": 1, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "breaker-suit", "name": "BREAKER SUIT", "slot": "armor", "weapon_role": "none", "power": 4, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 185, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 2, "stealth_modifier": -2, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "glass-fiber", "name": "GLASS FIBER", "slot": "armor", "weapon_role": "none", "power": 4, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 235, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 0, "stealth_modifier": 2, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "tideglass-carapace", "name": "TIDEGLASS CARAPACE", "slot": "armor", "weapon_role": "none", "power": 7, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 340, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 0, "stealth_modifier": -3, "capacity_cost": 0, "cyberware_effect": "none"},
+    {"id": "quicksilver-relay", "name": "QUICKSILVER RELAY", "slot": "cyberware", "weapon_role": "none", "power": 2, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 130, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 1, "cyberware_effect": "reflex"},
+    {"id": "storm-reflex", "name": "STORM REFLEX", "slot": "cyberware", "weapon_role": "none", "power": 6, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 360, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 4, "cyberware_effect": "reflex"},
+    {"id": "whisper-jack", "name": "WHISPER JACK", "slot": "cyberware", "weapon_role": "none", "power": 1, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 105, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 1, "cyberware_effect": "matrix"},
+    {"id": "abyss-bridge", "name": "ABYSS BRIDGE", "slot": "cyberware", "weapon_role": "none", "power": 5, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 335, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 4, "cyberware_effect": "matrix"},
+    {"id": "handline-rig", "name": "HANDLINE RIG", "slot": "cyberware", "weapon_role": "none", "power": 1, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 115, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 1, "cyberware_effect": "control"},
+    {"id": "swarm-crown", "name": "SWARM CROWN", "slot": "cyberware", "weapon_role": "none", "power": 5, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 345, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 4, "cyberware_effect": "control"},
+    {"id": "subdermal-mesh", "name": "SUBDERMAL MESH", "slot": "cyberware", "weapon_role": "none", "power": 1, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 125, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 1, "cyberware_effect": "armor"},
+    {"id": "bulkhead-lattice", "name": "BULKHEAD LATTICE", "slot": "cyberware", "weapon_role": "none", "power": 4, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 320, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 4, "cyberware_effect": "armor"},
+    {"id": "clot-governor", "name": "CLOT GOVERNOR", "slot": "cyberware", "weapon_role": "none", "power": 1, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 110, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 1, "cyberware_effect": "resilience"},
+    {"id": "anchor-heart", "name": "ANCHOR HEART", "slot": "cyberware", "weapon_role": "none", "power": 5, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 325, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 4, "cyberware_effect": "resilience"},
+    {"id": "salt-eye", "name": "SALT EYE", "slot": "cyberware", "weapon_role": "none", "power": 1, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 100, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 1, "cyberware_effect": "sensor"},
+    {"id": "horizon-array", "name": "HORIZON ARRAY", "slot": "cyberware", "weapon_role": "none", "power": 5, "range": 0, "optimal_range": 0, "action_cost": 0, "price": 300, "accuracy": 0, "magazine": 0, "noise": 0, "ammo": null, "carry_bonus": 0, "stealth_modifier": 0, "capacity_cost": 3, "cyberware_effect": "sensor"}
   ],
   "spells": [
     {"id": "ember-lance", "name": "EMBER LANCE", "role": "offensive", "potency": 10, "drain": 4, "range": 6, "sustained": false, "price": 70},
@@ -2309,7 +2348,7 @@
       "close_hour": 0,
       "items": ["medpatch", "edge-stim"],
       "ammunition": ["heavy-pistol-rounds"],
-      "equipment": ["mesh-coat"]
+      "equipment": ["mesh-coat", "dock-leathers", "hushweave-jacket", "courier-harness", "rain-shell", "medica-apron"]
     },
     {
       "id": "razor-counter",
@@ -2328,7 +2367,7 @@
       "close_hour": 0,
       "items": ["frag-charge", "ap-ammo"],
       "ammunition": ["heavy-pistol-rounds", "needle-caseless", "drone-rifle-rounds"],
-      "equipment": ["predator", "needle-smg", "drone-rifle", "mesh-coat", "dermal-plate"]
+      "equipment": ["predator", "needle-smg", "drone-rifle", "mesh-coat", "dermal-plate", "tide-knife", "breaker-baton", "dockhand-gauntlet", "gull-pistol", "hush-pistol", "quay-revolver", "rain-carbine", "cinder-burst", "sump-sweeper", "glass-needle", "rail-lantern", "mercy-stunner", "cinder-vest", "brine-plates", "riot-mantle", "relay-harness", "breaker-suit"]
     },
     {
       "id": "signal-house",
@@ -2347,7 +2386,7 @@
       "close_hour": 22,
       "items": ["ap-ammo"],
       "ammunition": ["needle-caseless", "drone-rifle-rounds"],
-      "equipment": ["ghost-link", "control-rig", "echo-lens"]
+      "equipment": ["ghost-link", "control-rig", "echo-lens", "hush-pistol", "glass-needle", "signal-cloak", "relay-harness", "quicksilver-relay", "whisper-jack", "handline-rig", "subdermal-mesh", "clot-governor", "salt-eye"]
     },
     {
       "id": "ember-exchange",
@@ -2366,7 +2405,7 @@
       "close_hour": 6,
       "items": ["medpatch", "edge-stim"],
       "ammunition": [],
-      "equipment": ["unaugmented"]
+      "equipment": ["unaugmented", "hushweave-jacket", "signal-cloak", "glass-fiber"]
     },
     {
       "id": "undertow-cache",
@@ -2385,7 +2424,7 @@
       "close_hour": 4,
       "items": ["frag-charge", "ap-ammo", "edge-stim"],
       "ammunition": ["heavy-pistol-rounds", "needle-caseless", "drone-rifle-rounds"],
-      "equipment": ["dermal-plate", "reflex-rig", "dermal-weave", "pain-buffer"]
+      "equipment": ["dermal-plate", "reflex-rig", "dermal-weave", "pain-buffer", "bloom-caster", "rail-lantern", "riot-mantle", "vault-shell", "breaker-suit", "glass-fiber", "tideglass-carapace", "storm-reflex", "abyss-bridge", "swarm-crown", "bulkhead-lattice", "anchor-heart", "horizon-array"]
     }
   ],
   "starter_archetypes": [

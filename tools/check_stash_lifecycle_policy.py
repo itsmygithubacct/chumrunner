@@ -22,7 +22,11 @@ ROOT_KEYS = {
     "save_contract",
     "native_test",
 }
-CAPACITY_KEYS = {"shared_slots", "personal_slots"}
+CAPACITY_KEYS = {
+    "shared_slots",
+    "personal_slots",
+    "personal_capacity_model",
+}
 DOMAIN_KEYS = {"id", "scope", "field"}
 ACCESS_KEYS = {"id", "value", "inventory_access"}
 LIFECYCLE_KEYS = {
@@ -61,6 +65,7 @@ NATIVE_KEYS = {
 EXPECTED_CAPACITIES = {
     "shared_slots": 96,
     "personal_slots": 12,
+    "personal_capacity_model": "base-plus-equipped-armor-carry-bonus",
 }
 EXPECTED_DOMAINS = [
     {
@@ -123,7 +128,7 @@ EXPECTED_PROTECTED = [
     },
 ]
 EXPECTED_SAVE = {
-    "current_version": 13,
+    "current_version": 14,
     "payload_bytes": 4096,
     "legacy_version": 6,
     "legacy_shared_consumables": "preserved",
@@ -458,6 +463,17 @@ def validate(
         ),
         "native stash lifecycle replay",
     )
+    seed = function_body(
+        game_source, "static bool stash_lifecycle_seed("
+    )
+    require_tokens(
+        seed,
+        (
+            "member->owned_equipment_mask |= equipment_bit(39)",
+            "member->integrated_cyberware_mask |= equipment_bit(39)",
+        ),
+        "high equipment lifecycle coverage",
+    )
     prepare_state = function_body(
         game_source, "static bool stash_lifecycle_prepare_state("
     )
@@ -489,7 +505,7 @@ def validate(
             "stash_lifecycle_test(",
             "--stash-lifecycle-test",
             "PASS stash-lifecycle",
-            "0.57.0",
+            "0.58.0",
         ),
         "stash lifecycle CLI",
     )
@@ -522,6 +538,13 @@ def validate(
         fail("inventory ownership policy differs on stash capacity")
     if inventory_policy.get("capacities", {}).get("personal_slots") != 12:
         fail("inventory ownership policy differs on personal capacity")
+    if (
+        inventory_policy.get("capacities", {}).get(
+            "personal_capacity_model"
+        )
+        != "base-plus-equipped-armor-carry-bonus"
+    ):
+        fail("inventory ownership policy differs on capacity model")
     if not isinstance(roster_policy, dict):
         fail("roster consequence policy must be an object")
     roster_states = roster_policy.get("states")

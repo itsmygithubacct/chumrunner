@@ -67,7 +67,7 @@ class InventoryOwnershipPolicyTests(unittest.TestCase):
                 "ownership_families": 7,
                 "capacity_models": 4,
                 "transfer_checks": 4,
-                "equip_checks": 5,
+                "equip_checks": 6,
                 "roundtrips": 1,
             },
         )

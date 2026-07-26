@@ -257,12 +257,20 @@ bool game_content_validate(char *error, size_t error_size)
         if (!equipment || !equipment->id || !equipment->name ||
             equipment->slot < CHUM_SLOT_WEAPON ||
             equipment->slot > CHUM_SLOT_CYBERWARE ||
+            equipment->weapon_role < CHUM_WEAPON_NONE ||
+            equipment->weapon_role > CHUM_WEAPON_NONLETHAL ||
             equipment->power < 0 || equipment->power > 99 ||
-            equipment->price < 0 || equipment->price > 9999)
+            equipment->price < 0 || equipment->price > 9999 ||
+            equipment->carry_bonus < 0 ||
+            equipment->carry_bonus > 4 ||
+            equipment->stealth_modifier < -3 ||
+            equipment->stealth_modifier > 3)
             return content_fail(error, error_size,
                                 "compiled equipment metadata invalid");
         if (equipment->slot == CHUM_SLOT_WEAPON) {
-            if (!game_content_ammo(equipment->ammo_id) ||
+            if (equipment->weapon_role < CHUM_WEAPON_MELEE ||
+                equipment->weapon_role > CHUM_WEAPON_NONLETHAL ||
+                !game_content_ammo(equipment->ammo_id) ||
                 equipment->range < 1 || equipment->range > 20 ||
                 equipment->optimal_range < 1 ||
                 equipment->optimal_range > equipment->range ||
@@ -274,6 +282,7 @@ bool game_content_validate(char *error, size_t error_size)
                 return content_fail(error, error_size,
                                     "compiled weapon metadata invalid");
         } else if (equipment->range != 0 ||
+                   equipment->weapon_role != CHUM_WEAPON_NONE ||
                    equipment->optimal_range != 0 ||
                    equipment->action_cost != 0 ||
                    equipment->accuracy != 0 ||
@@ -281,6 +290,11 @@ bool game_content_validate(char *error, size_t error_size)
                    equipment->ammo_id != -1)
             return content_fail(error, error_size,
                                 "compiled non-weapon metadata invalid");
+        if (equipment->slot != CHUM_SLOT_ARMOR &&
+            (equipment->carry_bonus != 0 ||
+             equipment->stealth_modifier != 0))
+            return content_fail(error, error_size,
+                                "compiled non-armor metadata invalid");
         if (equipment->capacity_cost < 0 ||
             equipment->capacity_cost > 4 ||
             equipment->cyberware_effect < CHUM_CYBERWARE_NONE ||
@@ -438,8 +452,8 @@ bool game_content_validate(char *error, size_t error_size)
             (UINT32_C(1) << CHUM_ITEM_COUNT) - UINT32_C(1);
         uint32_t valid_ammo =
             (UINT32_C(1) << CHUM_AMMO_COUNT) - UINT32_C(1);
-        uint32_t valid_equipment =
-            (UINT32_C(1) << CHUM_EQUIPMENT_COUNT) - UINT32_C(1);
+        uint64_t valid_equipment =
+            (UINT64_C(1) << CHUM_EQUIPMENT_COUNT) - UINT64_C(1);
         if (!vendor || !vendor->id || !vendor->name ||
             vendor->policy < CHUM_VENDOR_GENERAL ||
             vendor->policy > CHUM_VENDOR_RESTRICTED ||

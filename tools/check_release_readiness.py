@@ -35,8 +35,8 @@ EXPECTED_PLATFORM = {
 }
 
 EXPECTED_COMMANDS = [
-    (["--version"], ["chumrunner 0.57.0"]),
-    (["--selftest"], ["PASS selftest", "hash=b0e27e2b"]),
+    (["--version"], ["chumrunner 0.58.0"]),
+    (["--selftest"], ["PASS selftest", "hash=84e78509"]),
     (
         ["--graphics-check"],
         ["PASS graphics-runtime", "assets=loaded"],
@@ -44,7 +44,7 @@ EXPECTED_COMMANDS = [
     (["--audio-test"], ["PASS audio", "assets=23"]),
     (
         ["--campaign-routes-test"],
-        ["PASS campaign-routes", "aggregate=8d16786b"],
+        ["PASS campaign-routes", "aggregate=8983928b"],
     ),
     (
         ["--release-readiness-test", "{state}"],
@@ -53,7 +53,7 @@ EXPECTED_COMMANDS = [
             "checks=0000003f",
             "updates=36000",
             "seconds=1200",
-            "hash=7c8b0955",
+            "hash=f060f3cc",
         ],
     ),
 ]
@@ -71,7 +71,7 @@ EXPECTED_READINESS = {
     "save_roundtrips": 4,
     "durable_saves": 2,
     "log_records": 4,
-    "crc32": "7c8b0955",
+    "crc32": "f060f3cc",
 }
 
 LOG_PATTERN = re.compile(
@@ -215,7 +215,7 @@ def validate(
             "#define CHUM_RELEASE_QUICK_UPDATES UINT32_C(36000)",
             "#define CHUM_RELEASE_SAVE_VERSION UINT32_C(13)",
             "#define CHUM_RELEASE_QUICK_EXPECTED_CRC "
-            "UINT32_C(0x7c8b0955)",
+            "UINT32_C(0xf060f3cc)",
             "typedef struct chum_runtime_log",
             "typedef struct chum_release_readiness_report",
         ],
@@ -271,7 +271,7 @@ def validate(
     )
     require_tokens(
         game_source,
-        ["#define GAME_SAVE_VERSION UINT32_C(13)"],
+        ["#define GAME_SAVE_VERSION UINT32_C(14)"],
         "save version",
     )
     require_tokens(
@@ -297,7 +297,7 @@ def validate(
             "release-readiness-policy",
             "$(RELEASE_READINESS_CHECKER)",
             "--archive $(DIST_ARCHIVE)",
-            "chumrunner-0.57.0.tar.gz",
+            "chumrunner-0.58.0.tar.gz",
         ],
         "release Makefile",
     )
@@ -305,7 +305,7 @@ def validate(
         workflow,
         [
             "make release-gate",
-            "dist/chumrunner-0.57.0.tar.gz",
+            "dist/chumrunner-0.58.0.tar.gz",
             "runs-on: ubuntu-latest",
         ],
         "release CI",
@@ -334,7 +334,7 @@ def validate(
             "uninstall",
             "SIGTERM",
             "36,000",
-            "`7c8b0955`",
+            "`f060f3cc`",
         ],
         "release checklist",
     )
@@ -442,7 +442,7 @@ def validate_runtime_state(
         fail("runtime log sequence is not contiguous")
     if len(matches) < runtime["readiness"]["log_records"]:
         fail("runtime log record count is too small")
-    if any(match.group(5) != b"edb2073b" for match in matches):
+    if any(match.group(5) != b"8a3b2a8d" for match in matches):
         fail("runtime log campaign identity differs")
     if any(match.group(6) != b"13" for match in matches):
         fail("runtime log save identity differs")
@@ -629,7 +629,7 @@ def validate_archive(
         install_parent = temporary / "install"
         install_parent.mkdir()
         package_root = extract_archive(archive, install_parent)
-        expected_prefix = "chumrunner-0.57.0"
+        expected_prefix = "chumrunner-0.58.0"
         if package_root.name != expected_prefix:
             fail("release archive prefix differs")
         for relative in policy["archive_support"]:

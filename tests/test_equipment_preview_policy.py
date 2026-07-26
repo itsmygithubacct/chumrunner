@@ -46,12 +46,12 @@ class EquipmentPreviewPolicyTests(unittest.TestCase):
             self.validate(),
             {
                 "families": 3,
-                "records": 12,
-                "stats": 7,
+                "records": 51,
+                "stats": 9,
                 "capacity": 3,
                 "compatibility": 6,
                 "tradeoffs": 4,
-                "nonmutating": 12,
+                "nonmutating": 51,
                 "keyboard": 6,
                 "controller": 7,
                 "viewports": 2,
@@ -103,8 +103,8 @@ class EquipmentPreviewPolicyTests(unittest.TestCase):
 
     def test_rejects_incomplete_weapon_renderer(self) -> None:
         source = self.sources["render_source"].replace(
-            '"PWR %d>%d RNG %d>%d OPT %d>%d AP %d>%d"',
-            '"PWR %d>%d RNG %d>%d AP %d>%d"',
+            '"%s // PWR %d>%d RNG %d>%d OPT %d>%d AP %d>%d"',
+            '"%s // PWR %d>%d RNG %d>%d AP %d>%d"',
             1,
         )
         with self.assertRaisesRegex(

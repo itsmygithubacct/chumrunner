@@ -126,10 +126,10 @@ EXPECTED_REPLAY = {
     "soak_ticks_per_route": 4096,
     "soak_ticks_total": 12288,
     "ending_variants": 3,
-    "low_hash": "bd918981",
-    "median_hash": "727c9087",
-    "high_hash": "7bbef79f",
-    "aggregate_hash": "8d16786b",
+    "low_hash": "da18a437",
+    "median_hash": "7c101e1c",
+    "high_hash": "c6100f78",
+    "aggregate_hash": "8983928b",
 }
 EXPECTED_ACCEPTANCE = {
     "make_target": "test-campaign-routes",
@@ -145,8 +145,8 @@ EXPECTED_OUTPUT = (
     "templates=092492/1fffff "
     "matrix=4 physical=24 endings=3 pairs=3 "
     "roundtrips=6 ticks=12288 "
-    "hashes=bd918981/727c9087/7bbef79f "
-    "aggregate=8d16786b\n"
+    "hashes=da18a437/7c101e1c/c6100f78 "
+    "aggregate=8983928b\n"
 )
 SUPPORT_PATHS = (
     "docs/campaign-route-replays.md",
@@ -282,10 +282,10 @@ def validate(
             "typedef struct chum_campaign_route_report",
             "uint32_t median_template_mask;",
             "uint32_t high_template_mask;",
-            "GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0xbd918981)",
-            "GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0x727c9087)",
-            "GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC UINT32_C(0x7bbef79f)",
-            "GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0x8d16786b)",
+            "GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0xda18a437)",
+            "GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0x7c101e1c)",
+            "GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC UINT32_C(0xc6100f78)",
+            "GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0x8983928b)",
             "game_campaign_route_selftest(",
         ),
         "campaign route API",
@@ -369,7 +369,7 @@ def validate(
             "./$(BIN) --campaign-routes-test",
             "campaign-route-policy:",
             "--archive $(DIST_ARCHIVE)",
-            "chumrunner-0.57.0.tar.gz",
+            "chumrunner-0.58.0.tar.gz",
         ),
         "campaign route build wiring",
     )
@@ -377,8 +377,8 @@ def validate(
         ci_source,
         (
             "run: make release-gate",
-            "dist/chumrunner-0.57.0.tar.gz",
-            "dist/chumrunner-0.57.0.tar.gz.sha256",
+            "dist/chumrunner-0.58.0.tar.gz",
+            "dist/chumrunner-0.58.0.tar.gz.sha256",
         ),
         "campaign route CI wiring",
     )

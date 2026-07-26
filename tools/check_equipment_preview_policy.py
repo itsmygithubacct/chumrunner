@@ -27,6 +27,7 @@ FAMILIES = [
     {
         "id": "weapon",
         "fields": [
+            "role",
             "power",
             "range",
             "optimal-range",
@@ -39,7 +40,11 @@ FAMILIES = [
     },
     {
         "id": "armor",
-        "fields": ["gear-armor", "total-armor"],
+        "fields": [
+            "total-armor",
+            "carry-capacity",
+            "stealth-exposure",
+        ],
         "comparison": "equipped-to-candidate",
     },
     {
@@ -71,12 +76,12 @@ AVAILABILITY = {
     ],
 }
 SEMANTIC = {
-    "catalog_records": 12,
-    "stat_fields": 7,
+    "catalog_records": 51,
+    "stat_fields": 9,
     "capacity_checks": 3,
     "compatibility_checks": 6,
     "tradeoff_checks": 4,
-    "nonmutating_checks": 12,
+    "nonmutating_checks": 51,
     "preview_matches_purchase_equip_install_remove": True,
 }
 INPUT = {
@@ -103,7 +108,7 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "controller",
-        "crc32": "4c6c4fbc",
+        "crc32": "559351db",
     },
     {
         "id": "equipment-armor-keyboard",
@@ -111,7 +116,7 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "c07a4ec0",
+        "crc32": "6d3f8fff",
     },
     {
         "id": "equipment-cyberware-controller",
@@ -127,26 +132,26 @@ NATIVE = {
     "command": "--equipment-preview-test",
     "make_target": "test-equipment-preview",
     "families": 3,
-    "catalog_records": 12,
-    "stat_fields": 7,
+    "catalog_records": 51,
+    "stat_fields": 9,
     "capacity_checks": 3,
     "compatibility_checks": 6,
     "tradeoff_checks": 4,
-    "nonmutating_checks": 12,
+    "nonmutating_checks": 51,
     "keyboard_presses": 6,
     "controller_presses": 7,
     "unique_viewports": 2,
     "render_fixtures": 3,
 }
 EXPECTED_OUTPUT = (
-    "PASS equipment-preview families=3 records=12 stats=7 "
-    "capacity=3 compatibility=6 tradeoffs=4 nonmutating=12 "
+    "PASS equipment-preview families=3 records=51 stats=9 "
+    "capacity=3 compatibility=6 tradeoffs=4 nonmutating=51 "
     "keyboard=6 controller=7 viewports=2 renders=3 "
-    "hashes=4c6c4fbc/c07a4ec0/02c943a7\n"
+    "hashes=559351db/6d3f8fff/02c943a7\n"
 )
 HASH_MACROS = {
-    "GAME_EXPECTED_EQUIPMENT_PREVIEW_WEAPON_CRC": "4c6c4fbc",
-    "GAME_EXPECTED_EQUIPMENT_PREVIEW_ARMOR_CRC": "c07a4ec0",
+    "GAME_EXPECTED_EQUIPMENT_PREVIEW_WEAPON_CRC": "559351db",
+    "GAME_EXPECTED_EQUIPMENT_PREVIEW_ARMOR_CRC": "6d3f8fff",
     "GAME_EXPECTED_EQUIPMENT_PREVIEW_CYBERWARE_CRC": "02c943a7",
 }
 SUPPORT_PATHS = (
@@ -296,6 +301,11 @@ def validate(
             "int candidate_optimal_range;",
             "int current_action_cost;",
             "int candidate_action_cost;",
+            "int carry_capacity_after;",
+            "int current_carry_bonus;",
+            "int candidate_carry_bonus;",
+            "int current_stealth_modifier;",
+            "int candidate_stealth_modifier;",
             "int capacity_before;",
             "int capacity_after;",
             "int magic_before;",
@@ -314,6 +324,7 @@ def validate(
         preview_body,
         (
             "preview->carry_before = game_inventory_load(",
+            "preview->carry_capacity_after = preview->carry_capacity;",
             "preview->carry_fits =",
             "preview->capacity_after += preview->installed ?",
             "preview->capacity_fits =",
@@ -322,6 +333,8 @@ def validate(
             "preview->candidate_optimal_range",
             "preview->current_action_cost",
             "preview->candidate_action_cost",
+            "preview->candidate_carry_bonus",
+            "preview->candidate_stealth_modifier",
             "projected.installed_cyberware_mask",
             "projected.integrated_cyberware_mask |= bit;",
             "preview->magic_after = game_magic_rating(&projected);",
@@ -358,10 +371,11 @@ def validate(
     require_tokens(
         render_body,
         (
-            '"PWR %d>%d RNG %d>%d OPT %d>%d AP %d>%d"',
-            '"TOTAL ARM %d>%d (%+d) // GEAR %d>%d (%+d)"',
+            '"%s // PWR %d>%d RNG %d>%d OPT %d>%d AP %d>%d"',
+            '"ARM %d>%d (%+d) // CARRY %+d>%+d // STEALTH %+d>%+d"',
             '"%s +%d // CAP %d>%d/%d %s // MAGIC %d>%d"',
             '"ACC %+d>%+d MAG %d>%d N %d>%d // LOAD %d>%d/%d %s"',
+            '"LOAD %d>%d // CAP %d>%d %s // %s"',
             "equipment_derived_change_line(",
             'ownership = preview.installed ? "INSTALLED" :',
             'preview.affordable ? "AFFORD" : "SHORT"',
@@ -449,7 +463,7 @@ def validate(
             "test-equipment-preview: $(BIN) | build",
             "./$(BIN) --equipment-preview-test build/equipment-preview",
             "--binary ./$(BIN) --archive $(DIST_ARCHIVE)",
-            "chumrunner-0.57.0.tar.gz",
+            "chumrunner-0.58.0.tar.gz",
         ),
         "equipment preview build and archive integration",
     )
@@ -497,8 +511,8 @@ def validate(
     require_tokens(
         ci_source,
         (
-            "dist/chumrunner-0.57.0.tar.gz",
-            "dist/chumrunner-0.57.0.tar.gz.sha256",
+            "dist/chumrunner-0.58.0.tar.gz",
+            "dist/chumrunner-0.58.0.tar.gz.sha256",
         ),
         "CI release artifact",
     )

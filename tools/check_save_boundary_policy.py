@@ -258,7 +258,9 @@ def validate(
         fail("current save version drifted from the boundary policy")
     if uint_define(header, "GAME_SAVE_BYTES") != payload_bytes:
         fail("save payload size drifted from the boundary policy")
-    if uint_define(game_source, "GAME_V13_STATE_BYTES") != state_bytes:
+    if uint_define(
+        game_source, f"GAME_V{current_version}_STATE_BYTES"
+    ) != state_bytes:
         fail("current serialized state size drifted from the boundary policy")
 
     encoder = function_body(game_source, "size_t game_save_encode(")

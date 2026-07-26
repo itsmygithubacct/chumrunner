@@ -57,6 +57,11 @@ class ContentBreadthPolicyTests(unittest.TestCase):
                 "contacts": 24,
                 "contact_roles": 7,
                 "contact_discoveries": 12,
+                "equipment": 51,
+                "weapon_roles": 6,
+                "armor_tradeoffs": 16,
+                "cyberware_effects": 6,
+                "equipment_suppliers": 51,
                 "support": 2,
             },
         )
@@ -107,6 +112,30 @@ class ContentBreadthPolicyTests(unittest.TestCase):
         campaign = copy.deepcopy(self.sources["campaign"])
         campaign["contacts"][12]["discover_on_visit"] = 1
         with self.assertRaisesRegex(ValueError, "discovery flag"):
+                self.validate(campaign=campaign)
+
+    def test_rejects_missing_equipment_record(self) -> None:
+        campaign = copy.deepcopy(self.sources["campaign"])
+        campaign["equipment"].pop()
+        with self.assertRaisesRegex(ValueError, "equipment record count"):
+            self.validate(campaign=campaign)
+
+    def test_rejects_duplicate_armor_tradeoff(self) -> None:
+        campaign = copy.deepcopy(self.sources["campaign"])
+        source = campaign["equipment"][25]
+        duplicate = campaign["equipment"][26]
+        for field in ("power", "carry_bonus", "stealth_modifier"):
+            duplicate[field] = source[field]
+        with self.assertRaisesRegex(ValueError, "tradeoff is duplicated"):
+            self.validate(campaign=campaign)
+
+    def test_rejects_missing_supplier_route(self) -> None:
+        campaign = copy.deepcopy(self.sources["campaign"])
+        identifier = campaign["equipment"][-1]["id"]
+        for vendor in campaign["vendors"]:
+            if identifier in vendor["equipment"]:
+                vendor["equipment"].remove(identifier)
+        with self.assertRaisesRegex(ValueError, "supplier coverage"):
             self.validate(campaign=campaign)
 
     def test_rejects_non_string_run_template_dimensions(self) -> None:

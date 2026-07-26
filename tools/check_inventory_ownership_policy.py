@@ -22,6 +22,7 @@ ROOT_KEYS = {
 }
 CAPACITY_KEYS = {
     "personal_slots",
+    "personal_capacity_model",
     "stash_slots",
     "cyberware_points",
     "consumable_model",
@@ -61,6 +62,7 @@ NATIVE_KEYS = {
 }
 EXPECTED_CAPACITIES = {
     "personal_slots": 12,
+    "personal_capacity_model": "base-plus-equipped-armor-carry-bonus",
     "stash_slots": 96,
     "cyberware_points": 6,
     "consumable_model": "one-slot-per-unit",
@@ -132,7 +134,7 @@ EXPECTED_OPERATIONS = {
     "program_ownership": "licensed-library-active-subset",
 }
 EXPECTED_SAVE = {
-    "current_version": 13,
+    "current_version": 14,
     "payload_bytes": 4096,
     "persisted_since": 6,
     "durable_fields": [
@@ -158,7 +160,7 @@ EXPECTED_NATIVE = {
     "ownership_families": 7,
     "capacity_rejections": 3,
     "transfer_checks": 4,
-    "equip_checks": 5,
+    "equip_checks": 6,
     "roundtrips": 1,
 }
 
@@ -335,6 +337,7 @@ def validate(
             "member->owned_equipment_mask",
             "member->weapon_id",
             "member->armor_id",
+            "CHUM_PERSONAL_CAPACITY + equipment->carry_bonus",
         ),
         "equipment ownership",
     )
@@ -371,8 +374,7 @@ def validate(
             "member->installed_cyberware_mask",
             "member->program_library_mask",
             "member->active_program_mask",
-            "game_inventory_load(game, index) > "
-            "CHUM_PERSONAL_CAPACITY",
+            "game_inventory_capacity(game, index)",
         ),
         "save validation",
     )
@@ -401,7 +403,7 @@ def validate(
             "game_program_toggle(",
             "game_save_encode(",
             "game_save_decode(",
-            "CHUM_PERSONAL_CAPACITY",
+            "game_inventory_capacity(&game, owner)",
             "result.ownership_families = 7;",
             "result.capacity_rejections != CHUM_CREW_COUNT",
             "memcmp(first, second",

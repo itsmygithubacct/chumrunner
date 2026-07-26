@@ -7,10 +7,11 @@ the displayed result is calculated by the rules used by the completed action.
 
 ## Visible comparisons
 
-- Weapons compare power, maximum and optimal range, AP cost, accuracy,
-  magazine size, and noise against the currently equipped weapon.
-- Armor compares both the selected record's protection and the runner's total
-  protection after the swap.
+- Weapons identify their tactical role and compare power, maximum and optimal
+  range, AP cost, accuracy, magazine size, and noise against the currently
+  equipped weapon.
+- Armor compares total protection, carried-capacity bonus, and stealth
+  exposure before and after the swap.
 - Cyberware shows its effect and power, installed capacity before and after,
   the six-point limit, magic before and after lasting integration strain, and
   every derived statistic that changes. Removing an augmentation previews the
@@ -33,8 +34,8 @@ with the preview.
 
 ## Release check
 
-`make test-equipment-preview` validates all twelve equipment records, the
-seven weapon stat fields, capacity and compatibility boundaries, four
+`make test-equipment-preview` validates all 51 equipment records, nine
+comparison fields, capacity and compatibility boundaries, four
 tradeoff projections, and preview nonmutation. It then runs keyboard armor
 equip plus controller weapon purchase and cyberware installation workflows.
 Three deterministic captures cover all families at 640x400 and 960x540.

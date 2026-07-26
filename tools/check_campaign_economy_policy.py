@@ -344,7 +344,7 @@ def validate(
         "game_settle_runner_payroll(",
         "game_deck_upgrade(",
         "GAME_EXPECTED_ECONOMY_CRC UINT32_C(0x0c9af8d4)",
-        "GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0xedb2073b)",
+        "GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x8a3b2a8d)",
     ):
         if token not in header:
             fail(f"campaign economy header contract is missing: {token}")
@@ -456,7 +456,7 @@ def validate(
     for token in (
         "income=%d expenses=%d payroll=%d/%d/%d upgrades=%d",
         "anti-profit=%d bankruptcy-recoveries=%d",
-        "0.57.0",
+        "0.58.0",
     ):
         if token not in main_source:
             fail(f"campaign economy CLI is missing: {token}")

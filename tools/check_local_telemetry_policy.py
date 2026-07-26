@@ -190,7 +190,7 @@ EXPECTED_PRIVACY = {
     ],
 }
 EXPECTED_REPORT_SHA256 = (
-    "0f987f96ff473e10db75b3e8bd5bc4c83847c1ffec6fd390e69ec4d3bd23ec73"
+    "956f6905178fbf4083d58202f503efff5555a5fbfcf110ed6d74462b8cb9a0e7"
 )
 EXPECTED_ACCEPTANCE = {
     "make_target": "test-local-telemetry",
@@ -203,7 +203,7 @@ EXPECTED_REPORT = {
     "schema": "chumrunner.local-telemetry",
     "schema_version": 1,
     "game": "chumrunner",
-    "build_version": "0.57.0",
+    "build_version": "0.58.0",
     "seed_profile": EXPECTED_FIXED_SEED,
     "privacy": {
         "local_only": True,
@@ -259,14 +259,14 @@ EXPECTED_REPORT = {
         "missions": 12,
         "areas": 11,
         "battlefields": 12,
-        "equipment_records": 12,
+        "equipment_records": 51,
         "spells": 18,
         "enemy_archetypes": 36,
         "matrix_systems": 13,
-        "save_version": 13,
+        "save_version": 14,
         "save_bytes": 4096,
         "campaign_ticks": 50000,
-        "campaign_fingerprint": "edb2073b",
+        "campaign_fingerprint": "8a3b2a8d",
     },
     "failure": {
         "cases": 10,
@@ -416,7 +416,7 @@ def validate_schema_contract(schema: object) -> None:
             "chumrunner.local-telemetry"
         or properties["schema_version"].get("const") != 1
         or properties["game"].get("const") != "chumrunner"
-        or properties["build_version"].get("const") != "0.57.0"
+        or properties["build_version"].get("const") != "0.58.0"
     ):
         fail("local telemetry schema constants differ")
     for section, fields in EXPECTED_SECTIONS.items():
@@ -531,7 +531,7 @@ def validate(
         telemetry_header,
         (
             "#define GAME_TELEMETRY_SCHEMA_VERSION 1",
-            '#define GAME_TELEMETRY_BUILD_VERSION "0.57.0"',
+            '#define GAME_TELEMETRY_BUILD_VERSION "0.58.0"',
             "game_telemetry_export(",
         ),
         "telemetry API",
@@ -568,7 +568,7 @@ def validate(
             "game_telemetry_export(path, error, sizeof error)",
             'strcmp(argv[1], "--telemetry-report")',
             "PASS telemetry schema=%d sections=6",
-            "0.57.0",
+            "0.58.0",
         ),
         "telemetry CLI",
     )
@@ -589,7 +589,7 @@ def validate(
             "local-telemetry-policy:",
             "./$(BIN) --telemetry-report build/local-telemetry.json",
             "--binary ./$(BIN)",
-            "chumrunner-0.57.0.tar.gz",
+            "chumrunner-0.58.0.tar.gz",
         ),
         "telemetry build wiring",
     )

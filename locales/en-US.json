@@ -3186,9 +3186,75 @@
       "context": "authored-content"
     },
     {
+      "id": "content.equipment.abyss-bridge.name",
+      "kind": "text",
+      "source": "ABYSS BRIDGE",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.anchor-heart.name",
+      "kind": "text",
+      "source": "ANCHOR HEART",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.bloom-caster.name",
+      "kind": "text",
+      "source": "BLOOM CASTER",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.breaker-baton.name",
+      "kind": "text",
+      "source": "BREAKER BATON",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.breaker-suit.name",
+      "kind": "text",
+      "source": "BREAKER SUIT",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.brine-plates.name",
+      "kind": "text",
+      "source": "BRINE PLATES",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.bulkhead-lattice.name",
+      "kind": "text",
+      "source": "BULKHEAD LATTICE",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.cinder-burst.name",
+      "kind": "text",
+      "source": "CINDER BURST",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.cinder-vest.name",
+      "kind": "text",
+      "source": "CINDER VEST",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.clot-governor.name",
+      "kind": "text",
+      "source": "CLOT GOVERNOR",
+      "context": "authored-content"
+    },
+    {
       "id": "content.equipment.control-rig.name",
       "kind": "text",
       "source": "CONTROL RIG",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.courier-harness.name",
+      "kind": "text",
+      "source": "COURIER HARNESS",
       "context": "authored-content"
     },
     {
@@ -3201,6 +3267,18 @@
       "id": "content.equipment.dermal-weave.name",
       "kind": "text",
       "source": "DERMAL WEAVE",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.dock-leathers.name",
+      "kind": "text",
+      "source": "DOCK LEATHERS",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.dockhand-gauntlet.name",
+      "kind": "text",
+      "source": "DOCKHAND GAUNTLET",
       "context": "authored-content"
     },
     {
@@ -3219,6 +3297,60 @@
       "id": "content.equipment.ghost-link.name",
       "kind": "text",
       "source": "GHOST LINK",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.glass-fiber.name",
+      "kind": "text",
+      "source": "GLASS FIBER",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.glass-needle.name",
+      "kind": "text",
+      "source": "GLASS NEEDLE",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.gull-pistol.name",
+      "kind": "text",
+      "source": "GULL PISTOL",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.handline-rig.name",
+      "kind": "text",
+      "source": "HANDLINE RIG",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.horizon-array.name",
+      "kind": "text",
+      "source": "HORIZON ARRAY",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.hush-pistol.name",
+      "kind": "text",
+      "source": "HUSH PISTOL",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.hushweave-jacket.name",
+      "kind": "text",
+      "source": "HUSHWEAVE JACKET",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.medica-apron.name",
+      "kind": "text",
+      "source": "MEDICA APRON",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.mercy-stunner.name",
+      "kind": "text",
+      "source": "MERCY STUNNER",
       "context": "authored-content"
     },
     {
@@ -3246,15 +3378,117 @@
       "context": "authored-content"
     },
     {
+      "id": "content.equipment.quay-revolver.name",
+      "kind": "text",
+      "source": "QUAY REVOLVER",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.quicksilver-relay.name",
+      "kind": "text",
+      "source": "QUICKSILVER RELAY",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.rail-lantern.name",
+      "kind": "text",
+      "source": "RAIL LANTERN",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.rain-carbine.name",
+      "kind": "text",
+      "source": "RAIN CARBINE",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.rain-shell.name",
+      "kind": "text",
+      "source": "RAIN SHELL",
+      "context": "authored-content"
+    },
+    {
       "id": "content.equipment.reflex-rig.name",
       "kind": "text",
       "source": "REFLEX RIG",
       "context": "authored-content"
     },
     {
+      "id": "content.equipment.relay-harness.name",
+      "kind": "text",
+      "source": "RELAY HARNESS",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.riot-mantle.name",
+      "kind": "text",
+      "source": "RIOT MANTLE",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.salt-eye.name",
+      "kind": "text",
+      "source": "SALT EYE",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.signal-cloak.name",
+      "kind": "text",
+      "source": "SIGNAL CLOAK",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.storm-reflex.name",
+      "kind": "text",
+      "source": "STORM REFLEX",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.subdermal-mesh.name",
+      "kind": "text",
+      "source": "SUBDERMAL MESH",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.sump-sweeper.name",
+      "kind": "text",
+      "source": "SUMP SWEEPER",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.swarm-crown.name",
+      "kind": "text",
+      "source": "SWARM CROWN",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.tide-knife.name",
+      "kind": "text",
+      "source": "TIDE KNIFE",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.tideglass-carapace.name",
+      "kind": "text",
+      "source": "TIDEGLASS CARAPACE",
+      "context": "authored-content"
+    },
+    {
       "id": "content.equipment.unaugmented.name",
       "kind": "text",
       "source": "UNMODIFIED",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.vault-shell.name",
+      "kind": "text",
+      "source": "VAULT SHELL",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.equipment.whisper-jack.name",
+      "kind": "text",
+      "source": "WHISPER JACK",
       "context": "authored-content"
     },
     {
@@ -5710,6 +5944,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.area.1d62d75616",
+      "kind": "text",
+      "source": "AREA",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.arm-d-d-d-carry-d-d-stealth.4593e5e226",
+      "kind": "format",
+      "source": "ARM %d>%d (%+d) // CARRY %+d>%+d // STEALTH %+d>%+d",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.arm.316dddc5a4",
       "kind": "text",
       "source": "ARM",
@@ -6025,6 +6271,12 @@
       "id": "source.authored.82b11bb8e1",
       "kind": "text",
       "source": "AUTHORED",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.automatic.7f15ac02a1",
+      "kind": "text",
+      "source": "AUTOMATIC",
       "context": "runtime-presentation"
     },
     {
@@ -7036,6 +7288,48 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.content-breadth-area-behavior-fixture-failed.2a9e05375c",
+      "kind": "text",
+      "source": "content-breadth area behavior fixture failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-area-weapon-behavior-failed.e38182acde",
+      "kind": "text",
+      "source": "content-breadth area weapon behavior failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-area-weapon-could-not-aim.9e66432e6e",
+      "kind": "text",
+      "source": "content-breadth area weapon could not aim",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-armor-behavior-equip-failed.dfdbbf9307",
+      "kind": "text",
+      "source": "content-breadth armor behavior equip failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-armor-behavior-fixture-failed.d6b9e4fece",
+      "kind": "text",
+      "source": "content-breadth armor behavior fixture failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-armor-tradeoff-is-duplicated.0d8907d6a9",
+      "kind": "text",
+      "source": "content-breadth armor tradeoff is duplicated",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-armor-tradeoffs-have-no-live-effect.649f795648",
+      "kind": "text",
+      "source": "content-breadth armor tradeoffs have no live effect",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.content-breadth-contact-discovery-count-differs.c1140d6b7c",
       "kind": "text",
       "source": "content-breadth contact discovery count differs",
@@ -7078,6 +7372,42 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.content-breadth-cyberware-effect-behavior-failed.38130e9fb2",
+      "kind": "text",
+      "source": "content-breadth cyberware effect behavior failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-cyberware-effects-are-incomplete.1a6f03b08e",
+      "kind": "text",
+      "source": "content-breadth cyberware effects are incomplete",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-equipment-family-coverage-is-incomplete.63b9959de9",
+      "kind": "text",
+      "source": "content-breadth equipment family coverage is incomplete",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-equipment-lacks-a-supplier-route.9a63b709d2",
+      "kind": "text",
+      "source": "content-breadth equipment lacks a supplier route",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-equipment-metadata-is-invalid.04cd4c1eb9",
+      "kind": "text",
+      "source": "content-breadth equipment metadata is invalid",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-equipment-save-roundtrip-is-not-canonica.aa50a3d720",
+      "kind": "text",
+      "source": "content-breadth equipment save roundtrip is not canonical",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.content-breadth-hostile-coverage-is-incomplete.6d2ac6d206",
       "kind": "text",
       "source": "content-breadth hostile coverage is incomplete",
@@ -7096,6 +7426,36 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.content-breadth-melee-behavior-fixture-failed.e0862a985f",
+      "kind": "text",
+      "source": "content-breadth melee behavior fixture failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-melee-weapon-behavior-failed.b8b81c993c",
+      "kind": "text",
+      "source": "content-breadth melee weapon behavior failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-nonlethal-behavior-fixture-failed.64e2ba12ad",
+      "kind": "text",
+      "source": "content-breadth nonlethal behavior fixture failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-nonlethal-weapon-behavior-failed.0a67a46123",
+      "kind": "text",
+      "source": "content-breadth nonlethal weapon behavior failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-nonlethal-weapon-could-not-aim.7fb9f04ddb",
+      "kind": "text",
+      "source": "content-breadth nonlethal weapon could not aim",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.content-breadth-run-template-coverage-is-incomplete.63dc0e1c8e",
       "kind": "text",
       "source": "content-breadth run-template coverage is incomplete",
@@ -7108,6 +7468,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.content-breadth-save-fixture-could-not-equip-records.60be9eeb1c",
+      "kind": "text",
+      "source": "content-breadth save fixture could not equip records",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.content-breadth-spell-metadata-is-invalid.454eaba7e9",
       "kind": "text",
       "source": "content-breadth spell metadata is invalid",
@@ -7117,6 +7483,12 @@
       "id": "source.content-breadth-spells-are-not-three-per-role.2f3476959f",
       "kind": "text",
       "source": "content-breadth spells are not three per role",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-supplier-metadata-is-invalid.1d507f375a",
+      "kind": "text",
+      "source": "content-breadth supplier metadata is invalid",
       "context": "runtime-presentation"
     },
     {
@@ -8494,6 +8866,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.expanded-capacity-armor-fixture-failed.cc7656af6b",
+      "kind": "text",
+      "source": "expanded-capacity armor fixture failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.expanded-capacity-armor-left-no-boundary.e4593a40e3",
+      "kind": "text",
+      "source": "expanded-capacity armor left no boundary",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.expected-key-value.3c10d16b64",
       "kind": "text",
       "source": "expected key=value",
@@ -9718,9 +10102,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.load-d-d-d-s-s.42782829dc",
+      "id": "source.load-d-d-cap-d-d-s-s.ca553f1090",
       "kind": "format",
-      "source": "LOAD %d>%d/%d %s // %s",
+      "source": "LOAD %d>%d // CAP %d>%d %s // %s",
       "context": "runtime-presentation"
     },
     {
@@ -9820,6 +10204,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.long-range.aa7f8bb722",
+      "kind": "text",
+      "source": "LONG-RANGE",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.loss-mode-changed-after-onboarding-was-locked.2b16ff7418",
       "kind": "text",
       "source": "loss mode changed after onboarding was locked",
@@ -9877,6 +10267,12 @@
       "id": "source.low.6c1ff09db3",
       "kind": "text",
       "source": "low",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.lower-capacity-armor-did-not-reject-atomically.a824e0fc57",
+      "kind": "text",
+      "source": "lower-capacity armor did not reject atomically",
       "context": "runtime-presentation"
     },
     {
@@ -10288,9 +10684,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.migrated-choice-callback-did-not-survive-v13-round.1d9b281500",
+      "id": "source.migrated-choice-callback-did-not-survive-v14-round.d2e8c4b2a1",
       "kind": "text",
-      "source": "migrated choice callback did not survive v13 round trip",
+      "source": "migrated choice callback did not survive v14 round trip",
       "context": "runtime-presentation"
     },
     {
@@ -11194,9 +11590,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.pistol-butt-uses-skill-d-for-d-raw.a8c88015dd",
-      "kind": "format",
-      "source": "Pistol butt uses skill %d for %d raw damage at noise 1.",
+      "id": "source.pistol-butt.e5f6866190",
+      "kind": "text",
+      "source": "Pistol butt",
       "context": "runtime-presentation"
     },
     {
@@ -11509,12 +11905,6 @@
       "id": "source.purge-disables-matrix-and-physical-security-hooks.33275e55ae",
       "kind": "text",
       "source": "Purge disables Matrix and physical security hooks.",
-      "context": "runtime-presentation"
-    },
-    {
-      "id": "source.pwr-d-d-rng-d-d-opt-d.ce9ea4ee8f",
-      "kind": "format",
-      "source": "PWR %d>%d RNG %d>%d OPT %d>%d AP %d>%d",
       "context": "runtime-presentation"
     },
     {
@@ -12598,6 +12988,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.s-lands-nonlethal-pressure-d-hostile-morale-d.0266a76515",
+      "kind": "format",
+      "source": "%s lands nonlethal pressure %d; hostile morale %d.",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.s-learns-s-s-potency-d-drain-d.ff8e73cfa8",
       "kind": "format",
       "source": "%s learns %s (%s, potency %d, drain %d) for %d credits.",
@@ -12679,6 +13075,12 @@
       "id": "source.s-prepares-s.3841851a40",
       "kind": "format",
       "source": "%s prepares %s.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.s-pwr-d-d-rng-d-d-opt.0e3c8bda0c",
+      "kind": "format",
+      "source": "%s // PWR %d>%d RNG %d>%d OPT %d>%d AP %d>%d",
       "context": "runtime-presentation"
     },
     {
@@ -12943,6 +13345,12 @@
       "id": "source.s-upgrades-to-s-for-d-credits-tier.6302e7206a",
       "kind": "format",
       "source": "%s upgrades to %s for %d credits // tier %d // memory %d.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.s-uses-skill-d-for-d-raw-damage.43cb36cf16",
+      "kind": "format",
+      "source": "%s uses skill %d for %d raw damage.",
       "context": "runtime-presentation"
     },
     {
@@ -13339,6 +13747,12 @@
       "id": "source.shows-readiness-for-turn-order-planning.58e591aefd",
       "kind": "text",
       "source": "Shows readiness for turn-order planning.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.sidearm.827941996e",
+      "kind": "text",
+      "source": "SIDEARM",
       "context": "runtime-presentation"
     },
     {
@@ -14182,6 +14596,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.that-armor-cannot-carry-the-current-load.bed6dff975",
+      "kind": "text",
+      "source": "That armor cannot carry the current load.",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.that-attribute-is-already-at-its-hard-cap.5bd810f668",
       "kind": "text",
       "source": "That attribute is already at its hard cap.",
@@ -14509,12 +14929,6 @@
       "id": "source.toggle.d2c4b7798d",
       "kind": "text",
       "source": "TOGGLE",
-      "context": "runtime-presentation"
-    },
-    {
-      "id": "source.total-arm-d-d-d-gear-d-d.a0bec63a64",
-      "kind": "format",
-      "source": "TOTAL ARM %d>%d (%+d) // GEAR %d>%d (%+d)",
       "context": "runtime-presentation"
     },
     {
@@ -14866,21 +15280,27 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.v13-matrix-save-fixture-failed.2e9f4ea061",
+      "id": "source.v13-migration-failed.e99b086283",
       "kind": "text",
-      "source": "v13 Matrix save fixture failed",
+      "source": "v13 migration failed",
       "context": "runtime-presentation"
     },
     {
-      "id": "source.v13-matrix-state-did-not-round-trip-canonically.53df8a8ac3",
+      "id": "source.v14-matrix-save-fixture-failed.5bf71a088b",
       "kind": "text",
-      "source": "v13 Matrix state did not round-trip canonically",
+      "source": "v14 Matrix save fixture failed",
       "context": "runtime-presentation"
     },
     {
-      "id": "source.v13-save-round-trip-failed.6a010302e1",
+      "id": "source.v14-matrix-state-did-not-round-trip-canonically.feb58d86c0",
       "kind": "text",
-      "source": "v13 save round-trip failed",
+      "source": "v14 Matrix state did not round-trip canonically",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.v14-save-round-trip-failed.61f0d0a350",
+      "kind": "text",
+      "source": "v14 save round-trip failed",
       "context": "runtime-presentation"
     },
     {
@@ -15061,6 +15481,12 @@
       "id": "source.version-13-contact-roles-and-reputation-roster-restored.9497a1ea20",
       "kind": "text",
       "source": "Version-13 contact roles and reputation roster restored.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.version-14-expanded-equipment-and-loadout-state-restored.4664ce0621",
+      "kind": "text",
+      "source": "Version-14 expanded equipment and loadout state restored.",
       "context": "runtime-presentation"
     },
     {

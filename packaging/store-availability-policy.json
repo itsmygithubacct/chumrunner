@@ -28,7 +28,14 @@
       "stock": {
         "items": ["medpatch", "edge-stim"],
         "ammunition": ["heavy-pistol-rounds"],
-        "equipment": ["mesh-coat"]
+        "equipment": [
+          "mesh-coat",
+          "dock-leathers",
+          "hushweave-jacket",
+          "courier-harness",
+          "rain-shell",
+          "medica-apron"
+        ]
       }
     },
     {
@@ -59,7 +66,24 @@
           "needle-smg",
           "drone-rifle",
           "mesh-coat",
-          "dermal-plate"
+          "dermal-plate",
+          "tide-knife",
+          "breaker-baton",
+          "dockhand-gauntlet",
+          "gull-pistol",
+          "hush-pistol",
+          "quay-revolver",
+          "rain-carbine",
+          "cinder-burst",
+          "sump-sweeper",
+          "glass-needle",
+          "rail-lantern",
+          "mercy-stunner",
+          "cinder-vest",
+          "brine-plates",
+          "riot-mantle",
+          "relay-harness",
+          "breaker-suit"
         ]
       }
     },
@@ -82,7 +106,21 @@
       "stock": {
         "items": ["ap-ammo"],
         "ammunition": ["needle-caseless", "drone-rifle-rounds"],
-        "equipment": ["ghost-link", "control-rig", "echo-lens"]
+        "equipment": [
+          "ghost-link",
+          "control-rig",
+          "echo-lens",
+          "hush-pistol",
+          "glass-needle",
+          "signal-cloak",
+          "relay-harness",
+          "quicksilver-relay",
+          "whisper-jack",
+          "handline-rig",
+          "subdermal-mesh",
+          "clot-governor",
+          "salt-eye"
+        ]
       }
     },
     {
@@ -104,7 +142,12 @@
       "stock": {
         "items": ["medpatch", "edge-stim"],
         "ammunition": [],
-        "equipment": ["unaugmented"]
+        "equipment": [
+          "unaugmented",
+          "hushweave-jacket",
+          "signal-cloak",
+          "glass-fiber"
+        ]
       }
     },
     {
@@ -134,7 +177,20 @@
           "dermal-plate",
           "reflex-rig",
           "dermal-weave",
-          "pain-buffer"
+          "pain-buffer",
+          "bloom-caster",
+          "rail-lantern",
+          "riot-mantle",
+          "vault-shell",
+          "breaker-suit",
+          "glass-fiber",
+          "tideglass-carapace",
+          "storm-reflex",
+          "abyss-bridge",
+          "swarm-crown",
+          "bulkhead-lattice",
+          "anchor-heart",
+          "horizon-array"
         ]
       }
     }

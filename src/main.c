@@ -365,7 +365,7 @@ static int infiltration_test(void)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS infiltration routes=5 origins=4 enemy-turns=1000 save=v13\n");
+        "PASS infiltration routes=5 origins=4 enemy-turns=1000 save=v14\n");
     return EXIT_SUCCESS;
 }
 
@@ -420,7 +420,7 @@ static int special_test(void)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS special cyber-capacity=6 spell-roles=6 shared-routes=4 save=v13\n");
+        "PASS special cyber-capacity=6 spell-roles=6 shared-routes=4 save=v14\n");
     return EXIT_SUCCESS;
 }
 
@@ -442,6 +442,10 @@ static int content_breadth_test(void)
         "approaches=%d routes=%d roundtrips=%d "
         "contacts=%d contact-roles=%d discoveries=%d availability=%d "
         "contact-roundtrips=%d "
+        "equipment=%d weapons=%d weapon-roles=%d "
+        "armor=%d armor-tradeoffs=%d cyberware=%d "
+        "cyberware-effects=%d suppliers=%d "
+        "equipment-behaviors=%d equipment-roundtrips=%d "
         "turns=%d hash=%08x\n",
         report.spell_records, report.spell_roles,
         report.spell_variants_per_role, report.enemy_records,
@@ -454,6 +458,13 @@ static int content_breadth_test(void)
         report.contact_discovery_routes,
         report.contact_availability_routes,
         report.contact_roundtrips,
+        report.equipment_records, report.weapon_records,
+        report.weapon_roles, report.armor_records,
+        report.armor_tradeoffs, report.cyberware_records,
+        report.cyberware_effects,
+        report.equipment_supplier_routes,
+        report.equipment_behavior_routes,
+        report.equipment_roundtrips,
         report.seeded_turns, report.hash);
     return EXIT_SUCCESS;
 }
@@ -488,7 +499,7 @@ static int matrix_test(void)
     }
     (void)printf(
         "PASS matrix decks=3 programs=12 roles=5 ice=5 objectives=8 "
-        "generated=10000 save=v13\n");
+        "generated=10000 save=v14\n");
     return EXIT_SUCCESS;
 }
 
@@ -501,8 +512,8 @@ static int dialogue_test(void)
     }
     (void)printf(
         "PASS dialogue story-routes=12 finale-routes=4 conditions=4 "
-        "callbacks=v11-v13 districts=revisited+unlocked+vault "
-        "knowledge=contact+map save=v13\n");
+        "callbacks=v11-v14 districts=revisited+unlocked+vault "
+        "knowledge=contact+map save=v14\n");
     return EXIT_SUCCESS;
 }
 
@@ -518,7 +529,7 @@ static int save_boundary_test(void)
     (void)printf(
         "PASS save-boundaries modes=%d mission-phases=%d "
         "contract-states=%d alerts=%d trace-stages=%d "
-        "transient=%d save=v13\n",
+        "transient=%d save=v14\n",
         report.modes, report.mission_phases, report.contract_states,
         report.alert_levels, report.matrix_trace_stages,
         report.transient_fields);
@@ -672,7 +683,7 @@ static int inventory_ownership_test(void)
     (void)printf(
         "PASS inventory-ownership runners=%d families=%d "
         "capacity-rejections=%d transfers=%d equip-checks=%d "
-        "roundtrips=%d save=v13\n",
+        "roundtrips=%d save=v14\n",
         report.runners, report.ownership_families,
         report.capacity_rejections, report.transfer_checks,
         report.equip_checks, report.roundtrips);
@@ -692,7 +703,7 @@ static int stash_lifecycle_test(void)
     (void)printf(
         "PASS stash-lifecycle domains=%d states=%d preserved=%d "
         "accessible=%d locked=%d transfers=%d protected=%d "
-        "migrations=%d roundtrips=%d save=v13\n",
+        "migrations=%d roundtrips=%d save=v14\n",
         report.storage_domains, report.lifecycle_states,
         report.ownership_preservations, report.accessible_states,
         report.locked_states, report.transfer_checks,
@@ -1759,7 +1770,8 @@ static int fixture_test(const char *directory)
     static const char *const names[] = {
         "save-v1.hex", "save-v2.hex", "save-v3.hex", "save-v4.hex",
         "save-v5.hex", "save-v6.hex", "save-v7.hex", "save-v8.hex",
-        "save-v9.hex", "save-v10.hex", "save-v11.hex", "save-v12.hex"
+        "save-v9.hex", "save-v10.hex", "save-v11.hex", "save-v12.hex",
+        "save-v13.hex"
     };
     uint8_t bytes[GAME_SAVE_BYTES];
     char path[512];
@@ -1838,13 +1850,20 @@ static int fixture_test(const char *directory)
                               game.credits != 207 ||
                               game.reputation != 4 ||
                               game.contact_reputation[
-                                  CHUM_CONTACT_COUNT - 1] != 0))) {
+                                  CHUM_CONTACT_COUNT - 1] != 0)) ||
+            (index == 12u && (size != GAME_SAVE_BYTES ||
+                              game.credits != 207 ||
+                              game.reputation != 4 ||
+                              game.crew[0].weapon_ammo[12] != 0 ||
+                              (game.crew[0].owned_equipment_mask &
+                               ~((UINT64_C(1) << 12u) -
+                                 UINT64_C(1))) != 0u))) {
             (void)fprintf(stderr, "FAIL fixture values: %s\n", path);
             return EXIT_FAILURE;
         }
     }
     (void)printf(
-        "PASS fixtures game=%s versions=1,2,3,4,5,6,7,8,9,10,11,12 migrate-to=13\n",
+        "PASS fixtures game=%s versions=1,2,3,4,5,6,7,8,9,10,11,12,13 migrate-to=14\n",
                  GAME_PROFILE.id);
     return EXIT_SUCCESS;
 }
@@ -2553,12 +2572,12 @@ static bool runner_loadout_controller_selftest(
 {
     runner_loadout_controller_report result = {0};
     game_state game;
-    uint32_t other_equipment;
+    uint64_t other_equipment;
     int action_points;
 
     game_init(&game);
     game.crew[0].owned_equipment_mask |=
-        (UINT32_C(1) << 1) | (UINT32_C(1) << 3);
+        (UINT64_C(1) << 1) | (UINT64_C(1) << 3);
     other_equipment = game.crew[1].owned_equipment_mask;
     controller_press(&game, 'z', &result.controller_events);
     if (game.crew[0].weapon_id != 1 ||
@@ -2743,7 +2762,7 @@ static bool inventory_verbs_controller_selftest(
             "invalid controller use mutated a full-health runner");
     result.invalid_cases++;
 
-    game.crew[0].owned_equipment_mask |= UINT32_C(1) << 1;
+    game.crew[0].owned_equipment_mask |= UINT64_C(1) << 1;
     controller_press(&game, 'x', &result.controller_events);
     controller_press(&game, 'x', &result.controller_events);
     controller_press(&game, 's', &result.controller_events);
@@ -2784,8 +2803,8 @@ static bool inventory_verbs_controller_selftest(
     controller_press(&game, 'x', &result.controller_events);
     controller_press(&game, 's', &result.controller_events);
     {
-        uint32_t source = game.crew[0].owned_equipment_mask;
-        uint32_t destination = game.crew[1].owned_equipment_mask;
+        uint64_t source = game.crew[0].owned_equipment_mask;
+        uint64_t destination = game.crew[1].owned_equipment_mask;
         controller_press(&game, 't', &result.controller_events);
         if (game.crew[0].owned_equipment_mask != source ||
             game.crew[1].owned_equipment_mask != destination)
@@ -2846,7 +2865,7 @@ static bool inventory_verbs_controller_selftest(
     controller_press(&game, 'x', &result.controller_events);
     controller_press(&game, 'x', &result.controller_events);
     {
-        uint32_t owned = game.crew[0].owned_equipment_mask;
+        uint64_t owned = game.crew[0].owned_equipment_mask;
         controller_press(&game, 'g', &result.controller_events);
         if (game.crew[0].owned_equipment_mask != owned)
             return inventory_verbs_fail(
@@ -2856,7 +2875,7 @@ static bool inventory_verbs_controller_selftest(
     result.invalid_cases++;
 
     game_init(&game);
-    game.crew[0].owned_equipment_mask |= UINT32_C(1) << 3;
+    game.crew[0].owned_equipment_mask |= UINT64_C(1) << 3;
     game.crew[0].armor_id = 3;
     game.player_x = 4;
     game.player_y = 2;
@@ -5131,7 +5150,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.57.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.58.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

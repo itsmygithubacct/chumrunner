@@ -110,7 +110,7 @@ EXPECTED_DECISION_ORDER = [
     "legal-fire",
 ]
 EXPECTED_SAVE = {
-    "version": 13,
+    "version": 14,
     "bytes": 4096,
     "profile_storage": "content-derived",
     "posture_storage": "existing-crew-posture",
@@ -443,7 +443,7 @@ def validate(
             "test-runner-ai:",
             "./$(BIN) --runner-ai-test",
             "runner-ai-policy:",
-            "chumrunner-0.57.0.tar.gz",
+            "chumrunner-0.58.0.tar.gz",
         ),
         "runner AI build wiring",
     )
@@ -451,8 +451,8 @@ def validate(
         ci_source,
         (
             "run: make release-gate",
-            "dist/chumrunner-0.57.0.tar.gz",
-            "dist/chumrunner-0.57.0.tar.gz.sha256",
+            "dist/chumrunner-0.58.0.tar.gz",
+            "dist/chumrunner-0.58.0.tar.gz.sha256",
         ),
         "runner AI CI wiring",
     )

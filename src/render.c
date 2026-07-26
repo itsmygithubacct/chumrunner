@@ -2359,7 +2359,8 @@ static void draw_equipment_preview(
     if (equipment->slot == CHUM_SLOT_WEAPON) {
         (void)snprintf(
             line, sizeof line,
-            "PWR %d>%d RNG %d>%d OPT %d>%d AP %d>%d",
+            "%s // PWR %d>%d RNG %d>%d OPT %d>%d AP %d>%d",
+            game_weapon_role_name(equipment->weapon_role),
             preview.current_power, preview.candidate_power,
             preview.current_range, preview.candidate_range,
             preview.current_optimal_range,
@@ -2369,11 +2370,13 @@ static void draw_equipment_preview(
     } else if (equipment->slot == CHUM_SLOT_ARMOR) {
         (void)snprintf(
             line, sizeof line,
-            "TOTAL ARM %d>%d (%+d) // GEAR %d>%d (%+d)",
+            "ARM %d>%d (%+d) // CARRY %+d>%+d // STEALTH %+d>%+d",
             preview.armor_before, preview.armor_after,
             preview.armor_after - preview.armor_before,
-            preview.current_power, preview.candidate_power,
-            preview.candidate_power - preview.current_power);
+            preview.current_carry_bonus,
+            preview.candidate_carry_bonus,
+            preview.current_stealth_modifier,
+            preview.candidate_stealth_modifier);
     } else {
         (void)snprintf(
             line, sizeof line,
@@ -2401,9 +2404,9 @@ static void draw_equipment_preview(
     else if (equipment->slot == CHUM_SLOT_ARMOR)
         (void)snprintf(
             line, sizeof line,
-            "LOAD %d>%d/%d %s // %s",
+            "LOAD %d>%d // CAP %d>%d %s // %s",
             preview.carry_before, preview.load_after,
-            preview.carry_capacity,
+            preview.carry_capacity, preview.carry_capacity_after,
             preview.compatible ? "READY" : "BLOCKED",
             preview.equipped ? "CURRENT SLOT" : "FIELD EQUIP");
     else
@@ -2437,7 +2440,7 @@ static void draw_inventory(ki_td_soft_renderer *renderer,
                    "LOADOUT // %s // LOAD %d/%d",
                    economy_owner_name(owner),
                    game_inventory_load(game, owner),
-                   owner < 0 ? CHUM_STASH_CAPACITY : CHUM_PERSONAL_CAPACITY);
+                   game_inventory_capacity(game, owner));
     text_at(canvas, view, 18.0f, 16.0f, line, GAME_PROFILE.accent, 2);
     (void)snprintf(line, sizeof line,
                    "%s%s   %s%s   %s%s   %d-%d/%d",
@@ -2467,10 +2470,10 @@ static void draw_inventory(ki_td_soft_renderer *renderer,
         } else {
             const chum_equipment *equipment =
                 game_content_equipment(index);
-            uint32_t mask = owner < 0 ? game->stash_equipment_mask :
+            uint64_t mask = owner < 0 ? game->stash_equipment_mask :
                 game->crew[owner].owned_equipment_mask;
             bool owned =
-                (mask & (UINT32_C(1) << (unsigned int)index)) != 0u;
+                (mask & (UINT64_C(1) << (unsigned int)index)) != 0u;
             bool equipped = owner >= 0 &&
                 render_equipped(&game->crew[owner], index);
             (void)snprintf(line, sizeof line, "%c %-19s %s",
@@ -2546,7 +2549,8 @@ static void draw_vendor(ki_td_soft_renderer *renderer,
     (void)snprintf(line, sizeof line,
                    "%.16s // %s C%d L%d/%d",
                    vendor->name, game_crew_name(owner), game->credits,
-                   game_inventory_load(game, owner), CHUM_PERSONAL_CAPACITY);
+                   game_inventory_load(game, owner),
+                   game_inventory_capacity(game, owner));
     text_at(canvas, view, 18.0f, 16.0f, line, GAME_PROFILE.accent, 2);
     (void)snprintf(
         line, sizeof line,
@@ -2559,7 +2563,7 @@ static void draw_vendor(ki_td_soft_renderer *renderer,
     text_at(canvas, view, 18.0f, 44.0f, line, GAME_PROFILE.player, 1);
     for (index = first_visible;
          index < first_visible + visible; ++index) {
-        uint32_t bit = UINT32_C(1) << (unsigned int)index;
+        uint64_t bit = UINT64_C(1) << (unsigned int)index;
         bool stocked;
         bool selected = index == game->economy_cursor;
         int price;

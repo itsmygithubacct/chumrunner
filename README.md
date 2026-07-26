@@ -81,9 +81,11 @@ collision tiles, area actions, battlefields, Matrix systems, cyberdecks,
 programs, ICE, files and objectives, contracts, seven run families, 21
 repeatable run templates, five factions, 24 contacts across seven operational roles,
 clues, key items,
-conversations, items, ammunition, equipment, five vendor catalogs, three
+conversations, items, ammunition, 51 equipment records, five vendor catalogs, three
 starter archetypes, enemy archetypes, 18 spells across six functional roles,
-36 hostile records across 12 tactical roles, cyberware capacity and effects,
+36 hostile records across 12 tactical roles, 16 weapons across six roles,
+16 armor pieces with protection/carry/stealth tradeoffs, 18 installable cyberware
+records across six effects,
 matrix-success text, and
 mission-to-cinematic trigger policy. The strict
 game-local compiler validates exact record fields, IDs, dimensions, tile
@@ -340,7 +342,7 @@ profiles finish all twelve story missions with 0, 7, and 21 optional contracts;
 the latter two cover all seven generated-run families through real world,
 physical, Matrix, extraction, and settlement paths, while the high profile
 plays all 21 templates. Each profile is replayed twice, compared byte for
-byte, and canonically round-tripped through v13 saves.
+byte, and canonically round-tripped through v14 saves.
 The exact route contract is documented in
 `docs/campaign-route-replays.md`.
 
@@ -349,7 +351,7 @@ day, dusk, and night. Supplier schedules can close or cross midnight, dusk and
 night raise transit fares, and withdrawing from an optional street encounter
 at night costs four additional credits. Story and generated contract balance
 is unchanged. `./chumrunner --campaign-cadence-test` checks every boundary,
-supplier window, fare profile, atomic purchase rejection, and version-13 save
+supplier window, fare profile, atomic purchase rejection, and version-14 save
 round trip before graphics initialization. The exact behavior and acceptance
 contract are in `docs/campaign-cadence.md`.
 
@@ -366,14 +368,14 @@ initialization. `make test-run-resolutions` also audits the contract in
 authored, repeated, and seeded-generated Vanguard, Operator, and Support
 profiles before graphics initialization. The replay expects three distinct
 decisions, exercises every risk and retreat policy, and canonically
-round-trips the version-13 posture fields. `make test-runner-ai`
+round-trips the version-14 posture fields. `make test-runner-ai`
 audits `packaging/runner-ai-policy.json`; the decision rules are documented in
 `docs/runner-ai.md`.
 
 `./chumrunner --character-sheet-test` checks all ten derived-stat
 explanations, all twelve attribute and skill previews against completed
 purchases, cap and prerequisite locks, affordability, the three-page cycle,
-and three canonical version-13 save round trips before graphics
+and three canonical version-14 save round trips before graphics
 initialization. `make test-character-sheet` also audits the frozen contract in
 `packaging/character-sheet-policy.json`; player-facing formulas and controls
 are in `docs/character-sheet.md`.
@@ -440,7 +442,7 @@ make test
 ./chumrunner
 ```
 
-Version-13 saves are fixed-width, validated 4096-byte payloads and preserve
+Version-14 saves are fixed-width, validated 4096-byte payloads and preserve
 runner builds, physical/Stun condition, advancement, personal ownership,
 recovery state, onboarding and character-sheet state, the selected Matrix
 operator, active cinematic and interlude progress, seen scenes, journal
@@ -457,11 +459,12 @@ system parameters, mapped topology, trace stage and source consequences,
 installed and historically integrated cyberware, known and prepared spells, a
 sustained spell, magical barriers, the active clinic or training choice,
 authored dialogue selection, and a stable two-bit choice history for later
-callbacks. The loader explicitly migrates version 12's 4096-byte payload,
-version 11's 4096-byte payload, version 10's 4096-byte payload, and the prior 2048-byte versions
+callbacks. The loader explicitly migrates version 13's 4096-byte payload,
+version 12's 4096-byte payload, version 11's 4096-byte payload,
+version 10's 4096-byte payload, and the prior 2048-byte versions
 8 and 9, 1024-byte version 7, 768-byte version 6, 512-byte versions 3 through
 5, 160-byte version 2, and 40-byte version 1 through the shared bounded
-migration dispatcher; direct golden fixtures cover all twelve prior versions.
+migration dispatcher; direct golden fixtures cover all thirteen prior versions.
 `make test-save-boundaries` validates and canonically round-trips every one of
 the 13 game modes, all five mission phases, nine contract states, four alarm
 levels, and five Matrix trace stages. Its machine-readable policy classifies
@@ -496,7 +499,10 @@ with 18 spells—three choices for each of six roles—and three mechanically
 distinct discreet, standard, and contested repeatable templates for each
 family, plus every availability threshold for the 24 contacts in the
 seven operational roles and their canonical save, as documented in
-`docs/content-breadth.md`.
+`docs/content-breadth.md`. The same gate covers all 51 equipment records:
+16 weapons, 16 armor records, and 18 installable cyberware records plus the
+unmodified sentinel, including supplier coverage and live tactical, stealth,
+capacity, clinic, and save behavior.
 The special-capability replay installs, rejects, removes, and reloads
 cyberware; exercises all six spell roles plus resistance, drain,
 unconsciousness, recovery, and sustaining; and proves combat, technical,
@@ -504,7 +510,7 @@ social, and magical builds can complete one shared facility.
 The Matrix replay compares all three decks, runs twelve programs and five ICE
 families, completes all eight authored and generated objective families,
 checks file and trace lifecycles plus two-way facility links, routes every
-damage channel, round-trips v13 state, and validates 10,000 generated systems.
+damage channel, round-trips v14 state, and validates 10,000 generated systems.
 The dialogue replay executes all three Pale Quarter routes, the
 Conductors-gated Azure restoration route, and Brine Ward's allied manual
 controller route, plus Glassbank's Field Order-gated Kestrel access; it checks
@@ -521,7 +527,7 @@ Together these routes check
 payment and key-item conditions, item exchange,
 faction/contact/loyalty consequences, contract settlement, unavailable-route
 immutability, clue-driven contact/map unlocks, district revisits, and later
-callbacks across v11 migration and a v13 round trip.
+callbacks across v11 migration and a v14 round trip.
 `make release-gate` adds all shared-library suites, strict Clang warnings,
 ASan/UBSan, sound-provider auditing, a clean rebuild, and a deterministic
 self-contained archive in `dist/` with its SHA-256 file.
@@ -536,12 +542,12 @@ prints a PASS/FAIL/evidence line for every requirement.
 `make profile-complete` is the final completion gate; it deliberately remains
 red while any required item is partial or missing.
 
-`packaging/compatibility-policy.json` freezes 271 ordered campaign, cinematic,
+`packaging/compatibility-policy.json` freezes 310 ordered campaign, cinematic,
 archetype, runner-AI, ammunition, vendor, faction, contact, clue, run-family,
 run-template, and key-item IDs, including spells, cyberware, decks, programs,
-files, ICE, objectives, and systems, and save versions 1-13,
+files, ICE, objectives, and systems, and save versions 1-14,
 including their wire sizes, production-state boundaries, migration readers,
-and twelve prior-version
+and thirteen prior-version
 golden fixtures.
 `make compatibility` rejects accidental ID renames/removals, payload drift,
 missing migration dispatch, and missing or malformed fixtures. Intentional
@@ -567,14 +573,14 @@ advancement-policy` checks that contract statically; `make test-advancement`
 also replays every purchase and canonical save path.
 
 `packaging/loyalty-policy.json` locks all six trust sources, 0-10 clamps,
-STRAINED, PROFESSIONAL, and TRUSTED thresholds, contract-fee effects, and v13
+STRAINED, PROFESSIONAL, and TRUSTED thresholds, contract-fee effects, and v14
 persistence. `make loyalty-policy` checks the runtime wiring; `make
 test-loyalty` also runs positive, negative, clamped, threshold, integration,
 and canonical save cases.
 
 `packaging/roster-consequence-policy.json` locks all six runner states,
 recovery and permanent loss modes, unambiguous zero-HP invariants, withdrawal
-capture, the paid-or-debt recovery lead, absent-runner access locks, and v13
+capture, the paid-or-debt recovery lead, absent-runner access locks, and v14
 persistence. `make roster-consequence-policy` checks the runtime wiring;
 `make test-roster-consequences` replays twelve lifecycle transitions, both
 recovery paths, permanent companion loss, player-character protection, and
@@ -582,7 +588,7 @@ canonical CAPTURED and LOST saves.
 
 `packaging/runner-loadout-policy.json` locks eight personal ownership families,
 the four transfer/equip boundaries, learned-spell and licensed-program
-isolation, eight semantic quick actions, their controller keys, and v13
+isolation, eight semantic quick actions, their controller keys, and v14
 persistence. `make runner-loadout-policy` checks the runtime and input wiring;
 `make test-runner-loadouts` also replays runner-to-runner trade, nine loadout
 paths, invalid ownership attempts, all eight controller shortcuts, and a
@@ -598,7 +604,7 @@ comparisons plus safe and unsafe blast placements.
 
 `packaging/recovery-economy-policy.json` locks finite medpatches, a
 Stun-draining healing spell, 20-credit/eight-hour group rest, 45-credit
-single-runner clinic care, victory stabilization, and persistent v13 wounds.
+single-runner clinic care, victory stabilization, and persistent v14 wounds.
 Equipped armor is static rather than degradable; condition, consumables,
 credits, and campaign time carry the recovery cost. A 768-cycle soak proves
 that every crew wipe spends twelve hours while 256 zero-credit cases still
@@ -636,10 +642,11 @@ logic. `make area-action-policy` checks marker coverage, trigger/effect
 relations, and the absence of glyph-specific action dispatch; `make
 test-area-actions` also executes one fixture for every verb.
 
-`packaging/inventory-ownership-policy.json` locks twelve-slot personal carries,
-the 96-slot safehouse stash, authored ammunition bundles, six-point cyberware
-capacity, and the seven per-runner ownership families. `make
-inventory-ownership-policy` checks the runtime and v13 save contract;
+`packaging/inventory-ownership-policy.json` locks twelve-slot base personal
+carries adjusted by equipped armor, the 96-slot safehouse stash, authored
+ammunition bundles, six-point cyberware capacity, and the seven per-runner
+ownership families. `make
+inventory-ownership-policy` checks the runtime and v14 save contract;
 `make test-inventory-ownership` also fills every runner exactly to capacity,
 proves overflow and equipped-gear transfers reject atomically, exercises all
 loadout families, and canonically round-trips the result.
@@ -647,7 +654,7 @@ loadout families, and canonically round-trips the result.
 `packaging/stash-lifecycle-policy.json` locks the separation between shared
 consumables, ammunition, and equipment; personal loadouts; campaign key items;
 and runner-deck files. `make stash-lifecycle-policy` checks all six roster-state
-access rules and the v13 wire layout; `make test-stash-lifecycle`
+access rules and the v14 wire layout; `make test-stash-lifecycle`
 replays dismissal, incapacitation, capture, recovery, and permanent loss,
 proves six normal or atomic-rejection transfers, protects mission-bound data,
 migrates the v6 ownership boundary, and canonically saves every state.

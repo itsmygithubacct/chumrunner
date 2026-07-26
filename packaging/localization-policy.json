@@ -9,13 +9,13 @@
       "en-US",
       "qps-ploc"
     ],
-    "entries": 2535,
+    "entries": 2606,
     "kinds": {
-      "text": 2300,
-      "format": 234,
+      "text": 2370,
+      "format": 235,
       "plural": 1
     },
-    "stable_authored_ids": 797,
+    "stable_authored_ids": 836,
     "source_inputs": 7
   },
   "glyph_contract": {

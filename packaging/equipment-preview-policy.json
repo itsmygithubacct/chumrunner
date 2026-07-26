@@ -5,6 +5,7 @@
     {
       "id": "weapon",
       "fields": [
+        "role",
         "power",
         "range",
         "optimal-range",
@@ -18,8 +19,9 @@
     {
       "id": "armor",
       "fields": [
-        "gear-armor",
-        "total-armor"
+        "total-armor",
+        "carry-capacity",
+        "stealth-exposure"
       ],
       "comparison": "equipped-to-candidate"
     },
@@ -60,12 +62,12 @@
     ]
   },
   "semantic_contract": {
-    "catalog_records": 12,
-    "stat_fields": 7,
+    "catalog_records": 51,
+    "stat_fields": 9,
     "capacity_checks": 3,
     "compatibility_checks": 6,
     "tradeoff_checks": 4,
-    "nonmutating_checks": 12,
+    "nonmutating_checks": 51,
     "preview_matches_purchase_equip_install_remove": true
   },
   "input_contract": {
@@ -94,7 +96,7 @@
         "width": 640,
         "height": 400,
         "device": "controller",
-        "crc32": "4c6c4fbc"
+        "crc32": "559351db"
       },
       {
         "id": "equipment-armor-keyboard",
@@ -102,7 +104,7 @@
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "c07a4ec0"
+        "crc32": "6d3f8fff"
       },
       {
         "id": "equipment-cyberware-controller",
@@ -119,12 +121,12 @@
     "command": "--equipment-preview-test",
     "make_target": "test-equipment-preview",
     "families": 3,
-    "catalog_records": 12,
-    "stat_fields": 7,
+    "catalog_records": 51,
+    "stat_fields": 9,
     "capacity_checks": 3,
     "compatibility_checks": 6,
     "tradeoff_checks": 4,
-    "nonmutating_checks": 12,
+    "nonmutating_checks": 51,
     "keyboard_presses": 6,
     "controller_presses": 7,
     "unique_viewports": 2,
