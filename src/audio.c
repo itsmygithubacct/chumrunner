@@ -361,6 +361,7 @@ bool game_audio_init(
         };
     }
     kilix_game_audio_options_init(&options);
+    options.data.environment_variable = "CHUMRUNNER_ASSET_ROOT";
     options.cue_count = GAME_AUDIO_CUE_COUNT;
     options.random_seed = UINT32_C(0xa710);
     options.cues = cues;

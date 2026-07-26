@@ -432,9 +432,7 @@ def validate(
     branch = main_source.find(
         'strcmp(argv[1], "--runner-ai-test") == 0'
     )
-    graphics = main_source.find(
-        "if (game_graphics_init()) (void)atexit(game_graphics_shutdown);"
-    )
+    graphics = main_source.find("graphics_ready = game_graphics_init();")
     if branch < 0 or graphics < 0 or branch > graphics:
         fail("runner AI replay must run before graphics initialization")
     require_tokens(
@@ -445,7 +443,7 @@ def validate(
             "test-runner-ai:",
             "./$(BIN) --runner-ai-test",
             "runner-ai-policy:",
-            "chumrunner-0.52.0.tar.gz",
+            "chumrunner-0.53.0.tar.gz",
         ),
         "runner AI build wiring",
     )
@@ -453,8 +451,8 @@ def validate(
         ci_source,
         (
             "run: make release-gate",
-            "dist/chumrunner-0.52.0.tar.gz",
-            "dist/chumrunner-0.52.0.tar.gz.sha256",
+            "dist/chumrunner-0.53.0.tar.gz",
+            "dist/chumrunner-0.53.0.tar.gz.sha256",
         ),
         "runner AI CI wiring",
     )

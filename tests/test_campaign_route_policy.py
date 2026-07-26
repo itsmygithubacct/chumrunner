@@ -171,8 +171,8 @@ class CampaignRoutePolicyTests(unittest.TestCase):
         )
         changed = self.main_source.replace(branch, "", 1)
         graphics = (
-            "    if (game_graphics_init()) "
-            "(void)atexit(game_graphics_shutdown);\n"
+            "    graphics_ready = game_graphics_init();\n"
+            "    if (graphics_ready) (void)atexit(game_graphics_shutdown);\n"
         )
         changed = changed.replace(graphics, graphics + branch, 1)
         with self.assertRaisesRegex(ValueError, "before graphics"):
@@ -192,7 +192,7 @@ class CampaignRoutePolicyTests(unittest.TestCase):
 
     def test_rejects_stale_ci_archive_version(self) -> None:
         changed = self.ci_source.replace(
-            "dist/chumrunner-0.52.0.tar.gz",
+            "dist/chumrunner-0.53.0.tar.gz",
             "dist/chumrunner-0.11.0.tar.gz",
         )
         self.assertNotEqual(changed, self.ci_source)

@@ -398,9 +398,7 @@ def validate(
     branch = main_source.find(
         'strcmp(argv[1], "--campaign-cadence-test") == 0'
     )
-    graphics = main_source.find(
-        "if (game_graphics_init()) (void)atexit(game_graphics_shutdown);"
-    )
+    graphics = main_source.find("graphics_ready = game_graphics_init();")
     if branch < 0 or graphics < 0 or branch > graphics:
         fail("campaign cadence replay must run before graphics initialization")
     require_tokens(
@@ -425,7 +423,7 @@ def validate(
             "./$(BIN) --campaign-cadence-test",
             "campaign-cadence-policy:",
             "--archive $(DIST_ARCHIVE)",
-            "chumrunner-0.52.0.tar.gz",
+            "chumrunner-0.53.0.tar.gz",
         ),
         "campaign cadence build wiring",
     )
@@ -433,8 +431,8 @@ def validate(
         ci_source,
         (
             "run: make release-gate",
-            "dist/chumrunner-0.52.0.tar.gz",
-            "dist/chumrunner-0.52.0.tar.gz.sha256",
+            "dist/chumrunner-0.53.0.tar.gz",
+            "dist/chumrunner-0.53.0.tar.gz.sha256",
         ),
         "campaign cadence CI wiring",
     )

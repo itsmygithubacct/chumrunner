@@ -3,9 +3,11 @@
 #include "audio.h"
 #include "input.h"
 #include "localization.h"
+#include "release.h"
 #include "telemetry.h"
 
 #include <errno.h>
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -4526,10 +4528,48 @@ cleanup:
     return valid ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 
+static int release_readiness_test(const char *base_directory)
+{
+    chum_release_readiness_report report = {0};
+    char error[192] = {0};
+
+    if (!chum_release_readiness_test(
+            base_directory, CHUM_RELEASE_QUICK_UPDATES,
+            &report, error, sizeof error)) {
+        (void)fprintf(
+            stderr, "FAIL release-readiness: %s\n",
+            error[0] != '\0' ? error : "unknown failure");
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS release-readiness checks=%08" PRIx32
+        " updates=%" PRIu32 " seconds=%" PRIu32
+        " world=%" PRIu32 " encounter=%" PRIu32
+        " matrix=%" PRIu32 " other=%" PRIu32
+        " transitions=%" PRIu32 " roundtrips=%" PRIu32
+        " durable=%" PRIu32 " logs=%" PRIu32
+        " hash=%08" PRIx32 "\n",
+        report.checks, report.updates, report.simulated_seconds,
+        report.world_updates, report.encounter_updates,
+        report.matrix_updates, report.other_updates,
+        report.mode_transitions, report.save_roundtrips,
+        report.durable_saves, report.log_records, report.hash);
+    return EXIT_SUCCESS;
+}
+
+static void runtime_log_note(
+    chum_runtime_log *log, chum_runtime_event event,
+    chum_runtime_result result, uint32_t code)
+{
+    if (log && log->initialized)
+        (void)chum_runtime_log_write(log, event, result, code);
+}
+
 static int run_interactive(
     const char *controls_path, bool controls_required,
     const char *accessibility_path, bool accessibility_required,
-    const char *audio_path, bool audio_required)
+    const char *audio_path, bool audio_required,
+    bool graphics_ready)
 {
     kittyts_options terminal_options;
     kilix_game_clock clock;
@@ -4539,10 +4579,13 @@ static int run_interactive(
     game_audio audio;
     game_input input;
     game_state game;
+    chum_runtime_log runtime_log;
     game_accessibility_settings accessibility;
     game_audio_settings audio_settings;
     kilixstate_result load_result = KILIXSTATE_NOT_INITIALIZED;
     int saved_reduced_motion = 0;
+    bool log_ready;
+    bool audio_ready;
     bool store_ready;
     bool failed = false;
     int width;
@@ -4553,9 +4596,25 @@ static int run_interactive(
     char accessibility_error[160];
     char audio_error[160];
 
+    (void)memset(&runtime_log, 0, sizeof runtime_log);
+    runtime_log.store.directory_fd = -1;
+    log_ready = chum_runtime_log_init(&runtime_log, NULL);
+    runtime_log_note(
+        &runtime_log, CHUM_RUNTIME_EVENT_START,
+        CHUM_RUNTIME_RESULT_OK, 0u);
+    runtime_log_note(
+        &runtime_log, CHUM_RUNTIME_EVENT_GRAPHICS,
+        graphics_ready ? CHUM_RUNTIME_RESULT_OK :
+                         CHUM_RUNTIME_RESULT_DEGRADED,
+        graphics_ready ? 0u : 1u);
     game_init(&game);
     store_ready = init_state_store(&store, NULL);
     if (store_ready) load_result = game_load_store(&store, &game);
+    runtime_log_note(
+        &runtime_log, CHUM_RUNTIME_EVENT_SAVE,
+        store_ready ? CHUM_RUNTIME_RESULT_OK :
+                      CHUM_RUNTIME_RESULT_DEGRADED,
+        (uint32_t)load_result);
     if (load_result == KILIXSTATE_OK)
         saved_reduced_motion = game.cinematic_reduced_motion;
     if (load_result != KILIXSTATE_OK)
@@ -4569,9 +4628,19 @@ static int run_interactive(
         (void)fprintf(
             stderr, "%s: accessibility initialization failed: %s\n",
             GAME_PROFILE.id, accessibility_error);
+        runtime_log_note(
+            &runtime_log, CHUM_RUNTIME_EVENT_ACCESSIBILITY,
+            CHUM_RUNTIME_RESULT_FAILURE, 1u);
+        runtime_log_note(
+            &runtime_log, CHUM_RUNTIME_EVENT_STOP,
+            CHUM_RUNTIME_RESULT_FAILURE, 1u);
         if (store_ready) kilixstate_store_close(&store);
+        if (log_ready) chum_runtime_log_close(&runtime_log);
         return EXIT_FAILURE;
     }
+    runtime_log_note(
+        &runtime_log, CHUM_RUNTIME_EVENT_ACCESSIBILITY,
+        CHUM_RUNTIME_RESULT_OK, 0u);
     game_accessibility_apply(&game, &accessibility);
     if (load_result == KILIXSTATE_OK && !accessibility_required)
         game.cinematic_reduced_motion = saved_reduced_motion;
@@ -4583,10 +4652,22 @@ static int run_interactive(
         (void)fprintf(
             stderr, "%s: audio initialization failed: %s\n",
             GAME_PROFILE.id, audio_error);
+        runtime_log_note(
+            &runtime_log, CHUM_RUNTIME_EVENT_AUDIO,
+            CHUM_RUNTIME_RESULT_FAILURE, 1u);
+        runtime_log_note(
+            &runtime_log, CHUM_RUNTIME_EVENT_STOP,
+            CHUM_RUNTIME_RESULT_FAILURE, 2u);
         if (store_ready) kilixstate_store_close(&store);
+        if (log_ready) chum_runtime_log_close(&runtime_log);
         return EXIT_FAILURE;
     }
-    (void)game_audio_init(&audio, true, &audio_settings);
+    audio_ready = game_audio_init(&audio, true, &audio_settings);
+    runtime_log_note(
+        &runtime_log, CHUM_RUNTIME_EVENT_AUDIO,
+        audio_ready ? CHUM_RUNTIME_RESULT_OK :
+                      CHUM_RUNTIME_RESULT_DEGRADED,
+        audio_ready ? 0u : 2u);
     game_audio_sync(&audio, &game);
     if (!game_input_init(&input) ||
         (controls_path &&
@@ -4597,11 +4678,21 @@ static int run_interactive(
             stderr, "%s: controls initialization failed: %s\n",
             GAME_PROFILE.id,
             controls_path ? controls_error : "default bindings");
+        runtime_log_note(
+            &runtime_log, CHUM_RUNTIME_EVENT_CONTROLS,
+            CHUM_RUNTIME_RESULT_FAILURE, 1u);
+        runtime_log_note(
+            &runtime_log, CHUM_RUNTIME_EVENT_STOP,
+            CHUM_RUNTIME_RESULT_FAILURE, 3u);
         game_input_shutdown(&input);
         game_audio_shutdown(&audio);
         if (store_ready) kilixstate_store_close(&store);
+        if (log_ready) chum_runtime_log_close(&runtime_log);
         return EXIT_FAILURE;
     }
+    runtime_log_note(
+        &runtime_log, CHUM_RUNTIME_EVENT_CONTROLS,
+        CHUM_RUNTIME_RESULT_OK, 0u);
 
     kittyts_session_init(&terminal_session);
     kittyts_options_init(&terminal_options);
@@ -4613,17 +4704,34 @@ static int run_interactive(
                       &terminal_options) != 0) {
         (void)fprintf(stderr, "%s: terminal start failed: %s\n",
                       GAME_PROFILE.id, strerror(errno));
+        runtime_log_note(
+            &runtime_log, CHUM_RUNTIME_EVENT_TERMINAL,
+            CHUM_RUNTIME_RESULT_FAILURE, (uint32_t)errno);
+        runtime_log_note(
+            &runtime_log, CHUM_RUNTIME_EVENT_STOP,
+            CHUM_RUNTIME_RESULT_FAILURE, 4u);
         game_audio_shutdown(&audio);
         game_input_shutdown(&input);
         if (store_ready) kilixstate_store_close(&store);
+        if (log_ready) chum_runtime_log_close(&runtime_log);
         return EXIT_FAILURE;
     }
+    runtime_log_note(
+        &runtime_log, CHUM_RUNTIME_EVENT_TERMINAL,
+        CHUM_RUNTIME_RESULT_OK, 0u);
     if (!kilix_game_signals_install(&signals)) {
         (void)fprintf(stderr, "%s: signal scope failed\n", GAME_PROFILE.id);
+        runtime_log_note(
+            &runtime_log, CHUM_RUNTIME_EVENT_SIGNAL,
+            CHUM_RUNTIME_RESULT_FAILURE, 0u);
+        runtime_log_note(
+            &runtime_log, CHUM_RUNTIME_EVENT_STOP,
+            CHUM_RUNTIME_RESULT_FAILURE, 5u);
         kittyts_stop(&terminal_session);
         game_audio_shutdown(&audio);
         game_input_shutdown(&input);
         if (store_ready) kilixstate_store_close(&store);
+        if (log_ready) chum_runtime_log_close(&runtime_log);
         return EXIT_FAILURE;
     }
     width = kittyts_width(&terminal_session);
@@ -4632,10 +4740,20 @@ static int run_interactive(
         failed = true;
         game.quit = true;
     }
+    runtime_log_note(
+        &runtime_log, CHUM_RUNTIME_EVENT_RENDERER,
+        failed ? CHUM_RUNTIME_RESULT_FAILURE :
+                 CHUM_RUNTIME_RESULT_OK,
+        failed ? 1u : 0u);
     if (!failed && !kilix_game_clock_init(&clock, NULL)) {
         failed = true;
         game.quit = true;
     }
+    runtime_log_note(
+        &runtime_log, CHUM_RUNTIME_EVENT_CLOCK,
+        failed ? CHUM_RUNTIME_RESULT_FAILURE :
+                 CHUM_RUNTIME_RESULT_OK,
+        failed ? 1u : 0u);
     next_frame = kilix_game_monotonic_ns();
     last_input_ms = next_frame / INT64_C(1000000);
     if (!failed) kilix_game_clock_reset(&clock, next_frame);
@@ -4712,13 +4830,32 @@ static int run_interactive(
             kilix_game_monotonic_ns() + INT64_C(2000000));
     }
 
-    if (store_ready) (void)game_save_store(&store, &game);
+    if (kilix_game_signals_requested(&signals))
+        runtime_log_note(
+            &runtime_log, CHUM_RUNTIME_EVENT_SIGNAL,
+            CHUM_RUNTIME_RESULT_OK,
+            (uint32_t)kilix_game_signals_number(&signals));
+    if (store_ready) {
+        kilixstate_result save_result = game_save_store(&store, &game);
+        runtime_log_note(
+            &runtime_log, CHUM_RUNTIME_EVENT_SAVE,
+            save_result == KILIXSTATE_OK ?
+                CHUM_RUNTIME_RESULT_OK :
+                CHUM_RUNTIME_RESULT_FAILURE,
+            (uint32_t)save_result);
+    }
     kittyts_stop(&terminal_session);
     kilix_game_signals_restore(&signals);
     ki_td_soft_renderer_destroy(&renderer);
     game_audio_shutdown(&audio);
     game_input_shutdown(&input);
     if (store_ready) kilixstate_store_close(&store);
+    runtime_log_note(
+        &runtime_log, CHUM_RUNTIME_EVENT_STOP,
+        failed ? CHUM_RUNTIME_RESULT_FAILURE :
+                 CHUM_RUNTIME_RESULT_OK,
+        failed ? 1u : 0u);
+    if (log_ready) chum_runtime_log_close(&runtime_log);
     return failed ? EXIT_FAILURE : EXIT_SUCCESS;
 }
 
@@ -4751,6 +4888,7 @@ static void usage(const char *program)
         "--accessibility-test FILE | --accessibility-check FILE | "
         "--accessibility FILE | "
         "--localization-test FILE | --locale LOCALE | "
+        "--graphics-check | --release-readiness-test DIR | "
         "--audio-state-test FILE | --audio-check FILE | --audio FILE | "
         "--telemetry-report FILE | "
         "--fixture-test DIR | --fixture-export FILE | "
@@ -4760,8 +4898,13 @@ static void usage(const char *program)
 
 int main(int argc, char **argv)
 {
+    bool graphics_ready;
+
     if (argc == 3 && strcmp(argv[1], "--telemetry-report") == 0)
         return telemetry_report(argv[2]);
+    if (argc == 3 &&
+        strcmp(argv[1], "--release-readiness-test") == 0)
+        return release_readiness_test(argv[2]);
     if (argc == 2 &&
         strcmp(argv[1], "--campaign-routes-test") == 0)
         return campaign_routes_test();
@@ -4778,11 +4921,20 @@ int main(int argc, char **argv)
         return character_sheet_test();
     if (argc == 2 && strcmp(argv[1], "--special-feedback-test") == 0)
         return special_feedback_test();
-    if (game_graphics_init()) (void)atexit(game_graphics_shutdown);
+    graphics_ready = game_graphics_init();
+    if (graphics_ready) (void)atexit(game_graphics_shutdown);
     if (argc == 1)
         return run_interactive(
             NULL, false, "accessibility.cfg", false,
-            "audio.cfg", false);
+            "audio.cfg", false, graphics_ready);
+    if (argc == 2 && strcmp(argv[1], "--graphics-check") == 0) {
+        if (!graphics_ready) {
+            (void)fprintf(stderr, "FAIL graphics-runtime assets unavailable\n");
+            return EXIT_FAILURE;
+        }
+        (void)printf("PASS graphics-runtime assets=loaded\n");
+        return EXIT_SUCCESS;
+    }
     if (argc == 2 && strcmp(argv[1], "--selftest") == 0) return selftest();
     if (argc == 2 && strcmp(argv[1], "--campaign-test") == 0)
         return campaign_test();
@@ -4853,14 +5005,15 @@ int main(int argc, char **argv)
     if (argc == 3 && strcmp(argv[1], "--controls") == 0)
         return run_interactive(
             argv[2], true, "accessibility.cfg", false,
-            "audio.cfg", false);
+            "audio.cfg", false, graphics_ready);
     if (argc == 3 && strcmp(argv[1], "--accessibility-check") == 0)
         return accessibility_check(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--accessibility-test") == 0)
         return accessibility_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--accessibility") == 0)
         return run_interactive(
-            NULL, false, argv[2], true, "audio.cfg", false);
+            NULL, false, argv[2], true, "audio.cfg", false,
+            graphics_ready);
     if (argc == 3 && strcmp(argv[1], "--localization-test") == 0)
         return localization_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--locale") == 0) {
@@ -4872,7 +5025,7 @@ int main(int argc, char **argv)
         }
         return run_interactive(
             NULL, false, "accessibility.cfg", false,
-            "audio.cfg", false);
+            "audio.cfg", false, graphics_ready);
     }
     if (argc == 3 && strcmp(argv[1], "--audio-check") == 0)
         return audio_config_check(argv[2]);
@@ -4880,7 +5033,8 @@ int main(int argc, char **argv)
         return audio_state_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--audio") == 0)
         return run_interactive(
-            NULL, false, "accessibility.cfg", false, argv[2], true);
+            NULL, false, "accessibility.cfg", false, argv[2], true,
+            graphics_ready);
     if (argc == 3 && strcmp(argv[1], "--render-test") == 0)
         return render_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--cinematic-test") == 0)
@@ -4894,7 +5048,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.52.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.53.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

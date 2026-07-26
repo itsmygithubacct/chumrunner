@@ -190,7 +190,7 @@ EXPECTED_PRIVACY = {
     ],
 }
 EXPECTED_REPORT_SHA256 = (
-    "f40da998523034df45cc802359cd0dcff581ee50790f7f1f340d7c370657fd2d"
+    "7292aeca37a83890072010ad848ffad42fd815cd5fb21f4cbc9e1a9662f67cb4"
 )
 EXPECTED_ACCEPTANCE = {
     "make_target": "test-local-telemetry",
@@ -203,7 +203,7 @@ EXPECTED_REPORT = {
     "schema": "chumrunner.local-telemetry",
     "schema_version": 1,
     "game": "chumrunner",
-    "build_version": "0.52.0",
+    "build_version": "0.53.0",
     "seed_profile": EXPECTED_FIXED_SEED,
     "privacy": {
         "local_only": True,
@@ -416,7 +416,7 @@ def validate_schema_contract(schema: object) -> None:
             "chumrunner.local-telemetry"
         or properties["schema_version"].get("const") != 1
         or properties["game"].get("const") != "chumrunner"
-        or properties["build_version"].get("const") != "0.52.0"
+        or properties["build_version"].get("const") != "0.53.0"
     ):
         fail("local telemetry schema constants differ")
     for section, fields in EXPECTED_SECTIONS.items():
@@ -531,7 +531,7 @@ def validate(
         telemetry_header,
         (
             "#define GAME_TELEMETRY_SCHEMA_VERSION 1",
-            '#define GAME_TELEMETRY_BUILD_VERSION "0.52.0"',
+            '#define GAME_TELEMETRY_BUILD_VERSION "0.53.0"',
             "game_telemetry_export(",
         ),
         "telemetry API",
@@ -568,16 +568,14 @@ def validate(
             "game_telemetry_export(path, error, sizeof error)",
             'strcmp(argv[1], "--telemetry-report")',
             "PASS telemetry schema=%d sections=6",
-            "0.52.0",
+            "0.53.0",
         ),
         "telemetry CLI",
     )
     branch = main_source.find(
         'if (argc == 3 && strcmp(argv[1], "--telemetry-report") == 0)'
     )
-    graphics = main_source.find(
-        "if (game_graphics_init()) (void)atexit(game_graphics_shutdown);"
-    )
+    graphics = main_source.find("graphics_ready = game_graphics_init();")
     if branch < 0 or graphics < 0 or branch > graphics:
         fail("telemetry export must run before interactive environment setup")
     require_tokens(
@@ -591,7 +589,7 @@ def validate(
             "local-telemetry-policy:",
             "./$(BIN) --telemetry-report build/local-telemetry.json",
             "--binary ./$(BIN)",
-            "chumrunner-0.52.0.tar.gz",
+            "chumrunner-0.53.0.tar.gz",
         ),
         "telemetry build wiring",
     )

@@ -753,6 +753,32 @@ dimension, and checksum. Release archives include the manifest, cleaned
 atlases, runtime bitmaps, and cinematic plates, but omit the larger authoring
 masters.
 
+## Release readiness
+
+The declared binary package targets Linux x86-64 with a little-endian System V
+ELF64 ABI. `make test-package` locks its glibc loader, three-library dependency
+allowlist, PIE/RELRO/immediate-binding hardening, non-executable stack, and
+absence of embedded runtime search paths.
+
+Interactive saves and the bounded structured log live under
+`$XDG_DATA_HOME/chumrunner`, falling back to
+`$HOME/.local/share/chumrunner`. The private application directory is mode
+`0700`; `campaign.save` and `runtime.log` are mode `0600` and use atomic
+same-directory replacement. The log has fixed event/result fields, no
+timestamps, paths, player text, or dialogue, and rotates before 16 KiB.
+SIGINT, SIGTERM, SIGHUP, and SIGQUIT request an orderly final save and terminal
+restore.
+
+`make test-release-readiness` checks writable-path isolation, an interrupted
+temporary write beside the last committed save, signal recovery, bounded-log
+grammar, 36,000 invariant-checked updates, four codec round trips, and two
+durable save/reloads. The archive half of `make test-package` runs six commands
+from a read-only install and unrelated read-only working directory with
+`CHUMRUNNER_ASSET_ROOT` set to the package root. It proves only the private XDG
+root changes, then removes the installation and verifies the save/log bytes
+survive unchanged. The exact automated and physical release checklist is in
+`docs/release-readiness.md`.
+
 ## Shared stack
 
 - `kilix-top-down-engine`: viewport fitting, transformed primitives, camera

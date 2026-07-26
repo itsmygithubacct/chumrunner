@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-PROD-011",
+  "contract": "chumrunner-release-readiness-v1",
+  "platform": {
+    "operating_system": "linux",
+    "architecture": "x86_64",
+    "executable_format": "ELF64",
+    "byte_order": "little",
+    "abi": "System V",
+    "object_type": "DYN",
+    "interpreter": "/lib64/ld-linux-x86-64.so.2",
+    "dynamic_dependencies": [
+      "libc.so.6",
+      "libm.so.6",
+      "libz.so.1"
+    ],
+    "forbidden_dynamic_tags": [
+      "RPATH",
+      "RUNPATH"
+    ],
+    "require_pie": true,
+    "require_relro": true,
+    "require_bind_now": true,
+    "require_non_executable_stack": true
+  },
+  "runtime": {
+    "data_environment": "XDG_DATA_HOME",
+    "asset_environment": "CHUMRUNNER_ASSET_ROOT",
+    "application_directory": "chumrunner",
+    "state_directory_mode": "0700",
+    "state_file_mode": "0600",
+    "runtime_log": {
+      "filename": "runtime.log",
+      "format": "CHUM1",
+      "max_bytes": 16384,
+      "fixed_fields": [
+        "sequence",
+        "event",
+        "result",
+        "code",
+        "campaign",
+        "save"
+      ],
+      "forbidden_fields": [
+        "timestamp",
+        "hostname",
+        "filesystem_path",
+        "player_name",
+        "dialogue",
+        "free_text"
+      ]
+    },
+    "interactive_files": [
+      "campaign.save",
+      "runtime.log"
+    ],
+    "readiness_files": [
+      "release-recovery.save",
+      "runtime.log"
+    ],
+    "readiness": {
+      "update_hz": 30,
+      "updates": 36000,
+      "simulated_seconds": 1200,
+      "checks": "0000003f",
+      "world_updates": 165,
+      "encounter_updates": 35835,
+      "matrix_updates": 0,
+      "other_updates": 0,
+      "mode_transitions": 3,
+      "save_roundtrips": 4,
+      "durable_saves": 2,
+      "log_records": 4,
+      "crc32": "98e02294"
+    },
+    "clean_install_commands": [
+      {
+        "arguments": [
+          "--version"
+        ],
+        "required_output": [
+          "chumrunner 0.53.0"
+        ]
+      },
+      {
+        "arguments": [
+          "--selftest"
+        ],
+        "required_output": [
+          "PASS selftest",
+          "hash=ad44e09b"
+        ]
+      },
+      {
+        "arguments": [
+          "--graphics-check"
+        ],
+        "required_output": [
+          "PASS graphics-runtime",
+          "assets=loaded"
+        ]
+      },
+      {
+        "arguments": [
+          "--audio-test"
+        ],
+        "required_output": [
+          "PASS audio",
+          "assets=23"
+        ]
+      },
+      {
+        "arguments": [
+          "--campaign-routes-test"
+        ],
+        "required_output": [
+          "PASS campaign-routes",
+          "aggregate=924ae160"
+        ]
+      },
+      {
+        "arguments": [
+          "--release-readiness-test",
+          "{state}"
+        ],
+        "required_output": [
+          "PASS release-readiness",
+          "checks=0000003f",
+          "updates=36000",
+          "seconds=1200",
+          "hash=98e02294"
+        ]
+      }
+    ],
+    "read_only_install": true,
+    "read_only_working_directory": true,
+    "minimal_environment": true,
+    "uninstall_preserves_state": true
+  },
+  "archive_support": [
+    "docs/release-readiness.md",
+    "packaging/release-readiness-policy.json"
+  ]
+}

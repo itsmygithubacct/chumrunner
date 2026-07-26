@@ -438,9 +438,7 @@ def validate(
     branch = main_source.find(
         'strcmp(argv[1], "--run-resolution-test") == 0'
     )
-    graphics = main_source.find(
-        "if (game_graphics_init()) (void)atexit(game_graphics_shutdown);"
-    )
+    graphics = main_source.find("graphics_ready = game_graphics_init();")
     if branch < 0 or graphics < 0 or branch > graphics:
         fail("run-resolution replay must run before graphics initialization")
     require_tokens(
@@ -451,7 +449,7 @@ def validate(
             "test-run-resolutions:",
             "./$(BIN) --run-resolution-test",
             "run-resolution-policy:",
-            "chumrunner-0.52.0.tar.gz",
+            "chumrunner-0.53.0.tar.gz",
         ),
         "run-resolution build wiring",
     )
@@ -459,8 +457,8 @@ def validate(
         ci_source,
         (
             "run: make release-gate",
-            "dist/chumrunner-0.52.0.tar.gz",
-            "dist/chumrunner-0.52.0.tar.gz.sha256",
+            "dist/chumrunner-0.53.0.tar.gz",
+            "dist/chumrunner-0.53.0.tar.gz.sha256",
         ),
         "run-resolution CI wiring",
     )

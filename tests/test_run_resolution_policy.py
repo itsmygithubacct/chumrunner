@@ -171,8 +171,8 @@ class RunResolutionPolicyTests(unittest.TestCase):
         )
         changed = self.main_source.replace(branch, "", 1)
         graphics = (
-            "    if (game_graphics_init()) "
-            "(void)atexit(game_graphics_shutdown);\n"
+            "    graphics_ready = game_graphics_init();\n"
+            "    if (graphics_ready) (void)atexit(game_graphics_shutdown);\n"
         )
         changed = changed.replace(graphics, graphics + branch, 1)
         with self.assertRaisesRegex(ValueError, "before graphics"):

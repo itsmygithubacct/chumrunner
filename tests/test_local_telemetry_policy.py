@@ -177,10 +177,7 @@ class LocalTelemetryPolicyTests(unittest.TestCase):
             "        return telemetry_report(argv[2]);\n"
         )
         changed = self.main_source.replace(branch, "", 1)
-        graphics = (
-            "    if (game_graphics_init()) "
-            "(void)atexit(game_graphics_shutdown);\n"
-        )
+        graphics = "    graphics_ready = game_graphics_init();\n"
         changed = changed.replace(graphics, graphics + branch, 1)
         with self.assertRaisesRegex(
             ValueError, "telemetry export must run before"
