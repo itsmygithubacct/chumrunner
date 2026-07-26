@@ -42,7 +42,8 @@ SANITIZE_CFLAGS := -O1 -g -std=c11 -Wall -Wextra -Wpedantic \
 
 BIN := chumrunner
 SRC := src/main.c src/input.c src/accessibility.c src/game.c src/contracts.c \
-	src/render.c src/audio.c src/telemetry.c src/profile.c src/content.c
+	src/render.c src/audio.c src/telemetry.c src/profile.c src/content.c \
+	src/localization.c
 OBJ := $(patsubst src/%.c,build/%.o,$(SRC))
 
 CONTENT_SOURCE := content/campaign.json
@@ -51,6 +52,12 @@ CONTENT_GENERATED := build/content_generated.h
 CINEMATIC_SOURCE := assets/graphics/cinematics/index.json
 CINEMATIC_COMPILER := tools/compile_cinematic_index.py
 CINEMATIC_GENERATED := build/cinematics_generated.h
+LOCALE_SOURCE := locales/en-US.json
+LOCALE_CATALOG_GENERATOR := tools/generate_locale_catalog.py
+LOCALE_COMPILER := tools/compile_localization.py
+LOCALE_GENERATED := build/localization_generated.h
+LOCALE_INPUTS := $(CONTENT_SOURCE) $(CINEMATIC_SOURCE) src/render.c \
+	src/game.c src/input.c src/profile.c src/accessibility.c
 CONTENT_SCHEMA_CHECKER := tools/check_content_schema.py
 PARITY_PROFILE := packaging/full-parity-profile.json
 PARITY_CHECKER := tools/check_parity_profile.py
@@ -121,6 +128,8 @@ EQUIPMENT_PREVIEW_POLICY := packaging/equipment-preview-policy.json
 EQUIPMENT_PREVIEW_CHECKER := tools/check_equipment_preview_policy.py
 CONVERSATION_UI_POLICY := packaging/conversation-ui-policy.json
 CONVERSATION_UI_CHECKER := tools/check_conversation_ui_policy.py
+LOCALIZATION_POLICY := packaging/localization-policy.json
+LOCALIZATION_CHECKER := tools/check_localization_policy.py
 
 AUDIO_PROVIDER := cyberpunk
 AUDIO_GENERATOR_VERSION := 0.2.0
@@ -142,7 +151,7 @@ $(BIN): $(OBJ) $(KILIX_UI_LIB) $(KILIX_WORLD_LIBS) $(KILIX_TD_LIBS) \
 		$(KILIX_ASSETS_LIB) $(KILIX_STORY_LIB) $(KILIX_GAME_KIT_LIB) $(LDLIBS)
 
 build/%.o: src/%.c src/game.h src/input.h src/accessibility.h src/audio.h \
-	src/telemetry.h \
+	src/telemetry.h src/localization.h \
 	$(KILIX_TD_PUBLIC_HEADERS) \
 	$(KILIX_ASSETS_ROOT)/include/kilix_assets.h \
 	$(KILIX_UI_ROOT)/include/kilix_ui.h \
@@ -152,6 +161,7 @@ build/%.o: src/%.c src/game.h src/input.h src/accessibility.h src/audio.h \
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ $<
 
 build/content.o: $(CONTENT_GENERATED) $(CINEMATIC_GENERATED)
+build/localization.o: $(LOCALE_GENERATED)
 
 $(CONTENT_GENERATED): $(CONTENT_SOURCE) $(CONTENT_COMPILER) \
 	$(CINEMATIC_SOURCE) $(CINEMATIC_COMPILER) $(CONTENT_SCHEMA_CHECKER) | build
@@ -162,10 +172,15 @@ $(CONTENT_GENERATED): $(CONTENT_SOURCE) $(CONTENT_COMPILER) \
 $(CINEMATIC_GENERATED): $(CINEMATIC_SOURCE) $(CINEMATIC_COMPILER) | build
 	$(PYTHON) $(CINEMATIC_COMPILER) $(CINEMATIC_SOURCE) $@
 
+$(LOCALE_GENERATED): $(LOCALE_SOURCE) $(LOCALE_COMPILER) \
+	$(LOCALE_CATALOG_GENERATOR) $(LOCALE_INPUTS) | build
+	$(PYTHON) $(LOCALE_CATALOG_GENERATOR) --project-root . --check
+	$(PYTHON) $(LOCALE_COMPILER) $(LOCALE_SOURCE) $@
+
 build:
 	mkdir -p $@
 
-test: $(BIN) test-headless test-campaign test-campaign-routes test-campaign-cadence test-run-resolutions test-runner-ai test-character-sheet test-special-feedback test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-combat-choices test-recovery-economy test-special test-matrix test-matrix-ui test-equipment-preview test-conversation-ui test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-local-telemetry test-fixtures test-content test-audio \
+test: $(BIN) test-headless test-campaign test-campaign-routes test-campaign-cadence test-run-resolutions test-runner-ai test-character-sheet test-special-feedback test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-combat-choices test-recovery-economy test-special test-matrix test-matrix-ui test-equipment-preview test-conversation-ui test-localization test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-local-telemetry test-fixtures test-content test-audio \
 	test-graphics test-provenance test-link
 
 test-headless: $(BIN) | build
@@ -260,6 +275,14 @@ test-conversation-ui: $(BIN) | build
 	$(PYTHON) $(CONVERSATION_UI_CHECKER) \
 		$(CONVERSATION_UI_POLICY) --project-root . --binary ./$(BIN)
 	./$(BIN) --conversation-ui-test build/conversation-ui
+
+test-localization: $(BIN) | build
+	$(PYTHON) $(LOCALE_CATALOG_GENERATOR) --project-root . --check
+	$(PYTHON) $(LOCALE_COMPILER) $(LOCALE_SOURCE) \
+		$(LOCALE_GENERATED) --check
+	$(PYTHON) $(LOCALIZATION_CHECKER) \
+		$(LOCALIZATION_POLICY) --project-root . --binary ./$(BIN) \
+		--capture-base build/localization
 
 test-dialogue: $(BIN)
 	./$(BIN) --dialogue-test
@@ -395,7 +418,8 @@ audio-check:
 authoring-gate: audio-check audio-provenance-policy local-telemetry-policy \
 	campaign-route-policy campaign-cadence-policy run-resolution-policy \
 	runner-ai-policy character-sheet-policy special-feedback-policy \
-	matrix-ui-policy equipment-preview-policy conversation-ui-policy
+	matrix-ui-policy equipment-preview-policy conversation-ui-policy \
+	localization-policy
 
 profile:
 	$(PYTHON) $(PARITY_CHECKER) $(PARITY_PROFILE) --details
@@ -534,6 +558,11 @@ conversation-ui-policy:
 	$(PYTHON) $(CONVERSATION_UI_CHECKER) \
 		$(CONVERSATION_UI_POLICY) --project-root .
 
+localization-policy:
+	$(PYTHON) $(LOCALE_CATALOG_GENERATOR) --project-root . --check
+	$(PYTHON) $(LOCALIZATION_CHECKER) \
+		$(LOCALIZATION_POLICY) --project-root .
+
 provenance: test-provenance
 
 audio:
@@ -578,7 +607,7 @@ release-gate:
 	$(MAKE) dist
 
 DIST_DIR := dist
-DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.51.0.tar.gz
+DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.52.0.tar.gz
 
 dist: $(BIN) test-package
 
@@ -620,13 +649,16 @@ test-package: $(BIN) test-graphics test-provenance
 	$(PYTHON) $(CONVERSATION_UI_CHECKER) \
 		$(CONVERSATION_UI_POLICY) --project-root . \
 		--binary ./$(BIN) --archive $(DIST_ARCHIVE)
+	$(PYTHON) $(LOCALIZATION_CHECKER) \
+		$(LOCALIZATION_POLICY) --project-root . \
+		--binary ./$(BIN) --archive $(DIST_ARCHIVE)
 
 clean:
 	$(RM) -r build $(BIN) $(DIST_DIR)
 
 
-.PHONY: all test test-headless test-campaign test-campaign-routes test-campaign-cadence test-run-resolutions test-runner-ai test-character-sheet test-special-feedback test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-combat-choices test-recovery-economy test-special test-matrix test-matrix-ui test-equipment-preview test-conversation-ui test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-local-telemetry test-fixtures test-content \
+.PHONY: all test test-headless test-campaign test-campaign-routes test-campaign-cadence test-run-resolutions test-runner-ai test-character-sheet test-special-feedback test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-combat-choices test-recovery-economy test-special test-matrix test-matrix-ui test-equipment-preview test-conversation-ui test-localization test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-local-telemetry test-fixtures test-content \
 	test-audio test-graphics test-link audio audio-check test-shared test-clang sanitize \
 	test-provenance authoring-gate profile profile-complete compatibility \
 	content-schema save-boundary-policy failure-recovery-matrix \
-	archetype-route-matrix advancement-policy world-topology-policy area-action-policy loyalty-policy roster-consequence-policy runner-loadout-policy combat-choice-policy recovery-economy-policy campaign-economy-policy inventory-ownership-policy inventory-verbs-policy store-availability-policy acquisition-route-policy stash-lifecycle-policy controller-input-policy accessibility-policy audio-state-policy audio-provenance-policy local-telemetry-policy campaign-route-policy campaign-cadence-policy run-resolution-policy runner-ai-policy character-sheet-policy special-feedback-policy matrix-ui-policy equipment-preview-policy conversation-ui-policy provenance release-gate dist test-package clean
+	archetype-route-matrix advancement-policy world-topology-policy area-action-policy loyalty-policy roster-consequence-policy runner-loadout-policy combat-choice-policy recovery-economy-policy campaign-economy-policy inventory-ownership-policy inventory-verbs-policy store-availability-policy acquisition-route-policy stash-lifecycle-policy controller-input-policy accessibility-policy audio-state-policy audio-provenance-policy local-telemetry-policy campaign-route-policy campaign-cadence-policy run-resolution-policy runner-ai-policy character-sheet-policy special-feedback-policy matrix-ui-policy equipment-preview-policy conversation-ui-policy localization-policy provenance release-gate dist test-package clean

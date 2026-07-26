@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-PROD-010",
+  "catalog_contract": {
+    "source": "locales/en-US.json",
+    "generator": "tools/generate_locale_catalog.py",
+    "compiler": "tools/compile_localization.py",
+    "locales": [
+      "en-US",
+      "qps-ploc"
+    ],
+    "entries": 2367,
+    "kinds": {
+      "text": 2139,
+      "format": 227,
+      "plural": 1
+    },
+    "stable_authored_ids": 673,
+    "source_inputs": 7
+  },
+  "glyph_contract": {
+    "font": "soft-raster-8x16",
+    "first": 32,
+    "last": 126,
+    "glyphs": 95,
+    "unsupported": 0
+  },
+  "formatting_contract": {
+    "variable_id": "ui.localization.variable-sample",
+    "plural_id": "ui.terminal.record-count",
+    "plural_branches": [
+      "one",
+      "other"
+    ],
+    "printf_placeholders_preserved": true
+  },
+  "layout_contract": {
+    "pseudolocale": "qps-ploc",
+    "minimum_expansion_percent": 20,
+    "required_controls": [
+      "ui.cinematic.journal-title",
+      "ui.cinematic.missing-art",
+      "ui.journal.keyboard-controls",
+      "ui.new-game.title",
+      "ui.terminal.controller-controls",
+      "ui.terminal.header",
+      "ui.terminal.keyboard-footer",
+      "ui.world.keyboard-controls"
+    ],
+    "modes": 13,
+    "viewports": [
+      {
+        "width": 640,
+        "height": 400
+      },
+      {
+        "width": 960,
+        "height": 540
+      },
+      {
+        "width": 1280,
+        "height": 800
+      }
+    ],
+    "renders": 39,
+    "captures": [
+      {
+        "id": "world-small",
+        "crc32": "6ef66ecb"
+      },
+      {
+        "id": "dialogue-medium",
+        "crc32": "8c44469b"
+      },
+      {
+        "id": "terminal-large",
+        "crc32": "f5c5065d"
+      },
+      {
+        "id": "glyph-repertoire",
+        "crc32": "5a467744"
+      }
+    ],
+    "missing_ids": 0,
+    "clipped_required_controls": 0
+  },
+  "native_test": {
+    "function": "localization_test",
+    "command": "--localization-test",
+    "make_target": "test-localization",
+    "required_control_draws": 17,
+    "dynamic_fallbacks": 435
+  }
+}

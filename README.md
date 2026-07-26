@@ -257,6 +257,16 @@ history, so the unsettled contact can be used again. Run
 `make test-conversation-ui` for the keyboard/controller workflows and locked
 small-window captures documented in `docs/conversation-ui.md`.
 
+All authored story text and presentation strings are indexed in the committed
+`locales/en-US.json` catalog. Variable-bearing labels and one/other record
+counts use locale-aware formatting, while the embedded font contract covers
+all 95 printable ASCII glyphs. `make test-localization` compiles the
+deterministic `qps-ploc` acceptance locale, replays all 13 modes at three
+viewports, and rejects missing IDs, unsupported glyphs, or clipped required
+controls. The translator workflow and locked captures are documented in
+`docs/localization.md`; `./chumrunner --locale qps-ploc` enables an interactive
+layout pass.
+
 ## Controls
 
 In the world, use WASD or arrows to move, Enter/Space to talk or use a nearby

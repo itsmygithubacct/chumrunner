@@ -2,6 +2,7 @@
 #include "accessibility.h"
 #include "audio.h"
 #include "input.h"
+#include "localization.h"
 #include "telemetry.h"
 
 #include <errno.h>
@@ -4389,6 +4390,142 @@ static int accessibility_test(const char *path)
     return EXIT_SUCCESS;
 }
 
+static bool localization_glyph_capture(
+    const char *path, uint32_t *hash)
+{
+    ki_td_soft_renderer renderer = {0};
+    sr_canvas *canvas;
+    uint8_t *rgba;
+    char glyphs[96];
+    int character;
+    bool valid = false;
+    if (!path || !hash ||
+        !ki_td_soft_renderer_init(&renderer, 800, 40))
+        return false;
+    for (character = 32; character <= 126; ++character)
+        glyphs[character - 32] = (char)character;
+    glyphs[95] = '\0';
+    canvas = ki_td_soft_canvas(&renderer);
+    sr_clear(canvas, UINT32_C(0x07131b));
+    sr_text_shadow(
+        canvas, 16.0f, 10.0f, glyphs,
+        UINT32_C(0x8be9fd), 1.0f, 1);
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    if (rgba) {
+        *hash = kilixstate_crc32(rgba, renderer.rgba_size);
+        valid = write_scenario_render(
+            &renderer, path, "glyph-repertoire");
+    }
+    ki_td_soft_renderer_destroy(&renderer);
+    return valid;
+}
+
+static int localization_test(const char *path)
+{
+    game_locale previous_locale = game_l10n_locale();
+    game_l10n_diagnostics report;
+    game_state world;
+    game_state dialogue;
+    game_state terminal;
+    char error[160];
+    char variable[96];
+    char singular[32];
+    char plural[32];
+    uint32_t world_hash = 0u;
+    uint32_t dialogue_hash = 0u;
+    uint32_t terminal_hash = 0u;
+    uint32_t glyph_hash = 0u;
+    int renders = 0;
+    bool valid = false;
+
+    game_l10n_set_locale(GAME_LOCALE_QPS_PLOC);
+    game_l10n_diagnostics_reset();
+    if (!path ||
+        !game_l10n_catalog_selftest(error, sizeof error)) {
+        (void)fprintf(
+            stderr, "FAIL localization catalog: %s\n",
+            path ? error : "capture path is missing");
+        goto cleanup;
+    }
+    if (game_l10n_snprintf_id(
+            variable, sizeof variable,
+            "ui.localization.variable-sample",
+            "RUN %d // %s", 7, "ROOK") < 0 ||
+        strstr(variable, "7") == NULL ||
+        strstr(variable, "ROOK") == NULL ||
+        game_l10n_plural(
+            singular, sizeof singular, "ui.terminal.record-count",
+            1, "%d RECORD", "%d RECORDS") < 0 ||
+        game_l10n_plural(
+            plural, sizeof plural, "ui.terminal.record-count",
+            2, "%d RECORD", "%d RECORDS") < 0 ||
+        strcmp(singular, plural) == 0) {
+        (void)fprintf(
+            stderr, "FAIL localization variable/plural formatting\n");
+        goto cleanup;
+    }
+    if (!accessibility_all_mode_render_selftest(&renders)) {
+        (void)fprintf(
+            stderr, "FAIL localization all-mode layout replay\n");
+        goto cleanup;
+    }
+    if (!game_prepare_input_mode_fixture(&world, GAME_MODE_WORLD) ||
+        !game_prepare_input_mode_fixture(
+            &dialogue, GAME_MODE_DIALOGUE) ||
+        !game_prepare_input_mode_fixture(
+            &terminal, GAME_MODE_TERMINAL)) {
+        (void)fprintf(
+            stderr, "FAIL localization fixture preparation\n");
+        goto cleanup;
+    }
+    game_accessibility_complete_current_text(&dialogue);
+    if (!accessibility_capture(
+            &world, path, "world-small", 640, 400, &world_hash) ||
+        !accessibility_capture(
+            &dialogue, path, "dialogue-medium",
+            960, 540, &dialogue_hash) ||
+        !accessibility_capture(
+            &terminal, path, "terminal-large",
+            1280, 800, &terminal_hash) ||
+        !localization_glyph_capture(path, &glyph_hash)) {
+        (void)fprintf(
+            stderr, "FAIL localization acceptance captures\n");
+        goto cleanup;
+    }
+    report = game_l10n_diagnostics_read();
+    if (report.missing_ids != 0u ||
+        report.unsupported_glyphs != 0u ||
+        report.clipped_required_controls != 0u ||
+        report.required_control_draws < 6u ||
+        report.dynamic_fallbacks == 0u ||
+        renders != 39) {
+        (void)fprintf(
+            stderr,
+            "FAIL localization diagnostics missing=%zu unsupported=%zu "
+            "clipped=%zu required-draws=%zu dynamic=%zu renders=%d\n",
+            report.missing_ids, report.unsupported_glyphs,
+            report.clipped_required_controls,
+            report.required_control_draws,
+            report.dynamic_fallbacks, renders);
+        goto cleanup;
+    }
+    (void)printf(
+        "PASS localization locale=qps-ploc entries=%zu formats=1 "
+        "plural-branches=2 glyphs=95 modes=13 viewports=3 renders=%d "
+        "required-draws=%zu missing=%zu clipped=%zu unsupported=%zu "
+        "dynamic=%zu hashes=%08x,%08x,%08x,%08x\n",
+        game_l10n_catalog_count(), renders,
+        report.required_control_draws, report.missing_ids,
+        report.clipped_required_controls,
+        report.unsupported_glyphs, report.dynamic_fallbacks,
+        world_hash, dialogue_hash, terminal_hash, glyph_hash);
+    valid = true;
+
+cleanup:
+    game_l10n_set_locale(previous_locale);
+    return valid ? EXIT_SUCCESS : EXIT_FAILURE;
+}
+
 static int run_interactive(
     const char *controls_path, bool controls_required,
     const char *accessibility_path, bool accessibility_required,
@@ -4613,6 +4750,7 @@ static void usage(const char *program)
         "--controls-check FILE | --controls FILE | "
         "--accessibility-test FILE | --accessibility-check FILE | "
         "--accessibility FILE | "
+        "--localization-test FILE | --locale LOCALE | "
         "--audio-state-test FILE | --audio-check FILE | --audio FILE | "
         "--telemetry-report FILE | "
         "--fixture-test DIR | --fixture-export FILE | "
@@ -4723,6 +4861,19 @@ int main(int argc, char **argv)
     if (argc == 3 && strcmp(argv[1], "--accessibility") == 0)
         return run_interactive(
             NULL, false, argv[2], true, "audio.cfg", false);
+    if (argc == 3 && strcmp(argv[1], "--localization-test") == 0)
+        return localization_test(argv[2]);
+    if (argc == 3 && strcmp(argv[1], "--locale") == 0) {
+        if (!game_l10n_set_locale_name(argv[2])) {
+            (void)fprintf(
+                stderr, "unsupported locale: %s (use en-US or qps-ploc)\n",
+                argv[2]);
+            return 2;
+        }
+        return run_interactive(
+            NULL, false, "accessibility.cfg", false,
+            "audio.cfg", false);
+    }
     if (argc == 3 && strcmp(argv[1], "--audio-check") == 0)
         return audio_config_check(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--audio-state-test") == 0)
@@ -4743,7 +4894,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.51.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.52.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

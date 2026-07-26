@@ -487,7 +487,7 @@ def validate(
             "test-special-feedback: $(BIN)",
             "./$(BIN) --special-feedback-test",
             "--binary ./$(BIN) --archive $(DIST_ARCHIVE)",
-            "chumrunner-0.51.0.tar.gz",
+            "chumrunner-0.52.0.tar.gz",
         ),
         "build and archive integration",
     )
@@ -529,8 +529,8 @@ def validate(
     require_tokens(
         ci_source,
         (
-            "dist/chumrunner-0.51.0.tar.gz",
-            "dist/chumrunner-0.51.0.tar.gz.sha256",
+            "dist/chumrunner-0.52.0.tar.gz",
+            "dist/chumrunner-0.52.0.tar.gz.sha256",
         ),
         "CI release artifact",
     )

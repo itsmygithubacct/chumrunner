@@ -100,7 +100,7 @@
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "014313af"
+        "crc32": "d9447dff"
       },
       {
         "id": "conversation-ready-controller",
@@ -108,7 +108,7 @@
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "a692d15b"
+        "crc32": "a3aacea4"
       },
       {
         "id": "conversation-fallback-keyboard",
@@ -116,7 +116,7 @@
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "48608365"
+        "crc32": "22361ac4"
       }
     ]
   },

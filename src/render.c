@@ -1,6 +1,7 @@
 #include "game.h"
 #include "accessibility.h"
 #include "input.h"
+#include "localization.h"
 
 #include "kilix_assets.h"
 #include "kilix_ui.h"
@@ -532,8 +533,14 @@ static void text_at(sr_canvas *canvas, const ki_td_view *view,
                     float x, float y, const char *text,
                     uint32_t color, int scale)
 {
-    sr_text_shadow(canvas, (float)ki_td_screen_x(view, x),
-                   (float)ki_td_screen_y(view, y), text, color, 1.0f, scale);
+    const char *localized = game_l10n_source(text);
+    int screen_x = ki_td_screen_x(view, x);
+    int screen_y = ki_td_screen_y(view, y);
+    game_l10n_note_draw(
+        localized, screen_x, screen_y, canvas ? canvas->w : 0,
+        canvas ? canvas->h : 0, scale);
+    sr_text_shadow(canvas, (float)screen_x, (float)screen_y,
+                   localized, color, 1.0f, scale);
 }
 
 static void revealed_lines(
@@ -549,15 +556,17 @@ static void revealed_lines(
         count > CHUM_CINEMATIC_CAPTION_LINES)
         return;
     for (index = 0u; index < count; ++index) {
-        total += strlen(source[index]);
+        const char *localized = game_l10n_source(source[index]);
+        total += strlen(localized);
         if (index + 1u < count) total++;
     }
     visible = game_accessibility_visible_characters(game, total);
     for (index = 0u; index < count; ++index) {
-        size_t length = strlen(source[index]);
+        const char *localized = game_l10n_source(source[index]);
+        size_t length = strlen(localized);
         size_t copy = visible < length ? visible : length;
         if (copy >= 256u) copy = 255u;
-        (void)memcpy(output[index], source[index], copy);
+        (void)memcpy(output[index], localized, copy);
         output[index][copy] = '\0';
         visible_lines[index] = output[index];
         if (visible >= length)
@@ -1566,6 +1575,7 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
                           const game_state *game)
 {
     const chum_dialogue *dialogue = game_content_dialogue(game->dialogue_id);
+    const char *localized_prompt;
     char wrapped[2][33];
     const char *lines[2];
     char revealed[CHUM_CINEMATIC_CAPTION_LINES][256] = {{0}};
@@ -1583,8 +1593,9 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
     (void)world_view;
     if (!dialogue) return;
     style.row_height = 14;
-    style.padding = 4;
-    line_count = wrap_dialogue_prompt(dialogue->prompt, wrapped, lines);
+    style.padding = 2;
+    localized_prompt = game_l10n_source(dialogue->prompt);
+    line_count = wrap_dialogue_prompt(localized_prompt, wrapped, lines);
     revealed_lines(
         game, lines, line_count, revealed, visible_lines);
     if (game_dialogue_portrait_cell(
@@ -1600,9 +1611,10 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
         dialogue_text_speed_label(game->accessibility_text_speed),
         game_dialogue_history_count(game), CHUM_DIALOGUE_COUNT);
     kilix_ui_draw_dialogue(
-        renderer, ui_view, (ki_td_rect){8, 38, 304, 124}, &style, NULL,
-        selected_portrait, dialogue->speaker, visible_lines, line_count,
-        controls);
+        renderer, ui_view, (ki_td_rect){4, 38, 312, 124}, &style, NULL,
+        selected_portrait, game_l10n_source(dialogue->speaker),
+        visible_lines, line_count,
+        game_l10n_source(controls));
     for (index = 0u; index < dialogue->choice_count; ++index) {
         const chum_dialogue_choice *choice = &dialogue->choices[index];
         char reason[24];
@@ -1614,15 +1626,17 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
             (available || strcmp(reason, "SKILL TOO LOW") == 0))
             (void)snprintf(
                 label, sizeof label, "%c%d %-20.20s %s %d/%d",
-                selected ? '>' : ' ', (int)index + 1, choice->label,
+                selected ? '>' : ' ', (int)index + 1,
+                game_l10n_source(choice->label),
                 game_skill_name((chum_skill)choice->skill),
                 game_dialogue_choice_score(game, choice),
                 choice->difficulty);
         else
             (void)snprintf(
                 label, sizeof label, "%c%d %-20.20s %s",
-                selected ? '>' : ' ', (int)index + 1, choice->label,
-                reason);
+                selected ? '>' : ' ', (int)index + 1,
+                game_l10n_source(choice->label),
+                game_l10n_source(reason));
         text_at(
             canvas, ui_view, 36.0f, 94.0f + (float)index * 12.0f,
             label,
@@ -1694,7 +1708,8 @@ static void draw_cinematic(ki_td_soft_renderer *renderer,
                          GAME_LOGICAL_WIDTH, 25.0f,
                          GAME_PROFILE.background, 0.82f);
     (void)snprintf(chapter, sizeof chapter, "%s // %s",
-                   cinematic->title, cinematic->chapter);
+                   game_l10n_source(cinematic->title),
+                   game_l10n_source(cinematic->chapter));
     text_at(canvas, view, 8.0f, 7.0f, chapter, GAME_PROFILE.accent, 1);
 
     caption = &cinematic->captions[game->cinematic_page];
@@ -1730,7 +1745,8 @@ static void draw_cinematic(ki_td_soft_renderer *renderer,
     }
     kilix_ui_draw_dialogue(
         renderer, view, (ki_td_rect){8, 142, 304, 90}, &style, NULL, NULL,
-        caption->speaker, visible_lines, caption->line_count, prompt);
+        game_l10n_source(caption->speaker),
+        visible_lines, caption->line_count, game_l10n_source(prompt));
 }
 
 static void draw_interlude(ki_td_soft_renderer *renderer,
@@ -1789,7 +1805,8 @@ static void draw_interlude(ki_td_soft_renderer *renderer,
             game->interlude_page + 1, interlude->page_count);
     kilix_ui_draw_dialogue(
         renderer, view, (ki_td_rect){8, 142, 304, 90}, &style, NULL, NULL,
-        page->speaker, visible_lines, page->line_count, prompt);
+        game_l10n_source(page->speaker),
+        visible_lines, page->line_count, game_l10n_source(prompt));
 }
 
 static void draw_journal(ki_td_soft_renderer *renderer,
@@ -1809,7 +1826,8 @@ static void draw_journal(ki_td_soft_renderer *renderer,
     if (count < 1 || count > CHUM_CINEMATIC_MAX) return;
     for (index = 0; index < count; ++index) {
         const chum_cinematic *cinematic = game_content_cinematic(index);
-        items[index] = cinematic ? cinematic->title : "UNKNOWN";
+        items[index] = game_l10n_source(
+            cinematic ? cinematic->title : "UNKNOWN");
         enabled[index] =
             (game->cinematic_seen_mask &
              (UINT32_C(1) << (unsigned int)index)) != 0u;
@@ -2814,6 +2832,55 @@ static void draw_services(ki_td_soft_renderer *renderer,
     }
 }
 
+static int terminal_mask_count(uint32_t mask, int limit)
+{
+    int count = 0;
+    int index;
+    for (index = 0; index < limit; ++index)
+        if ((mask & (UINT32_C(1) << (unsigned int)index)) != 0u)
+            count++;
+    return count;
+}
+
+static int terminal_record_count(const game_state *game)
+{
+    int index;
+    int count = 0;
+    if (!game) return 0;
+    switch (game->terminal_section) {
+    case CHUM_TERMINAL_ACTIVE:
+        return (game->story_contract.state != CHUM_CONTRACT_EMPTY ? 1 : 0) +
+               (game->generated_contract.state != CHUM_CONTRACT_EMPTY ? 1 : 0);
+    case CHUM_TERMINAL_COMPLETED:
+        return game->contract_history_count;
+    case CHUM_TERMINAL_DEADLINES:
+        if (game->story_contract.state == CHUM_CONTRACT_ACTIVE)
+            count++;
+        if (game->generated_contract.state == CHUM_CONTRACT_ACTIVE ||
+            game->generated_contract.state == CHUM_CONTRACT_ACCEPTED)
+            count++;
+        return count;
+    case CHUM_TERMINAL_CLUES:
+        return terminal_mask_count(game->clue_mask, CHUM_CLUE_COUNT);
+    case CHUM_TERMINAL_CONTACTS:
+        return terminal_mask_count(game->contact_mask, CHUM_CONTACT_COUNT);
+    case CHUM_TERMINAL_MAPS:
+        return terminal_mask_count(game->map_mask, CHUM_AREA_COUNT);
+    case CHUM_TERMINAL_KEY_ITEMS:
+        return terminal_mask_count(game->key_item_mask, CHUM_KEY_ITEM_COUNT);
+    case CHUM_TERMINAL_FILES:
+        if (game->active_crew < 0 || game->active_crew >= CHUM_CREW_COUNT)
+            return 0;
+        for (index = 0; index < CHUM_MATRIX_FILE_COUNT; ++index)
+            if ((game->crew[game->active_crew].matrix_file_mask &
+                 (UINT32_C(1) << (unsigned int)index)) != 0u)
+                count++;
+        return count;
+    default:
+        return 0;
+    }
+}
+
 static void draw_terminal(ki_td_soft_renderer *renderer,
                           const ki_td_view *view,
                           const game_state *game)
@@ -2827,12 +2894,14 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
     sr_canvas *canvas = ki_td_soft_canvas(renderer);
     char line[176];
     char detail[176] = "NO INDEXED RECORDS IN THIS CATEGORY.";
+    char record_label[32];
+    char record_detail[176];
     int index;
     int row = 0;
     kilix_ui_draw_panel(renderer, view, (ki_td_rect){8, 7, 304, 226},
                         &style, NULL);
-    (void)snprintf(
-        line, sizeof line,
+    (void)game_l10n_snprintf_id(
+        line, sizeof line, "ui.terminal.header",
         "POCKET TERMINAL // D%d %02d:00 %s // REP %d",
         game_campaign_day(game), game_campaign_local_hour(game),
         game_campaign_phase_name(game_campaign_phase_for(game)),
@@ -3095,7 +3164,13 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
                     deck ? deck->storage : 0);
         }
     }
-    text_at(canvas, view, 18.0f, 174.0f, detail,
+    (void)game_l10n_plural(
+        record_label, sizeof record_label, "ui.terminal.record-count",
+        terminal_record_count(game), "%d RECORD", "%d RECORDS");
+    (void)snprintf(
+        record_detail, sizeof record_detail, "%s // %.140s",
+        record_label, detail);
+    text_at(canvas, view, 18.0f, 174.0f, record_detail,
             GAME_PROFILE.player, 1);
     (void)snprintf(line, sizeof line, "%.70s", game->message);
     text_at(canvas, view, 18.0f, 190.0f, line, GAME_PROFILE.wall, 1);

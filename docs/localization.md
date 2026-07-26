@@ -1,0 +1,62 @@
+# Localization and layout acceptance
+
+Chumrunner keeps its authoritative English strings in
+`locales/en-US.json`. Every entry has a stable ID, a kind (`text`, `format`,
+or `plural`), its English source, and a presentation context. Authored
+campaign and cinematic IDs are derived from their stable content records;
+presentation-layer strings receive deterministic source IDs.
+
+The runtime currently ships `en-US` and the test locale `qps-ploc`.
+`qps-ploc` stays inside the embedded font's printable-ASCII repertoire,
+substitutes visible characters, adds controlled expansion, and preserves
+`printf` placeholders. Strings with a declared `max_columns` budget use a
+compact variant so required controls remain visible. It is an acceptance
+locale, not player-facing prose.
+
+## Updating strings
+
+After changing campaign text, cinematic text, or a presentation string,
+regenerate and validate the catalog:
+
+```sh
+python3 tools/generate_locale_catalog.py --project-root .
+python3 tools/compile_localization.py locales/en-US.json \
+  build/localization_generated.h
+make test-localization
+```
+
+The generated C header is a build product. The JSON catalog is committed and
+reviewed. CI runs the generator in check mode, so an uncatalogued source
+change fails rather than silently falling back.
+
+Format entries retain the complete conversion tokens used by the English
+source. Use `game_l10n_snprintf_id` for variable-bearing strings and
+`game_l10n_plural` for one/other selection. The pocket terminal demonstrates
+both paths with its header and record count.
+
+## Glyph and layout contract
+
+The embedded 8x16 font declares glyphs 32 through 126, all 95 printable ASCII
+characters. Catalog compilation rejects text outside that range. The native
+acceptance replay draws a locked glyph sheet and renders every one of the 13
+game modes at 640x400, 960x540, and 1280x800.
+
+Run the replay directly with:
+
+```sh
+./chumrunner --localization-test build/localization
+```
+
+It writes locked world, dialogue, terminal, and glyph PPM captures. Acceptance
+requires 39 successful mode/viewport renders, zero missing IDs, zero
+unsupported glyphs, and zero clipped required controls. The catalog policy
+checker also verifies placeholder preservation, expansion pressure, stable
+authored IDs, capture hashes, and release-archive inclusion.
+
+For an interactive visual pass:
+
+```sh
+./chumrunner --locale qps-ploc
+```
+
+The normal player locale remains `en-US`.

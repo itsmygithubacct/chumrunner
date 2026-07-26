@@ -425,7 +425,7 @@ def validate(
             "./$(BIN) --campaign-cadence-test",
             "campaign-cadence-policy:",
             "--archive $(DIST_ARCHIVE)",
-            "chumrunner-0.51.0.tar.gz",
+            "chumrunner-0.52.0.tar.gz",
         ),
         "campaign cadence build wiring",
     )
@@ -433,8 +433,8 @@ def validate(
         ci_source,
         (
             "run: make release-gate",
-            "dist/chumrunner-0.51.0.tar.gz",
-            "dist/chumrunner-0.51.0.tar.gz.sha256",
+            "dist/chumrunner-0.52.0.tar.gz",
+            "dist/chumrunner-0.52.0.tar.gz.sha256",
         ),
         "campaign cadence CI wiring",
     )

@@ -97,7 +97,7 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "014313af",
+        "crc32": "d9447dff",
     },
     {
         "id": "conversation-ready-controller",
@@ -105,7 +105,7 @@ RENDERS = [
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "a692d15b",
+        "crc32": "a3aacea4",
     },
     {
         "id": "conversation-fallback-keyboard",
@@ -113,7 +113,7 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "48608365",
+        "crc32": "22361ac4",
     },
 ]
 NATIVE = {
@@ -136,12 +136,12 @@ EXPECTED_OUTPUT = (
     "PASS conversation-ui dialogues=12 portraits=4 fallbacks=8 "
     "history=12 text-speeds=4 reveal-gates=8 interrupts=2 "
     "keyboard=7 controller=5 viewports=2 renders=3 "
-    "hashes=014313af/a692d15b/48608365\n"
+    "hashes=d9447dff/a3aacea4/22361ac4\n"
 )
 HASH_MACROS = {
-    "GAME_EXPECTED_CONVERSATION_REVEAL_CRC": "014313af",
-    "GAME_EXPECTED_CONVERSATION_READY_CRC": "a692d15b",
-    "GAME_EXPECTED_CONVERSATION_FALLBACK_CRC": "48608365",
+    "GAME_EXPECTED_CONVERSATION_REVEAL_CRC": "d9447dff",
+    "GAME_EXPECTED_CONVERSATION_READY_CRC": "a3aacea4",
+    "GAME_EXPECTED_CONVERSATION_FALLBACK_CRC": "22361ac4",
 }
 SUPPORT_PATHS = (
     "docs/conversation-ui.md",
@@ -382,11 +382,11 @@ def validate(
             '"portraits"',
             "portrait_cell(",
             "game_dialogue_portrait_cell(",
-            "selected_portrait, dialogue->speaker",
+            "selected_portrait, game_l10n_source(dialogue->speaker)",
             "game_dialogue_history_count(game)",
             '"A %s %s H%d/%d"',
             '"ENTER %s %s H%d/%d"',
-            "(ki_td_rect){8, 38, 304, 124}",
+            "(ki_td_rect){4, 38, 312, 124}",
         ),
         "conversation renderer",
     )
@@ -438,7 +438,7 @@ def validate(
             "test-conversation-ui: $(BIN) | build",
             "./$(BIN) --conversation-ui-test build/conversation-ui",
             "conversation-ui-policy:",
-            "chumrunner-0.51.0.tar.gz",
+            "chumrunner-0.52.0.tar.gz",
         ),
         "conversation release wiring",
     )
@@ -466,9 +466,9 @@ def validate(
             "Escape",
             "controller cancel",
             "stable two-bit choice record",
-            "014313af",
-            "a692d15b",
-            "48608365",
+            "d9447dff",
+            "a3aacea4",
+            "22361ac4",
         ),
         "conversation documentation",
     )
