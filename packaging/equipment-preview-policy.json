@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-ECO-008",
+  "families": [
+    {
+      "id": "weapon",
+      "fields": [
+        "power",
+        "range",
+        "optimal-range",
+        "action-cost",
+        "accuracy",
+        "magazine",
+        "noise"
+      ],
+      "comparison": "equipped-to-candidate"
+    },
+    {
+      "id": "armor",
+      "fields": [
+        "gear-armor",
+        "total-armor"
+      ],
+      "comparison": "equipped-to-candidate"
+    },
+    {
+      "id": "cyberware",
+      "fields": [
+        "effect",
+        "power",
+        "capacity",
+        "magic",
+        "derived-stats",
+        "persistent-strain"
+      ],
+      "comparison": "installed-set-to-projected-state"
+    }
+  ],
+  "availability_contract": {
+    "ownership_states": [
+      "new",
+      "owned",
+      "equipped",
+      "installed"
+    ],
+    "price_fields": [
+      "quoted-price",
+      "affordability"
+    ],
+    "compatibility_fields": [
+      "runner-access",
+      "carry-capacity",
+      "cyberware-capacity",
+      "equipment-slot"
+    ],
+    "atomic_rejections": [
+      "runner-absent",
+      "carry-full",
+      "cyberware-capacity-full"
+    ]
+  },
+  "semantic_contract": {
+    "catalog_records": 12,
+    "stat_fields": 7,
+    "capacity_checks": 3,
+    "compatibility_checks": 6,
+    "tradeoff_checks": 4,
+    "nonmutating_checks": 12,
+    "preview_matches_purchase_equip_install_remove": true
+  },
+  "input_contract": {
+    "keyboard_actions": [
+      "change-section",
+      "select-armor",
+      "equip"
+    ],
+    "controller_actions": [
+      "change-section",
+      "select-weapon",
+      "buy",
+      "install-cyberware",
+      "close"
+    ],
+    "keyboard_presses": 6,
+    "controller_presses": 7,
+    "device_specific_prompts": true
+  },
+  "render_contract": {
+    "unique_viewports": 2,
+    "renders": [
+      {
+        "id": "equipment-weapon-controller",
+        "family": "weapon",
+        "width": 640,
+        "height": 400,
+        "device": "controller",
+        "crc32": "4c6c4fbc"
+      },
+      {
+        "id": "equipment-armor-keyboard",
+        "family": "armor",
+        "width": 640,
+        "height": 400,
+        "device": "keyboard",
+        "crc32": "c07a4ec0"
+      },
+      {
+        "id": "equipment-cyberware-controller",
+        "family": "cyberware",
+        "width": 960,
+        "height": 540,
+        "device": "controller",
+        "crc32": "e78a4978"
+      }
+    ]
+  },
+  "native_test": {
+    "function": "equipment_preview_test",
+    "command": "--equipment-preview-test",
+    "make_target": "test-equipment-preview",
+    "families": 3,
+    "catalog_records": 12,
+    "stat_fields": 7,
+    "capacity_checks": 3,
+    "compatibility_checks": 6,
+    "tradeoff_checks": 4,
+    "nonmutating_checks": 12,
+    "keyboard_presses": 6,
+    "controller_presses": 7,
+    "unique_viewports": 2,
+    "render_fixtures": 3
+  }
+}

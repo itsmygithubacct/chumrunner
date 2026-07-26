@@ -117,6 +117,8 @@ SPECIAL_FEEDBACK_POLICY := packaging/special-feedback-policy.json
 SPECIAL_FEEDBACK_CHECKER := tools/check_special_feedback_policy.py
 MATRIX_UI_POLICY := packaging/matrix-ui-policy.json
 MATRIX_UI_CHECKER := tools/check_matrix_ui_policy.py
+EQUIPMENT_PREVIEW_POLICY := packaging/equipment-preview-policy.json
+EQUIPMENT_PREVIEW_CHECKER := tools/check_equipment_preview_policy.py
 
 AUDIO_PROVIDER := cyberpunk
 AUDIO_GENERATOR_VERSION := 0.2.0
@@ -161,7 +163,7 @@ $(CINEMATIC_GENERATED): $(CINEMATIC_SOURCE) $(CINEMATIC_COMPILER) | build
 build:
 	mkdir -p $@
 
-test: $(BIN) test-headless test-campaign test-campaign-routes test-campaign-cadence test-run-resolutions test-runner-ai test-character-sheet test-special-feedback test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-combat-choices test-recovery-economy test-special test-matrix test-matrix-ui test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-local-telemetry test-fixtures test-content test-audio \
+test: $(BIN) test-headless test-campaign test-campaign-routes test-campaign-cadence test-run-resolutions test-runner-ai test-character-sheet test-special-feedback test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-combat-choices test-recovery-economy test-special test-matrix test-matrix-ui test-equipment-preview test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-local-telemetry test-fixtures test-content test-audio \
 	test-graphics test-provenance test-link
 
 test-headless: $(BIN) | build
@@ -246,6 +248,11 @@ test-matrix-ui: $(BIN) | build
 	$(PYTHON) $(MATRIX_UI_CHECKER) \
 		$(MATRIX_UI_POLICY) --project-root . --binary ./$(BIN)
 	./$(BIN) --matrix-ui-test build/matrix-ui
+
+test-equipment-preview: $(BIN) | build
+	$(PYTHON) $(EQUIPMENT_PREVIEW_CHECKER) \
+		$(EQUIPMENT_PREVIEW_POLICY) --project-root . --binary ./$(BIN)
+	./$(BIN) --equipment-preview-test build/equipment-preview
 
 test-dialogue: $(BIN)
 	./$(BIN) --dialogue-test
@@ -381,7 +388,7 @@ audio-check:
 authoring-gate: audio-check audio-provenance-policy local-telemetry-policy \
 	campaign-route-policy campaign-cadence-policy run-resolution-policy \
 	runner-ai-policy character-sheet-policy special-feedback-policy \
-	matrix-ui-policy
+	matrix-ui-policy equipment-preview-policy
 
 profile:
 	$(PYTHON) $(PARITY_CHECKER) $(PARITY_PROFILE) --details
@@ -512,6 +519,10 @@ matrix-ui-policy:
 	$(PYTHON) $(MATRIX_UI_CHECKER) \
 		$(MATRIX_UI_POLICY) --project-root .
 
+equipment-preview-policy:
+	$(PYTHON) $(EQUIPMENT_PREVIEW_CHECKER) \
+		$(EQUIPMENT_PREVIEW_POLICY) --project-root .
+
 provenance: test-provenance
 
 audio:
@@ -556,7 +567,7 @@ release-gate:
 	$(MAKE) dist
 
 DIST_DIR := dist
-DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.49.0.tar.gz
+DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.50.0.tar.gz
 
 dist: $(BIN) test-package
 
@@ -592,13 +603,16 @@ test-package: $(BIN) test-graphics test-provenance
 	$(PYTHON) $(MATRIX_UI_CHECKER) \
 		$(MATRIX_UI_POLICY) --project-root . \
 		--binary ./$(BIN) --archive $(DIST_ARCHIVE)
+	$(PYTHON) $(EQUIPMENT_PREVIEW_CHECKER) \
+		$(EQUIPMENT_PREVIEW_POLICY) --project-root . \
+		--binary ./$(BIN) --archive $(DIST_ARCHIVE)
 
 clean:
 	$(RM) -r build $(BIN) $(DIST_DIR)
 
 
-.PHONY: all test test-headless test-campaign test-campaign-routes test-campaign-cadence test-run-resolutions test-runner-ai test-character-sheet test-special-feedback test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-combat-choices test-recovery-economy test-special test-matrix test-matrix-ui test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-local-telemetry test-fixtures test-content \
+.PHONY: all test test-headless test-campaign test-campaign-routes test-campaign-cadence test-run-resolutions test-runner-ai test-character-sheet test-special-feedback test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-combat-choices test-recovery-economy test-special test-matrix test-matrix-ui test-equipment-preview test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-local-telemetry test-fixtures test-content \
 	test-audio test-graphics test-link audio audio-check test-shared test-clang sanitize \
 	test-provenance authoring-gate profile profile-complete compatibility \
 	content-schema save-boundary-policy failure-recovery-matrix \
-	archetype-route-matrix advancement-policy world-topology-policy area-action-policy loyalty-policy roster-consequence-policy runner-loadout-policy combat-choice-policy recovery-economy-policy campaign-economy-policy inventory-ownership-policy inventory-verbs-policy store-availability-policy acquisition-route-policy stash-lifecycle-policy controller-input-policy accessibility-policy audio-state-policy audio-provenance-policy local-telemetry-policy campaign-route-policy campaign-cadence-policy run-resolution-policy runner-ai-policy character-sheet-policy special-feedback-policy matrix-ui-policy provenance release-gate dist test-package clean
+	archetype-route-matrix advancement-policy world-topology-policy area-action-policy loyalty-policy roster-consequence-policy runner-loadout-policy combat-choice-policy recovery-economy-policy campaign-economy-policy inventory-ownership-policy inventory-verbs-policy store-availability-policy acquisition-route-policy stash-lifecycle-policy controller-input-policy accessibility-policy audio-state-policy audio-provenance-policy local-telemetry-policy campaign-route-policy campaign-cadence-policy run-resolution-policy runner-ai-policy character-sheet-policy special-feedback-policy matrix-ui-policy equipment-preview-policy provenance release-gate dist test-package clean

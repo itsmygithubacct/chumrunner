@@ -34,6 +34,7 @@
 #define CHUM_INTERLUDE_COUNT 2
 #define CHUM_ITEM_COUNT 4
 #define CHUM_EQUIPMENT_COUNT 12
+#define CHUM_UNAUGMENTED_EQUIPMENT 8
 #define CHUM_SPELL_COUNT 6
 #define CHUM_CYBERDECK_COUNT 3
 #define CHUM_PROGRAM_COUNT 12
@@ -92,6 +93,9 @@
 #define GAME_EXPECTED_MATRIX_UI_KEYBOARD_CRC UINT32_C(0x44e64b79)
 #define GAME_EXPECTED_MATRIX_UI_CONTROLLER_CRC UINT32_C(0xafc52066)
 #define GAME_EXPECTED_MATRIX_UI_WORKFLOW_CRC UINT32_C(0xa68a0a5c)
+#define GAME_EXPECTED_EQUIPMENT_PREVIEW_WEAPON_CRC UINT32_C(0x4c6c4fbc)
+#define GAME_EXPECTED_EQUIPMENT_PREVIEW_ARMOR_CRC UINT32_C(0xc07a4ec0)
+#define GAME_EXPECTED_EQUIPMENT_PREVIEW_CYBERWARE_CRC UINT32_C(0xe78a4978)
 #define GAME_EXPECTED_BRINE_RENDER_CRC UINT32_C(0x8975d97f)
 #define GAME_EXPECTED_SUMP_RENDER_CRC UINT32_C(0x8c93959e)
 #define GAME_EXPECTED_CINDER_RENDER_CRC UINT32_C(0xd70c65a7)
@@ -103,9 +107,9 @@
 #define GAME_EXPECTED_ONBOARDING_RENDER_CRC UINT32_C(0xe069b14e)
 #define GAME_EXPECTED_CHARACTER_RENDER_CRC UINT32_C(0x6f91f38d)
 #define GAME_EXPECTED_CHARACTER_DERIVED_RENDER_CRC UINT32_C(0x5bec58de)
-#define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0xbf550ad5)
-#define GAME_EXPECTED_VENDOR_RENDER_CRC UINT32_C(0xf0cbdf72)
-#define GAME_EXPECTED_SERVICES_RENDER_CRC UINT32_C(0x1e2927ea)
+#define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0x497ab680)
+#define GAME_EXPECTED_VENDOR_RENDER_CRC UINT32_C(0xce1a2a64)
+#define GAME_EXPECTED_SERVICES_RENDER_CRC UINT32_C(0x58db8c00)
 #define GAME_EXPECTED_TERMINAL_RENDER_CRC UINT32_C(0xeab3572b)
 #define GAME_EXPECTED_CINEMATIC_FIRST_CRC UINT32_C(0x4396dc4d)
 #define GAME_EXPECTED_CINEMATIC_FINAL_CRC UINT32_C(0x7078d9a6)
@@ -1055,13 +1059,25 @@ typedef struct chum_character_upgrade_preview {
 
 typedef struct chum_equipment_preview {
     bool owned;
+    bool equipped;
+    bool installed;
+    bool accessible;
+    bool carry_fits;
+    bool capacity_fits;
     bool compatible;
     bool affordable;
     int price;
+    int current_equipment_id;
+    int carry_before;
+    int carry_capacity;
     int current_power;
     int candidate_power;
     int current_range;
     int candidate_range;
+    int current_optimal_range;
+    int candidate_optimal_range;
+    int current_action_cost;
+    int candidate_action_cost;
     int current_accuracy;
     int candidate_accuracy;
     int current_magazine;
@@ -1069,7 +1085,27 @@ typedef struct chum_equipment_preview {
     int current_noise;
     int candidate_noise;
     int load_after;
+    int capacity_before;
+    int capacity_after;
+    int capacity_limit;
+    int magic_before;
+    int magic_after;
+    int armor_before;
+    int armor_after;
+    chum_derived_stats derived_before;
+    chum_derived_stats derived_after;
+    uint32_t derived_changed_mask;
 } chum_equipment_preview;
+
+typedef struct chum_equipment_preview_report {
+    int families;
+    int records;
+    int stat_fields;
+    int capacity_checks;
+    int compatibility_checks;
+    int tradeoff_checks;
+    int nonmutating_checks;
+} chum_equipment_preview_report;
 
 typedef struct chum_economy_report {
     uint32_t hash;
@@ -1767,6 +1803,9 @@ game_event game_inventory_drop(game_state *game, int owner,
 bool game_equipment_preview(const game_state *game, int owner,
                             int equipment_id,
                             chum_equipment_preview *preview);
+bool game_equipment_preview_selftest(
+    char *error, size_t error_size,
+    chum_equipment_preview_report *report);
 int game_campaign_local_hour(const game_state *game);
 int game_campaign_day(const game_state *game);
 chum_campaign_phase game_campaign_phase_for(const game_state *game);

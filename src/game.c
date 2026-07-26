@@ -51,7 +51,6 @@
 #define CHUM_AWARENESS_SUSPICIOUS 30
 #define CHUM_AWARENESS_ALARMED 60
 #define CHUM_AWARENESS_LOCKDOWN 90
-#define CHUM_UNAUGMENTED_EQUIPMENT 8
 #define CHUM_MATRIX_CORE_ACCESS UINT32_C(0x80000000)
 #define CHUM_PERMANENT_LOSS_FLAG UINT32_C(0x80000000)
 #define CHUM_CINEMATIC_EXTRACTION 8
@@ -1710,27 +1709,55 @@ bool game_equipment_preview(const game_state *game, int owner,
     const chum_crew_member *member;
     const chum_equipment *candidate;
     const chum_equipment *current;
+    chum_crew_member projected;
     int current_id;
+    int stat;
     if (preview) (void)memset(preview, 0, sizeof *preview);
     if (!game || !preview || owner < -1 || owner >= CHUM_CREW_COUNT ||
         !(candidate = game_content_equipment(equipment_id)))
         return false;
+    preview->current_equipment_id = -1;
     member = owner >= 0 ? &game->crew[owner] : NULL;
     current_id = !member ? -1 :
                  (candidate->slot == CHUM_SLOT_WEAPON ? member->weapon_id :
                   (candidate->slot == CHUM_SLOT_ARMOR ? member->armor_id :
                                                         member->cyberware_id));
     current = game_content_equipment(current_id);
+    preview->current_equipment_id = current ? current_id : -1;
     preview->owned =
         (((member ? member->owned_equipment_mask :
                     game->stash_equipment_mask) &
           equipment_bit(equipment_id)) != 0u);
-    preview->load_after = game_inventory_load(game, owner) +
+    preview->equipped =
+        member && equipment_is_equipped(member, equipment_id);
+    preview->installed =
+        member && candidate->slot == CHUM_SLOT_CYBERWARE &&
+        (member->installed_cyberware_mask &
+         equipment_bit(equipment_id)) != 0u;
+    preview->accessible =
+        !member || member_inventory_accessible(member);
+    preview->carry_before = game_inventory_load(game, owner);
+    preview->carry_capacity = owner_capacity(owner);
+    preview->load_after = preview->carry_before +
         (preview->owned ||
          equipment_id == CHUM_UNAUGMENTED_EQUIPMENT ? 0 : 1);
+    preview->carry_fits =
+        preview->load_after <= preview->carry_capacity;
+    preview->capacity_limit = CHUM_CYBERWARE_CAPACITY;
+    preview->capacity_before =
+        member ? game_cyberware_capacity_used(member) : 0;
+    preview->capacity_after = preview->capacity_before;
+    preview->capacity_fits = true;
+    if (member && candidate->slot == CHUM_SLOT_CYBERWARE &&
+        candidate->capacity_cost > 0)
+        preview->capacity_after += preview->installed ?
+            -candidate->capacity_cost : candidate->capacity_cost;
+    if (candidate->slot == CHUM_SLOT_CYBERWARE)
+        preview->capacity_fits =
+            preview->capacity_after <= preview->capacity_limit;
     preview->compatible =
-        preview->load_after <= owner_capacity(owner) &&
-        (owner < 0 || member_inventory_accessible(member));
+        preview->accessible && preview->carry_fits &&
+        preview->capacity_fits;
     preview->price =
         game->mode == GAME_MODE_VENDOR && game->vendor_id >= 0 ?
         game_vendor_quote(
@@ -1742,12 +1769,58 @@ bool game_equipment_preview(const game_state *game, int owner,
     preview->candidate_power = candidate->power;
     preview->current_range = current ? current->range : 0;
     preview->candidate_range = candidate->range;
+    preview->current_optimal_range =
+        current ? current->optimal_range : 0;
+    preview->candidate_optimal_range = candidate->optimal_range;
+    preview->current_action_cost =
+        current ? current->action_cost : 0;
+    preview->candidate_action_cost = candidate->action_cost;
     preview->current_accuracy = current ? current->accuracy : 0;
     preview->candidate_accuracy = candidate->accuracy;
     preview->current_magazine = current ? current->magazine : 0;
     preview->candidate_magazine = candidate->magazine;
     preview->current_noise = current ? current->noise : 0;
     preview->candidate_noise = candidate->noise;
+    if (!member) return true;
+
+    projected = *member;
+    preview->armor_before = member_armor(member);
+    preview->magic_before = game_magic_rating(member);
+    (void)game_derive_stats(member, &preview->derived_before);
+    if (candidate->slot == CHUM_SLOT_WEAPON) {
+        projected.weapon_id = equipment_id;
+    } else if (candidate->slot == CHUM_SLOT_ARMOR) {
+        projected.armor_id = equipment_id;
+    } else if (candidate->capacity_cost > 0) {
+        uint32_t bit = equipment_bit(equipment_id);
+        if (preview->installed) {
+            int index;
+            projected.installed_cyberware_mask &= ~bit;
+            projected.cyberware_id = CHUM_UNAUGMENTED_EQUIPMENT;
+            for (index = 0; index < CHUM_EQUIPMENT_COUNT; ++index)
+                if ((projected.installed_cyberware_mask &
+                     equipment_bit(index)) != 0u) {
+                    projected.cyberware_id = index;
+                    break;
+                }
+        } else {
+            projected.installed_cyberware_mask |= bit;
+            projected.integrated_cyberware_mask |= bit;
+            projected.cyberware_id = equipment_id;
+        }
+    }
+    preview->armor_after = member_armor(&projected);
+    preview->magic_after = game_magic_rating(&projected);
+    (void)game_derive_stats(&projected, &preview->derived_after);
+    for (stat = 0; stat < CHUM_DERIVED_STAT_COUNT; ++stat)
+        if (game_derived_stat_value(
+                &preview->derived_before,
+                (chum_derived_stat)stat) !=
+            game_derived_stat_value(
+                &preview->derived_after,
+                (chum_derived_stat)stat))
+            preview->derived_changed_mask |=
+                UINT32_C(1) << (unsigned int)stat;
     return true;
 }
 
@@ -17902,6 +17975,244 @@ bool game_character_sheet_selftest(
         return fail_test(
             error, error_size,
             "character-sheet acceptance coverage is incomplete");
+    if (report) *report = result;
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
+bool game_equipment_preview_selftest(
+    char *error, size_t error_size,
+    chum_equipment_preview_report *report)
+{
+    chum_equipment_preview_report result = {0};
+    game_state game;
+    game_state unchanged;
+    chum_equipment_preview preview;
+    chum_derived_stats actual;
+    uint32_t family_mask = 0u;
+    int index;
+    if (report) (void)memset(report, 0, sizeof *report);
+
+    game_init(&game);
+    game.credits = 1000;
+    for (index = 0; index < CHUM_EQUIPMENT_COUNT; ++index) {
+        const chum_equipment *equipment =
+            game_content_equipment(index);
+        unchanged = game;
+        if (!equipment ||
+            !game_equipment_preview(&game, 0, index, &preview) ||
+            memcmp(&game, &unchanged, sizeof game) != 0 ||
+            preview.current_equipment_id < 0 ||
+            preview.price != equipment->price ||
+            !preview.affordable ||
+            preview.candidate_power != equipment->power ||
+            preview.candidate_range != equipment->range ||
+            preview.candidate_optimal_range !=
+                equipment->optimal_range ||
+            preview.candidate_action_cost !=
+                equipment->action_cost ||
+            preview.candidate_accuracy != equipment->accuracy ||
+            preview.candidate_magazine != equipment->magazine ||
+            preview.candidate_noise != equipment->noise ||
+            preview.carry_before != game_inventory_load(&game, 0) ||
+            preview.carry_capacity != CHUM_PERSONAL_CAPACITY ||
+            preview.load_after <
+                preview.carry_before ||
+            preview.capacity_limit != CHUM_CYBERWARE_CAPACITY)
+            return fail_test(
+                error, error_size,
+                "equipment record preview is incomplete or mutating");
+        family_mask |=
+            UINT32_C(1) << (unsigned int)equipment->slot;
+        result.records++;
+        result.nonmutating_checks++;
+    }
+    if (family_mask != UINT32_C(7))
+        return fail_test(
+            error, error_size,
+            "equipment preview omits a slot family");
+    result.families = 3;
+    result.stat_fields = 7;
+
+    game_init(&game);
+    game.credits = 1000;
+    game.mode = GAME_MODE_VENDOR;
+    game.vendor_id = 1;
+    game.area_id = 1;
+    game.mission_stage = 1;
+    game.economy_owner = 0;
+    game.economy_section = CHUM_INVENTORY_EQUIPMENT;
+    game.economy_cursor = 1;
+    if (!game_equipment_preview(&game, 0, 1, &preview) ||
+        preview.current_equipment_id != 0 ||
+        preview.current_power != 13 ||
+        preview.candidate_power != 10 ||
+        preview.current_range != 6 ||
+        preview.candidate_range != 5 ||
+        preview.current_optimal_range != 4 ||
+        preview.candidate_optimal_range != 3 ||
+        preview.current_action_cost != 1 ||
+        preview.candidate_action_cost != 1 ||
+        preview.current_accuracy != 2 ||
+        preview.candidate_accuracy != 1 ||
+        preview.current_magazine != 12 ||
+        preview.candidate_magazine != 24 ||
+        preview.current_noise != 6 ||
+        preview.candidate_noise != 4 ||
+        !preview.carry_fits || !preview.capacity_fits ||
+        !preview.compatible || preview.derived_changed_mask != 0u ||
+        game_vendor_buy(
+            &game, 0, CHUM_INVENTORY_EQUIPMENT, 1) !=
+            GAME_EVENT_REWARD ||
+        !game_equip(&game, 0, CHUM_SLOT_WEAPON, 1) ||
+        game.crew[0].weapon_id != 1)
+        return fail_test(
+            error, error_size,
+            "weapon comparison differs from purchase or equip");
+    result.compatibility_checks++;
+    result.tradeoff_checks++;
+
+    game_init(&game);
+    game.credits = 1000;
+    game.mode = GAME_MODE_VENDOR;
+    game.vendor_id = 1;
+    game.area_id = 1;
+    game.mission_stage = 1;
+    game.economy_owner = 0;
+    game.economy_section = CHUM_INVENTORY_EQUIPMENT;
+    game.economy_cursor = 3;
+    if (!game_equipment_preview(&game, 0, 3, &preview) ||
+        preview.current_equipment_id != 4 ||
+        preview.armor_after != preview.armor_before - 1 ||
+        !preview.carry_fits || !preview.compatible ||
+        game_vendor_buy(
+            &game, 0, CHUM_INVENTORY_EQUIPMENT, 3) !=
+            GAME_EVENT_REWARD ||
+        !game_equip(&game, 0, CHUM_SLOT_ARMOR, 3) ||
+        member_armor(&game.crew[0]) != preview.armor_after)
+        return fail_test(
+            error, error_size,
+            "armor comparison differs from purchase or equip");
+    result.compatibility_checks++;
+    result.tradeoff_checks++;
+
+    game_init(&game);
+    if (!apply_starter_archetype(
+            &game, CHUM_ARCHETYPE_EMBER_SEER))
+        return fail_test(
+            error, error_size,
+            "cyberware comparison fixture failed");
+    game.credits = 1000;
+    game.crew[0].owned_equipment_mask |= equipment_bit(6);
+    if (game_open_services(&game) == GAME_EVENT_NONE ||
+        !game_equipment_preview(&game, 0, 6, &preview) ||
+        preview.installed || preview.capacity_before != 0 ||
+        preview.capacity_after != 3 ||
+        !preview.capacity_fits || !preview.compatible ||
+        preview.magic_after != preview.magic_before - 6 ||
+        preview.armor_after != preview.armor_before ||
+        preview.derived_changed_mask !=
+            ((UINT32_C(1) << CHUM_DERIVED_INITIATIVE) |
+             (UINT32_C(1) << CHUM_DERIVED_DEFENSE) |
+             (UINT32_C(1) << CHUM_DERIVED_FIREARMS) |
+             (UINT32_C(1) << CHUM_DERIVED_CLOSE_COMBAT) |
+             (UINT32_C(1) << CHUM_DERIVED_MAGIC)) ||
+        game_cyberware_install(&game, 0, 6) !=
+            GAME_EVENT_REWARD ||
+        game_cyberware_capacity_used(&game.crew[0]) !=
+            preview.capacity_after ||
+        game_magic_rating(&game.crew[0]) != preview.magic_after ||
+        !game_derive_stats(&game.crew[0], &actual) ||
+        !character_derived_stats_match(
+            &actual, &preview.derived_after))
+        return fail_test(
+            error, error_size,
+            "cyberware preview differs from clinic installation");
+    result.capacity_checks++;
+    result.compatibility_checks++;
+    result.tradeoff_checks++;
+
+    if (!game_equipment_preview(&game, 0, 6, &preview) ||
+        !preview.installed ||
+        preview.capacity_before != 3 ||
+        preview.capacity_after != 0 ||
+        preview.magic_after != preview.magic_before ||
+        game_cyberware_remove(&game, 0, 6) !=
+            GAME_EVENT_REWARD ||
+        game_cyberware_capacity_used(&game.crew[0]) !=
+            preview.capacity_after ||
+        game_magic_rating(&game.crew[0]) != preview.magic_after ||
+        !game_derive_stats(&game.crew[0], &actual) ||
+        !character_derived_stats_match(
+            &actual, &preview.derived_after))
+        return fail_test(
+            error, error_size,
+            "cyberware removal preview recovered lasting strain");
+    result.capacity_checks++;
+    result.tradeoff_checks++;
+
+    game_init(&game);
+    game.credits = 1000;
+    game.crew[0].owned_equipment_mask |=
+        equipment_bit(9) | equipment_bit(10);
+    game.crew[0].installed_cyberware_mask =
+        equipment_bit(6) | equipment_bit(9);
+    game.crew[0].integrated_cyberware_mask =
+        game.crew[0].installed_cyberware_mask;
+    game.crew[0].cyberware_id = 9;
+    sync_member_derived(&game.crew[0], false);
+    if (game_open_services(&game) == GAME_EVENT_NONE ||
+        !game_equipment_preview(&game, 0, 10, &preview) ||
+        preview.capacity_before != 5 ||
+        preview.capacity_after != 7 ||
+        preview.capacity_fits || preview.compatible)
+        return fail_test(
+            error, error_size,
+            "over-capacity cyberware preview is not blocked");
+    {
+        int credits = game.credits;
+        uint32_t installed =
+            game.crew[0].installed_cyberware_mask;
+        if (game_cyberware_install(&game, 0, 10) !=
+                GAME_EVENT_CONFIRM ||
+            game.credits != credits ||
+            game.crew[0].installed_cyberware_mask != installed)
+            return fail_test(
+                error, error_size,
+                "over-capacity preview differs from clinic rejection");
+    }
+    result.capacity_checks++;
+    result.compatibility_checks++;
+
+    game_init(&game);
+    game.crew[0].runner_state = CHUM_RUNNER_CAPTURED;
+    if (!game_equipment_preview(&game, 0, 1, &preview) ||
+        preview.accessible || preview.compatible)
+        return fail_test(
+            error, error_size,
+            "absent-runner compatibility is not disclosed");
+    result.compatibility_checks++;
+
+    game_init(&game);
+    game.crew[0].inventory[0] = CHUM_PERSONAL_CAPACITY;
+    if (!game_equipment_preview(&game, 0, 1, &preview) ||
+        preview.carry_before < CHUM_PERSONAL_CAPACITY ||
+        preview.carry_fits || preview.compatible)
+        return fail_test(
+            error, error_size,
+            "full-carry compatibility is not disclosed");
+    result.compatibility_checks++;
+
+    if (result.families != 3 ||
+        result.records != CHUM_EQUIPMENT_COUNT ||
+        result.stat_fields != 7 ||
+        result.capacity_checks != 3 ||
+        result.compatibility_checks != 6 ||
+        result.tradeoff_checks != 4 ||
+        result.nonmutating_checks != CHUM_EQUIPMENT_COUNT)
+        return fail_test(
+            error, error_size,
+            "equipment-preview acceptance coverage is incomplete");
     if (report) *report = result;
     if (error && error_size) error[0] = '\0';
     return true;

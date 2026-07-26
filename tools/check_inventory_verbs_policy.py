@@ -417,9 +417,7 @@ def validate(
             "game->economy_section",
             "game->economy_cursor",
             "game_inventory_load(",
-            "EQUIPPED",
-            "OWNED",
-            "game_equipment_preview(",
+            "draw_equipment_preview(",
             "ammo->bundle",
             "item->power",
             "T MOVE 1",
@@ -427,6 +425,18 @@ def validate(
             "G DROP",
         ),
         "inventory presentation",
+    )
+    equipment_preview = function_body(
+        render_source, "static void draw_equipment_preview("
+    )
+    require_tokens(
+        equipment_preview,
+        (
+            "game_equipment_preview(",
+            '"EQUIPPED"',
+            '"OWNED"',
+        ),
+        "shared inventory equipment presentation",
     )
     terminal_view = function_body(
         render_source, "static void draw_terminal("

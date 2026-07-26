@@ -2177,6 +2177,155 @@ static bool render_equipped(const chum_crew_member *member, int equipment_id)
             (UINT32_C(1) << (unsigned int)equipment_id)) != 0u;
 }
 
+static const char *equipment_slot_name(chum_equipment_slot slot)
+{
+    static const char *const names[] = {
+        "WEAPON", "ARMOR", "CYBER"
+    };
+    return slot >= CHUM_SLOT_WEAPON && slot <= CHUM_SLOT_CYBERWARE ?
+           names[(int)slot] : "?";
+}
+
+static void append_equipment_stat_change(
+    char *line, size_t line_size, const char *label,
+    int before, int after)
+{
+    size_t used;
+    if (!line || line_size == 0u || !label) return;
+    used = strlen(line);
+    if (used >= line_size - 1u) return;
+    (void)snprintf(
+        line + used, line_size - used,
+        "%s%s %d>%d", used ? " " : "", label, before, after);
+}
+
+static void equipment_derived_change_line(
+    const chum_equipment_preview *preview,
+    char *line, size_t line_size)
+{
+    int stat;
+    if (!preview || !line || line_size == 0u) return;
+    line[0] = '\0';
+    for (stat = 0; stat < CHUM_DERIVED_STAT_COUNT; ++stat) {
+        chum_derived_stat derived = (chum_derived_stat)stat;
+        if (derived == CHUM_DERIVED_MAGIC ||
+            (preview->derived_changed_mask &
+             (UINT32_C(1) << (unsigned int)stat)) == 0u)
+            continue;
+        append_equipment_stat_change(
+            line, line_size,
+            game_derived_stat_abbreviation(derived),
+            game_derived_stat_value(
+                &preview->derived_before, derived),
+            game_derived_stat_value(
+                &preview->derived_after, derived));
+    }
+    if (preview->armor_before != preview->armor_after)
+        append_equipment_stat_change(
+            line, line_size, "ARM",
+            preview->armor_before, preview->armor_after);
+    if (line[0] == '\0')
+        (void)snprintf(
+            line, line_size, "NO LIVE STAT CHANGE");
+}
+
+static void draw_equipment_preview(
+    sr_canvas *canvas, const ki_td_view *view,
+    const game_state *game, int owner, int equipment_id,
+    float y)
+{
+    chum_equipment_preview preview;
+    const chum_equipment *equipment =
+        game_content_equipment(equipment_id);
+    const chum_equipment *current;
+    const char *ownership;
+    char line[176];
+    if (!canvas || !view || !game || !equipment ||
+        !game_equipment_preview(
+            game, owner, equipment_id, &preview))
+        return;
+    current = game_content_equipment(
+        preview.current_equipment_id);
+    ownership = preview.installed ? "INSTALLED" :
+        (preview.equipped ? "EQUIPPED" :
+         (preview.owned ? "OWNED" : "NEW"));
+    if (equipment->slot == CHUM_SLOT_CYBERWARE)
+        (void)snprintf(
+            line, sizeof line,
+            "CYBER %.16s C%d %s %s // LOAD %d>%d/%d %s",
+            equipment->name, preview.price,
+            preview.affordable ? "AFFORD" : "SHORT",
+            ownership, preview.carry_before, preview.load_after,
+            preview.carry_capacity,
+            preview.carry_fits ? "FIT" : "FULL");
+    else
+        (void)snprintf(
+            line, sizeof line,
+            "%s %.12s>%.12s C%d %s // %s",
+            equipment_slot_name(equipment->slot),
+            current ? current->name : "NONE",
+            equipment->name, preview.price,
+            preview.affordable ? "AFFORD" : "SHORT",
+            ownership);
+    text_at(canvas, view, 18.0f, y, line, GAME_PROFILE.player, 1);
+
+    if (equipment->slot == CHUM_SLOT_WEAPON) {
+        (void)snprintf(
+            line, sizeof line,
+            "PWR %d>%d RNG %d>%d OPT %d>%d AP %d>%d",
+            preview.current_power, preview.candidate_power,
+            preview.current_range, preview.candidate_range,
+            preview.current_optimal_range,
+            preview.candidate_optimal_range,
+            preview.current_action_cost,
+            preview.candidate_action_cost);
+    } else if (equipment->slot == CHUM_SLOT_ARMOR) {
+        (void)snprintf(
+            line, sizeof line,
+            "TOTAL ARM %d>%d (%+d) // GEAR %d>%d (%+d)",
+            preview.armor_before, preview.armor_after,
+            preview.armor_after - preview.armor_before,
+            preview.current_power, preview.candidate_power,
+            preview.candidate_power - preview.current_power);
+    } else {
+        (void)snprintf(
+            line, sizeof line,
+            "%s +%d // CAP %d>%d/%d %s // MAGIC %d>%d",
+            cyberware_effect_name(equipment->cyberware_effect),
+            equipment->power,
+            preview.capacity_before, preview.capacity_after,
+            preview.capacity_limit,
+            preview.capacity_fits ? "FIT" : "FULL",
+            preview.magic_before, preview.magic_after);
+    }
+    text_at(canvas, view, 18.0f, y + 12.0f, line,
+            GAME_PROFILE.text, 1);
+
+    if (equipment->slot == CHUM_SLOT_WEAPON)
+        (void)snprintf(
+            line, sizeof line,
+            "ACC %+d>%+d MAG %d>%d N %d>%d // LOAD %d>%d/%d %s",
+            preview.current_accuracy, preview.candidate_accuracy,
+            preview.current_magazine, preview.candidate_magazine,
+            preview.current_noise, preview.candidate_noise,
+            preview.carry_before, preview.load_after,
+            preview.carry_capacity,
+            preview.compatible ? "READY" : "BLOCKED");
+    else if (equipment->slot == CHUM_SLOT_ARMOR)
+        (void)snprintf(
+            line, sizeof line,
+            "LOAD %d>%d/%d %s // %s",
+            preview.carry_before, preview.load_after,
+            preview.carry_capacity,
+            preview.compatible ? "READY" : "BLOCKED",
+            preview.equipped ? "CURRENT SLOT" : "FIELD EQUIP");
+    else
+        equipment_derived_change_line(
+            &preview, line, sizeof line);
+    text_at(canvas, view, 18.0f, y + 24.0f, line,
+            GAME_PROFILE.wall, 1);
+}
+
 static void draw_inventory(ki_td_soft_renderer *renderer,
                            const ki_td_view *view,
                            const game_state *game)
@@ -2248,24 +2397,9 @@ static void draw_inventory(ki_td_soft_renderer *renderer,
                 line, selected ? GAME_PROFILE.accent : GAME_PROFILE.text, 1);
     }
     if (game->economy_section == CHUM_INVENTORY_EQUIPMENT) {
-        chum_equipment_preview preview;
-        const chum_equipment *equipment =
-            game_content_equipment(game->economy_cursor);
-        (void)game_equipment_preview(
-            game, owner, game->economy_cursor, &preview);
-        if (equipment->slot == CHUM_SLOT_CYBERWARE)
-            (void)snprintf(
-                line, sizeof line,
-                "CYBER %s +%d // CAPACITY %d // VALUE %d",
-                cyberware_effect_name(equipment->cyberware_effect),
-                equipment->power, equipment->capacity_cost,
-                equipment->price);
-        else
-            (void)snprintf(line, sizeof line,
-                           "PWR %d RNG %d ACC %+d MAG %d NOISE %d VALUE %d",
-                           equipment->power, equipment->range,
-                           equipment->accuracy, equipment->magazine,
-                           equipment->noise, equipment->price);
+        draw_equipment_preview(
+            canvas, view, game, owner,
+            game->economy_cursor, 165.0f);
     } else if (game->economy_section == CHUM_INVENTORY_AMMO) {
         const chum_ammo *ammo =
             game_content_ammo(game->economy_cursor);
@@ -2279,23 +2413,9 @@ static void draw_inventory(ki_td_soft_renderer *renderer,
                        "POWER %d // BASE PRICE %d // USE IS CONTEXT-SAFE",
                        item->power, item->price);
     }
-    text_at(canvas, view, 18.0f, 177.0f, line, GAME_PROFILE.player, 1);
-    if (game->economy_section == CHUM_INVENTORY_EQUIPMENT) {
-        chum_equipment_preview preview;
-        const chum_equipment *equipment =
-            game_content_equipment(game->economy_cursor);
-        (void)game_equipment_preview(
-            game, owner, game->economy_cursor, &preview);
-        (void)snprintf(
-            line, sizeof line, "LOAD %d/%d // %s // %s // %s",
-            preview.load_after,
-            owner < 0 ? CHUM_STASH_CAPACITY : CHUM_PERSONAL_CAPACITY,
-            preview.compatible ? "FITS" : "FULL",
-            preview.owned ? "OWNED" : "NOT OWNED",
-            equipment->slot == CHUM_SLOT_CYBERWARE ?
-            "CLINIC INSTALL" : "FIELD EQUIP");
-        text_at(canvas, view, 18.0f, 189.0f, line, GAME_PROFILE.wall, 1);
-    }
+    if (game->economy_section != CHUM_INVENTORY_EQUIPMENT)
+        text_at(canvas, view, 18.0f, 177.0f, line,
+                GAME_PROFILE.player, 1);
     if (controller_prompts(game)) {
         text_at(canvas, view, 18.0f, 202.0f,
                 "D-PAD OWNER/SELECT  A USE/EQUIP  B CLOSE",
@@ -2337,7 +2457,7 @@ static void draw_vendor(ki_td_soft_renderer *renderer,
     kilix_ui_draw_panel(renderer, view, (ki_td_rect){8, 7, 304, 226},
                         &style, NULL);
     (void)snprintf(line, sizeof line,
-                   "%s // %s // CRED %d LOAD %d/%d",
+                   "%.16s // %s C%d L%d/%d",
                    vendor->name, game_crew_name(owner), game->credits,
                    game_inventory_load(game, owner), CHUM_PERSONAL_CAPACITY);
     text_at(canvas, view, 18.0f, 16.0f, line, GAME_PROFILE.accent, 2);
@@ -2386,48 +2506,16 @@ static void draw_vendor(ki_td_soft_renderer *renderer,
                 (stocked ? GAME_PROFILE.text : GAME_PROFILE.wall), 1);
     }
     if (game->economy_section == CHUM_INVENTORY_EQUIPMENT) {
-        chum_equipment_preview preview;
-        const chum_equipment *equipment =
-            game_content_equipment(game->economy_cursor);
-        (void)game_equipment_preview(
-            game, owner, game->economy_cursor, &preview);
-        if (equipment->slot == CHUM_SLOT_CYBERWARE)
-            (void)snprintf(
-                line, sizeof line,
-                "CYBER %s +%d // CAPACITY %d // MAGIC STRAIN PERSISTS",
-                cyberware_effect_name(equipment->cyberware_effect),
-                equipment->power, equipment->capacity_cost);
-        else
-            (void)snprintf(
-                line, sizeof line,
-                "PWR %d(%+d) RNG %d(%+d) ACC %+d MAG %d NOISE %d",
-                equipment->power,
-                equipment->power - preview.current_power,
-                equipment->range,
-                equipment->range - preview.current_range,
-                equipment->accuracy, equipment->magazine, equipment->noise);
+        draw_equipment_preview(
+            canvas, view, game, owner,
+            game->economy_cursor, 165.0f);
     } else {
         (void)snprintf(
             line, sizeof line,
             "SOCIAL DISCOUNT APPLIED // ROUTE %dH / F%d BEFORE BUY.",
             vendor->fulfillment_hours, vendor->faction_favor_cost);
-    }
-    text_at(canvas, view, 18.0f, 177.0f, line, GAME_PROFILE.player, 1);
-    if (game->economy_section == CHUM_INVENTORY_EQUIPMENT) {
-        chum_equipment_preview preview;
-        const chum_equipment *equipment =
-            game_content_equipment(game->economy_cursor);
-        (void)game_equipment_preview(
-            game, owner, game->economy_cursor, &preview);
-        (void)snprintf(
-            line, sizeof line,
-            "PRICE %d // LOAD %d/%d // %s // %s // %s",
-            preview.price, preview.load_after, CHUM_PERSONAL_CAPACITY,
-            preview.compatible ? "FITS" : "FULL",
-            preview.affordable ? "AFFORD" : "SHORT",
-            equipment->slot == CHUM_SLOT_CYBERWARE ?
-            "CLINIC INSTALL" : "FIELD EQUIP");
-        text_at(canvas, view, 18.0f, 189.0f, line, GAME_PROFILE.wall, 1);
+        text_at(canvas, view, 18.0f, 177.0f, line,
+                GAME_PROFILE.player, 1);
     }
     if (controller_prompts(game)) {
         (void)snprintf(
@@ -2476,8 +2564,8 @@ static void draw_services(ki_td_soft_renderer *renderer,
     kilix_ui_draw_panel(renderer, view, (ki_td_rect){8, 7, 304, 226},
                         &style, NULL);
     (void)snprintf(line, sizeof line,
-                   "%s // %s // C%d // D%d %02d %s",
-                   safehouse ? "SAFEHOUSE SERVICES" : "TRANSIT KIOSK",
+                   "%s // %s C%d D%d %02d %s",
+                   safehouse ? "SAFEHOUSE" : "TRANSIT",
                    game_crew_name(game->economy_owner), game->credits,
                    game_campaign_day(game),
                    game_campaign_local_hour(game),
@@ -2551,22 +2639,36 @@ static void draw_services(ki_td_soft_renderer *renderer,
     if (game->service_cursor == CHUM_SERVICE_CYBERWARE_INSTALL) {
         const chum_equipment *equipment =
             game_content_equipment(game->service_option);
-        bool installed = equipment &&
-            (member->installed_cyberware_mask &
-             (UINT32_C(1) << (unsigned int)game->service_option)) != 0u;
-        int used = game_cyberware_capacity_used(member);
-        int after = equipment ?
-            used + (installed ? -equipment->capacity_cost :
-                    equipment->capacity_cost) : used;
+        chum_equipment_preview preview = {0};
+        bool valid = equipment &&
+            equipment->slot == CHUM_SLOT_CYBERWARE &&
+            game_equipment_preview(
+                game, game->economy_owner,
+                game->service_option, &preview);
         (void)snprintf(
-            line, sizeof line, "%s // %d>%d/%d %s // %s C%d",
-            equipment && equipment->slot == CHUM_SLOT_CYBERWARE ?
+            line, sizeof line,
+            "%s %s+%d // CAP %d>%d/%d %s MAGIC %d>%d // %s C%d",
+            valid ?
             equipment->name : "SELECT OWNED CYBERWARE",
-            used, after, CHUM_CYBERWARE_CAPACITY,
-            after <= CHUM_CYBERWARE_CAPACITY ? "FITS" : "FULL",
-            installed ? "REMOVE" : "INSTALL", installed ? 10 : 20);
+            valid ?
+            cyberware_effect_name(equipment->cyberware_effect) : "?",
+            valid ? equipment->power : 0,
+            valid ? preview.capacity_before : 0,
+            valid ? preview.capacity_after : 0,
+            CHUM_CYBERWARE_CAPACITY,
+            valid && preview.capacity_fits ? "FIT" : "FULL",
+            valid ? preview.magic_before : 0,
+            valid ? preview.magic_after : 0,
+            valid && preview.installed ? "REMOVE" : "INSTALL",
+            valid && preview.installed ? 10 : 20);
         text_at(canvas, view, 18.0f, 184.0f, line,
                 GAME_PROFILE.player, 1);
+        if (valid) {
+            equipment_derived_change_line(
+                &preview, line, sizeof line);
+            text_at(canvas, view, 18.0f, 193.0f, line,
+                    GAME_PROFILE.wall, 1);
+        }
     } else if (game->service_cursor == CHUM_SERVICE_SPELL_TRAINING) {
         const chum_spell *spell =
             game_content_spell(game->service_option);

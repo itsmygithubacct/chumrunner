@@ -3245,6 +3245,34 @@ static bool matrix_ui_controller_right(
     return true;
 }
 
+static bool equipment_preview_controller_down(
+    game_input *input, game_state *game, int *presses)
+{
+    kittyin_action_event actions[GAME_INPUT_EVENT_CAPACITY];
+    kittyin_gamepad_event event = {0};
+    size_t count;
+
+    if (!input || !game) return false;
+    event.kind = KITTYIN_GAMEPAD_AXIS;
+    event.gamepad = 0u;
+    event.control = 1u;
+    event.value = 12000;
+    count = kittyin_action_map_gamepad(
+        &input->actions, &event,
+        actions, GAME_INPUT_EVENT_CAPACITY);
+    if (count == 0u) return false;
+    handle_input_actions(
+        input, actions, count, game, NULL, NULL, false);
+    event.value = 0;
+    count = kittyin_action_map_gamepad(
+        &input->actions, &event,
+        actions, GAME_INPUT_EVENT_CAPACITY);
+    handle_input_actions(
+        input, actions, count, game, NULL, NULL, false);
+    if (presses) (*presses)++;
+    return true;
+}
+
 static bool matrix_ui_prepare_display(game_state *game)
 {
     chum_crew_member *operator;
@@ -3447,6 +3475,253 @@ static int matrix_ui_test(const char *path)
         "keyboard=2 controller=15 viewports=2 renders=3 "
         "hashes=%08x/%08x/%08x\n",
         keyboard_hash, controller_hash, workflow_hash);
+    return EXIT_SUCCESS;
+}
+
+static bool equipment_preview_prepare_vendor(
+    game_state *game, int vendor_id, int owner, int equipment_id)
+{
+    const chum_vendor *vendor =
+        game_content_vendor(vendor_id);
+    if (!game || !vendor ||
+        owner < 0 || owner >= CHUM_CREW_COUNT ||
+        equipment_id < 0 ||
+        equipment_id >= CHUM_EQUIPMENT_COUNT)
+        return false;
+    game_init(game);
+    game->credits = 1000;
+    game->mode = GAME_MODE_VENDOR;
+    game->vendor_id = vendor_id;
+    game->area_id = vendor->area_id;
+    game->mission_stage = vendor->unlock_stage;
+    game->campaign_hour =
+        vendor->open_hour == vendor->close_hour ?
+        8 : vendor->open_hour;
+    game->reputation = vendor->minimum_global_reputation;
+    if (vendor->faction_id >= 0 &&
+        vendor->faction_id < CHUM_FACTION_COUNT)
+        game->faction_reputation[vendor->faction_id] =
+            vendor->minimum_faction_reputation;
+    if (vendor->required_contact_id >= 0)
+        game->contact_mask |=
+            UINT32_C(1) <<
+            (unsigned int)vendor->required_contact_id;
+    game->economy_owner = owner;
+    game->economy_section = CHUM_INVENTORY_EQUIPMENT;
+    game->economy_cursor = equipment_id;
+    return game_vendor_quote(
+               game, vendor_id, owner,
+               CHUM_INVENTORY_EQUIPMENT,
+               equipment_id, false) > 0;
+}
+
+static int equipment_preview_test(const char *path)
+{
+    chum_equipment_preview_report report = {0};
+    chum_equipment_preview preview;
+    game_state armor;
+    game_state weapon;
+    game_state clinic;
+    game_input keyboard_input;
+    game_input controller_input;
+    uint32_t weapon_hash;
+    uint32_t armor_hash;
+    uint32_t cyberware_hash;
+    char error[160];
+    int keyboard_presses = 0;
+    int controller_presses = 0;
+    int credits;
+
+    if (!path ||
+        !game_equipment_preview_selftest(
+            error, sizeof error, &report)) {
+        (void)fprintf(
+            stderr, "FAIL equipment preview: %s\n",
+            path ? error : "capture path is missing");
+        return EXIT_FAILURE;
+    }
+
+    if (!game_prepare_input_mode_fixture(
+            &armor, GAME_MODE_INVENTORY) ||
+        !game_input_init(&keyboard_input)) {
+        (void)fprintf(
+            stderr, "FAIL equipment preview keyboard fixture\n");
+        return EXIT_FAILURE;
+    }
+    armor.economy_owner = 0;
+    armor.crew[0].owned_equipment_mask |=
+        UINT32_C(1) << 3u;
+    if (!matrix_ui_keyboard_press(
+            &keyboard_input, &armor, 'x',
+            &keyboard_presses) ||
+        !matrix_ui_keyboard_press(
+            &keyboard_input, &armor, 'x',
+            &keyboard_presses) ||
+        !matrix_ui_keyboard_press(
+            &keyboard_input, &armor, 's',
+            &keyboard_presses) ||
+        !matrix_ui_keyboard_press(
+            &keyboard_input, &armor, 's',
+            &keyboard_presses) ||
+        !matrix_ui_keyboard_press(
+            &keyboard_input, &armor, 's',
+            &keyboard_presses) ||
+        armor.economy_section != CHUM_INVENTORY_EQUIPMENT ||
+        armor.economy_cursor != 3 ||
+        armor.crew[0].armor_id != 4 ||
+        !accessibility_capture(
+            &armor, path, "equipment-armor-keyboard",
+            640, 400, &armor_hash) ||
+        !matrix_ui_keyboard_press(
+            &keyboard_input, &armor, KITTYKB_KEY_ENTER,
+            &keyboard_presses) ||
+        armor.crew[0].armor_id != 3 ||
+        armor.input_prompt_device != GAME_PROMPT_KEYBOARD) {
+        game_input_shutdown(&keyboard_input);
+        (void)fprintf(
+            stderr, "FAIL equipment preview keyboard workflow\n");
+        return EXIT_FAILURE;
+    }
+    game_input_shutdown(&keyboard_input);
+
+    if (!equipment_preview_prepare_vendor(
+            &weapon, 1, 0, 0) ||
+        !game_input_init(&controller_input) ||
+        !matrix_ui_controller_connect(&controller_input)) {
+        (void)fprintf(
+            stderr, "FAIL equipment preview controller fixture\n");
+        return EXIT_FAILURE;
+    }
+    weapon.economy_section = CHUM_INVENTORY_ITEMS;
+    weapon.economy_cursor = 0;
+    if (!matrix_ui_controller_button(
+            &controller_input, &weapon, 2u,
+            &controller_presses) ||
+        !matrix_ui_controller_button(
+            &controller_input, &weapon, 2u,
+            &controller_presses) ||
+        !equipment_preview_controller_down(
+            &controller_input, &weapon,
+            &controller_presses) ||
+        weapon.economy_section != CHUM_INVENTORY_EQUIPMENT ||
+        weapon.economy_cursor != 1 ||
+        !game_equipment_preview(
+            &weapon, 0, 1, &preview) ||
+        !preview.compatible || !preview.affordable ||
+        !accessibility_capture(
+            &weapon, path, "equipment-weapon-controller",
+            640, 400, &weapon_hash)) {
+        game_input_shutdown(&controller_input);
+        (void)fprintf(
+            stderr, "FAIL equipment preview controller selection\n");
+        return EXIT_FAILURE;
+    }
+    credits = weapon.credits;
+    if (!matrix_ui_controller_button(
+            &controller_input, &weapon, 0u,
+            &controller_presses) ||
+        (weapon.crew[0].owned_equipment_mask &
+         (UINT32_C(1) << 1u)) == 0u ||
+        weapon.credits >= credits ||
+        !matrix_ui_controller_button(
+            &controller_input, &weapon, 1u,
+            &controller_presses) ||
+        weapon.mode != GAME_MODE_WORLD ||
+        weapon.input_prompt_device != GAME_PROMPT_CONTROLLER) {
+        game_input_shutdown(&controller_input);
+        (void)fprintf(
+            stderr, "FAIL equipment preview controller purchase\n");
+        return EXIT_FAILURE;
+    }
+    game_input_shutdown(&controller_input);
+
+    if (!game_prepare_input_mode_fixture(
+            &clinic, GAME_MODE_SERVICES)) {
+        (void)fprintf(
+            stderr, "FAIL equipment preview clinic fixture\n");
+        return EXIT_FAILURE;
+    }
+    clinic.credits = 1000;
+    clinic.economy_owner = 0;
+    clinic.crew[0].installed_cyberware_mask = 0u;
+    clinic.crew[0].integrated_cyberware_mask = 0u;
+    clinic.crew[0].cyberware_id =
+        CHUM_UNAUGMENTED_EQUIPMENT;
+    clinic.crew[0].attributes[CHUM_ATTRIBUTE_WILL] = 6;
+    clinic.crew[0].skills[CHUM_SKILL_MAGIC] = 5;
+    clinic.crew[0].owned_equipment_mask |=
+        UINT32_C(1) << 11u;
+    clinic.service_cursor =
+        CHUM_SERVICE_CYBERWARE_INSTALL;
+    clinic.service_option = 11;
+    clinic.input_prompt_device = GAME_PROMPT_CONTROLLER;
+    if (!game_equipment_preview(
+            &clinic, 0, 11, &preview) ||
+        preview.capacity_before != 0 ||
+        preview.capacity_after != 1 ||
+        preview.magic_after != preview.magic_before - 2 ||
+        !preview.capacity_fits || !preview.compatible ||
+        !accessibility_capture(
+            &clinic, path, "equipment-cyberware-controller",
+            960, 540, &cyberware_hash) ||
+        !game_input_init(&controller_input) ||
+        !matrix_ui_controller_connect(&controller_input) ||
+        !matrix_ui_controller_button(
+            &controller_input, &clinic, 0u,
+            &controller_presses) ||
+        (clinic.crew[0].installed_cyberware_mask &
+         (UINT32_C(1) << 11u)) == 0u ||
+        game_cyberware_capacity_used(&clinic.crew[0]) !=
+            preview.capacity_after ||
+        game_magic_rating(&clinic.crew[0]) !=
+            preview.magic_after ||
+        !matrix_ui_controller_button(
+            &controller_input, &clinic, 1u,
+            &controller_presses) ||
+        clinic.mode != GAME_MODE_WORLD ||
+        clinic.input_prompt_device != GAME_PROMPT_CONTROLLER) {
+        game_input_shutdown(&controller_input);
+        (void)fprintf(
+            stderr, "FAIL equipment preview clinic workflow\n");
+        return EXIT_FAILURE;
+    }
+    game_input_shutdown(&controller_input);
+
+    if (weapon_hash !=
+            GAME_EXPECTED_EQUIPMENT_PREVIEW_WEAPON_CRC ||
+        armor_hash !=
+            GAME_EXPECTED_EQUIPMENT_PREVIEW_ARMOR_CRC ||
+        cyberware_hash !=
+            GAME_EXPECTED_EQUIPMENT_PREVIEW_CYBERWARE_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL equipment preview hashes weapon=%08x/%08x "
+            "armor=%08x/%08x cyberware=%08x/%08x\n",
+            GAME_EXPECTED_EQUIPMENT_PREVIEW_WEAPON_CRC,
+            weapon_hash,
+            GAME_EXPECTED_EQUIPMENT_PREVIEW_ARMOR_CRC,
+            armor_hash,
+            GAME_EXPECTED_EQUIPMENT_PREVIEW_CYBERWARE_CRC,
+            cyberware_hash);
+        return EXIT_FAILURE;
+    }
+    if (keyboard_presses != 6 ||
+        controller_presses != 7) {
+        (void)fprintf(
+            stderr, "FAIL equipment preview input coverage\n");
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS equipment-preview families=%d records=%d stats=%d "
+        "capacity=%d compatibility=%d tradeoffs=%d nonmutating=%d "
+        "keyboard=%d controller=%d viewports=2 renders=3 "
+        "hashes=%08x/%08x/%08x\n",
+        report.families, report.records,
+        report.stat_fields, report.capacity_checks,
+        report.compatibility_checks, report.tradeoff_checks,
+        report.nonmutating_checks,
+        keyboard_presses, controller_presses,
+        weapon_hash, armor_hash, cyberware_hash);
     return EXIT_SUCCESS;
 }
 
@@ -3959,6 +4234,7 @@ static void usage(const char *program)
         "--combat-choice-test | --recovery-economy-test | "
         "--special-test | --special-feedback-test | --matrix-test | "
         "--matrix-ui-test FILE | "
+        "--equipment-preview-test FILE | "
         "--dialogue-test | "
         "--store-availability-test | "
         "--acquisition-route-test | "
@@ -4028,6 +4304,9 @@ int main(int argc, char **argv)
         return matrix_test();
     if (argc == 3 && strcmp(argv[1], "--matrix-ui-test") == 0)
         return matrix_ui_test(argv[2]);
+    if (argc == 3 &&
+        strcmp(argv[1], "--equipment-preview-test") == 0)
+        return equipment_preview_test(argv[2]);
     if (argc == 2 && strcmp(argv[1], "--dialogue-test") == 0)
         return dialogue_test();
     if (argc == 2 && strcmp(argv[1], "--save-boundary-test") == 0)
@@ -4095,7 +4374,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.49.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.50.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

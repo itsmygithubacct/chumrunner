@@ -489,7 +489,7 @@ def validate(
             "stash_lifecycle_test(",
             "--stash-lifecycle-test",
             "PASS stash-lifecycle",
-            "0.49.0",
+            "0.50.0",
         ),
         "stash lifecycle CLI",
     )

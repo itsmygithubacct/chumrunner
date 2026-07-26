@@ -229,9 +229,19 @@ does not own game data or runtime logic.
   spell, and Spoof/Sleaze/Spike shortcuts all pass through one ownership-aware
   quick-action boundary.
 - Medpatches, frag charges, AP ammunition, and Edge stims are persistent
-  consumables. Weapon, armor, and cyberware previews show price, ownership,
-  fit, power, range, accuracy, magazine size, and noise before purchase or
-  equip.
+  consumables.
+
+### Equipment comparisons
+
+Inventory, supplier, and clinic selections use one nonmutating projection
+before purchase, equip, installation, or removal. Weapons compare power,
+maximum and optimal range, AP cost, accuracy, magazine size, and noise. Armor
+compares both gear and total protection. Cyberware compares capacity, Magic,
+every affected derived statistic, and persistent integration strain. Every
+view also exposes ownership, price, affordability, carried load, compatibility,
+and ready or blocked state. Run `make test-equipment-preview` for the locked
+keyboard, controller, small-window, source, and packaged replay described in
+`docs/equipment-previews.md`.
 
 ## Controls
 
