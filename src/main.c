@@ -4,6 +4,7 @@
 #include "input.h"
 #include "localization.h"
 #include "release.h"
+#include "save_corruption.h"
 #include "telemetry.h"
 
 #include <errno.h>
@@ -1961,6 +1962,33 @@ static int save_test(const char *base_directory)
     kilixstate_store_close(&store);
     (void)printf("PASS save game=%s bytes=%u\n",
                  GAME_PROFILE.id, (unsigned int)GAME_SAVE_BYTES);
+    return EXIT_SUCCESS;
+}
+
+static int save_corruption_test(const char *base_directory)
+{
+    chum_save_corruption_report report = {0};
+    char error[192] = {0};
+
+    if (!chum_save_corruption_test(
+            base_directory, &report, error, sizeof error)) {
+        (void)fprintf(
+            stderr, "FAIL save-corruption: %s\n",
+            error[0] != '\0' ? error : "unknown failure");
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS save-corruption raw=%" PRIu32
+        " accepted=%" PRIu32 " rejected=%" PRIu32
+        " lengths=%" PRIu32 " record-bits=%" PRIu32
+        " truncations=%" PRIu32 " semantics=%" PRIu32
+        " oversize=%" PRIu32 " canonical=%" PRIu32
+        " hash=%08" PRIx32 "\n",
+        report.raw_mutations, report.raw_accepted,
+        report.raw_rejected, report.length_cases,
+        report.record_bit_flips, report.record_truncations,
+        report.semantic_records, report.oversize_records,
+        report.canonical_roundtrips, report.hash);
     return EXIT_SUCCESS;
 }
 
@@ -4980,7 +5008,8 @@ static void usage(const char *program)
 {
     (void)fprintf(stderr,
         "usage: %s [--selftest | --render-test FILE | "
-        "--cinematic-test FILE | --save-test DIR | --campaign-test | "
+        "--cinematic-test FILE | --save-test DIR | "
+        "--save-corruption-test DIR | --campaign-test | "
         "--campaign-routes-test | "
         "--campaign-cadence-test | "
         "--run-resolution-test | "
@@ -5027,6 +5056,8 @@ int main(int argc, char **argv)
     if (argc == 3 &&
         strcmp(argv[1], "--mixed-mode-soak-test") == 0)
         return mixed_mode_soak_test(argv[2]);
+    if (argc == 3 && strcmp(argv[1], "--save-corruption-test") == 0)
+        return save_corruption_test(argv[2]);
     if (argc == 2 &&
         strcmp(argv[1], "--campaign-routes-test") == 0)
         return campaign_routes_test();

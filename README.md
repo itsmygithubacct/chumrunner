@@ -832,6 +832,14 @@ day, validates state once per second, and performs 96 codec round trips plus
 save and checksum; `make test-package` repeats the replay from the release
 archive. The full evidence contract is in `docs/mixed-mode-soak.md`.
 
+`make test-save-corruption` subjects the current payload to 65,536
+deterministic mutations and every length from zero through 4,097 bytes.
+Accepted variants must validate and round-trip canonically; rejected variants
+must leave the live destination unchanged. The durable half changes all 32,896
+bits of the protected save record one at a time, tests every truncation, and
+restores the exact valid campaign afterward. Two native runs and the packaged
+binary must agree. The full contract is in `docs/save-corruption.md`.
+
 ## Shared stack
 
 - `kilix-top-down-engine`: viewport fitting, transformed primitives, camera

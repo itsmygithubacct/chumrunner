@@ -45,7 +45,7 @@ SANITIZE_CFLAGS := -O1 -g -std=c11 -Wall -Wextra -Wpedantic \
 BIN := chumrunner
 SRC := src/main.c src/input.c src/accessibility.c src/game.c src/contracts.c \
 	src/render.c src/audio.c src/telemetry.c src/profile.c src/content.c \
-	src/localization.c src/release.c
+	src/localization.c src/release.c src/save_corruption.c
 OBJ := $(patsubst src/%.c,build/%.o,$(SRC))
 
 CONTENT_SOURCE := content/campaign.json
@@ -69,6 +69,8 @@ PROVENANCE_POLICY := packaging/release-provenance.json
 PROVENANCE_CHECKER := tools/check_release_provenance.py
 SAVE_BOUNDARY_POLICY := packaging/save-boundary-policy.json
 SAVE_BOUNDARY_CHECKER := tools/check_save_boundary_policy.py
+SAVE_CORRUPTION_POLICY := packaging/save-corruption-policy.json
+SAVE_CORRUPTION_CHECKER := tools/check_save_corruption_policy.py
 FAILURE_MATRIX := packaging/failure-recovery-matrix.json
 FAILURE_MATRIX_CHECKER := tools/check_failure_recovery_matrix.py
 ARCHETYPE_ROUTE_MATRIX := packaging/archetype-route-matrix.json
@@ -162,7 +164,7 @@ $(BIN): $(OBJ) $(KILIX_UI_LIB) $(KILIX_WORLD_LIBS) $(KILIX_TD_LIBS) \
 		$(KILIX_ASSETS_LIB) $(KILIX_STORY_LIB) $(KILIX_GAME_KIT_LIB) $(LDLIBS)
 
 build/%.o: src/%.c src/game.h src/input.h src/accessibility.h src/audio.h \
-	src/telemetry.h src/localization.h src/release.h \
+	src/telemetry.h src/localization.h src/release.h src/save_corruption.h \
 	$(KILIX_TD_PUBLIC_HEADERS) \
 	$(KILIX_ASSETS_ROOT)/include/kilix_assets.h \
 	$(KILIX_UI_ROOT)/include/kilix_ui.h \
@@ -191,7 +193,7 @@ $(LOCALE_GENERATED): $(LOCALE_SOURCE) $(LOCALE_COMPILER) \
 build:
 	mkdir -p $@
 
-test: $(BIN) test-headless test-campaign test-campaign-routes test-campaign-cadence test-run-resolutions test-runner-ai test-character-sheet test-special-feedback test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-content-breadth test-combat-choices test-recovery-economy test-special test-matrix test-matrix-ui test-equipment-preview test-conversation-ui test-localization test-release-readiness test-mixed-mode-soak test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-local-telemetry test-fixtures test-content test-audio \
+test: $(BIN) test-headless test-campaign test-campaign-routes test-campaign-cadence test-run-resolutions test-runner-ai test-character-sheet test-special-feedback test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-content-breadth test-combat-choices test-recovery-economy test-special test-matrix test-matrix-ui test-equipment-preview test-conversation-ui test-localization test-release-readiness test-mixed-mode-soak test-dialogue test-save-boundaries test-save-corruption test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-local-telemetry test-fixtures test-content test-audio \
 	test-graphics test-provenance test-link
 
 test-headless: $(BIN) | build
@@ -319,6 +321,12 @@ test-save-boundaries: $(BIN)
 	$(PYTHON) $(SAVE_BOUNDARY_CHECKER) $(SAVE_BOUNDARY_POLICY) \
 		--project-root .
 	./$(BIN) --save-boundary-test
+
+test-save-corruption: $(BIN) | build
+	$(RM) -r build/save-corruption
+	$(PYTHON) $(SAVE_CORRUPTION_CHECKER) \
+		$(SAVE_CORRUPTION_POLICY) --project-root . \
+		--binary ./$(BIN) --state-root build/save-corruption
 
 test-failures: $(BIN)
 	$(PYTHON) $(FAILURE_MATRIX_CHECKER) $(FAILURE_MATRIX) \
@@ -460,7 +468,7 @@ authoring-gate: audio-check audio-provenance-policy local-telemetry-policy \
 	runner-ai-policy character-sheet-policy special-feedback-policy \
 	matrix-ui-policy equipment-preview-policy conversation-ui-policy \
 	localization-policy release-readiness-policy mixed-mode-soak-policy \
-	content-breadth-policy
+	save-corruption-policy content-breadth-policy
 
 profile:
 	$(PYTHON) $(PARITY_CHECKER) $(PARITY_PROFILE) --details
@@ -478,6 +486,10 @@ content-schema:
 save-boundary-policy:
 	$(PYTHON) $(SAVE_BOUNDARY_CHECKER) $(SAVE_BOUNDARY_POLICY) \
 		--project-root .
+
+save-corruption-policy:
+	$(PYTHON) $(SAVE_CORRUPTION_CHECKER) \
+		$(SAVE_CORRUPTION_POLICY) --project-root .
 
 failure-recovery-matrix:
 	$(PYTHON) $(FAILURE_MATRIX_CHECKER) $(FAILURE_MATRIX) \
@@ -713,6 +725,11 @@ test-package: $(BIN) test-graphics test-provenance
 		$(MIXED_MODE_SOAK_POLICY) --project-root . \
 		--binary ./$(BIN) --state-root build/mixed-mode-soak-package \
 		--archive $(DIST_ARCHIVE)
+	$(RM) -r build/save-corruption-package
+	$(PYTHON) $(SAVE_CORRUPTION_CHECKER) \
+		$(SAVE_CORRUPTION_POLICY) --project-root . \
+		--binary ./$(BIN) --state-root build/save-corruption-package \
+		--archive $(DIST_ARCHIVE)
 	$(PYTHON) $(CONTENT_BREADTH_CHECKER) \
 		$(CONTENT_BREADTH_POLICY) --project-root . \
 		--binary ./$(BIN) --archive $(DIST_ARCHIVE)
@@ -721,8 +738,8 @@ clean:
 	$(RM) -r build $(BIN) $(DIST_DIR)
 
 
-.PHONY: all test test-headless test-campaign test-campaign-routes test-campaign-cadence test-run-resolutions test-runner-ai test-character-sheet test-special-feedback test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-content-breadth test-combat-choices test-recovery-economy test-special test-matrix test-matrix-ui test-equipment-preview test-conversation-ui test-localization test-release-readiness test-mixed-mode-soak test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-local-telemetry test-fixtures test-content \
+.PHONY: all test test-headless test-campaign test-campaign-routes test-campaign-cadence test-run-resolutions test-runner-ai test-character-sheet test-special-feedback test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-content-breadth test-combat-choices test-recovery-economy test-special test-matrix test-matrix-ui test-equipment-preview test-conversation-ui test-localization test-release-readiness test-mixed-mode-soak test-dialogue test-save-boundaries test-save-corruption test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-local-telemetry test-fixtures test-content \
 	test-audio test-graphics test-link audio audio-check adaptive-audio adaptive-audio-check test-shared test-clang sanitize \
 	test-provenance authoring-gate profile profile-complete compatibility \
-	content-schema save-boundary-policy failure-recovery-matrix \
+	content-schema save-boundary-policy save-corruption-policy failure-recovery-matrix \
 	archetype-route-matrix advancement-policy world-topology-policy area-action-policy loyalty-policy roster-consequence-policy runner-loadout-policy combat-choice-policy recovery-economy-policy campaign-economy-policy inventory-ownership-policy inventory-verbs-policy store-availability-policy acquisition-route-policy stash-lifecycle-policy controller-input-policy accessibility-policy audio-state-policy audio-provenance-policy local-telemetry-policy campaign-route-policy campaign-cadence-policy run-resolution-policy runner-ai-policy character-sheet-policy special-feedback-policy matrix-ui-policy equipment-preview-policy conversation-ui-policy localization-policy release-readiness-policy mixed-mode-soak-policy content-breadth-policy provenance release-gate dist test-package clean

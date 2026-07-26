@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "gate_id": "full-parity-save-corruption",
+  "contract": "chumrunner-save-corruption-v1",
+  "payload": {
+    "current_version": 15,
+    "payload_bytes": 4096,
+    "state_bytes": 3860,
+    "mutation_seed": "4352554d",
+    "mutations": 65536,
+    "accepted": 21425,
+    "rejected": 44111,
+    "length_cases": 4098,
+    "length_accepted": 1
+  },
+  "durable_record": {
+    "format": "KST1 CRC32 v1",
+    "header_bytes": 16,
+    "record_bytes": 4112,
+    "single_bit_flips": 32896,
+    "truncations": 4112,
+    "valid_crc_invalid_payloads": 4,
+    "oversize_records": 1,
+    "state_root_mode": "0700",
+    "application_directory": "chumrunner",
+    "application_directory_mode": "0700",
+    "filename": "save-corruption.save",
+    "file_mode": "0600",
+    "save_sha256": "99f9a0e2ce2b5451e28efc0e9369b65598e0ffeff537c34fc9974ccbfd94c663"
+  },
+  "transactionality": {
+    "rejected_payload_preserves_destination": true,
+    "rejected_record_preserves_destination": true,
+    "accepted_payload_requires_validation": true,
+    "accepted_payload_requires_canonical_roundtrip": true,
+    "final_valid_record_recovers_exactly": true,
+    "temporary_artifacts_allowed": 0
+  },
+  "determinism": {
+    "native_replays": 2,
+    "archive_replays": 1,
+    "crc32": "d3b003f4",
+    "package_prefix": "chumrunner-0.62.0"
+  },
+  "archive_support": [
+    "docs/save-corruption.md",
+    "packaging/save-corruption-policy.json"
+  ]
+}
