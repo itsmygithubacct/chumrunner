@@ -442,7 +442,7 @@ def validate(
         render_source,
         (
             "D-PAD MOVE/SELECT A ACT B BACK",
-            '"A %s %s H%d/%d"',
+            '"A %s  B BACK  %s  H%d/%d"',
             "D-PAD CATEGORY/RECORD A ACT B CLOSE",
             "D-PAD RUNNER/SERVICE A CONFIRM B CLOSE",
             '"PAD A ACT"',

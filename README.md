@@ -271,17 +271,20 @@ keyboard, controller, small-window, source, and packaged replay described in
 
 ### Conversation presentation
 
-Every authored conversation keeps the speaker label visible. Mara Velle,
-Patch, and Cipher also use their reviewed dialogue portrait cells, while the
-remaining speakers use the label-only fallback without reserving an empty
-image area. The prompt explicitly switches from `REVEAL` to `PICK`, shows the
-active text speed, and displays the durable choice count as `Hn/12`. At
-non-instant speeds, Enter/Space, 1–4, Y/N, controller confirm, and controller
-command choices all reveal unfinished text before they can record a route.
-Escape or controller cancel defers the conversation without changing its
-history, so the unsettled contact can be used again. Run
-`make test-conversation-ui` for the keyboard/controller workflows and locked
-small-window captures documented in `docs/conversation-ui.md`.
+Every authored conversation now owns the 320×240 full-screen frame; the world
+backdrop, party rail, and routine status log do not compete with the speaker.
+Mara Velle, Patch, and Cipher use reviewed 80×80 dialogue portrait cells,
+while the remaining speakers use a deliberate voice-ID silhouette anchored by
+the always-visible speaker label. Two compact prompt lines sit above as many
+as four full-width response rows. The footer explicitly switches from
+`REVEAL` to `PICK`, shows the active text speed, and displays the durable
+choice count as `Hn/12`. At non-instant speeds, Enter/Space, 1–4, Y/N,
+controller confirm, and controller command choices all reveal unfinished text
+before they can record a route. Escape or controller cancel defers the
+conversation without changing its history, so the unsettled contact can be
+used again. Run `make test-conversation-ui` for the keyboard/controller
+workflows and locked small-window captures documented in
+`docs/conversation-ui.md`.
 
 All authored story text and presentation strings are indexed in the committed
 `locales/en-US.json` catalog. Variable-bearing labels and one/other record

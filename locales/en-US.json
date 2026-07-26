@@ -6118,6 +6118,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.10s.01a2940375",
+      "kind": "format",
+      "source": "%.10s",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.118s.55eda4b47c",
       "kind": "format",
       "source": "%.118s",
@@ -6166,9 +6172,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.32s.199ed8b812",
+      "id": "source.36s.225547f8b6",
       "kind": "format",
-      "source": "%.32s",
+      "source": "%.36s",
       "context": "runtime-presentation"
     },
     {
@@ -6193,6 +6199,12 @@
       "id": "source.58s.012b5873dd",
       "kind": "format",
       "source": "%.58s",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.5s-d-d.64298ee89d",
+      "kind": "format",
+      "source": "%.5s %d/%d",
       "context": "runtime-presentation"
     },
     {
@@ -6340,9 +6352,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.a-s-s-h-d-d.c05f5070ad",
+      "id": "source.a-s-b-back-s-h-d-d.cf84031a4d",
       "kind": "format",
-      "source": "A %s %s H%d/%d",
+      "source": "A %s  B BACK  %s  H%d/%d",
       "context": "runtime-presentation"
     },
     {
@@ -6859,6 +6871,12 @@
       "id": "source.archetype.ecd5f88e3c",
       "kind": "text",
       "source": "Archetype",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.area-20s.1a3ee7fb49",
+      "kind": "format",
+      "source": "AREA %.20s",
       "context": "runtime-presentation"
     },
     {
@@ -7558,15 +7576,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.c-d-20-20s-s-d-d.49957392ac",
+      "id": "source.c-d-22s.a9ae7d5a9d",
       "kind": "format",
-      "source": "%c%d %-20.20s %s %d/%d",
-      "context": "runtime-presentation"
-    },
-    {
-      "id": "source.c-d-20-20s-s.192ee4c377",
-      "kind": "format",
-      "source": "%c%d %-20.20s %s",
+      "source": "%c%d %.22s",
       "context": "runtime-presentation"
     },
     {
@@ -7951,6 +7963,12 @@
       "id": "source.choice-4.dd2b20f249",
       "kind": "text",
       "source": "CHOICE 4",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.choose-a-response.426cce1088",
+      "kind": "text",
+      "source": "CHOOSE A RESPONSE",
       "context": "runtime-presentation"
     },
     {
@@ -8914,6 +8932,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.conversation.e454a6d3ad",
+      "kind": "text",
+      "source": "CONVERSATION",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.converse-fixture-action-is-missing.1d1df0ee78",
       "kind": "text",
       "source": "converse fixture action is missing",
@@ -9361,6 +9385,12 @@
       "id": "source.debt-backed-player-recovery-path-failed.8db09f63d3",
       "kind": "text",
       "source": "debt-backed player recovery path failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.decision-02d-02d.bc0b9ea15d",
+      "kind": "format",
+      "source": "DECISION %02d/%02d",
       "context": "runtime-presentation"
     },
     {
@@ -9988,9 +10018,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.enter-s-s-h-d-d.89fbb222dd",
+      "id": "source.enter-s-esc-back-s-h-d-d.ba9b3fc6e3",
       "kind": "format",
-      "source": "ENTER %s %s H%d/%d",
+      "source": "ENTER %s  ESC BACK  %s  H%d/%d",
       "context": "runtime-presentation"
     },
     {
@@ -10816,6 +10846,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.identity-verified.3221c03a90",
+      "kind": "text",
+      "source": "IDENTITY VERIFIED",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.in-cover.111d211b82",
       "kind": "text",
       "source": " in cover",
@@ -11401,6 +11437,12 @@
       "id": "source.linked-attribute-prerequisite-was-not-atomic.138ecbcd08",
       "kind": "text",
       "source": "linked-attribute prerequisite was not atomic",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.listening.7b4bac9d45",
+      "kind": "text",
+      "source": "LISTENING...",
       "context": "runtime-presentation"
     },
     {
@@ -17107,6 +17149,12 @@
       "id": "source.victory-stabilization-fixture-did-not-enter-combat.47f91f2ec4",
       "kind": "text",
       "source": "victory stabilization fixture did not enter combat",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.voice-id-verified.3152fcda08",
+      "kind": "text",
+      "source": "VOICE ID VERIFIED",
       "context": "runtime-presentation"
     },
     {

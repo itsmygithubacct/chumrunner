@@ -3,10 +3,11 @@
 Chumrunner conversations keep authored choice consequences and presentation
 under the `CR-DIALOG-005` acceptance contract. Every conversation identifies
 its speaker in text. Four conversations also use the shipped portrait atlas;
-the other eight retain the speaker label as the complete fallback, so missing
-or inapplicable art never hides identity.
+the other eight pair the speaker label with a deliberate voice-ID silhouette,
+so missing or inapplicable art never leaves an empty portrait reservation or
+hides identity.
 
-## Identity and layout
+## Identity and full-screen layout
 
 `assets/graphics/atlases/portraits.png` is a 4×2 atlas of 444×444 cells. The
 opening Mara Velle briefing uses the neutral Mara cell. Her later Finch
@@ -16,7 +17,19 @@ conversations. The renderer loads the atlas through the graphics manifest and
 keeps portrait loading optional at runtime; the visible speaker label is
 always present.
 
-The dialogue panel shows, without depending on color:
+The canonical presentation is a 320×240 full-screen mode. The world backdrop is not rendered,
+so exploration art, the party rail, and routine log text cannot compete with
+the decision. Its fixed hierarchy is:
+
+- a 24-pixel mode/name header;
+- an 80×80 portrait well, using reviewed art or a deliberate voice-ID
+  silhouette rather than an empty reservation;
+- an identity and location field;
+- a two-line prompt panel;
+- four full-width response rows; and
+- a 20-pixel input, reveal-state, text-speed, and history footer.
+
+The dialogue screen shows, without depending on color:
 
 - speaker identity and the progressively revealed prompt;
 - numbered choices, a `>` selection marker, and `READY` or a readable block
@@ -25,9 +38,9 @@ The dialogue panel shows, without depending on color:
 - the active text-speed label and `Hn/12`, the number of recorded authored
   conversations.
 
-The panel is locked at the 320×240 logical layout and is captured at both
-640×400 and 960×540. Portrait-bearing and label-only layouts use the same
-choice area, so neither changes choice semantics.
+The screen is locked at the 320×240 logical layout and is captured at both
+640×400 and 960×540. Portrait-bearing and voice-ID layouts use the same choice
+area, so neither changes choice semantics.
 
 ## Advance, shortcuts, and interruption
 
@@ -65,9 +78,9 @@ controller interruption, durable history, and three deterministic captures:
 
 | Capture | Size | Device | CRC-32 |
 |---|---:|---|---|
-| `conversation-reveal-keyboard` | 640×400 | keyboard | `e833a8b4` |
-| `conversation-ready-controller` | 960×540 | controller | `e33bc324` |
-| `conversation-fallback-keyboard` | 640×400 | keyboard | `e1aea59a` |
+| `conversation-reveal-keyboard` | 640×400 | keyboard | `d09ccf59` |
+| `conversation-ready-controller` | 960×540 | controller | `90412d7a` |
+| `conversation-fallback-keyboard` | 640×400 | keyboard | `688737b7` |
 
 The policy in `packaging/conversation-ui-policy.json` locks these counts,
 mappings, controls, dimensions, and hashes. The checker also replays the

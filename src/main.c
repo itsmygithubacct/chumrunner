@@ -4196,7 +4196,7 @@ static int conversation_ui_test(const char *path)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS conversation-ui dialogues=12 portraits=4 fallbacks=8 "
+        "PASS conversation-ui layout=full dialogues=12 portraits=4 fallbacks=8 "
         "history=12 text-speeds=4 reveal-gates=8 interrupts=2 "
         "keyboard=7 controller=5 viewports=2 renders=3 "
         "hashes=%08x/%08x/%08x\n",

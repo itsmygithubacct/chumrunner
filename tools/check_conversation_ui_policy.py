@@ -18,12 +18,22 @@ from typing import Any
 ROOT_KEYS = {
     "schema_version",
     "requirement_id",
+    "layout_contract",
     "identity_contract",
     "advance_contract",
     "history_contract",
     "input_contract",
     "render_contract",
     "native_test",
+}
+LAYOUT = {
+    "logical_size": [320, 240],
+    "full_screen": True,
+    "world_backdrop_visible": False,
+    "portrait_size": [80, 80],
+    "prompt_lines": 2,
+    "choice_rows": 4,
+    "footer_height": 20,
 }
 IDENTITY = {
     "dialogues": 12,
@@ -98,7 +108,7 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "e833a8b4",
+        "crc32": "d09ccf59",
     },
     {
         "id": "conversation-ready-controller",
@@ -106,7 +116,7 @@ RENDERS = [
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "e33bc324",
+        "crc32": "90412d7a",
     },
     {
         "id": "conversation-fallback-keyboard",
@@ -114,13 +124,14 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "e1aea59a",
+        "crc32": "688737b7",
     },
 ]
 NATIVE = {
     "function": "conversation_ui_test",
     "command": "--conversation-ui-test",
     "make_target": "test-conversation-ui",
+    "full_screen": True,
     "dialogues": 12,
     "portraits": 4,
     "fallbacks": 8,
@@ -134,15 +145,15 @@ NATIVE = {
     "render_fixtures": 3,
 }
 EXPECTED_OUTPUT = (
-    "PASS conversation-ui dialogues=12 portraits=4 fallbacks=8 "
+    "PASS conversation-ui layout=full dialogues=12 portraits=4 fallbacks=8 "
     "history=12 text-speeds=4 reveal-gates=8 interrupts=2 "
     "keyboard=7 controller=5 viewports=2 renders=3 "
-    "hashes=e833a8b4/e33bc324/e1aea59a\n"
+    "hashes=d09ccf59/90412d7a/688737b7\n"
 )
 HASH_MACROS = {
-    "GAME_EXPECTED_CONVERSATION_REVEAL_CRC": "e833a8b4",
-    "GAME_EXPECTED_CONVERSATION_READY_CRC": "e33bc324",
-    "GAME_EXPECTED_CONVERSATION_FALLBACK_CRC": "e1aea59a",
+    "GAME_EXPECTED_CONVERSATION_REVEAL_CRC": "d09ccf59",
+    "GAME_EXPECTED_CONVERSATION_READY_CRC": "90412d7a",
+    "GAME_EXPECTED_CONVERSATION_FALLBACK_CRC": "688737b7",
 }
 SUPPORT_PATHS = (
     "docs/conversation-ui.md",
@@ -238,6 +249,8 @@ def validate(
         fail("schema version must be 1")
     if root["requirement_id"] != "CR-DIALOG-005":
         fail("requirement id must be CR-DIALOG-005")
+    if root["layout_contract"] != LAYOUT:
+        fail("layout contract differs")
     if root["identity_contract"] != IDENTITY:
         fail("identity contract differs")
     if root["advance_contract"] != ADVANCE:
@@ -383,14 +396,32 @@ def validate(
             '"portraits"',
             "portrait_cell(",
             "game_dialogue_portrait_cell(",
-            "selected_portrait, game_l10n_source(dialogue->speaker)",
+            "draw_dialogue_identity_card(",
+            "renderer, world_view, palette, selected_portrait",
             "game_dialogue_history_count(game)",
-            '"A %s %s H%d/%d"',
-            '"ENTER %s %s H%d/%d"',
-            "(ki_td_rect){4, 38, 312, 124}",
+            '"CONVERSATION"',
+            '"DECISION %02d/%02d"',
+            '"IDENTITY VERIFIED"',
+            '"VOICE ID VERIFIED"',
+            '"CHOOSE A RESPONSE"',
+            '"A %s  B BACK  %s  H%d/%d"',
+            '"ENTER %s  ESC BACK  %s  H%d/%d"',
+            "portrait, 80, 80, 1.0f",
+            "0.0f, 220.0f, 320.0f, 20.0f",
         ),
         "conversation renderer",
     )
+    render_body = function_body(render_source, "bool game_render(")
+    dialogue_branch = render_body.find(
+        "if (game->mode == GAME_MODE_DIALOGUE) {"
+    )
+    legacy_backdrop = render_body.find("draw_backdrop(renderer")
+    if (
+        dialogue_branch < 0 or
+        legacy_backdrop < 0 or
+        dialogue_branch > legacy_backdrop
+    ):
+        fail("full-screen conversation must bypass the world backdrop")
     test_body = function_body(
         main_source, "static int conversation_ui_test(")
     require_tokens(
@@ -407,7 +438,7 @@ def validate(
             "game_dialogue_history_count(",
             "keyboard_presses != 7",
             "controller_presses != 5",
-            '"PASS conversation-ui dialogues=12 portraits=4 fallbacks=8 "',
+            '"PASS conversation-ui layout=full dialogues=12 portraits=4 fallbacks=8 "',
         ),
         "conversation native replay",
     )
@@ -453,6 +484,7 @@ def validate(
             "### Conversation presentation",
             "make test-conversation-ui",
             "docs/conversation-ui.md",
+            "full-screen",
             "reveal",
             "portrait",
             "Hn/12",
@@ -464,12 +496,15 @@ def validate(
         (
             "# Conversation UI contract",
             "CR-DIALOG-005",
+            "320×240 full-screen",
+            "80×80",
+            "world backdrop is not rendered",
             "Escape",
             "controller cancel",
             "stable two-bit choice record",
-            "e833a8b4",
-            "e33bc324",
-            "e1aea59a",
+            "d09ccf59",
+            "90412d7a",
+            "688737b7",
         ),
         "conversation documentation",
     )
@@ -486,6 +521,7 @@ def validate(
         fail("provenance omits conversation UI support")
 
     return {
+        "full_screen": 1,
         "dialogues": 12,
         "portraits": 4,
         "fallbacks": 8,
@@ -617,10 +653,11 @@ def main() -> int:
         print(f"FAIL conversation-ui-policy: {error}", file=sys.stderr)
         return 1
     print(
-        "PASS conversation-ui-policy "
+        "PASS conversation-ui-policy layout=full "
         + " ".join(
             f"{key.replace('_', '-')}={value}"
             for key, value in counts.items()
+            if key != "full_screen"
         )
     )
     return 0

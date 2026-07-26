@@ -1,6 +1,15 @@
 {
   "schema_version": 1,
   "requirement_id": "CR-DIALOG-005",
+  "layout_contract": {
+    "logical_size": [320, 240],
+    "full_screen": true,
+    "world_backdrop_visible": false,
+    "portrait_size": [80, 80],
+    "prompt_lines": 2,
+    "choice_rows": 4,
+    "footer_height": 20
+  },
   "identity_contract": {
     "dialogues": 12,
     "speaker_labels": 12,
@@ -100,7 +109,7 @@
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "e833a8b4"
+        "crc32": "d09ccf59"
       },
       {
         "id": "conversation-ready-controller",
@@ -108,7 +117,7 @@
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "e33bc324"
+        "crc32": "90412d7a"
       },
       {
         "id": "conversation-fallback-keyboard",
@@ -116,7 +125,7 @@
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "e1aea59a"
+        "crc32": "688737b7"
       }
     ]
   },
@@ -124,6 +133,7 @@
     "function": "conversation_ui_test",
     "command": "--conversation-ui-test",
     "make_target": "test-conversation-ui",
+    "full_screen": true,
     "dialogues": 12,
     "portraits": 4,
     "fallbacks": 8,

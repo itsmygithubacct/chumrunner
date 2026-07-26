@@ -45,6 +45,7 @@ class ConversationUiPolicyTests(unittest.TestCase):
         self.assertEqual(
             self.validate(),
             {
+                "full_screen": 1,
                 "dialogues": 12,
                 "portraits": 4,
                 "fallbacks": 8,
@@ -64,6 +65,12 @@ class ConversationUiPolicyTests(unittest.TestCase):
         changed = copy.deepcopy(self.policy)
         changed["identity_contract"]["portrait_dialogues"][0]["column"] = 0
         with self.assertRaisesRegex(ValueError, "identity contract"):
+            self.validate(changed)
+
+    def test_rejects_layout_drift(self) -> None:
+        changed = copy.deepcopy(self.policy)
+        changed["layout_contract"]["full_screen"] = False
+        with self.assertRaisesRegex(ValueError, "layout contract"):
             self.validate(changed)
 
     def test_rejects_fallback_count_drift(self) -> None:
@@ -109,12 +116,23 @@ class ConversationUiPolicyTests(unittest.TestCase):
 
     def test_rejects_missing_portrait_rendering(self) -> None:
         source = self.sources["render_source"].replace(
-            "selected_portrait, game_l10n_source(dialogue->speaker)",
-            "NULL, game_l10n_source(dialogue->speaker)",
+            "palette, selected_portrait);",
+            "palette, NULL);",
             1,
         )
         with self.assertRaisesRegex(
             ValueError, "conversation renderer"
+        ):
+            self.validate(render_source=source)
+
+    def test_rejects_dialogue_over_world_backdrop(self) -> None:
+        source = self.sources["render_source"].replace(
+            "if (game->mode == GAME_MODE_DIALOGUE) {",
+            "if (false && game->mode == GAME_MODE_DIALOGUE) {",
+            1,
+        )
+        with self.assertRaisesRegex(
+            ValueError, "bypass the world backdrop"
         ):
             self.validate(render_source=source)
 
