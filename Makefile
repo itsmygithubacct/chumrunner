@@ -148,7 +148,7 @@ AUDIO_GENERATOR_VERSION := 0.2.0
 AUDIO_STYLE_FLAG := --style
 AUDIO_STYLE := noir
 AUDIO_CHECK_CUE := terminal_confirm
-AUDIO_FOLEY_MIX ?= 0.35
+AUDIO_FOLEY_MIX ?= 0.92
 AUDIO_OUTPUT_DIR := assets/audio/core/$(AUDIO_STYLE)
 AUDIO_MANIFEST := $(AUDIO_OUTPUT_DIR)/manifest.json
 AUDIO_LEDGER := assets/audio/source-provenance.json
@@ -453,6 +453,9 @@ audio-check:
 		$(AUDIO_STYLE_FLAG) $(AUDIO_STYLE) >/dev/null
 	PYTHONPATH="$(SOUND_GENERATOR_DIR)" $(PYTHON) -m python_sound_generator \
 		$(AUDIO_PROVIDER) sources >/dev/null
+	$(PYTHON) $(AUDIO_PROVENANCE_CHECKER) \
+		$(AUDIO_PROVENANCE_POLICY) --project-root . \
+		--generator-root "$(SOUND_GENERATOR_DIR)"
 	@echo "PASS: $(AUDIO_PROVIDER) audio provider ($(AUDIO_STYLE))"
 
 adaptive-audio:

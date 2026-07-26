@@ -180,6 +180,17 @@
       ]
     },
     {
+      "path": "assets/audio/recording-source-lock.json",
+      "assertions": [
+        {"path": ["schema_version"], "equals": 1},
+        {
+          "path": ["generator_asset_catalog_sha256"],
+          "equals": "9ce7e82164c592b761bdd611aaf0c3e483fb6c11cafa1664153a042a70c9b932"
+        },
+        {"path": ["collections"], "minimum_length": 8}
+      ]
+    },
+    {
       "path": "assets/graphics/manifest.json",
       "assertions": [
         {"path": ["schema_version"], "equals": 1},
@@ -262,6 +273,7 @@
     "packaging/content-breadth-policy.json",
     "assets/audio/README.md",
     "assets/audio/source-provenance.json",
+    "assets/audio/recording-source-lock.json",
     "assets/audio/foley-transformations.json",
     "assets/audio/core/noir/manifest.json",
     "assets/audio/state/world-ambience/manifest.json",

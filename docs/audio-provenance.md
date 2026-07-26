@@ -22,21 +22,36 @@ The adaptive renderer uses integer synthesis and fixed seeds. Running
 and requires a byte-for-byte reproducible match for every WAV and the
 manifest.
 
+`make audio-check` also compares every locked recording with the configured
+generator checkout. It requires the exact 29 source byte counts and hashes,
+the provider provenance records, and the immutable shared-asset catalog hash
+before the authoring checkout is accepted.
+
 ## Recording-backed layers
 
-Eighty-three shipped WAVs are entirely procedural. Two procedural cues add a
-small CC0 1.0 physical layer at a 0.35 mix:
+Seventy-five shipped WAVs are entirely procedural. Ten cues use
+29 exact recording inputs from eight vetted CC0 1.0/public-domain source
+collections, with the CC0 1.0 physical layers and public-domain layers
+foregrounded at a 0.92 mix:
 
 - `interface/terminal_key.wav` uses a trimmed mechanical-key contact by
   alpinemesh.
 - `cyberware/implant_activate.wav` uses a trimmed servo impulse by derjuli.
+- pistol, SMG, and rifle shots use deterministic report renderers plus
+  recorded action, casing, and material-contact layers.
+- reload and dry-fire cues use physical magazine, charging-handle, and
+  mechanism contacts.
+- melee, armor, and runner-down cues use real body and metal contacts.
 
-`assets/audio/source-provenance.json` records the source collections, license,
-source pages, approved source inventory, and unresolved-input status.
-`assets/audio/foley-transformations.json` narrows that ledger to the two
-sources actually used by shipped artifacts and records each original-file
-hash, trim interval, conversion operations, excerpt hash, mix amount, and
-final artifact hash. Source recordings are not runtime files.
+`assets/audio/source-provenance.json` is the exported provider ledger: it
+records six provider groups and the broader 42-file approved inventory.
+`assets/audio/recording-source-lock.json` is the authoritative release lock
+for the 29 inputs actually used. It records each converted-file path, byte
+count, SHA-256, author, license, public source page, and upstream master or
+archive hash across eight exact source collections.
+`assets/audio/foley-transformations.json` additionally pins the two
+project-local trimmed excerpts and their final artifact uses. Source
+recordings are build inputs, not runtime files.
 
 ## Release gate
 
@@ -47,24 +62,26 @@ make test-audio-provenance
 ```
 
 The source check reads all six manifests, validates all 85 WAV headers and
-hashes, resolves both Foley references through the source and transformation
-records, and compares the complete audio tree with the manifest inventory.
+hashes, resolves all 29 used recording inputs through the exact source lock
+and provider ledger, cross-checks the two local transformations, and compares
+the complete audio tree with the manifest inventory.
 Any extra common audio format, missing WAV, duplicate path, unknown source,
 license drift, recipe drift, or checksum mismatch fails the gate.
 
 `make test-package` repeats the comparison inside the finished archive. The
 archive must contain exactly the same 85 audio paths and bytes plus byte-exact
-copies of the six manifests, renderer, source ledger, transformation record,
-policy, and this document.
+copies of the six manifests, renderer, provider ledger, exact source lock,
+transformation record, policy, and this document.
 
 ## Adding or replacing audio
 
 1. Generate the asset with a supported renderer and retain the emitted seed,
    options, source list, metrics, and checksum in its manifest.
 2. For a recording-backed layer, accept only a compatible source and add its
-   source page, author, license, original hash, conversion operations, excerpt
-   interval, excerpt hash, mix amount, and output hash to the two provenance
-   records.
+   source page, author, license, upstream hash, converted-file hash and byte
+   count to the source lock. Record any project-local conversion operations,
+   excerpt interval, excerpt hash, mix amount, and output hash in the
+   transformation ledger.
 3. Update the locked recipe manifest hash and expected counts in the policy.
 4. Run `make adaptive-audio-check` when adaptive layers changed, then run
    `make test-audio-provenance`, `make test`, and `make test-package`.

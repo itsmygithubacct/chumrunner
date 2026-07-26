@@ -82,6 +82,7 @@ STATIC_FILES = (
     "packaging/release-provenance.json",
     "assets/audio/README.md",
     "assets/audio/source-provenance.json",
+    "assets/audio/recording-source-lock.json",
     "assets/audio/foley-transformations.json",
     "assets/audio/core/noir/manifest.json",
     "assets/audio/state/world-ambience/manifest.json",

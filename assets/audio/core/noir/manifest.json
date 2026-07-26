@@ -10,16 +10,16 @@
     "encoding": "signed PCM WAV"
   },
   "seed_scheme": "stable-v2",
-  "source_audio": "optional CC0 key contact and servo movement selected by logical path",
+  "source_audio": "optional CC0 hardware, firearm-mechanism, material-contact, and body-impact recordings selected by logical path",
   "source_licensing": "CC0 1.0",
   "source_provenance": "generators/cyberpunk_sound_generator/sources/provenance.json",
-  "synthesis": "deterministic procedural electronic DSP with an optional tiny hardware-contact Foley layer",
+  "synthesis": "deterministic electronic identity layers plus optional specialist firearm, combat-motion, projectile, and physical Foley rendering",
   "pack": "core",
   "provenance": {
-    "source_audio": "optional CC0 key contact and servo movement selected by logical path",
+    "source_audio": "optional CC0 hardware, firearm-mechanism, material-contact, and body-impact recordings selected by logical path",
     "source_licensing": "CC0 1.0",
     "source_provenance": "generators/cyberpunk_sound_generator/sources/provenance.json",
-    "synthesis": "deterministic procedural electronic DSP with an optional tiny hardware-contact Foley layer"
+    "synthesis": "deterministic electronic identity layers plus optional specialist firearm, combat-motion, projectile, and physical Foley rendering"
   },
   "artifacts": [
     {
@@ -31,15 +31,16 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [
         "computer_sounds_generator/sources/key_cc0.wav"
       ],
+      "procedural_sources": [],
       "duration_seconds": 0.12,
       "peak_dbfs": -9.0,
-      "rms_dbfs": -24.685,
-      "sha256": "c9ce39a43d777c16636b2a7d355837405834cf9a6bfc5bb46b7f82e631ceb920",
+      "rms_dbfs": -24.418,
+      "sha256": "f1db9257dbcb43b33325c1734f321ea9bf5a91b86c969a923520e5cc74544188",
       "loop": false
     },
     {
@@ -51,9 +52,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.32,
       "peak_dbfs": -6.0,
       "rms_dbfs": -14.667,
@@ -69,9 +71,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.36,
       "peak_dbfs": -5.0,
       "rms_dbfs": -16.644,
@@ -87,9 +90,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.55,
       "peak_dbfs": -5.0,
       "rms_dbfs": -13.475,
@@ -105,9 +109,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.48,
       "peak_dbfs": -6.0,
       "rms_dbfs": -14.921,
@@ -123,9 +128,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.7,
       "peak_dbfs": -5.0,
       "rms_dbfs": -17.206,
@@ -141,9 +147,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.58,
       "peak_dbfs": -4.5,
       "rms_dbfs": -13.373,
@@ -159,9 +166,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.84,
       "peak_dbfs": -5.0,
       "rms_dbfs": -17.909,
@@ -177,9 +185,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.8,
       "peak_dbfs": -5.5,
       "rms_dbfs": -18.656,
@@ -195,9 +204,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.76,
       "peak_dbfs": -4.0,
       "rms_dbfs": -14.251,
@@ -213,9 +223,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.66,
       "peak_dbfs": -4.5,
       "rms_dbfs": -18.565,
@@ -231,9 +242,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.4,
       "peak_dbfs": -7.0,
       "rms_dbfs": -20.814,
@@ -249,9 +261,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.92,
       "peak_dbfs": -3.5,
       "rms_dbfs": -12.867,
@@ -267,9 +280,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.72,
       "peak_dbfs": -3.0,
       "rms_dbfs": -15.993,
@@ -285,9 +299,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.88,
       "peak_dbfs": -2.5,
       "rms_dbfs": -15.186,
@@ -303,9 +318,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 1.05,
       "peak_dbfs": -4.0,
       "rms_dbfs": -14.815,
@@ -321,15 +337,16 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [
         "cyberpunk_sound_generator/sources/derjuli_servo_impulse_03.wav"
       ],
+      "procedural_sources": [],
       "duration_seconds": 0.62,
       "peak_dbfs": -3.0,
-      "rms_dbfs": -12.24,
-      "sha256": "c521c3c3fb1bac9f7b968806d7f01221faaa694a6e71611e822ae05b013a6571",
+      "rms_dbfs": -12.288,
+      "sha256": "76c3d0d14c0a5bff38b0f0729321f2d526168523bc57b2e976c092fd1fd49ccd",
       "loop": false
     },
     {
@@ -341,9 +358,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.78,
       "peak_dbfs": -2.5,
       "rms_dbfs": -17.117,
@@ -359,9 +377,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 1.1,
       "peak_dbfs": -2.5,
       "rms_dbfs": -12.679,
@@ -377,9 +396,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.95,
       "peak_dbfs": -1.5,
       "rms_dbfs": -13.171,
@@ -395,9 +415,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.86,
       "peak_dbfs": -5.0,
       "rms_dbfs": -15.538,
@@ -413,9 +434,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.6,
       "peak_dbfs": -5.0,
       "rms_dbfs": -14.708,
@@ -431,9 +453,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.72,
       "peak_dbfs": -5.0,
       "rms_dbfs": -16.727,
@@ -449,9 +472,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.95,
       "peak_dbfs": -2.5,
       "rms_dbfs": -15.081,
@@ -467,9 +491,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.1,
       "peak_dbfs": -10.0,
       "rms_dbfs": -17.724,
@@ -485,9 +510,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.24,
       "peak_dbfs": -8.0,
       "rms_dbfs": -17.107,
@@ -503,9 +529,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.08,
       "peak_dbfs": -13.0,
       "rms_dbfs": -24.487,
@@ -521,9 +548,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.72,
       "peak_dbfs": -5.0,
       "rms_dbfs": -14.789,
@@ -539,9 +567,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.24,
       "peak_dbfs": -9.0,
       "rms_dbfs": -20.645,
@@ -557,9 +586,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.92,
       "peak_dbfs": -5.0,
       "rms_dbfs": -15.092,
@@ -575,9 +605,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.58,
       "peak_dbfs": -6.0,
       "rms_dbfs": -14.764,
@@ -593,9 +624,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.9,
       "peak_dbfs": -5.0,
       "rms_dbfs": -14.89,
@@ -611,9 +643,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.96,
       "peak_dbfs": -4.0,
       "rms_dbfs": -15.02,
@@ -629,9 +662,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 1.1,
       "peak_dbfs": -8.0,
       "rms_dbfs": -19.024,
@@ -647,9 +681,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.82,
       "peak_dbfs": -7.0,
       "rms_dbfs": -16.728,
@@ -665,9 +700,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.82,
       "peak_dbfs": -2.5,
       "rms_dbfs": -19.451,
@@ -683,13 +719,26 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
-      "sources": [],
-      "duration_seconds": 0.42,
+      "sources": [
+        "projectile_sounds/sources/rubberduck_metal_hit_01.wav",
+        "projectile_sounds/sources/kenney_impact_tin_medium_003.wav",
+        "stone_noise_generator/sources/rubberduck_sfx2_stones_01.wav",
+        "stone_noise_generator/sources/rubberduck_sfx2_stones_03.wav",
+        "stone_noise_generator/sources/kenney_impact_mining_000.wav",
+        "projectile_sounds/sources/kenney_impact_metal_light_004.wav",
+        "projectile_sounds/sources/kenney_impact_metal_light_001.wav"
+      ],
+      "procedural_sources": [
+        "generator:weapons_destruction_generator/fire",
+        "generated-space:dry",
+        "suppression-balance:unsuppressed"
+      ],
+      "duration_seconds": 0.7,
       "peak_dbfs": -1.5,
-      "rms_dbfs": -15.278,
-      "sha256": "5fbcb432e97465bf6766509640ebeca2393a7b3efc3e9981d80cddb82f8e6db2",
+      "rms_dbfs": -17.722,
+      "sha256": "655feb26396d19f111fc480d0193a9eac98d8e9cec6f62b705ab678e76134551",
       "loop": false
     },
     {
@@ -701,13 +750,39 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
-      "sources": [],
-      "duration_seconds": 0.62,
+      "sources": [
+        "projectile_sounds/sources/rubberduck_metal_hit_01.wav",
+        "projectile_sounds/sources/kenney_impact_metal_medium_001.wav",
+        "projectile_sounds/sources/kenney_impact_tin_medium_000.wav",
+        "projectile_sounds/sources/kenney_impact_tin_medium_004.wav",
+        "stone_noise_generator/sources/rubberduck_sfx2_stones_03.wav",
+        "stone_noise_generator/sources/rubberduck_sfx2_stones_01.wav",
+        "stone_noise_generator/sources/kenney_impact_mining_000.wav",
+        "projectile_sounds/sources/kenney_impact_metal_light_001.wav",
+        "projectile_sounds/sources/kenney_impact_tin_medium_003.wav",
+        "projectile_sounds/sources/kenney_impact_metal_medium_000.wav",
+        "projectile_sounds/sources/kenney_impact_tin_medium_001.wav",
+        "stone_noise_generator/sources/rubberduck_sfx2_stones_02.wav",
+        "stone_noise_generator/sources/kenney_impact_mining_002.wav",
+        "projectile_sounds/sources/kenney_impact_metal_light_003.wav",
+        "projectile_sounds/sources/rubberduck_metal_hit_03.wav",
+        "projectile_sounds/sources/kenney_impact_metal_light_002.wav",
+        "projectile_sounds/sources/kenney_impact_metal_light_000.wav",
+        "projectile_sounds/sources/kenney_impact_metal_light_004.wav",
+        "projectile_sounds/sources/kenney_impact_metal_medium_003.wav",
+        "stone_noise_generator/sources/kenney_impact_mining_001.wav"
+      ],
+      "procedural_sources": [
+        "generator:weapons_destruction_generator/fire",
+        "generated-space:dry",
+        "suppression-balance:unsuppressed"
+      ],
+      "duration_seconds": 0.96,
       "peak_dbfs": -1.0,
-      "rms_dbfs": -15.806,
-      "sha256": "11a233eb0e6613b83132eac9d72df0b6a225b995fe955453ffac2fff886fe6eb",
+      "rms_dbfs": -14.352,
+      "sha256": "fe430d3b527e61fb1cb7febf69e26780f167d0bba7798e323b03dc0bf0237c26",
       "loop": false
     },
     {
@@ -719,13 +794,27 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
-      "sources": [],
-      "duration_seconds": 0.56,
+      "sources": [
+        "projectile_sounds/sources/rubberduck_metal_hit_04.wav",
+        "projectile_sounds/sources/kenney_impact_metal_medium_000.wav",
+        "projectile_sounds/sources/kenney_impact_metal_light_000.wav",
+        "stone_noise_generator/sources/rubberduck_sfx2_stones_01.wav",
+        "stone_noise_generator/sources/rubberduck_sfx2_stones_02.wav",
+        "stone_noise_generator/sources/kenney_impact_mining_004.wav",
+        "projectile_sounds/sources/kenney_impact_metal_light_003.wav",
+        "projectile_sounds/sources/kenney_impact_tin_medium_001.wav"
+      ],
+      "procedural_sources": [
+        "generator:weapons_destruction_generator/fire",
+        "generated-space:dry",
+        "suppression-balance:unsuppressed"
+      ],
+      "duration_seconds": 0.98,
       "peak_dbfs": -1.0,
-      "rms_dbfs": -15.689,
-      "sha256": "5271f1f88f801220bfe6a5e675fe158a4f4026964fa4c25c0fd7b2846a0aec22",
+      "rms_dbfs": -16.223,
+      "sha256": "6c7f29e38baa56c1db3a9adcd3e283e93bcb6d2b244b1cde6de3dfb9886e52ff",
       "loop": false
     },
     {
@@ -737,13 +826,18 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
-      "duration_seconds": 0.72,
+      "procedural_sources": [
+        "generator:weapons_destruction_generator/fire",
+        "generated-space:dry",
+        "suppression-balance:unsuppressed"
+      ],
+      "duration_seconds": 1.12,
       "peak_dbfs": -0.8,
-      "rms_dbfs": -16.461,
-      "sha256": "7a7ad8e282f348bbfcd1594a649d0c89fae72c39dd7cb6dd2607d50fcdcd7881",
+      "rms_dbfs": -15.306,
+      "sha256": "50a63150e88f6459075cda144ca87b29e03df755aa87cb924c6a4f177ac4361f",
       "loop": false
     },
     {
@@ -755,13 +849,18 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
-      "sources": [],
-      "duration_seconds": 0.76,
+      "sources": [
+        "gunshot_sounds_generator/sources/magazine_out_ar15.wav",
+        "gunshot_sounds_generator/sources/magazine_in_ar15.wav",
+        "gunshot_sounds_generator/sources/charging_handle_ar15.wav"
+      ],
+      "procedural_sources": [],
+      "duration_seconds": 1.8,
       "peak_dbfs": -6.0,
-      "rms_dbfs": -15.638,
-      "sha256": "a9340e0107eee7d343eb08ff872b2600c102668be9a9950075acaea7e21e2e76",
+      "rms_dbfs": -21.724,
+      "sha256": "4134661ebed155576101bc2d4fbb3dd4b6488b6de561f7a092af3f0222399984",
       "loop": false
     },
     {
@@ -773,13 +872,17 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
-      "sources": [],
+      "sources": [
+        "projectile_sounds/sources/kenney_impact_tin_medium_000.wav",
+        "projectile_sounds/sources/kenney_impact_metal_light_004.wav"
+      ],
+      "procedural_sources": [],
       "duration_seconds": 0.18,
       "peak_dbfs": -8.0,
-      "rms_dbfs": -18.266,
-      "sha256": "d9a2e0353f5505be8d05bcacc0966e3621dce108ec57db84a0860f81418759b6",
+      "rms_dbfs": -26.38,
+      "sha256": "168020a7f532714150cb3341c9d78db8b248fc6cc9feac53b425903a3331f729",
       "loop": false
     },
     {
@@ -791,13 +894,16 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [
+        "generator:combat_generators/swing"
+      ],
       "duration_seconds": 0.38,
       "peak_dbfs": -4.5,
-      "rms_dbfs": -14.231,
-      "sha256": "3aa567222664de8c011c846669271d5d96bdad409042533c7671c74a40f2b6ad",
+      "rms_dbfs": -17.104,
+      "sha256": "d24419a83bfda60affa6fe5ea56fea45ade25f2be7177a6379f8940ba62bd52a",
       "loop": false
     },
     {
@@ -809,13 +915,16 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
-      "sources": [],
+      "sources": [
+        "unarmed_foley_generator/sources/independent_nu_hit_20.wav"
+      ],
+      "procedural_sources": [],
       "duration_seconds": 0.46,
       "peak_dbfs": -1.5,
-      "rms_dbfs": -14.003,
-      "sha256": "c253825e815c955bfbbb35998a7834e35a570f18484876e9377a89ec053421aa",
+      "rms_dbfs": -16.93,
+      "sha256": "dc53e035e2ce660e3ab86572ffccd649906eb52cce3fec00e71e69bd3ca993e8",
       "loop": false
     },
     {
@@ -827,13 +936,16 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
-      "sources": [],
+      "sources": [
+        "projectile_sounds/sources/rubberduck_metal_hit_03.wav"
+      ],
+      "procedural_sources": [],
       "duration_seconds": 0.48,
       "peak_dbfs": -2.0,
-      "rms_dbfs": -14.648,
-      "sha256": "cbaed5cb7d743514966c09fb16a4cc4037b4fe9f57240f9b094118d07c211857",
+      "rms_dbfs": -19.598,
+      "sha256": "366c1895bcd41a451d9562c64283a2d4e0fdd26794a970996f9d5e5ee49631ca",
       "loop": false
     },
     {
@@ -845,9 +957,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.42,
       "peak_dbfs": -5.0,
       "rms_dbfs": -14.734,
@@ -863,9 +976,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 1.05,
       "peak_dbfs": -0.5,
       "rms_dbfs": -18.12,
@@ -881,13 +995,16 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [
+        "generator:weapons_destruction_generator/ricochet"
+      ],
       "duration_seconds": 0.58,
       "peak_dbfs": -3.0,
-      "rms_dbfs": -16.513,
-      "sha256": "61edc4e30c5037c856ec9db5bd81811a5fd34c36a59bbafe7929f3186301a143",
+      "rms_dbfs": -14.188,
+      "sha256": "1964896e0fdb5708bcdb45e214d99b59e0d5466bc114b6ac6eb194fa3331b2e3",
       "loop": false
     },
     {
@@ -899,13 +1016,16 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
-      "sources": [],
+      "sources": [
+        "unarmed_foley_generator/sources/independent_nu_hit_07.wav"
+      ],
+      "procedural_sources": [],
       "duration_seconds": 0.86,
       "peak_dbfs": -2.5,
-      "rms_dbfs": -18.487,
-      "sha256": "9f1559490401950d5109d3d28df867e73188f1f1a4d7c1c5bb69c9e6a31df61b",
+      "rms_dbfs": -16.724,
+      "sha256": "a6ec3d55c373f8fd822c67af83259cb9632f0eef374d3de2a5853d2b98ecb5e0",
       "loop": false
     },
     {
@@ -917,9 +1037,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 1.06,
       "peak_dbfs": -2.5,
       "rms_dbfs": -13.25,
@@ -935,9 +1056,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 1.08,
       "peak_dbfs": -2.0,
       "rms_dbfs": -20.552,
@@ -953,9 +1075,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.52,
       "peak_dbfs": -4.0,
       "rms_dbfs": -19.338,
@@ -971,9 +1094,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.96,
       "peak_dbfs": -1.5,
       "rms_dbfs": -18.051,
@@ -989,9 +1113,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.68,
       "peak_dbfs": -6.0,
       "rms_dbfs": -16.373,
@@ -1007,9 +1132,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.54,
       "peak_dbfs": -6.0,
       "rms_dbfs": -18.132,
@@ -1025,9 +1151,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.46,
       "peak_dbfs": -5.0,
       "rms_dbfs": -19.841,
@@ -1043,9 +1170,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.92,
       "peak_dbfs": -3.5,
       "rms_dbfs": -13.646,
@@ -1061,9 +1189,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.94,
       "peak_dbfs": -3.0,
       "rms_dbfs": -17.584,
@@ -1079,9 +1208,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.62,
       "peak_dbfs": -2.0,
       "rms_dbfs": -15.301,
@@ -1097,9 +1227,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.78,
       "peak_dbfs": -2.0,
       "rms_dbfs": -15.223,
@@ -1115,9 +1246,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 1.02,
       "peak_dbfs": -1.0,
       "rms_dbfs": -19.359,
@@ -1133,9 +1265,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.82,
       "peak_dbfs": -3.0,
       "rms_dbfs": -13.68,
@@ -1151,9 +1284,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.72,
       "peak_dbfs": -1.5,
       "rms_dbfs": -11.852,
@@ -1169,9 +1303,10 @@
       "options": {
         "style": "noir",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.88,
       "peak_dbfs": -2.5,
       "rms_dbfs": -19.111,

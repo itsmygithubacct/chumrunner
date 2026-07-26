@@ -6,7 +6,7 @@
     {
       "id": "core-noir",
       "manifest": "assets/audio/core/noir/manifest.json",
-      "manifest_sha256": "7e75a9b52e523c0b795dff361fb7bb62fb955bb9ee1431ccb0c05254cd3d154c",
+      "manifest_sha256": "17494fadb7ccd0c3dd1f814b9d4f188bea12610c26e78d0072b52594a9ecf5fa",
       "generator": "cyberpunk_sound_generator",
       "generator_package": "python-sound-generator",
       "generator_version": "0.2.0",
@@ -19,7 +19,7 @@
         "--style",
         "noir",
         "--foley-mix",
-        "0.35",
+        "0.92",
         "--out",
         "assets/audio"
       ]
@@ -119,21 +119,25 @@
   ],
   "licensed_sources": {
     "ledger": "assets/audio/source-provenance.json",
-    "ledger_sha256": "eb0b980f15a6da768661433f80689d42568b224cff887713a96a9cb86e0bdbb1",
+    "ledger_sha256": "7153574901c720ee4d49200928ae67253b6e06ffae216fd9a56b8d6f250cd6cc",
+    "source_lock": "assets/audio/recording-source-lock.json",
+    "source_lock_sha256": "5643ac69bb81ccf22187deb03d27386c228f213eb782cbe54f17e42382662aa0",
+    "source_lock_collections": 8,
     "transformations": "assets/audio/foley-transformations.json",
+    "transformations_sha256": "15e952c5fefcd3358b9221fffed2932350c3082615e85219cae99b55afa03e4b",
     "allowed_licenses": [
       "CC0 1.0",
       "Public Domain"
     ],
     "source_policy": "CC0 1.0 or public domain only",
-    "collections": 2,
-    "source_inventory": 4,
-    "used_sources": 2
+    "collections": 6,
+    "source_inventory": 42,
+    "used_sources": 29
   },
   "release": {
     "source_wavs": 85,
-    "recipe_only_wavs": 83,
-    "recipe_with_foley_wavs": 2,
+    "recipe_only_wavs": 75,
+    "recipe_with_foley_wavs": 10,
     "manifests": 6,
     "reject_untracked_audio": true,
     "archive_scan": true,

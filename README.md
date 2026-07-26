@@ -708,9 +708,12 @@ rebuilds the adaptive bank for a byte comparison, executes the offline event
 trace, and validates `audio.cfg`.
 
 `packaging/audio-provenance-policy.json` accounts for all 85 shipped WAVs
-through six exact generator manifests. It resolves the two CC0 Foley layers
-through source, original-file, excerpt, transformation, mix, and output hashes;
-the other 83 WAVs are entirely procedural. `make test-audio-provenance`
+through six exact generator manifests. It resolves 29 recording inputs used
+by ten physical cues through a per-file CC0/public-domain source lock; the
+provider ledger retains the broader approved inventory, and the two
+project-local excerpts are additionally pinned through original-file,
+transformation, mix, and output hashes. The other 75 WAVs are entirely
+procedural. `make test-audio-provenance`
 compares the source tree with that inventory, while `make test-package` repeats
 the comparison inside the finished archive and rejects any extra audio file.
 The public chain and addition rules are in `docs/audio-provenance.md`.

@@ -1,0 +1,241 @@
+{
+  "schema_version": 1,
+  "policy": "Every recording referenced by a shipped manifest is locked here by logical path, converted-file SHA-256, byte count, author, license, and public source page.",
+  "reviewed_utc": "2026-07-26",
+  "generator_asset_catalog_sha256": "9ce7e82164c592b761bdd611aaf0c3e483fb6c11cafa1664153a042a70c9b932",
+  "collections": [
+    {
+      "id": "alpinemesh-mechanical-key",
+      "name": "Enter Key Press Mechanical Keyboard",
+      "author": "alpinemesh",
+      "license": "CC0 1.0",
+      "source_page": "https://freesound.org/s/627647/",
+      "upstream_master_sha256": "6bd2ee414d9c1a53c508fdb3fb76422acc73fd06d0a55ea1a52c52290ad1c708",
+      "provider_provenance": "generators/computer_sounds_generator/sources/provenance.json",
+      "files": [
+        {
+          "logical_path": "computer_sounds_generator/sources/key_cc0.wav",
+          "sha256": "e9de4698b3487ba9e84308b76e03aab1824530c51ad758bd1b1c0468c3681c6b",
+          "bytes": 16198
+        }
+      ]
+    },
+    {
+      "id": "derjuli-servo-motor",
+      "name": "ServoMotor.wav",
+      "author": "derjuli",
+      "license": "CC0 1.0",
+      "source_page": "https://freesound.org/people/derjuli/sounds/824121/",
+      "upstream_master_sha256": "6f4827139a3e1cb45bfcb5a7e0017b24b3861020c366300c269781bdad73102a",
+      "provider_provenance": "generators/cyberpunk_sound_generator/sources/provenance.json",
+      "files": [
+        {
+          "logical_path": "cyberpunk_sound_generator/sources/derjuli_servo_impulse_03.wav",
+          "sha256": "3894efae8cb57ba6cd354f77f0de55ab4252dfc1680d850614d61a2cd25dae73",
+          "bytes": 38004
+        }
+      ]
+    },
+    {
+      "id": "wadaltmon-ar15-actions",
+      "name": "AR15 various sounds",
+      "author": "wadaltmon",
+      "license": "CC0 1.0",
+      "source_page": "https://freesound.org/people/wadaltmon/sounds/263513/",
+      "upstream_master_sha256": "394b2313169f8f5ef0e9f520b6e1300e2fc12bdb1e4028b80d310e7b2bfd6404",
+      "provider_provenance": "generators/gunshot_sounds_generator/sources/provenance.json",
+      "files": [
+        {
+          "logical_path": "gunshot_sounds_generator/sources/charging_handle_ar15.wav",
+          "sha256": "35ae31478ecf0b68ff93311258a074898310191b9f18997a3f61de90dcf80472",
+          "bytes": 55610
+        },
+        {
+          "logical_path": "gunshot_sounds_generator/sources/magazine_in_ar15.wav",
+          "sha256": "d3a8fefb9c8732b41a52eb1f9180ac8fe5cca94f915277d55e388421f1b74f65",
+          "bytes": 33560
+        },
+        {
+          "logical_path": "gunshot_sounds_generator/sources/magazine_out_ar15.wav",
+          "sha256": "1d28f20fd0e1831fced39b15b743f13efd68413bbbf727f60d2653facc6594e9",
+          "bytes": 35324
+        }
+      ]
+    },
+    {
+      "id": "kenney-impact-sounds",
+      "name": "Impact Sounds",
+      "author": "Kenney",
+      "license": "CC0 1.0",
+      "source_page": "https://kenney.nl/assets/impact-sounds",
+      "upstream_archive_sha256": "029d734af1582474edf3a694d1b0cebc97c1c152f2f39fa34d4c2bafc5de77f8",
+      "provider_provenance": "generators/projectile_sounds/sources/provenance.json",
+      "files": [
+        {
+          "logical_path": "projectile_sounds/sources/kenney_impact_metal_light_000.wav",
+          "sha256": "ca3926ac68bef126b00dc85968c8d47be0bd34bd95eb439e056daebcbfe0a102",
+          "bytes": 32974
+        },
+        {
+          "logical_path": "projectile_sounds/sources/kenney_impact_metal_light_001.wav",
+          "sha256": "f66c3fdfccddbe342209d8f7d736327ae456eab2beaed475375145de9db631a2",
+          "bytes": 22034
+        },
+        {
+          "logical_path": "projectile_sounds/sources/kenney_impact_metal_light_002.wav",
+          "sha256": "6c7c06103556f9480697e44ff9608d218ef64e8986e7be3c20a733af63f69477",
+          "bytes": 20618
+        },
+        {
+          "logical_path": "projectile_sounds/sources/kenney_impact_metal_light_003.wav",
+          "sha256": "db0b15fa9d87e6c15cb1f971359ce482b345c29c0f09dc2004a59d9530934a7f",
+          "bytes": 42594
+        },
+        {
+          "logical_path": "projectile_sounds/sources/kenney_impact_metal_light_004.wav",
+          "sha256": "66d57ab3a4da349488303b14db08a1d1abb3728aba1719dd7655932742670ee2",
+          "bytes": 18644
+        },
+        {
+          "logical_path": "projectile_sounds/sources/kenney_impact_metal_medium_000.wav",
+          "sha256": "972bed45f9ed6c6bba31037d6ec4d3f2862b2ac32a4dc892b2056f695ad48f98",
+          "bytes": 23792
+        },
+        {
+          "logical_path": "projectile_sounds/sources/kenney_impact_metal_medium_001.wav",
+          "sha256": "126ed59c7ecd9e3e5c66bb89744535ab6c35ada2bdfc4a02d887895591b1d553",
+          "bytes": 12474
+        },
+        {
+          "logical_path": "projectile_sounds/sources/kenney_impact_metal_medium_003.wav",
+          "sha256": "087b8ba6d989a169e057cec9ee60bdd24d30357b0f9a45f4e1dc529650e7e00f",
+          "bytes": 22222
+        },
+        {
+          "logical_path": "projectile_sounds/sources/kenney_impact_tin_medium_000.wav",
+          "sha256": "24cac43edf403448d4568c5b6cc154e092c754ee0e9a780c78b98e39a4dbb087",
+          "bytes": 13820
+        },
+        {
+          "logical_path": "projectile_sounds/sources/kenney_impact_tin_medium_001.wav",
+          "sha256": "28a4e7728621af7645c1a6b43d750991f95ec22d7040d49bb8f4604ab278ac74",
+          "bytes": 15196
+        },
+        {
+          "logical_path": "projectile_sounds/sources/kenney_impact_tin_medium_003.wav",
+          "sha256": "2ce6dd94aa17373b44691c2d11e0bcce529cf419605192fe0f9552ed47e3929b",
+          "bytes": 18746
+        },
+        {
+          "logical_path": "projectile_sounds/sources/kenney_impact_tin_medium_004.wav",
+          "sha256": "a0338ecc989b290f0b0ea38298ab0cb73c673fde12a4f3c2caa527a1ed373912",
+          "bytes": 17870
+        }
+      ]
+    },
+    {
+      "id": "rubberduck-metal-contacts",
+      "name": "100 CC0 metal and wood SFX",
+      "author": "rubberduck",
+      "license": "CC0 1.0",
+      "source_page": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+      "upstream_archive_sha256": "be6eba63b03409ac0c77787a956b1503a7c186403d04aef9725c52644a4b7878",
+      "provider_provenance": "generators/projectile_sounds/sources/provenance.json",
+      "files": [
+        {
+          "logical_path": "projectile_sounds/sources/rubberduck_metal_hit_01.wav",
+          "sha256": "a0e981bfe62cfc5fe92b9670b3e78e1193ef8f6f729ea852c88ee23afa9ed3f4",
+          "bytes": 23782
+        },
+        {
+          "logical_path": "projectile_sounds/sources/rubberduck_metal_hit_03.wav",
+          "sha256": "b6b8a500425af967a8569fdd9df55b5fcb011074f63ddd20b137eeea9ef8a3e9",
+          "bytes": 34920
+        },
+        {
+          "logical_path": "projectile_sounds/sources/rubberduck_metal_hit_04.wav",
+          "sha256": "5061e93874059d8baec51426dacae98c8008d64a812c051ad539d8990dd921af",
+          "bytes": 33022
+        }
+      ]
+    },
+    {
+      "id": "kenney-stone-contacts",
+      "name": "Impact Sounds mining contacts",
+      "author": "Kenney",
+      "license": "CC0 1.0",
+      "source_page": "https://kenney.nl/assets/impact-sounds",
+      "upstream_archive_sha256": "029d734af1582474edf3a694d1b0cebc97c1c152f2f39fa34d4c2bafc5de77f8",
+      "provider_provenance": "generators/stone_noise_generator/sources/provenance.json",
+      "files": [
+        {
+          "logical_path": "stone_noise_generator/sources/kenney_impact_mining_000.wav",
+          "sha256": "21e98491c0e1cccbbc0cf67d50b12fbfb283cef4af6c67ee82343e34cdbf8d51",
+          "bytes": 82760
+        },
+        {
+          "logical_path": "stone_noise_generator/sources/kenney_impact_mining_001.wav",
+          "sha256": "b94384cb82bb9a7486b4cd828dc56c2a2a94d72a5d8e261257f63cb047078347",
+          "bytes": 76760
+        },
+        {
+          "logical_path": "stone_noise_generator/sources/kenney_impact_mining_002.wav",
+          "sha256": "be8ad433b0c9592e5f4c490278dc912bfcda5bf56b645b3f187b64cf1fc697cd",
+          "bytes": 71050
+        },
+        {
+          "logical_path": "stone_noise_generator/sources/kenney_impact_mining_004.wav",
+          "sha256": "899f00b1fc5b054687003af9ac05b34e7c8068a00fa38e913f6e48f46e8c13fe",
+          "bytes": 73310
+        }
+      ]
+    },
+    {
+      "id": "rubberduck-stone-contacts",
+      "name": "100 CC0 SFX #2 stone contacts",
+      "author": "rubberduck",
+      "license": "CC0 1.0",
+      "source_page": "https://opengameart.org/content/100-cc0-sfx-2",
+      "upstream_archive_sha256": "0fc61b4494e2e893c0c015ced4877b3f689c7d84a48cb61daecd7ddb52db797b",
+      "provider_provenance": "generators/stone_noise_generator/sources/provenance.json",
+      "files": [
+        {
+          "logical_path": "stone_noise_generator/sources/rubberduck_sfx2_stones_01.wav",
+          "sha256": "fff40ec7580b7691f589aa32a4065bf224504a1df70bfb0ffc09226736b5471d",
+          "bytes": 43212
+        },
+        {
+          "logical_path": "stone_noise_generator/sources/rubberduck_sfx2_stones_02.wav",
+          "sha256": "ca718c5e440247f48c8af2106a3f9139c1ddb94b3d2d3b2c35afae0c2572962a",
+          "bytes": 49064
+        },
+        {
+          "logical_path": "stone_noise_generator/sources/rubberduck_sfx2_stones_03.wav",
+          "sha256": "d3bd5581e70325e953c69b9a28b18fbd62854d16d3d8989f4490fb4db565db84",
+          "bytes": 47222
+        }
+      ]
+    },
+    {
+      "id": "independent-nu-body-impacts",
+      "name": "37 hits/punches",
+      "author": "Independent.nu",
+      "license": "CC0 1.0",
+      "source_page": "https://opengameart.org/content/37-hitspunches",
+      "upstream_archive_sha256": "641c65d2e1a00002171c23e2c6fa14e925ae4c12db09d3f79d130a4538916032",
+      "provider_provenance": "generators/unarmed_foley_generator/sources/provenance.json",
+      "files": [
+        {
+          "logical_path": "unarmed_foley_generator/sources/independent_nu_hit_07.wav",
+          "sha256": "96859017e07d0299170435ae9a3e188acb14fce36bf0b46b18422f497887313f",
+          "bytes": 99244
+        },
+        {
+          "logical_path": "unarmed_foley_generator/sources/independent_nu_hit_20.wav",
+          "sha256": "ff6b05f98464746526fdd2b25160eec7a9f76c98a5a2d10c32c9644ed8f1286c",
+          "bytes": 106156
+        }
+      ]
+    }
+  ]
+}

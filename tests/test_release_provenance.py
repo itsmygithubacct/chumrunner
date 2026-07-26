@@ -33,7 +33,7 @@ class ReleaseProvenanceTests(unittest.TestCase):
         report = PROVENANCE.check_source(ROOT, self.policy)
         self.assertGreater(report["files"], 100)
         self.assertEqual(report["licenses"], 14)
-        self.assertEqual(report["records"], 3)
+        self.assertEqual(report["records"], 4)
 
     def test_rejects_forbidden_documentation_phrase(self) -> None:
         with self.assertRaisesRegex(ValueError, "public documentation phrase"):

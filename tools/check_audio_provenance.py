@@ -40,7 +40,11 @@ RECIPE_KEYS = {
 LICENSED_KEYS = {
     "ledger",
     "ledger_sha256",
+    "source_lock",
+    "source_lock_sha256",
+    "source_lock_collections",
     "transformations",
+    "transformations_sha256",
     "allowed_licenses",
     "source_policy",
     "collections",
@@ -66,7 +70,7 @@ EXPECTED_AUDIO = {
 EXPECTED_RECIPE_DATA = {
     "core-noir": {
         "manifest": "assets/audio/core/noir/manifest.json",
-        "manifest_sha256": "7e75a9b52e523c0b795dff361fb7bb62fb955bb9ee1431ccb0c05254cd3d154c",
+        "manifest_sha256": "17494fadb7ccd0c3dd1f814b9d4f188bea12610c26e78d0072b52594a9ecf5fa",
         "generator": "cyberpunk_sound_generator",
         "command": "pack",
         "artifact_count": 64,
@@ -77,7 +81,7 @@ EXPECTED_RECIPE_DATA = {
             "--style",
             "noir",
             "--foley-mix",
-            "0.35",
+            "0.92",
             "--out",
             "assets/audio",
         ],
@@ -162,18 +166,22 @@ EXPECTED_RECIPE_DATA = {
 }
 EXPECTED_LICENSED = {
     "ledger": "assets/audio/source-provenance.json",
-    "ledger_sha256": "eb0b980f15a6da768661433f80689d42568b224cff887713a96a9cb86e0bdbb1",
+    "ledger_sha256": "7153574901c720ee4d49200928ae67253b6e06ffae216fd9a56b8d6f250cd6cc",
+    "source_lock": "assets/audio/recording-source-lock.json",
+    "source_lock_sha256": "5643ac69bb81ccf22187deb03d27386c228f213eb782cbe54f17e42382662aa0",
+    "source_lock_collections": 8,
     "transformations": "assets/audio/foley-transformations.json",
+    "transformations_sha256": "15e952c5fefcd3358b9221fffed2932350c3082615e85219cae99b55afa03e4b",
     "allowed_licenses": ["CC0 1.0", "Public Domain"],
     "source_policy": "CC0 1.0 or public domain only",
-    "collections": 2,
-    "source_inventory": 4,
-    "used_sources": 2,
+    "collections": 6,
+    "source_inventory": 42,
+    "used_sources": 29,
 }
 EXPECTED_RELEASE = {
     "source_wavs": 85,
-    "recipe_only_wavs": 83,
-    "recipe_with_foley_wavs": 2,
+    "recipe_only_wavs": 75,
+    "recipe_with_foley_wavs": 10,
     "manifests": 6,
     "reject_untracked_audio": True,
     "archive_scan": True,
@@ -224,13 +232,13 @@ EXPECTED_SOURCE_RECORDS = {
 EXPECTED_ARTIFACT_USES = {
     "assets/audio/core/noir/interface/terminal_key.wav": {
         "source": "computer_sounds_generator/sources/key_cc0.wav",
-        "foley_mix": 0.35,
-        "output_sha256": "c9ce39a43d777c16636b2a7d355837405834cf9a6bfc5bb46b7f82e631ceb920",
+        "foley_mix": 0.92,
+        "output_sha256": "f1db9257dbcb43b33325c1734f321ea9bf5a91b86c969a923520e5cc74544188",
     },
     "assets/audio/core/noir/cyberware/implant_activate.wav": {
         "source": "cyberpunk_sound_generator/sources/derjuli_servo_impulse_03.wav",
-        "foley_mix": 0.35,
-        "output_sha256": "c521c3c3fb1bac9f7b968806d7f01221faaa694a6e71611e822ae05b013a6571",
+        "foley_mix": 0.92,
+        "output_sha256": "76c3d0d14c0a5bff38b0f0729321f2d526168523bc57b2e976c092fd1fd49ccd",
     },
 }
 
@@ -244,7 +252,8 @@ class AudioInventory:
         recipe_only: int,
         with_foley: int,
         manifests: list[str],
-        collections: int,
+        provider_groups: int,
+        source_collections: int,
         used_sources: int,
     ) -> None:
         self.assets = assets
@@ -252,7 +261,8 @@ class AudioInventory:
         self.recipe_only = recipe_only
         self.with_foley = with_foley
         self.manifests = manifests
-        self.collections = collections
+        self.provider_groups = provider_groups
+        self.source_collections = source_collections
         self.used_sources = used_sources
 
 
@@ -372,11 +382,19 @@ def validate_policy(value: object) -> dict[str, Any]:
         fail("licensed source contract differs")
     safe_relative(licensed["ledger"], "source ledger", suffix=".json")
     safe_relative(
+        licensed["source_lock"], "recording source lock", suffix=".json"
+    )
+    safe_relative(
         licensed["transformations"],
         "source transformations",
         suffix=".json",
     )
     valid_sha(licensed["ledger_sha256"], "source ledger hash")
+    valid_sha(licensed["source_lock_sha256"], "recording source lock hash")
+    valid_sha(
+        licensed["transformations_sha256"],
+        "recording transformation hash",
+    )
     release = exact_object(policy["release"], RELEASE_KEYS, "audio release")
     if release != EXPECTED_RELEASE:
         fail("audio release contract differs")
@@ -556,15 +574,148 @@ def ledger_source_paths(ledger: object) -> set[str]:
         fail("audio source ledger inventory differs")
     allowed = set(EXPECTED_LICENSED["allowed_licenses"])
     for index, collection in enumerate(collections):
+        source_page = collection.get("source_page")
+        owner_provenance = collection.get("owner_provenance")
+        source_page_is_valid = (
+            isinstance(source_page, str)
+            and (
+                source_page.startswith("https://")
+                or (
+                    isinstance(owner_provenance, str)
+                    and source_page == f"See {owner_provenance}"
+                )
+            )
+        )
         if (
             collection.get("license") not in allowed
             or not isinstance(collection.get("author"), str)
             or not collection["author"]
-            or not isinstance(collection.get("source_page"), str)
-            or not collection["source_page"].startswith("https://")
+            or not source_page_is_valid
         ):
             fail(f"audio source collection {index} is incomplete")
     return set(inventory)
+
+
+def inspect_source_lock(
+    source_lock: object, allowed_licenses: list[str]
+) -> tuple[dict[str, dict[str, Any]], int]:
+    expected_policy = (
+        "Every recording referenced by a shipped manifest is locked here by "
+        "logical path, converted-file SHA-256, byte count, author, license, "
+        "and public source page."
+    )
+    if (
+        not isinstance(source_lock, dict)
+        or set(source_lock) != {
+            "schema_version",
+            "policy",
+            "reviewed_utc",
+            "generator_asset_catalog_sha256",
+            "collections",
+        }
+        or source_lock.get("schema_version") != 1
+        or source_lock.get("policy") != expected_policy
+        or source_lock.get("reviewed_utc") != "2026-07-26"
+        or source_lock.get("generator_asset_catalog_sha256")
+        != "9ce7e82164c592b761bdd611aaf0c3e483fb6c11cafa1664153a042a70c9b932"
+    ):
+        fail("recording source lock metadata differs")
+    valid_sha(
+        source_lock["generator_asset_catalog_sha256"],
+        "recording source asset catalog hash",
+    )
+    collections = source_lock.get("collections")
+    if (
+        not isinstance(collections, list)
+        or len(collections) != EXPECTED_LICENSED["source_lock_collections"]
+        or any(not isinstance(item, dict) for item in collections)
+    ):
+        fail("recording source lock collection count differs")
+    allowed = set(allowed_licenses)
+    identifiers: set[str] = set()
+    records: dict[str, dict[str, Any]] = {}
+    common_keys = {
+        "id",
+        "name",
+        "author",
+        "license",
+        "source_page",
+        "provider_provenance",
+        "files",
+    }
+    for index, collection in enumerate(collections):
+        hash_keys = set(collection) & {
+            "upstream_master_sha256",
+            "upstream_archive_sha256",
+        }
+        if (
+            len(hash_keys) != 1
+            or set(collection) != common_keys | hash_keys
+            or not isinstance(collection.get("id"), str)
+            or not collection["id"]
+            or collection["id"] in identifiers
+            or not isinstance(collection.get("name"), str)
+            or not collection["name"]
+            or not isinstance(collection.get("author"), str)
+            or not collection["author"]
+            or collection.get("license") not in allowed
+            or not isinstance(collection.get("source_page"), str)
+            or not collection["source_page"].startswith("https://")
+        ):
+            fail(f"recording source collection {index} differs")
+        identifiers.add(collection["id"])
+        upstream_hash = collection[next(iter(hash_keys))]
+        valid_sha(
+            upstream_hash,
+            f"recording source collection {index} upstream hash",
+        )
+        safe_relative(
+            collection.get("provider_provenance"),
+            f"recording source collection {index} provider provenance",
+            suffix=".json",
+        )
+        files = collection.get("files")
+        if (
+            not isinstance(files, list)
+            or not files
+            or any(
+                not isinstance(record, dict)
+                or set(record) != {"logical_path", "sha256", "bytes"}
+                for record in files
+            )
+        ):
+            fail(f"recording source collection {index} files differ")
+        for record_index, record in enumerate(files):
+            logical = safe_relative(
+                record["logical_path"],
+                f"recording source {index}:{record_index}",
+                suffix=".wav",
+            )
+            if (
+                len(logical.parts) != 3
+                or logical.parts[1] != "sources"
+                or logical.as_posix() in records
+                or type(record["bytes"]) is not int
+                or record["bytes"] <= 44
+            ):
+                fail(
+                    f"recording source {index}:{record_index} identity differs"
+                )
+            valid_sha(
+                record["sha256"],
+                f"recording source {index}:{record_index} hash",
+            )
+            records[logical.as_posix()] = {
+                **record,
+                "collection": collection["id"],
+                "author": collection["author"],
+                "license": collection["license"],
+                "source_page": collection["source_page"],
+                "provider_provenance": collection["provider_provenance"],
+            }
+    if len(records) != EXPECTED_LICENSED["used_sources"]:
+        fail("recording source lock file count differs")
+    return records, len(collections)
 
 
 def inspect_transformations(
@@ -655,7 +806,7 @@ def validate_source_chain(
     policy: dict[str, Any],
     assets: dict[str, str],
     artifact_sources: dict[str, list[str]],
-) -> tuple[int, int]:
+) -> tuple[int, int, int]:
     licensed = policy["licensed_sources"]
     ledger_path = root / safe_relative(
         licensed["ledger"], "source ledger", suffix=".json"
@@ -664,11 +815,29 @@ def validate_source_chain(
         fail("audio source ledger checksum differs")
     ledger = load_json(ledger_path, "audio source ledger")
     available = ledger_source_paths(ledger)
+    source_lock_path = root / safe_relative(
+        licensed["source_lock"],
+        "recording source lock",
+        suffix=".json",
+    )
+    if sha256_file(source_lock_path) != licensed["source_lock_sha256"]:
+        fail("recording source lock checksum differs")
+    locked_sources, locked_collections = inspect_source_lock(
+        load_json(source_lock_path, "recording source lock"),
+        licensed["allowed_licenses"],
+    )
+    if locked_collections != licensed["source_lock_collections"]:
+        fail("recording source lock collection contract differs")
     transformations_path = root / safe_relative(
         licensed["transformations"],
         "Foley transformations",
         suffix=".json",
     )
+    if (
+        sha256_file(transformations_path)
+        != licensed["transformations_sha256"]
+    ):
+        fail("recording transformation checksum differs")
     source_records, uses = inspect_transformations(
         load_json(transformations_path, "Foley transformations")
     )
@@ -679,6 +848,8 @@ def validate_source_chain(
         if (
             record["license"] not in licensed["allowed_licenses"]
             or record["author"] != expected["author"]
+            or locked_sources.get(source, {}).get("sha256")
+            != expected["excerpt_sha256"]
         ):
             fail(f"Foley source license identity differs: {source}")
     discovered_uses = {
@@ -686,17 +857,116 @@ def validate_source_chain(
         for artifact, source_list in artifact_sources.items()
         if source_list
     }
-    if set(discovered_uses) != set(uses):
-        fail("manifest Foley artifact inventory differs")
-    for artifact, source_list in discovered_uses.items():
-        use = uses[artifact]
+    unknown_sources = {
+        source
+        for source_list in discovered_uses.values()
+        for source in source_list
+        if source not in available
+    }
+    if unknown_sources:
+        fail(
+            "manifest Foley source chain differs; "
+            f"unknown={sorted(unknown_sources)}"
+        )
+    if not set(uses).issubset(discovered_uses):
+        fail("manifest Foley transformation inventory differs")
+    for artifact, use in uses.items():
+        source_list = discovered_uses[artifact]
         if (
             source_list != [use["source"]]
             or use["source"] not in source_records
             or assets.get(artifact) != use["output_sha256"]
         ):
             fail(f"manifest Foley source chain differs: {artifact}")
-    return len(source_records), len(uses)
+    used_sources = {
+        source
+        for source_list in discovered_uses.values()
+        for source in source_list
+    }
+    if set(locked_sources) != used_sources:
+        fail("recording source lock does not match shipped source use")
+    return len(used_sources), len(discovered_uses), locked_collections
+
+
+def validate_generator_sources(
+    generator_root: Path,
+    project_root: Path,
+    policy: dict[str, Any],
+) -> int:
+    licensed = policy["licensed_sources"]
+    source_lock_path = project_root / safe_relative(
+        licensed["source_lock"],
+        "recording source lock",
+        suffix=".json",
+    )
+    source_lock = load_json(source_lock_path, "recording source lock")
+    locked_sources, _ = inspect_source_lock(
+        source_lock,
+        licensed["allowed_licenses"],
+    )
+    package_root = generator_root.resolve() / "python_sound_generator"
+    catalog_path = package_root / "assets/catalog.json"
+    if not catalog_path.is_file() or catalog_path.is_symlink():
+        fail("generator asset catalog is missing, non-regular, or linked")
+    if (
+        sha256_file(catalog_path)
+        != source_lock["generator_asset_catalog_sha256"]
+    ):
+        fail("generator asset catalog checksum differs")
+    catalog = load_json(catalog_path, "generator asset catalog")
+    if (
+        not isinstance(catalog, dict)
+        or set(catalog)
+        != {"schema_version", "algorithm", "description", "aliases"}
+        or catalog.get("schema_version") != 1
+        or catalog.get("algorithm") != "sha256"
+        or not isinstance(catalog.get("aliases"), dict)
+    ):
+        fail("generator asset catalog metadata differs")
+    aliases = catalog["aliases"]
+    for logical_name, expected in locked_sources.items():
+        logical = safe_relative(
+            logical_name,
+            "locked generator source",
+            suffix=".wav",
+        )
+        provenance = package_root / safe_relative(
+            expected["provider_provenance"],
+            "generator source provenance",
+            suffix=".json",
+        )
+        if not provenance.is_file() or provenance.is_symlink():
+            fail(
+                "generator source provenance is missing, non-regular, "
+                f"or linked: {logical_name}"
+            )
+        direct = package_root / "generators" / logical
+        if direct.is_file() and not direct.is_symlink():
+            source_path = direct
+        else:
+            alias = aliases.get(logical_name)
+            if (
+                not isinstance(alias, dict)
+                or set(alias) != {"sha256", "file", "bytes", "provenance"}
+                or alias.get("sha256") != expected["sha256"]
+                or alias.get("bytes") != expected["bytes"]
+                or alias.get("provenance")
+                != expected["provider_provenance"]
+            ):
+                fail(f"generator source catalog record differs: {logical_name}")
+            source_path = package_root / "assets" / safe_relative(
+                alias["file"],
+                "generator source asset",
+                suffix=".wav",
+            )
+        if (
+            not source_path.is_file()
+            or source_path.is_symlink()
+            or source_path.stat().st_size != expected["bytes"]
+            or sha256_file(source_path) != expected["sha256"]
+        ):
+            fail(f"generator source bytes differ: {logical_name}")
+    return len(locked_sources)
 
 
 def require_tokens(source: str, tokens: tuple[str, ...], label: str) -> None:
@@ -733,9 +1003,11 @@ def validate_project_wiring(root: Path, policy: dict[str, Any]) -> None:
         (
             "# Audio Provenance and Release Inventory",
             "85 mono 44.1 kHz signed 16-bit PCM WAV files",
-            "Eighty-three shipped WAVs are entirely procedural",
+            "Seventy-five shipped WAVs are entirely procedural",
+            "29 exact recording inputs",
+            "assets/audio/recording-source-lock.json",
             "byte-for-byte reproducible",
-            "CC0 1.0 physical layer",
+            "CC0 1.0 physical layers",
             "assets/audio/foley-transformations.json",
             "make test-audio-provenance",
             "finished archive",
@@ -765,6 +1037,7 @@ def validate_project_wiring(root: Path, policy: dict[str, Any]) -> None:
         "docs/audio-provenance.md",
         "packaging/audio-provenance-policy.json",
         "assets/audio/foley-transformations.json",
+        "assets/audio/recording-source-lock.json",
         "assets/audio/adaptive/manifest.json",
         "tools/generate_adaptive_audio.py",
     ):
@@ -782,6 +1055,7 @@ def validate_project_wiring(root: Path, policy: dict[str, Any]) -> None:
         "docs/audio-provenance.md",
         "packaging/audio-provenance-policy.json",
         "assets/audio/foley-transformations.json",
+        "assets/audio/recording-source-lock.json",
         "assets/audio/source-provenance.json",
         "tools/generate_adaptive_audio.py",
         *(recipe["manifest"] for recipe in policy["recipes"]),
@@ -800,6 +1074,7 @@ def validate_project_wiring(root: Path, policy: dict[str, Any]) -> None:
         "assets/audio/core/noir/manifest.json",
         "assets/audio/source-provenance.json",
         "assets/audio/foley-transformations.json",
+        "assets/audio/recording-source-lock.json",
         "assets/audio/adaptive/manifest.json",
         "tools/generate_adaptive_audio.py",
         "docs/audio-provenance.md",
@@ -831,7 +1106,7 @@ def check_source(root: Path, policy: dict[str, Any]) -> AudioInventory:
         validate_wav(path, relative)
         if sha256_file(path) != digest:
             fail(f"audio artifact checksum differs: {relative}")
-    used_sources, with_foley = validate_source_chain(
+    used_sources, with_foley, source_collections = validate_source_chain(
         root, policy, assets, artifact_sources
     )
     recipe_only = sum(not sources for sources in artifact_sources.values())
@@ -851,7 +1126,8 @@ def check_source(root: Path, policy: dict[str, Any]) -> AudioInventory:
         recipe_only=recipe_only,
         with_foley=with_foley,
         manifests=manifests,
-        collections=policy["licensed_sources"]["collections"],
+        provider_groups=policy["licensed_sources"]["collections"],
+        source_collections=source_collections,
         used_sources=used_sources,
     )
 
@@ -908,6 +1184,7 @@ def check_archive(
     support = {
         *inventory.manifests,
         policy["licensed_sources"]["ledger"],
+        policy["licensed_sources"]["source_lock"],
         policy["licensed_sources"]["transformations"],
         policy["release"]["document"],
         policy_path.resolve().relative_to(root).as_posix(),
@@ -967,10 +1244,29 @@ def main() -> int:
         type=Path,
         help="optional finished release archive to compare",
     )
+    parser.add_argument(
+        "--generator-root",
+        type=Path,
+        help="optional python-sound-generator checkout to verify source bytes",
+    )
     args = parser.parse_args()
     try:
         inventory, archive = check(
             args.policy, args.project_root, args.archive
+        )
+        generator_sources = (
+            validate_generator_sources(
+                args.generator_root,
+                args.project_root.resolve(),
+                validate_policy(
+                    load_json(
+                        args.policy.resolve(),
+                        "audio provenance policy",
+                    )
+                ),
+            )
+            if args.generator_root is not None
+            else None
         )
     except (OSError, ValueError) as error:
         print(f"FAIL audio-provenance: {error}", file=sys.stderr)
@@ -980,15 +1276,22 @@ def main() -> int:
         if archive is not None
         else ""
     )
+    generator_text = (
+        f" generator_sources={generator_sources}"
+        if generator_sources is not None
+        else ""
+    )
     print(
         "PASS audio-provenance "
         f"wavs={len(inventory.assets)} "
         f"recipes={inventory.recipe_only} "
         f"foley={inventory.with_foley} "
         f"sources={inventory.used_sources} "
-        f"collections={inventory.collections} "
+        f"providers={inventory.provider_groups} "
+        f"source_collections={inventory.source_collections} "
         f"manifests={len(inventory.manifests)}"
         f"{archive_text}"
+        f"{generator_text}"
     )
     return 0
 

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "policy": "Only recording layers used by shipped WAVs are listed; every source must be CC0 1.0 or public domain.",
+  "policy": "Project-local recording transformations are pinned here; all recording inputs used by shipped WAVs are pinned by assets/audio/recording-source-lock.json and each artifact's manifest source list. Every source must be CC0 1.0 or public domain.",
   "sources": [
     {
       "logical_path": "computer_sounds_generator/sources/key_cc0.wav",
@@ -57,15 +57,15 @@
       "artifact": "assets/audio/core/noir/interface/terminal_key.wav",
       "recipe_manifest": "assets/audio/core/noir/manifest.json",
       "source": "computer_sounds_generator/sources/key_cc0.wav",
-      "foley_mix": 0.35,
-      "output_sha256": "c9ce39a43d777c16636b2a7d355837405834cf9a6bfc5bb46b7f82e631ceb920"
+      "foley_mix": 0.92,
+      "output_sha256": "f1db9257dbcb43b33325c1734f321ea9bf5a91b86c969a923520e5cc74544188"
     },
     {
       "artifact": "assets/audio/core/noir/cyberware/implant_activate.wav",
       "recipe_manifest": "assets/audio/core/noir/manifest.json",
       "source": "cyberpunk_sound_generator/sources/derjuli_servo_impulse_03.wav",
-      "foley_mix": 0.35,
-      "output_sha256": "c521c3c3fb1bac9f7b968806d7f01221faaa694a6e71611e822ae05b013a6571"
+      "foley_mix": 0.92,
+      "output_sha256": "76c3d0d14c0a5bff38b0f0729321f2d526168523bc57b2e976c092fd1fd49ccd"
     }
   ]
 }

@@ -47,6 +47,11 @@ class AudioProvenanceTests(unittest.TestCase):
                 ROOT / cls.policy["licensed_sources"]["ledger"]
             ).read_text(encoding="utf-8")
         )
+        cls.source_lock = json.loads(
+            (
+                ROOT / cls.policy["licensed_sources"]["source_lock"]
+            ).read_text(encoding="utf-8")
+        )
 
     def write_audio_archive(
         self, path: Path, *, extra: tuple[str, bytes] | None = None
@@ -54,6 +59,7 @@ class AudioProvenanceTests(unittest.TestCase):
         support = {
             *self.inventory.manifests,
             self.policy["licensed_sources"]["ledger"],
+            self.policy["licensed_sources"]["source_lock"],
             self.policy["licensed_sources"]["transformations"],
             self.policy["release"]["document"],
             POLICY_PATH.relative_to(ROOT).as_posix(),
@@ -77,10 +83,11 @@ class AudioProvenanceTests(unittest.TestCase):
 
     def test_current_policy_accounts_for_every_shipped_wav(self) -> None:
         self.assertEqual(len(self.inventory.assets), 85)
-        self.assertEqual(self.inventory.recipe_only, 83)
-        self.assertEqual(self.inventory.with_foley, 2)
-        self.assertEqual(self.inventory.used_sources, 2)
-        self.assertEqual(self.inventory.collections, 2)
+        self.assertEqual(self.inventory.recipe_only, 75)
+        self.assertEqual(self.inventory.with_foley, 10)
+        self.assertEqual(self.inventory.used_sources, 29)
+        self.assertEqual(self.inventory.provider_groups, 6)
+        self.assertEqual(self.inventory.source_collections, 8)
         self.assertEqual(len(self.inventory.manifests), 6)
 
     def test_rejects_recipe_contract_drift(self) -> None:
@@ -155,6 +162,32 @@ class AudioProvenanceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ledger inventory differs"):
             AUDIO.ledger_source_paths(changed)
 
+    def test_rejects_recording_source_lock_duplicates(self) -> None:
+        changed = copy.deepcopy(self.source_lock)
+        changed["collections"][1]["files"][0]["logical_path"] = (
+            changed["collections"][0]["files"][0]["logical_path"]
+        )
+        with self.assertRaisesRegex(ValueError, "identity differs"):
+            AUDIO.inspect_source_lock(
+                changed,
+                self.policy["licensed_sources"]["allowed_licenses"],
+            )
+
+    def test_rejects_recording_source_lock_license_drift(self) -> None:
+        changed = copy.deepcopy(self.source_lock)
+        changed["collections"][0]["license"] = "unknown"
+        with self.assertRaisesRegex(ValueError, "collection 0 differs"):
+            AUDIO.inspect_source_lock(
+                changed,
+                self.policy["licensed_sources"]["allowed_licenses"],
+            )
+
+    def test_rejects_recording_source_lock_policy_hash_drift(self) -> None:
+        changed = copy.deepcopy(self.policy_source)
+        changed["licensed_sources"]["source_lock_sha256"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "source contract differs"):
+            AUDIO.validate_policy(changed)
+
     def test_rejects_untracked_source_audio(self) -> None:
         expected = set(self.inventory.assets)
         with self.assertRaisesRegex(ValueError, "source audio inventory mismatch"):
@@ -190,7 +223,7 @@ class AudioProvenanceTests(unittest.TestCase):
                 self.inventory,
             )
             self.assertEqual(report["audio"], 85)
-            self.assertEqual(report["support"], 12)
+            self.assertEqual(report["support"], 13)
 
     def test_archive_rejects_untracked_audio(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
