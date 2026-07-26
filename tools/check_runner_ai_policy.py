@@ -451,7 +451,7 @@ def validate(
             "test-runner-ai:",
             "./$(BIN) --runner-ai-test",
             "runner-ai-policy:",
-            "chumrunner-0.62.0.tar.gz",
+            "chumrunner-0.63.0.tar.gz",
         ),
         "runner AI build wiring",
     )
@@ -459,8 +459,8 @@ def validate(
         ci_source,
         (
             "run: make release-gate",
-            "dist/chumrunner-0.62.0.tar.gz",
-            "dist/chumrunner-0.62.0.tar.gz.sha256",
+            "dist/chumrunner-0.63.0.tar.gz",
+            "dist/chumrunner-0.63.0.tar.gz.sha256",
         ),
         "runner AI CI wiring",
     )

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "contract": "chumrunner-content-breadth-v1",
-  "release": "0.62.0",
+  "release": "0.63.0",
   "spells": {
     "records": 18,
     "roles": [
