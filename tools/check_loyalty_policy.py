@@ -125,7 +125,7 @@ EXPECTED_THRESHOLDS = [
     },
 ]
 EXPECTED_PERSISTENCE = {
-    "save_version": 12,
+    "save_version": 13,
     "payload_bytes": 4096,
     "field": "crew[].loyalty",
     "roundtrips": 1,

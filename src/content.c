@@ -189,6 +189,8 @@ bool game_content_validate(char *error, size_t error_size)
     int area_kind_counts[4] = {0, 0, 0, 0};
     int spell_role_counts[6] = {0, 0, 0, 0, 0, 0};
     int enemy_role_counts[CHUM_ENEMY_ROLE_COUNT] = {0};
+    int contact_role_counts[CHUM_CONTACT_ROLE_COUNT] = {0};
+    int contact_visit_discoveries = 0;
     uint32_t enemy_role_tactics[CHUM_ENEMY_ROLE_COUNT] = {0u};
     size_t area_link_count = 0u;
     size_t area_action_count = 0u;
@@ -558,6 +560,10 @@ bool game_content_validate(char *error, size_t error_size)
         if (!contact || !contact->id || !contact->name ||
             contact->kind < CHUM_CONTACT_BROKER ||
             contact->kind > CHUM_CONTACT_LEAD ||
+            contact->role < CHUM_CONTACT_ROLE_BROKER ||
+            contact->role > CHUM_CONTACT_ROLE_INFORMATION ||
+            ((contact->kind == CHUM_CONTACT_RUNNER) !=
+             (contact->role == CHUM_CONTACT_ROLE_RUNNER)) ||
             !game_content_faction(contact->faction_id) ||
             !game_content_area(contact->area_id) ||
             contact->minimum_reputation < -10 ||
@@ -569,7 +575,19 @@ bool game_content_validate(char *error, size_t error_size)
              contact->ai_profile_id != -1))
             return content_fail(error, error_size,
                                 "compiled contact metadata invalid");
+        contact_role_counts[(int)contact->role]++;
+        if (contact->discover_on_visit)
+            contact_visit_discoveries++;
     }
+    for (index = 0; index < CHUM_CONTACT_ROLE_COUNT; ++index)
+        if (contact_role_counts[index] == 0)
+            return content_fail(
+                error, error_size,
+                "compiled contact role coverage is incomplete");
+    if (contact_visit_discoveries != 12)
+        return content_fail(
+            error, error_size,
+            "compiled contact discovery coverage is incomplete");
     for (index = 0; index < CHUM_CLUE_COUNT; ++index) {
         const chum_clue *clue = game_content_clue(index);
         if (!clue || !clue->id || !clue->title || !clue->summary ||

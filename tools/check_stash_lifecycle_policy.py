@@ -123,7 +123,7 @@ EXPECTED_PROTECTED = [
     },
 ]
 EXPECTED_SAVE = {
-    "current_version": 12,
+    "current_version": 13,
     "payload_bytes": 4096,
     "legacy_version": 6,
     "legacy_shared_consumables": "preserved",
@@ -489,7 +489,7 @@ def validate(
             "stash_lifecycle_test(",
             "--stash-lifecycle-test",
             "PASS stash-lifecycle",
-            "0.56.0",
+            "0.57.0",
         ),
         "stash lifecycle CLI",
     )

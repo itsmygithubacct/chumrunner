@@ -50,7 +50,7 @@ class SaveBoundaryPolicyTests(unittest.TestCase):
         self.assertEqual(
             self.validate(),
             {
-                "format_version": 12,
+                "format_version": 13,
                 "state_fields": 142,
                 "persistent_state_fields": 110,
                 "transient_state_fields": 32,

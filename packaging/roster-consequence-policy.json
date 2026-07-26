@@ -158,7 +158,7 @@
     "lost-inventory"
   ],
   "save_contract": {
-    "version": 12,
+    "version": 13,
     "bytes": 4096,
     "runner_state_encoding": "existing-int32",
     "configuration_encoding": "consequence-flags-bit-31",

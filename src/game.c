@@ -6,7 +6,8 @@
 #include <string.h>
 
 #define GAME_SAVE_MAGIC UINT32_C(0x4d554843)
-#define GAME_SAVE_VERSION UINT32_C(12)
+#define GAME_SAVE_VERSION UINT32_C(13)
+#define GAME_V12_VERSION UINT32_C(12)
 #define GAME_V11_VERSION UINT32_C(11)
 #define GAME_V10_VERSION UINT32_C(10)
 #define GAME_V9_VERSION UINT32_C(9)
@@ -32,6 +33,9 @@
 #define GAME_V10_STATE_BYTES 2120u
 #define GAME_V11_STATE_BYTES 2376u
 #define GAME_V12_STATE_BYTES 2384u
+#define GAME_V13_STATE_BYTES 2432u
+#define GAME_V12_CONTACT_COUNT 12
+#define GAME_CONTACT_REPUTATION_OFFSET 1084u
 #define GAME_V2_BYTES 160u
 #define GAME_V2_VERSION UINT32_C(2)
 #define GAME_LEGACY_MAGIC UINT32_C(0x3147524b)
@@ -74,6 +78,8 @@ static void normalize_migrated_infiltration(game_state *game);
 static void normalize_migrated_specials(game_state *game);
 static void normalize_migrated_matrix(game_state *game);
 static void normalize_migrated_dialogue_choices(game_state *game);
+static void collapse_current_contact_reputation(
+    uint8_t payload[GAME_SAVE_BYTES]);
 static bool add_stun(game_state *game, int target_index, int amount);
 static bool member_conscious(const chum_crew_member *member);
 static bool crew_alive(const game_state *game);
@@ -735,6 +741,27 @@ static int area_district_id(int area_id)
 static int current_district_id(const game_state *game)
 {
     return area_district_id(game ? game->area_id : -1);
+}
+
+static int discover_district_contacts(
+    game_state *game, int district_id)
+{
+    int discovered = 0;
+    int index;
+    if (!game || district_id < 0 ||
+        district_id >= CHUM_DISTRICT_COUNT)
+        return 0;
+    for (index = 0; index < CHUM_CONTACT_COUNT; ++index) {
+        const chum_contact *contact = game_content_contact(index);
+        uint32_t bit = UINT32_C(1) << (unsigned int)index;
+        if (!contact || !contact->discover_on_visit ||
+            contact->area_id != district_id ||
+            (game->contact_mask & bit) != 0u)
+            continue;
+        game->contact_mask |= bit;
+        discovered++;
+    }
+    return discovered;
 }
 
 static bool game_in_district(const game_state *game, int district_id)
@@ -4043,6 +4070,7 @@ void game_init(game_state *game)
         (UINT32_C(1) << 8) |
         (UINT32_C(1) << 9) |
         (UINT32_C(1) << 10);
+    (void)discover_district_contacts(game, game->area_id);
     game->map_mask = UINT32_C(1);
     game->terminal_section = CHUM_TERMINAL_ACTIVE;
     game->facility_area = -1;
@@ -4953,6 +4981,8 @@ static game_event transition_area_link(
     const chum_area *destination;
     int source_district;
     int destination_district;
+    int discovered_contacts;
+    char contact_notice[64];
     bool district_crossing;
     if (!game || !link) return GAME_EVENT_NONE;
     destination = game_content_area(link->destination_area);
@@ -4994,19 +5024,29 @@ static game_event transition_area_link(
     game->area_id = link->destination_area;
     game->map_mask |=
         UINT32_C(1) << (unsigned int)link->destination_area;
+    discovered_contacts =
+        discover_district_contacts(game, destination_district);
     game->player_x = link->destination_x;
     game->player_y = link->destination_y;
     if (district_crossing) game_advance_campaign_time(game, 1);
     if (active_target_area(game) == destination_district &&
         game->facility_area != destination_district)
         prepare_facility(game, destination_district);
+    contact_notice[0] = '\0';
+    if (discovered_contacts > 0)
+        (void)snprintf(
+            contact_notice, sizeof contact_notice,
+            " %d local contact%s added to the pocket terminal.",
+            discovered_contacts,
+            discovered_contacts == 1 ? "" : "s");
     (void)snprintf(
         game->message, sizeof game->message,
-        "Entered %s. %s",
+        "Entered %s. %s%s",
         destination->name,
         district_crossing ?
         "Routes, time, and heat carry across districts." :
-        "The local interior shares its district state.");
+        "The local interior shares its district state.",
+        contact_notice);
     return GAME_EVENT_CONFIRM;
 }
 
@@ -6294,7 +6334,7 @@ int game_dialogue_recorded_choice(const game_state *game, int dialogue_id)
     /*
      * The finale is the only four-route dialogue. Its loud fourth route uses
      * the existing dialogue/consequence flags while the first three retain
-     * the stable two-bit history encoding used by v12 saves.
+     * the stable two-bit history encoding used by v12 and later saves.
      */
     if (dialogue_id == CHUM_DIALOGUE_COUNT - 1 && encoded == 0u &&
         (game->dialogue_flags &
@@ -9465,6 +9505,22 @@ static bool read_contract(const uint8_t *payload, size_t size,
             (contract->outcome = (chum_contract_outcome)outcome), true);
 }
 
+static void collapse_current_contact_reputation(
+    uint8_t payload[GAME_SAVE_BYTES])
+{
+    size_t extension =
+        (size_t)(CHUM_CONTACT_COUNT - GAME_V12_CONTACT_COUNT) * 4u;
+    size_t old_tail =
+        GAME_CONTACT_REPUTATION_OFFSET +
+        (size_t)GAME_V12_CONTACT_COUNT * 4u;
+    size_t current_tail = old_tail + extension;
+    if (!payload || extension == 0u) return;
+    (void)memmove(
+        payload + old_tail, payload + current_tail,
+        GAME_SAVE_BYTES - current_tail);
+    (void)memset(payload + GAME_SAVE_BYTES - extension, 0, extension);
+}
+
 size_t game_save_encode(const game_state *game,
                         uint8_t payload[GAME_SAVE_BYTES])
 {
@@ -9662,7 +9718,7 @@ size_t game_save_encode(const game_state *game,
     write_u32(payload, &offset, game->dialogue_choice_history);
     WRITE_STATE_INT(dialogue_cursor);
 #undef WRITE_STATE_INT
-    return offset == GAME_V12_STATE_BYTES ? GAME_SAVE_BYTES : 0u;
+    return offset == GAME_V13_STATE_BYTES ? GAME_SAVE_BYTES : 0u;
 }
 
 static bool decode_legacy(game_state *game, const uint8_t *payload,
@@ -10092,6 +10148,11 @@ static bool decode_production(game_state *game, const uint8_t *payload,
     size_t equipment_extension =
         (size_t)(equipment_count - GAME_V9_EQUIPMENT_COUNT) *
         CHUM_CREW_COUNT * 4u;
+    int contact_count =
+        version >= GAME_SAVE_VERSION ?
+        CHUM_CONTACT_COUNT : GAME_V12_CONTACT_COUNT;
+    size_t contact_extension =
+        (size_t)(contact_count - GAME_V12_CONTACT_COUNT) * 4u;
     size_t offset = 8u;
     int mode;
     int index;
@@ -10295,7 +10356,7 @@ static bool decode_production(game_state *game, const uint8_t *payload,
             if (!read_int(payload, payload_size, &offset,
                           &restored.faction_reputation[index]))
                 return false;
-        for (index = 0; index < CHUM_CONTACT_COUNT; ++index)
+        for (index = 0; index < contact_count; ++index)
             if (!read_int(payload, payload_size, &offset,
                           &restored.contact_reputation[index]))
                 return false;
@@ -10315,7 +10376,8 @@ static bool decode_production(game_state *game, const uint8_t *payload,
             !READ_STATE_INT(terminal_cursor))
             return false;
         restored.terminal_section = (chum_terminal_section)mode;
-        if (offset != GAME_V8_STATE_BYTES + equipment_extension)
+        if (offset != GAME_V8_STATE_BYTES + equipment_extension +
+                      contact_extension)
             return false;
     } else {
         normalize_migrated_contracts(&restored);
@@ -10354,7 +10416,8 @@ static bool decode_production(game_state *game, const uint8_t *payload,
             restored.crew_posture[index] =
                 (chum_runner_posture)mode;
         }
-        if (offset != GAME_V9_STATE_BYTES + equipment_extension)
+        if (offset != GAME_V9_STATE_BYTES + equipment_extension +
+                      contact_extension)
             return false;
     } else {
         normalize_migrated_infiltration(&restored);
@@ -10378,7 +10441,8 @@ static bool decode_production(game_state *game, const uint8_t *payload,
                           &member->magic_barrier))
                 return false;
         }
-        if (offset != GAME_V10_STATE_BYTES) return false;
+        if (offset != GAME_V10_STATE_BYTES + contact_extension)
+            return false;
     } else {
         normalize_migrated_specials(&restored);
     }
@@ -10425,7 +10489,8 @@ static bool decode_production(game_state *game, const uint8_t *payload,
             !READ_STATE_INT(matrix_trace_consequence))
             return false;
         restored.matrix_trace_stage = (chum_matrix_trace_stage)mode;
-        if (offset != GAME_V11_STATE_BYTES) return false;
+        if (offset != GAME_V11_STATE_BYTES + contact_extension)
+            return false;
     } else {
         normalize_migrated_matrix(&restored);
     }
@@ -10433,7 +10498,7 @@ static bool decode_production(game_state *game, const uint8_t *payload,
         if (!read_u32(payload, payload_size, &offset,
                       &restored.dialogue_choice_history) ||
             !READ_STATE_INT(dialogue_cursor) ||
-            offset != GAME_V12_STATE_BYTES)
+            offset != GAME_V12_STATE_BYTES + contact_extension)
             return false;
     } else {
         normalize_migrated_dialogue_choices(&restored);
@@ -10446,7 +10511,9 @@ static bool decode_production(game_state *game, const uint8_t *payload,
     restored.quit = false;
     set_message(
         &restored,
-        has_dialogue_choice_state ?
+        version >= GAME_SAVE_VERSION ?
+        "Version-13 contact roles and reputation roster restored." :
+        (has_dialogue_choice_state ?
         "Version-12 authored choices and campaign callbacks restored." :
         (has_matrix_state ?
         "Version-11 decks, programs, files, and Matrix state restored." :
@@ -10464,7 +10531,7 @@ static bool decode_production(game_state *game, const uint8_t *payload,
         "Version-5 campaign migrated with deterministic runner builds." :
         (has_cinematics ?
          "Version-4 campaign migrated with story transitions enabled." :
-         "Version-3 campaign migrated with an empty cinematic journal.")))))))));
+         "Version-3 campaign migrated with an empty cinematic journal."))))))))));
     if (!game_validate(&restored, NULL, 0u)) return false;
     *game = restored;
     return true;
@@ -10569,6 +10636,14 @@ static bool decode_v12(game_state *game, const uint8_t *payload,
                        size_t payload_size)
 {
     return decode_production(
+        game, payload, payload_size, GAME_V12_VERSION,
+        true, true, true, true, true, true, true, true, true);
+}
+
+static bool decode_v13(game_state *game, const uint8_t *payload,
+                       size_t payload_size)
+{
+    return decode_production(
         game, payload, payload_size, GAME_SAVE_VERSION,
         true, true, true, true, true, true, true, true, true);
 }
@@ -10669,6 +10744,13 @@ static bool migrate_v12(kilixstate_reader *reader, void *context)
         decode_v12(decode->game, decode->payload, decode->payload_size));
 }
 
+static bool migrate_v13(kilixstate_reader *reader, void *context)
+{
+    save_decode_context *decode = context;
+    return finish_migration(reader,
+        decode_v13(decode->game, decode->payload, decode->payload_size));
+}
+
 bool game_save_decode(game_state *game, const uint8_t *payload,
                       size_t payload_size)
 {
@@ -10684,7 +10766,8 @@ bool game_save_decode(game_state *game, const uint8_t *payload,
         {GAME_V9_VERSION, GAME_V9_BYTES - 4u, false, migrate_v9},
         {GAME_V10_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v10},
         {GAME_V11_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v11},
-        {GAME_SAVE_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v12}
+        {GAME_V12_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v12},
+        {GAME_SAVE_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v13}
     };
     save_decode_context context = {game, payload, payload_size};
     if (!game || !payload || payload_size < 8u) return false;
@@ -11198,8 +11281,9 @@ bool game_genre_selftest(char *error, size_t error_size)
         restored.crew[1].program_library_mask !=
             game.crew[1].program_library_mask ||
         restored.matrix_system_id != game.matrix_system_id)
-        return fail_test(error, error_size, "v12 save round-trip failed");
+        return fail_test(error, error_size, "v13 save round-trip failed");
     (void)memcpy(v11, payload, sizeof v11);
+    collapse_current_contact_reputation(v11);
     put_u32(v11 + 4u, GAME_V11_VERSION);
     (void)memset(v11 + GAME_V11_STATE_BYTES, 0,
                  GAME_SAVE_BYTES - GAME_V11_STATE_BYTES);
@@ -11210,6 +11294,7 @@ bool game_genre_selftest(char *error, size_t error_size)
         restored.dialogue_choice_history != 0u)
         return fail_test(error, error_size, "v11 migration failed");
     (void)memcpy(v10, payload, sizeof v10);
+    collapse_current_contact_reputation(v10);
     put_u32(v10 + 4u, GAME_V10_VERSION);
     (void)memset(v10 + GAME_V10_STATE_BYTES, 0,
                  GAME_SAVE_BYTES - GAME_V10_STATE_BYTES);
@@ -15281,6 +15366,8 @@ bool game_content_breadth_selftest(
     int enemy_counts[CHUM_ENEMY_ROLE_COUNT] = {0};
     uint32_t enemy_tactics[CHUM_ENEMY_ROLE_COUNT] = {0u};
     int run_template_counts[CHUM_RUN_FAMILY_COUNT] = {0};
+    int contact_role_counts[CHUM_CONTACT_ROLE_COUNT] = {0};
+    int visit_discovery_count = 0;
     uint32_t run_approaches[CHUM_RUN_FAMILY_COUNT] = {0u};
     uint32_t kind_mask = 0u;
     uint32_t tactic_mask = 0u;
@@ -15415,6 +15502,124 @@ bool game_content_breadth_selftest(
         result.run_families++;
     }
 
+    for (index = 0; index < CHUM_CONTACT_COUNT; ++index) {
+        const chum_contact *contact = game_content_contact(index);
+        game_state threshold;
+        if (!contact ||
+            contact->role < CHUM_CONTACT_ROLE_BROKER ||
+            contact->role > CHUM_CONTACT_ROLE_INFORMATION ||
+            strcmp(
+                game_contact_role_name(contact->role), "UNKNOWN") == 0)
+            return fail_test(
+                error, error_size,
+                "content-breadth contact metadata is invalid");
+        contact_role_counts[(int)contact->role]++;
+        if (contact->discover_on_visit)
+            visit_discovery_count++;
+        hash = content_breadth_hash_text(hash, contact->id);
+        hash = content_breadth_hash_text(hash, contact->name);
+        hash = content_breadth_hash_u32(hash, (uint32_t)contact->kind);
+        hash = content_breadth_hash_u32(hash, (uint32_t)contact->role);
+        hash = content_breadth_hash_u32(
+            hash, contact->discover_on_visit ? UINT32_C(1) : 0u);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)contact->faction_id);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)contact->area_id);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)contact->minimum_reputation);
+        hash = content_breadth_hash_u32(hash, contact->family_mask);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)contact->ai_profile_id);
+
+        game_init(&threshold);
+        threshold.contact_mask |=
+            UINT32_C(1) << (unsigned int)index;
+        threshold.faction_reputation[contact->faction_id] =
+            contact->minimum_reputation;
+        threshold.contact_reputation[index] =
+            contact->minimum_reputation;
+        if (!game_contact_available(&threshold, index))
+            return fail_test(
+                error, error_size,
+                "content-breadth contact threshold rejected");
+        result.contact_availability_routes++;
+        threshold.contact_reputation[index]--;
+        if (game_contact_available(&threshold, index))
+            return fail_test(
+                error, error_size,
+                "content-breadth contact threshold bypassed");
+        result.contact_availability_routes++;
+    }
+    for (index = 0; index < CHUM_CONTACT_ROLE_COUNT; ++index) {
+        if (contact_role_counts[index] == 0)
+            return fail_test(
+                error, error_size,
+                "content-breadth contact role coverage is incomplete");
+        result.contact_roles++;
+    }
+    if (visit_discovery_count != 12)
+        return fail_test(
+            error, error_size,
+            "content-breadth visit discovery coverage is incomplete");
+    {
+        game_state discovery;
+        int district;
+        game_init(&discovery);
+        discovery.map_mask =
+            (UINT32_C(1) << CHUM_AREA_COUNT) - UINT32_C(1);
+        for (district = 0;
+             district < CHUM_DISTRICT_COUNT; ++district) {
+            if ((district != 0 &&
+                 !travel_to_area(&discovery, district)) ||
+                current_district_id(&discovery) != district)
+                return fail_test(
+                    error, error_size,
+                    "content-breadth contact discovery travel failed");
+            for (index = 0; index < CHUM_CONTACT_COUNT; ++index) {
+                const chum_contact *contact =
+                    game_content_contact(index);
+                if (!contact || !contact->discover_on_visit ||
+                    contact->area_id != district)
+                    continue;
+                if ((discovery.contact_mask &
+                     (UINT32_C(1) << (unsigned int)index)) == 0u)
+                    return fail_test(
+                        error, error_size,
+                        "content-breadth visit contact was not discovered");
+                result.contact_discovery_routes++;
+            }
+        }
+        if (result.contact_discovery_routes != visit_discovery_count)
+            return fail_test(
+                error, error_size,
+                "content-breadth contact discovery count differs");
+    }
+    {
+        game_state source;
+        game_state restored;
+        uint8_t first[GAME_SAVE_BYTES];
+        uint8_t second[GAME_SAVE_BYTES];
+        game_init(&source);
+        source.contact_mask =
+            (UINT32_C(1) << CHUM_CONTACT_COUNT) - UINT32_C(1);
+        for (index = 0; index < CHUM_CONTACT_COUNT; ++index)
+            source.contact_reputation[index] = (index % 21) - 10;
+        if (game_save_encode(&source, first) != GAME_SAVE_BYTES ||
+            !game_save_decode(&restored, first, sizeof first) ||
+            memcmp(
+                source.contact_reputation,
+                restored.contact_reputation,
+                sizeof source.contact_reputation) != 0 ||
+            source.contact_mask != restored.contact_mask ||
+            game_save_encode(&restored, second) != GAME_SAVE_BYTES ||
+            memcmp(first, second, sizeof first) != 0)
+            return fail_test(
+                error, error_size,
+                "content-breadth contact save roundtrip is not canonical");
+        result.contact_roundtrips++;
+    }
+
     result.hash = hash;
     result.spell_records = CHUM_SPELL_COUNT;
     result.spell_variants_per_role = 3;
@@ -15427,6 +15632,7 @@ bool game_content_breadth_selftest(
     result.run_approaches = CHUM_RUN_TEMPLATE_VARIANTS;
     result.run_routes = CHUM_RUN_TEMPLATE_COUNT;
     result.run_roundtrips = CHUM_RUN_TEMPLATE_COUNT;
+    result.contact_records = CHUM_CONTACT_COUNT;
     result.seeded_turns = 1000;
     if (report) *report = result;
     if (error && error_size) error[0] = '\0';
@@ -16160,7 +16366,7 @@ bool game_matrix_selftest(char *error, size_t error_size)
             GAME_EVENT_NONE ||
         game_matrix_file_acquire(
             &game, game.matrix_operator, 6) != GAME_EVENT_REWARD)
-        return fail_test(error, error_size, "v12 Matrix save fixture failed");
+        return fail_test(error, error_size, "v13 Matrix save fixture failed");
     game.matrix_mapped_high |= CHUM_MATRIX_CORE_ACCESS;
     game.crew[game.matrix_operator].
         program_cooldown[CHUM_PROGRAM_SPOOF] = 2;
@@ -16177,7 +16383,7 @@ bool game_matrix_selftest(char *error, size_t error_size)
         memcmp(first, second, sizeof first) != 0)
         return fail_test(
             error, error_size,
-            "v12 Matrix state did not round-trip canonically");
+            "v13 Matrix state did not round-trip canonically");
 
     if (error && error_size) error[0] = '\0';
     return true;
@@ -16474,6 +16680,7 @@ bool game_dialogue_selftest(char *error, size_t error_size)
     if (game_save_encode(&legacy, legacy_payload) != GAME_SAVE_BYTES)
         return fail_test(error, error_size,
                          "callback migration fixture did not encode");
+    collapse_current_contact_reputation(legacy_payload);
     put_u32(legacy_payload + 4u, GAME_V11_VERSION);
     (void)memset(
         legacy_payload + GAME_V11_STATE_BYTES, 0,
@@ -16494,7 +16701,7 @@ bool game_dialogue_selftest(char *error, size_t error_size)
         game_dialogue_recorded_choice(&callback, prior_dialogue) != 0)
         return fail_test(
             error, error_size,
-            "migrated choice callback did not survive v12 round trip");
+            "migrated choice callback did not survive v13 round trip");
     callback.area_id = dialogue->area_id;
     callback.player_x =
         game_content_area(callback.area_id)->entry_x;
@@ -17362,7 +17569,7 @@ static void normalize_save_boundary_transients(game_state *game)
     (void)memset(game->message, 0, sizeof game->message);
     set_message(
         game,
-        "Version-12 authored choices and campaign callbacks restored.");
+        "Version-13 contact roles and reputation roster restored.");
 }
 
 static bool fail_save_boundary(char *error, size_t error_size,

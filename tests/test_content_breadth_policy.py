@@ -54,6 +54,9 @@ class ContentBreadthPolicyTests(unittest.TestCase):
                 "run_templates": 21,
                 "run_families": 7,
                 "run_approaches": 3,
+                "contacts": 24,
+                "contact_roles": 7,
+                "contact_discoveries": 12,
                 "support": 2,
             },
         )
@@ -80,6 +83,30 @@ class ContentBreadthPolicyTests(unittest.TestCase):
         campaign = copy.deepcopy(self.sources["campaign"])
         campaign["run_templates"].pop()
         with self.assertRaisesRegex(ValueError, "run-template record count"):
+            self.validate(campaign=campaign)
+
+    def test_rejects_missing_contact(self) -> None:
+        campaign = copy.deepcopy(self.sources["campaign"])
+        campaign["contacts"].pop()
+        with self.assertRaisesRegex(ValueError, "contact record count"):
+            self.validate(campaign=campaign)
+
+    def test_rejects_incomplete_contact_role_coverage(self) -> None:
+        campaign = copy.deepcopy(self.sources["campaign"])
+        campaign["contacts"][0]["role"] = "information"
+        with self.assertRaisesRegex(ValueError, "role coverage"):
+            self.validate(campaign=campaign)
+
+    def test_rejects_incomplete_contact_discovery_coverage(self) -> None:
+        campaign = copy.deepcopy(self.sources["campaign"])
+        campaign["contacts"][12]["discover_on_visit"] = False
+        with self.assertRaisesRegex(ValueError, "discovery coverage"):
+            self.validate(campaign=campaign)
+
+    def test_rejects_non_boolean_contact_discovery_flag(self) -> None:
+        campaign = copy.deepcopy(self.sources["campaign"])
+        campaign["contacts"][12]["discover_on_visit"] = 1
+        with self.assertRaisesRegex(ValueError, "discovery flag"):
             self.validate(campaign=campaign)
 
     def test_rejects_non_string_run_template_dimensions(self) -> None:

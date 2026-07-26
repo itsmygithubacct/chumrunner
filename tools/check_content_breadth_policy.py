@@ -54,6 +54,24 @@ RUN_FAMILIES = (
     "extraction-run",
 )
 RUN_APPROACHES = ("discreet", "standard", "contested")
+CONTACT_ROLES = (
+    "broker",
+    "employer",
+    "runner",
+    "transport",
+    "medicine",
+    "gear",
+    "information",
+)
+CONTACT_ROLE_COUNTS = {
+    "broker": 1,
+    "employer": 4,
+    "runner": 3,
+    "transport": 4,
+    "medicine": 3,
+    "gear": 4,
+    "information": 5,
+}
 RUN_MECHANIC_FIELDS = (
     "reward_delta",
     "risk_delta",
@@ -63,13 +81,14 @@ RUN_MECHANIC_FIELDS = (
     "collateral_pay_percent",
     "optional_bonus_percent",
 )
-EXPECTED_HASH = "8305df72"
+EXPECTED_HASH = "1985a193"
 EXPECTED_OUTPUT = (
     "PASS content-breadth spells=18 spell-roles=6 spell-variants=3 "
     "hostiles=36 hostile-roles=12 kinds=6 tactics=3 "
     "hostile-variants=3 run-templates=21 run-families=7 "
     "run-variants=3 approaches=3 routes=21 roundtrips=21 "
-    "turns=1000 hash=8305df72"
+    "contacts=24 contact-roles=7 discoveries=12 availability=48 "
+    "contact-roundtrips=1 turns=1000 hash=1985a193"
 )
 SUPPORT_PATHS = (
     "docs/content-breadth.md",
@@ -155,6 +174,7 @@ def validate(
             "spells",
             "hostiles",
             "run_templates",
+            "contacts",
             "runtime",
             "release_support",
         },
@@ -163,7 +183,7 @@ def validate(
     if (
         root["schema_version"] != 1
         or root["contract"] != "chumrunner-content-breadth-v1"
-        or root["release"] != "0.56.0"
+        or root["release"] != "0.57.0"
     ):
         fail("content breadth policy identity differs")
 
@@ -222,6 +242,19 @@ def validate(
     ):
         fail("run-template breadth targets differ")
 
+    contact_policy = exact_object(
+        root["contacts"],
+        {"records", "roles", "role_counts", "visit_discoveries"},
+        "contact policy",
+    )
+    exact_strings(contact_policy["roles"], CONTACT_ROLES, "contact roles")
+    if (
+        contact_policy["records"] != 24
+        or contact_policy["role_counts"] != CONTACT_ROLE_COUNTS
+        or contact_policy["visit_discoveries"] != 12
+    ):
+        fail("contact breadth targets differ")
+
     runtime = exact_object(
         root["runtime"],
         {
@@ -231,6 +264,9 @@ def validate(
             "seeded_enemy_turns",
             "seeded_template_routes",
             "canonical_template_roundtrips",
+            "contact_discovery_routes",
+            "contact_availability_routes",
+            "canonical_contact_roundtrips",
             "hash",
             "expected_output",
         },
@@ -243,6 +279,9 @@ def validate(
         "seeded_enemy_turns": 1000,
         "seeded_template_routes": 21,
         "canonical_template_roundtrips": 21,
+        "contact_discovery_routes": 12,
+        "contact_availability_routes": 48,
+        "canonical_contact_roundtrips": 1,
         "hash": EXPECTED_HASH,
         "expected_output": EXPECTED_OUTPUT,
     }:
@@ -257,12 +296,15 @@ def validate(
     spells = campaign_root.get("spells")
     enemies = campaign_root.get("enemies")
     templates = campaign_root.get("run_templates")
+    contacts = campaign_root.get("contacts")
     if not isinstance(spells, list) or len(spells) != 18:
         fail("campaign spell record count differs")
     if not isinstance(enemies, list) or len(enemies) != 36:
         fail("campaign hostile record count differs")
     if not isinstance(templates, list) or len(templates) != 21:
         fail("campaign run-template record count differs")
+    if not isinstance(contacts, list) or len(contacts) != 24:
+        fail("campaign contact record count differs")
 
     spell_counts = {role: 0 for role in SPELL_ROLES}
     spell_ids: set[str] = set()
@@ -348,12 +390,37 @@ def validate(
     ):
         fail("campaign run families lack the full approach matrix")
 
+    contact_counts = {role: 0 for role in CONTACT_ROLES}
+    contact_discoveries = 0
+    contact_ids: set[str] = set()
+    for record in contacts:
+        if not isinstance(record, dict):
+            fail("campaign contact record is not an object")
+        identifier = record.get("id")
+        role = record.get("role")
+        if not isinstance(identifier, str) or identifier in contact_ids:
+            fail("campaign contact IDs are invalid or duplicated")
+        if not isinstance(role, str) or role not in contact_counts:
+            fail("campaign contact role is invalid")
+        if ((record.get("kind") == "runner") != (role == "runner")):
+            fail("campaign contact runner kind and role differ")
+        if type(record.get("discover_on_visit")) is not bool:
+            fail("campaign contact discovery flag is invalid")
+        contact_ids.add(identifier)
+        contact_counts[role] += 1
+        contact_discoveries += int(record["discover_on_visit"])
+    if contact_counts != CONTACT_ROLE_COUNTS:
+        fail("campaign contact role coverage differs")
+    if contact_discoveries != 12:
+        fail("campaign contact discovery coverage differs")
+
     require_tokens(
         compiler_source,
         (
             'spells = require_list(root, "spells", 18)',
             'enemies = require_list(root, "enemies", 36)',
             'run_templates = require_list(root, "run_templates", 21)',
+            'contacts = require_list(root, "contacts", 24)',
             '"kind", "tactic",',
             '"breacher", "suppressor", "controller", "saboteur", "adept",',
             '"enemy roles must provide exactly three variants"',
@@ -361,7 +428,10 @@ def validate(
             '"spells must provide three records for every functional role"',
             '"run families must provide exactly three templates"',
             '"run family templates must cover all three approaches"',
+            '"contacts must cover every operational role"',
+            '"contacts must provide exactly 12 visit discoveries"',
             "CHUM_GENERATED_RUN_TEMPLATES[CHUM_RUN_TEMPLATE_COUNT]",
+            "contact_role_ids = {",
         ),
         "content compiler breadth contract",
     )
@@ -375,6 +445,8 @@ def validate(
             "#define CHUM_ENEMY_TACTIC_COUNT 3",
             "#define CHUM_RUN_TEMPLATE_VARIANTS 3",
             "#define CHUM_RUN_TEMPLATE_COUNT 21",
+            "#define CHUM_CONTACT_COUNT 24",
+            "#define CHUM_CONTACT_ROLE_COUNT 7",
             "CHUM_AI_BREACHER = 6",
             "CHUM_AI_MATRIX_LINKED = 11",
             "CHUM_ENEMY_OPPORTUNIST = 2",
@@ -382,6 +454,9 @@ def validate(
             "chum_enemy_tactic tactic;",
             "typedef struct chum_run_template",
             "chum_run_approach approach;",
+            "typedef enum chum_contact_role",
+            "chum_contact_role role;",
+            "bool discover_on_visit;",
         ),
         "runtime breadth types",
     )
@@ -393,6 +468,8 @@ def validate(
             "compiled enemy role variants are incomplete",
             "compiled enemy setting-kind coverage is incomplete",
             "compiled run-template coverage is incomplete",
+            "compiled contact role coverage is incomplete",
+            "compiled contact discovery coverage is incomplete",
             "game_content_run_template(int index)",
         ),
         "compiled-content breadth validation",
@@ -411,6 +488,9 @@ def validate(
             "game_content_breadth_selftest(",
             "seeded AI replay did not cover every hostile variant",
             "content-breadth run-template coverage is incomplete",
+            "content-breadth contact role coverage is incomplete",
+            "content-breadth visit contact was not discovered",
+            "content-breadth contact save roundtrip is not canonical",
             "game_contract_world_selftest(error, error_size)",
         ),
         "hostile behavior breadth",
@@ -427,6 +507,7 @@ def validate(
             "template->collateral_pay_percent",
             "template->optional_bonus_percent",
             "not every run template was playable",
+            "game_contact_role_name(",
         ),
         "run-template behavior breadth",
     )
@@ -436,6 +517,7 @@ def validate(
             'strcmp(argv[1], "--content-breadth-test") == 0',
             "return content_breadth_test();",
             "PASS content-breadth spells=%d",
+            "discoveries=%d",
         ),
         "content breadth command",
     )
@@ -471,6 +553,8 @@ def validate(
                 "36",
                 "12 tactical roles",
                 "21",
+                "24 contacts",
+                "seven operational roles",
                 "discreet",
                 "contested",
                 "pressure",
@@ -502,6 +586,9 @@ def validate(
         "run_templates": len(templates),
         "run_families": len(template_counts),
         "run_approaches": len(RUN_APPROACHES),
+        "contacts": len(contacts),
+        "contact_roles": len(contact_counts),
+        "contact_discoveries": contact_discoveries,
         "support": len(SUPPORT_PATHS),
     }
 
@@ -593,6 +680,8 @@ def main() -> int:
         f"run-templates={result['run_templates']} "
         f"run-families={result['run_families']} "
         f"approaches={result['run_approaches']} "
+        f"contacts={result['contacts']} "
+        f"contact-roles={result['contact_roles']} "
         f"native={native} archive={packaged} hash={EXPECTED_HASH}"
     )
     return 0

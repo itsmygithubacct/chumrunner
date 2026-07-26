@@ -74,7 +74,7 @@
     "program_ownership": "licensed-library-active-subset"
   },
   "save_contract": {
-    "current_version": 12,
+    "current_version": 13,
     "payload_bytes": 4096,
     "persisted_since": 6,
     "durable_fields": [

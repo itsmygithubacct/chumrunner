@@ -49,7 +49,7 @@ EXPECTED_SHARED_RUN = {
     "mission_index": 2,
     "area_id": "kestrel-lab",
     "terminal_state": "settled",
-    "save_version": 12,
+    "save_version": 13,
 }
 EXPECTED_ROUTES = (
     {

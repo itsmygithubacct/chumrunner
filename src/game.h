@@ -46,7 +46,8 @@
 #define CHUM_VENDOR_COUNT 5
 #define CHUM_FACTION_COUNT 5
 #define CHUM_RUNNER_AI_PROFILE_COUNT 3
-#define CHUM_CONTACT_COUNT 12
+#define CHUM_CONTACT_COUNT 24
+#define CHUM_CONTACT_ROLE_COUNT 7
 #define CHUM_CLUE_COUNT 14
 #define CHUM_RUN_FAMILY_COUNT 7
 #define CHUM_RUN_TEMPLATE_VARIANTS 3
@@ -75,9 +76,9 @@
 #define CHUM_CINEMATIC_CAPTION_LINES 2
 
 /* Updated only after deterministic release-gate output is reviewed. */
-#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x5bf9bf99)
+#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0xb0e27e2b)
 #define GAME_EXPECTED_ECONOMY_CRC UINT32_C(0x0c9af8d4)
-#define GAME_EXPECTED_CONTRACT_CRC UINT32_C(0x2e48e008)
+#define GAME_EXPECTED_CONTRACT_CRC UINT32_C(0x1098c00a)
 #define GAME_EXPECTED_RENDER_CRC UINT32_C(0xdb160c3b)
 #define GAME_EXPECTED_RECOIL_RENDER_CRC UINT32_C(0x6e794964)
 #define GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC UINT32_C(0x76570fe9)
@@ -87,11 +88,11 @@
 #define GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC UINT32_C(0x1e094332)
 #define GAME_EXPECTED_CYBERWARE_RENDER_CRC UINT32_C(0x266b577d)
 #define GAME_EXPECTED_COOLDOWN_RENDER_CRC UINT32_C(0x0c66d496)
-#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x30dea80c)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0x60fd26b6)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0xd026982e)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC UINT32_C(0xd3c7be64)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0x147cebc6)
+#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0xedb2073b)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0xbd918981)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0x727c9087)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC UINT32_C(0x7bbef79f)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0x8d16786b)
 #define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0x8e4c31ad)
 #define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0xdf93df19)
 #define GAME_EXPECTED_MATRIX_RENDER_CRC UINT32_C(0x86eec8c7)
@@ -533,6 +534,16 @@ typedef enum chum_contact_kind {
     CHUM_CONTACT_LEAD = 4
 } chum_contact_kind;
 
+typedef enum chum_contact_role {
+    CHUM_CONTACT_ROLE_BROKER = 0,
+    CHUM_CONTACT_ROLE_EMPLOYER = 1,
+    CHUM_CONTACT_ROLE_RUNNER = 2,
+    CHUM_CONTACT_ROLE_TRANSPORT = 3,
+    CHUM_CONTACT_ROLE_MEDICINE = 4,
+    CHUM_CONTACT_ROLE_GEAR = 5,
+    CHUM_CONTACT_ROLE_INFORMATION = 6
+} chum_contact_role;
+
 typedef enum chum_run_family_id {
     CHUM_RUN_BODYGUARD = 0,
     CHUM_RUN_BOUNTY = 1,
@@ -956,6 +967,8 @@ typedef struct chum_contact {
     const char *id;
     const char *name;
     chum_contact_kind kind;
+    chum_contact_role role;
+    bool discover_on_visit;
     int faction_id;
     int area_id;
     int minimum_reputation;
@@ -1489,6 +1502,11 @@ typedef struct chum_content_breadth_report {
     int run_approaches;
     int run_routes;
     int run_roundtrips;
+    int contact_records;
+    int contact_roles;
+    int contact_discovery_routes;
+    int contact_availability_routes;
+    int contact_roundtrips;
     int seeded_turns;
 } chum_content_breadth_report;
 
@@ -1779,6 +1797,7 @@ const char *game_runner_state_name(chum_runner_state state);
 const char *game_roster_loss_mode_name(chum_roster_loss_mode mode);
 const char *game_loyalty_band_name(chum_loyalty_band band);
 const char *game_contact_kind_name(chum_contact_kind kind);
+const char *game_contact_role_name(chum_contact_role role);
 const char *game_posture_name(chum_runner_posture posture);
 const char *game_runner_retreat_rule_name(chum_runner_retreat_rule rule);
 const char *game_runner_ai_action_name(chum_runner_ai_action action);

@@ -91,7 +91,7 @@ EXPECTED_REFUND = {
 EXPECTED_MIGRATION = {
     "persisted_since": 6,
     "predecessor": 5,
-    "current_version": 12,
+    "current_version": 13,
     "legacy_xp_rule": "complete-thresholds-convert-remainder-persists",
     "fixtures": [
         "tests/fixtures/save-v5.hex",

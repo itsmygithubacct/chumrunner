@@ -229,7 +229,19 @@
       "rook-runner",
       "cipher-runner",
       "patch-runner",
-      "whisper-ledger"
+      "whisper-ledger",
+      "dr-anja-lo-contact",
+      "sera-voss-contact",
+      "sorrel-dane-contact",
+      "tess-quell-contact",
+      "noma-kade-contact",
+      "aven-rill-contact",
+      "ferryman-ro-contact",
+      "sol-quay-contact",
+      "ibis-grell-contact",
+      "jori-mica-contact",
+      "purl-contact",
+      "little-monday-contact"
     ],
     "clues": [
       "payroll-ghost",
@@ -315,10 +327,10 @@
     ]
   },
   "save_policy": {
-    "current_version": 12,
+    "current_version": 13,
     "payload_bytes": 4096,
-    "supported_versions": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    "fixture_versions": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+    "supported_versions": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
+    "fixture_versions": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
     "wire_bytes": {
       "1": 40,
       "2": 160,
@@ -331,7 +343,8 @@
       "9": 2048,
       "10": 4096,
       "11": 4096,
-      "12": 4096
+      "12": 4096,
+      "13": 4096
     },
     "state_bytes": {
       "3": 436,
@@ -343,7 +356,8 @@
       "9": 2008,
       "10": 2120,
       "11": 2376,
-      "12": 2384
+      "12": 2384,
+      "13": 2432
     },
     "rules": [
       "Never reinterpret bytes within a released version.",

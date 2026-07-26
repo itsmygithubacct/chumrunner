@@ -365,6 +365,37 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign["contacts"][8]["ai_profile"] = None
         self.rejected(campaign, "contact 8 runner ai_profile is invalid")
 
+    def test_rejects_invalid_contact_role(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["contacts"][0]["role"] = "middleman"
+        self.rejected(campaign, "contact 0 role is invalid")
+
+    def test_rejects_runner_kind_role_mismatch(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["contacts"][8]["role"] = "information"
+        self.rejected(campaign, "contact 8 runner kind and role differ")
+
+    def test_rejects_incomplete_contact_role_coverage(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["contacts"][0]["role"] = "information"
+        self.rejected(campaign, "contacts must cover every operational role")
+
+    def test_rejects_non_boolean_contact_discovery_flag(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["contacts"][12]["discover_on_visit"] = 1
+        self.rejected(
+            campaign,
+            "contact 12 discover_on_visit must be a boolean",
+        )
+
+    def test_rejects_incomplete_contact_discovery_coverage(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["contacts"][12]["discover_on_visit"] = False
+        self.rejected(
+            campaign,
+            "contacts must provide exactly 12 visit discoveries",
+        )
+
     def test_rejects_non_runner_contact_ai_profile(self) -> None:
         campaign = copy.deepcopy(self.campaign)
         campaign["contacts"][0]["ai_profile"] = (

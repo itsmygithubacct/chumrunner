@@ -85,7 +85,7 @@ STABILIZATION_PATHS = (
 )
 PERSISTENT_WOUNDS = {
     "fields": ["hp", "stun", "runner_state", "recovery_runs"],
-    "save_version": 12,
+    "save_version": 13,
     "roundtrips": 1,
     "clearing_routes": ["safehouse-rest", "trauma-clinic"],
 }
@@ -402,8 +402,8 @@ def validate(
     if "armor_id =" in damage or "owned_equipment_mask" in damage:
         fail("armor damage unexpectedly mutates an undeclared condition")
 
-    if "#define GAME_SAVE_VERSION UINT32_C(12)" not in game_source:
-        fail("persistent wound policy requires save version 12")
+    if "#define GAME_SAVE_VERSION UINT32_C(13)" not in game_source:
+        fail("persistent wound policy requires save version 13")
     for token in (
         "write_int(payload, &offset, member->hp)",
         "write_int(payload, &offset, member->stun)",

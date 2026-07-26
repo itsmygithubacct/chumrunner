@@ -47,7 +47,8 @@ RECORD_SCHEMAS = {
     ),
     "contacts": (
         frozenset({
-            "id", "name", "kind", "faction", "area",
+            "id", "name", "kind", "role", "discover_on_visit",
+            "faction", "area",
             "minimum_reputation", "ai_profile", "run_families",
         }),
         frozenset(),
@@ -320,7 +321,7 @@ def validate(root: object) -> dict[str, object]:
     vendors = require_list(root, "vendors", 5)
     factions = require_list(root, "factions", 5)
     runner_ai_profiles = require_list(root, "runner_ai_profiles", 3)
-    contacts = require_list(root, "contacts", 12)
+    contacts = require_list(root, "contacts", 24)
     clues = require_list(root, "clues", 14)
     run_families = require_list(root, "run_families", 7)
     run_templates = require_list(root, "run_templates", 21)
@@ -596,6 +597,13 @@ def validate(root: object) -> dict[str, object]:
         != valid_retreat_rules
     ):
         fail("runner AI profiles must cover every retreat rule")
+    contact_role_counts = {
+        role: 0 for role in (
+            "broker", "employer", "runner", "transport",
+            "medicine", "gear", "information",
+        )
+    }
+    visit_discovery_count = 0
     for index, contact in enumerate(contacts):
         if not isinstance(contact, dict):
             fail(f"contact {index} must be an object")
@@ -603,6 +611,17 @@ def validate(root: object) -> dict[str, object]:
         if contact.get("kind") not in {
                 "broker", "employer", "runner", "service", "lead"}:
             fail(f"contact {index} kind is invalid")
+        if contact.get("role") not in {
+                "broker", "employer", "runner", "transport",
+                "medicine", "gear", "information"}:
+            fail(f"contact {index} role is invalid")
+        if ((contact["kind"] == "runner") !=
+                (contact["role"] == "runner")):
+            fail(f"contact {index} runner kind and role differ")
+        contact_role_counts[contact["role"]] += 1
+        if type(contact.get("discover_on_visit")) is not bool:
+            fail(f"contact {index} discover_on_visit must be a boolean")
+        visit_discovery_count += int(contact["discover_on_visit"])
         if contact.get("faction") not in faction_index:
             fail(f"contact {index} faction is unknown")
         check_integer(contact.get("area"), f"contact {index} area",
@@ -624,6 +643,10 @@ def validate(root: object) -> dict[str, object]:
             fail(f"contact {index} non-runner ai_profile must be null")
         for family in families:
             family_coverage |= 1 << family_index[family]
+    if any(count == 0 for count in contact_role_counts.values()):
+        fail("contacts must cover every operational role")
+    if visit_discovery_count != 12:
+        fail("contacts must provide exactly 12 visit discoveries")
     if family_coverage != (1 << len(run_families)) - 1:
         fail("contacts do not source every run family")
     for index, clue in enumerate(clues):
@@ -2041,6 +2064,15 @@ def emit(root: dict[str, object]) -> str:
         "service": "CHUM_CONTACT_SERVICE",
         "lead": "CHUM_CONTACT_LEAD",
     }
+    contact_role_ids = {
+        "broker": "CHUM_CONTACT_ROLE_BROKER",
+        "employer": "CHUM_CONTACT_ROLE_EMPLOYER",
+        "runner": "CHUM_CONTACT_ROLE_RUNNER",
+        "transport": "CHUM_CONTACT_ROLE_TRANSPORT",
+        "medicine": "CHUM_CONTACT_ROLE_MEDICINE",
+        "gear": "CHUM_CONTACT_ROLE_GEAR",
+        "information": "CHUM_CONTACT_ROLE_INFORMATION",
+    }
     lines.append(
         "static const chum_contact "
         "CHUM_GENERATED_CONTACTS[CHUM_CONTACT_COUNT] = {"
@@ -2056,6 +2088,8 @@ def emit(root: dict[str, object]) -> str:
         lines.append(
             f"    {{{c_string(contact['id'])}, {c_string(contact['name'])}, "
             f"{contact_kind_ids[contact['kind']]}, "
+            f"{contact_role_ids[contact['role']]}, "
+            f"{str(contact['discover_on_visit']).lower()}, "
             f"{faction_index[contact['faction']]}, {contact['area']}, "
             f"{contact['minimum_reputation']}, "
             f"UINT32_C(0x{family_mask:08x}), {ai_profile_id}}},"

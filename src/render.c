@@ -3100,9 +3100,9 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
                 continue;
             }
             (void)snprintf(
-                line, sizeof line, "%c %-18s %-8s R%+d",
+                line, sizeof line, "%c %-18s %-9s R%+d",
                 selected ? '>' : ' ', contact->name,
-                game_contact_kind_name(contact->kind),
+                game_contact_role_name(contact->role),
                 game->contact_reputation[index]);
             text_at(canvas, view, 18.0f, 66.0f + (float)row++ * 12.0f,
                     line, selected ? GAME_PROFILE.accent :

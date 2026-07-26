@@ -365,7 +365,7 @@ static int infiltration_test(void)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS infiltration routes=5 origins=4 enemy-turns=1000 save=v12\n");
+        "PASS infiltration routes=5 origins=4 enemy-turns=1000 save=v13\n");
     return EXIT_SUCCESS;
 }
 
@@ -420,7 +420,7 @@ static int special_test(void)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS special cyber-capacity=6 spell-roles=6 shared-routes=4 save=v12\n");
+        "PASS special cyber-capacity=6 spell-roles=6 shared-routes=4 save=v13\n");
     return EXIT_SUCCESS;
 }
 
@@ -440,6 +440,8 @@ static int content_breadth_test(void)
         "kinds=%d tactics=%d hostile-variants=%d "
         "run-templates=%d run-families=%d run-variants=%d "
         "approaches=%d routes=%d roundtrips=%d "
+        "contacts=%d contact-roles=%d discoveries=%d availability=%d "
+        "contact-roundtrips=%d "
         "turns=%d hash=%08x\n",
         report.spell_records, report.spell_roles,
         report.spell_variants_per_role, report.enemy_records,
@@ -448,6 +450,10 @@ static int content_breadth_test(void)
         report.run_templates, report.run_families,
         report.run_variants_per_family, report.run_approaches,
         report.run_routes, report.run_roundtrips,
+        report.contact_records, report.contact_roles,
+        report.contact_discovery_routes,
+        report.contact_availability_routes,
+        report.contact_roundtrips,
         report.seeded_turns, report.hash);
     return EXIT_SUCCESS;
 }
@@ -482,7 +488,7 @@ static int matrix_test(void)
     }
     (void)printf(
         "PASS matrix decks=3 programs=12 roles=5 ice=5 objectives=8 "
-        "generated=10000 save=v12\n");
+        "generated=10000 save=v13\n");
     return EXIT_SUCCESS;
 }
 
@@ -495,8 +501,8 @@ static int dialogue_test(void)
     }
     (void)printf(
         "PASS dialogue story-routes=12 finale-routes=4 conditions=4 "
-        "callbacks=v11-v12 districts=revisited+unlocked+vault "
-        "knowledge=contact+map save=v12\n");
+        "callbacks=v11-v13 districts=revisited+unlocked+vault "
+        "knowledge=contact+map save=v13\n");
     return EXIT_SUCCESS;
 }
 
@@ -512,7 +518,7 @@ static int save_boundary_test(void)
     (void)printf(
         "PASS save-boundaries modes=%d mission-phases=%d "
         "contract-states=%d alerts=%d trace-stages=%d "
-        "transient=%d save=v12\n",
+        "transient=%d save=v13\n",
         report.modes, report.mission_phases, report.contract_states,
         report.alert_levels, report.matrix_trace_stages,
         report.transient_fields);
@@ -666,7 +672,7 @@ static int inventory_ownership_test(void)
     (void)printf(
         "PASS inventory-ownership runners=%d families=%d "
         "capacity-rejections=%d transfers=%d equip-checks=%d "
-        "roundtrips=%d save=v12\n",
+        "roundtrips=%d save=v13\n",
         report.runners, report.ownership_families,
         report.capacity_rejections, report.transfer_checks,
         report.equip_checks, report.roundtrips);
@@ -686,7 +692,7 @@ static int stash_lifecycle_test(void)
     (void)printf(
         "PASS stash-lifecycle domains=%d states=%d preserved=%d "
         "accessible=%d locked=%d transfers=%d protected=%d "
-        "migrations=%d roundtrips=%d save=v12\n",
+        "migrations=%d roundtrips=%d save=v13\n",
         report.storage_domains, report.lifecycle_states,
         report.ownership_preservations, report.accessible_states,
         report.locked_states, report.transfer_checks,
@@ -1753,7 +1759,7 @@ static int fixture_test(const char *directory)
     static const char *const names[] = {
         "save-v1.hex", "save-v2.hex", "save-v3.hex", "save-v4.hex",
         "save-v5.hex", "save-v6.hex", "save-v7.hex", "save-v8.hex",
-        "save-v9.hex", "save-v10.hex", "save-v11.hex"
+        "save-v9.hex", "save-v10.hex", "save-v11.hex", "save-v12.hex"
     };
     uint8_t bytes[GAME_SAVE_BYTES];
     char path[512];
@@ -1827,13 +1833,18 @@ static int fixture_test(const char *directory)
             (index == 10u && (size != GAME_SAVE_BYTES ||
                               game.credits != 207 ||
                               game.reputation != 4 ||
-                              game.dialogue_choice_history != 0u))) {
+                              game.dialogue_choice_history != 0u)) ||
+            (index == 11u && (size != GAME_SAVE_BYTES ||
+                              game.credits != 207 ||
+                              game.reputation != 4 ||
+                              game.contact_reputation[
+                                  CHUM_CONTACT_COUNT - 1] != 0))) {
             (void)fprintf(stderr, "FAIL fixture values: %s\n", path);
             return EXIT_FAILURE;
         }
     }
     (void)printf(
-        "PASS fixtures game=%s versions=1,2,3,4,5,6,7,8,9,10,11 migrate-to=12\n",
+        "PASS fixtures game=%s versions=1,2,3,4,5,6,7,8,9,10,11,12 migrate-to=13\n",
                  GAME_PROFILE.id);
     return EXIT_SUCCESS;
 }
@@ -5120,7 +5131,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.56.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.57.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "contract": "chumrunner-content-breadth-v1",
-  "release": "0.56.0",
+  "release": "0.57.0",
   "spells": {
     "records": 18,
     "roles": [
@@ -64,6 +64,28 @@
     ],
     "variants_per_family": 3
   },
+  "contacts": {
+    "records": 24,
+    "roles": [
+      "broker",
+      "employer",
+      "runner",
+      "transport",
+      "medicine",
+      "gear",
+      "information"
+    ],
+    "role_counts": {
+      "broker": 1,
+      "employer": 4,
+      "runner": 3,
+      "transport": 4,
+      "medicine": 3,
+      "gear": 4,
+      "information": 5
+    },
+    "visit_discoveries": 12
+  },
   "runtime": {
     "function": "game_content_breadth_selftest",
     "command": "--content-breadth-test",
@@ -71,8 +93,11 @@
     "seeded_enemy_turns": 1000,
     "seeded_template_routes": 21,
     "canonical_template_roundtrips": 21,
-    "hash": "8305df72",
-    "expected_output": "PASS content-breadth spells=18 spell-roles=6 spell-variants=3 hostiles=36 hostile-roles=12 kinds=6 tactics=3 hostile-variants=3 run-templates=21 run-families=7 run-variants=3 approaches=3 routes=21 roundtrips=21 turns=1000 hash=8305df72"
+    "contact_discovery_routes": 12,
+    "contact_availability_routes": 48,
+    "canonical_contact_roundtrips": 1,
+    "hash": "1985a193",
+    "expected_output": "PASS content-breadth spells=18 spell-roles=6 spell-variants=3 hostiles=36 hostile-roles=12 kinds=6 tactics=3 hostile-variants=3 run-templates=21 run-families=7 run-variants=3 approaches=3 routes=21 roundtrips=21 contacts=24 contact-roles=7 discoveries=12 availability=48 contact-roundtrips=1 turns=1000 hash=1985a193"
   },
   "release_support": [
     "docs/content-breadth.md",

@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "format": {
-    "current_version": 12,
+    "current_version": 13,
     "payload_bytes": 4096,
-    "state_bytes": 2384
+    "state_bytes": 2432
   },
   "state_categories": {
     "world_and_time": [

@@ -119,7 +119,7 @@ EXPECTED_ACCEPTANCE = {
     "deterministic_process_pairs": 2,
     "archive_replay": True,
     "archive_support_files": 2,
-    "save_format": "v12",
+    "save_format": "v13",
 }
 EXPECTED_OUTPUT = (
     "PASS run-resolutions families=7 hotspots=8 optionals=4 "
@@ -449,7 +449,7 @@ def validate(
             "test-run-resolutions:",
             "./$(BIN) --run-resolution-test",
             "run-resolution-policy:",
-            "chumrunner-0.56.0.tar.gz",
+            "chumrunner-0.57.0.tar.gz",
         ),
         "run-resolution build wiring",
     )
@@ -457,8 +457,8 @@ def validate(
         ci_source,
         (
             "run: make release-gate",
-            "dist/chumrunner-0.56.0.tar.gz",
-            "dist/chumrunner-0.56.0.tar.gz.sha256",
+            "dist/chumrunner-0.57.0.tar.gz",
+            "dist/chumrunner-0.57.0.tar.gz.sha256",
         ),
         "run-resolution CI wiring",
     )

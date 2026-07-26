@@ -440,6 +440,17 @@ const char *game_contact_kind_name(chum_contact_kind kind)
            names[(int)kind] : "UNKNOWN";
 }
 
+const char *game_contact_role_name(chum_contact_role role)
+{
+    static const char *const names[] = {
+        "BROKER", "EMPLOYER", "RUNNER", "TRANSPORT",
+        "MEDICINE", "GEAR", "INFO"
+    };
+    return role >= CHUM_CONTACT_ROLE_BROKER &&
+           role <= CHUM_CONTACT_ROLE_INFORMATION ?
+           names[(int)role] : "UNKNOWN";
+}
+
 const char *game_contract_state_name(chum_contract_state state)
 {
     static const char *const names[] = {

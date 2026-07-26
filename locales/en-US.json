@@ -2063,6 +2063,12 @@
       "context": "authored-content"
     },
     {
+      "id": "content.contacts.aven-rill-contact.name",
+      "kind": "text",
+      "source": "AVEN RILL",
+      "context": "authored-content"
+    },
+    {
       "id": "content.contacts.cipher-runner.name",
       "kind": "text",
       "source": "CIPHER",
@@ -2075,9 +2081,39 @@
       "context": "authored-content"
     },
     {
+      "id": "content.contacts.dr-anja-lo-contact.name",
+      "kind": "text",
+      "source": "DR ANJA LO",
+      "context": "authored-content"
+    },
+    {
       "id": "content.contacts.edda-moss-contact.name",
       "kind": "text",
       "source": "EDDA MOSS",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.contacts.ferryman-ro-contact.name",
+      "kind": "text",
+      "source": "FERRYMAN RO",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.contacts.ibis-grell-contact.name",
+      "kind": "text",
+      "source": "IBIS GRELL",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.contacts.jori-mica-contact.name",
+      "kind": "text",
+      "source": "JORI MICA",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.contacts.little-monday-contact.name",
+      "kind": "text",
+      "source": "LITTLE MONDAY",
       "context": "authored-content"
     },
     {
@@ -2099,6 +2135,12 @@
       "context": "authored-content"
     },
     {
+      "id": "content.contacts.noma-kade-contact.name",
+      "kind": "text",
+      "source": "NOMA KADE",
+      "context": "authored-content"
+    },
+    {
       "id": "content.contacts.operator-nine.name",
       "kind": "text",
       "source": "OPERATOR NINE",
@@ -2111,6 +2153,12 @@
       "context": "authored-content"
     },
     {
+      "id": "content.contacts.purl-contact.name",
+      "kind": "text",
+      "source": "PURL",
+      "context": "authored-content"
+    },
+    {
       "id": "content.contacts.razor-sato.name",
       "kind": "text",
       "source": "RAZOR SATO",
@@ -2120,6 +2168,30 @@
       "id": "content.contacts.rook-runner.name",
       "kind": "text",
       "source": "ROOK",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.contacts.sera-voss-contact.name",
+      "kind": "text",
+      "source": "SERA VOSS",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.contacts.sol-quay-contact.name",
+      "kind": "text",
+      "source": "SOL QUAY",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.contacts.sorrel-dane-contact.name",
+      "kind": "text",
+      "source": "SORREL DANE",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.contacts.tess-quell-contact.name",
+      "kind": "text",
+      "source": "TESS QUELL",
       "context": "authored-content"
     },
     {
@@ -6100,9 +6172,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.c-18s-8s-r-d.df48345242",
+      "id": "source.c-18s-9s-r-d.5ba669a1f8",
       "kind": "format",
-      "source": "%c %-18s %-8s R%+d",
+      "source": "%c %-18s %-9s R%+d",
       "context": "runtime-presentation"
     },
     {
@@ -6964,6 +7036,48 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.content-breadth-contact-discovery-count-differs.c1140d6b7c",
+      "kind": "text",
+      "source": "content-breadth contact discovery count differs",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-contact-discovery-travel-failed.23df3dcee2",
+      "kind": "text",
+      "source": "content-breadth contact discovery travel failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-contact-metadata-is-invalid.a30a658c22",
+      "kind": "text",
+      "source": "content-breadth contact metadata is invalid",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-contact-role-coverage-is-incomplete.4655b6ddc0",
+      "kind": "text",
+      "source": "content-breadth contact role coverage is incomplete",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-contact-save-roundtrip-is-not-canonical.862921b6fa",
+      "kind": "text",
+      "source": "content-breadth contact save roundtrip is not canonical",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-contact-threshold-bypassed.084c06f706",
+      "kind": "text",
+      "source": "content-breadth contact threshold bypassed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-contact-threshold-rejected.cfd0ef7f2b",
+      "kind": "text",
+      "source": "content-breadth contact threshold rejected",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.content-breadth-hostile-coverage-is-incomplete.6d2ac6d206",
       "kind": "text",
       "source": "content-breadth hostile coverage is incomplete",
@@ -7003,6 +7117,18 @@
       "id": "source.content-breadth-spells-are-not-three-per-role.2f3476959f",
       "kind": "text",
       "source": "content-breadth spells are not three per role",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-visit-contact-was-not-discovered.e3f95cc93e",
+      "kind": "text",
+      "source": "content-breadth visit contact was not discovered",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-visit-discovery-coverage-is-incomplete.0b430069ee",
+      "kind": "text",
+      "source": "content-breadth visit discovery coverage is incomplete",
       "context": "runtime-presentation"
     },
     {
@@ -7465,6 +7591,12 @@
       "id": "source.d-hostiles-s-origin-s-alert-s-d.c2d3faa3cd",
       "kind": "format",
       "source": "%d hostiles // %s origin // %s alert // %s // %d AP.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.d-local-contact-s-added-to-the-pocket.30439e2115",
+      "kind": "format",
+      "source": " %d local contact%s added to the pocket terminal.",
       "context": "runtime-presentation"
     },
     {
@@ -8212,9 +8344,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.entered-s-s.a330129b95",
+      "id": "source.entered-s-s-s.4e7d039fb9",
       "kind": "format",
-      "source": "Entered %s. %s",
+      "source": "Entered %s. %s%s",
       "context": "runtime-presentation"
     },
     {
@@ -10156,9 +10288,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.migrated-choice-callback-did-not-survive-v12-round.92e6f40f85",
+      "id": "source.migrated-choice-callback-did-not-survive-v13-round.1d9b281500",
       "kind": "text",
-      "source": "migrated choice callback did not survive v12 round trip",
+      "source": "migrated choice callback did not survive v13 round trip",
       "context": "runtime-presentation"
     },
     {
@@ -14734,21 +14866,21 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.v12-matrix-save-fixture-failed.3c5dbf08bf",
+      "id": "source.v13-matrix-save-fixture-failed.2e9f4ea061",
       "kind": "text",
-      "source": "v12 Matrix save fixture failed",
+      "source": "v13 Matrix save fixture failed",
       "context": "runtime-presentation"
     },
     {
-      "id": "source.v12-matrix-state-did-not-round-trip-canonically.eeceae37a2",
+      "id": "source.v13-matrix-state-did-not-round-trip-canonically.53df8a8ac3",
       "kind": "text",
-      "source": "v12 Matrix state did not round-trip canonically",
+      "source": "v13 Matrix state did not round-trip canonically",
       "context": "runtime-presentation"
     },
     {
-      "id": "source.v12-save-round-trip-failed.93b5b0ca70",
+      "id": "source.v13-save-round-trip-failed.6a010302e1",
       "kind": "text",
-      "source": "v12 save round-trip failed",
+      "source": "v13 save round-trip failed",
       "context": "runtime-presentation"
     },
     {
@@ -14923,6 +15055,12 @@
       "id": "source.version-12-authored-choices-and-campaign-callbacks-resto.574e0b7326",
       "kind": "text",
       "source": "Version-12 authored choices and campaign callbacks restored.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.version-13-contact-roles-and-reputation-roster-restored.9497a1ea20",
+      "kind": "text",
+      "source": "Version-13 contact roles and reputation roster restored.",
       "context": "runtime-presentation"
     },
     {

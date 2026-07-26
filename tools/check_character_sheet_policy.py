@@ -133,7 +133,7 @@ EXPECTED_PREVIEW = {
     "lock_checks": 2,
 }
 EXPECTED_SAVE = {
-    "version": 12,
+    "version": 13,
     "bytes": 4096,
     "persisted_fields": ["character_section", "character_cursor"],
     "sections": 3,
@@ -447,7 +447,7 @@ def validate(
             "test-character-sheet:",
             "./$(BIN) --character-sheet-test",
             "character-sheet-policy:",
-            "chumrunner-0.56.0.tar.gz",
+            "chumrunner-0.57.0.tar.gz",
         ),
         "character-sheet build wiring",
     )
@@ -455,8 +455,8 @@ def validate(
         ci_source,
         (
             "run: make release-gate",
-            "dist/chumrunner-0.56.0.tar.gz",
-            "dist/chumrunner-0.56.0.tar.gz.sha256",
+            "dist/chumrunner-0.57.0.tar.gz",
+            "dist/chumrunner-0.57.0.tar.gz.sha256",
         ),
         "character-sheet CI wiring",
     )
