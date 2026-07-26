@@ -223,7 +223,10 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign = copy.deepcopy(self.campaign)
         campaign["spells"][1]["role"] = "offensive"
         campaign["spells"][1]["range"] = 4
-        self.rejected(campaign, "cover all six functional roles")
+        self.rejected(
+            campaign,
+            "provide three records for every functional role",
+        )
 
     def test_rejects_targeted_spell_without_range(self) -> None:
         campaign = copy.deepcopy(self.campaign)

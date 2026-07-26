@@ -119,7 +119,7 @@ RENDERS = [
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "e78a4978",
+        "crc32": "02c943a7",
     },
 ]
 NATIVE = {
@@ -142,12 +142,12 @@ EXPECTED_OUTPUT = (
     "PASS equipment-preview families=3 records=12 stats=7 "
     "capacity=3 compatibility=6 tradeoffs=4 nonmutating=12 "
     "keyboard=6 controller=7 viewports=2 renders=3 "
-    "hashes=4c6c4fbc/c07a4ec0/e78a4978\n"
+    "hashes=4c6c4fbc/c07a4ec0/02c943a7\n"
 )
 HASH_MACROS = {
     "GAME_EXPECTED_EQUIPMENT_PREVIEW_WEAPON_CRC": "4c6c4fbc",
     "GAME_EXPECTED_EQUIPMENT_PREVIEW_ARMOR_CRC": "c07a4ec0",
-    "GAME_EXPECTED_EQUIPMENT_PREVIEW_CYBERWARE_CRC": "e78a4978",
+    "GAME_EXPECTED_EQUIPMENT_PREVIEW_CYBERWARE_CRC": "02c943a7",
 }
 SUPPORT_PATHS = (
     "docs/equipment-previews.md",
@@ -449,7 +449,7 @@ def validate(
             "test-equipment-preview: $(BIN) | build",
             "./$(BIN) --equipment-preview-test build/equipment-preview",
             "--binary ./$(BIN) --archive $(DIST_ARCHIVE)",
-            "chumrunner-0.54.0.tar.gz",
+            "chumrunner-0.55.0.tar.gz",
         ),
         "equipment preview build and archive integration",
     )
@@ -497,8 +497,8 @@ def validate(
     require_tokens(
         ci_source,
         (
-            "dist/chumrunner-0.54.0.tar.gz",
-            "dist/chumrunner-0.54.0.tar.gz.sha256",
+            "dist/chumrunner-0.55.0.tar.gz",
+            "dist/chumrunner-0.55.0.tar.gz.sha256",
         ),
         "CI release artifact",
     )

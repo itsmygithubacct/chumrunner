@@ -421,6 +421,28 @@ static int special_test(void)
     return EXIT_SUCCESS;
 }
 
+static int content_breadth_test(void)
+{
+    char error[160];
+    chum_content_breadth_report report = {0};
+    if (!game_content_breadth_selftest(
+            error, sizeof error, &report)) {
+        (void)fprintf(
+            stderr, "FAIL content breadth: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS content-breadth spells=%d spell-roles=%d "
+        "spell-variants=%d hostiles=%d hostile-roles=%d "
+        "kinds=%d tactics=%d hostile-variants=%d turns=%d hash=%08x\n",
+        report.spell_records, report.spell_roles,
+        report.spell_variants_per_role, report.enemy_records,
+        report.enemy_roles, report.enemy_kinds,
+        report.enemy_tactics, report.enemy_variants_per_role,
+        report.seeded_turns, report.hash);
+    return EXIT_SUCCESS;
+}
+
 static int special_feedback_test(void)
 {
     char error[160];
@@ -4905,7 +4927,8 @@ static void usage(const char *program)
         "--character-sheet-test | "
         "--economy-test | --contract-test | --infiltration-test | "
         "--combat-choice-test | --recovery-economy-test | "
-        "--special-test | --special-feedback-test | --matrix-test | "
+        "--special-test | --content-breadth-test | "
+        "--special-feedback-test | --matrix-test | "
         "--matrix-ui-test FILE | "
         "--equipment-preview-test FILE | "
         "--conversation-ui-test FILE | "
@@ -4959,6 +4982,8 @@ int main(int argc, char **argv)
         return character_sheet_test();
     if (argc == 2 && strcmp(argv[1], "--special-feedback-test") == 0)
         return special_feedback_test();
+    if (argc == 2 && strcmp(argv[1], "--content-breadth-test") == 0)
+        return content_breadth_test();
     graphics_ready = game_graphics_init();
     if (graphics_ready) (void)atexit(game_graphics_shutdown);
     if (argc == 1)
@@ -5086,7 +5111,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.54.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.55.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

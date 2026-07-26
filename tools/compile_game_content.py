@@ -177,6 +177,7 @@ RECORD_SCHEMAS = {
         frozenset({
             "id", "name", "ai", "hp", "armor", "damage", "range",
             "preferred_range", "perception", "morale", "visual_row",
+            "kind", "tactic",
         }),
         frozenset(),
     ),
@@ -298,7 +299,7 @@ def validate(root: object) -> dict[str, object]:
     interludes = require_list(root, "interludes", 2)
     items = require_list(root, "items", 4)
     equipment = require_list(root, "equipment", 12)
-    spells = require_list(root, "spells", 6)
+    spells = require_list(root, "spells", 18)
     cyberdecks = require_list(root, "cyberdecks", 3)
     programs = require_list(root, "programs", 12)
     matrix_files = require_list(root, "matrix_files", 8)
@@ -314,7 +315,7 @@ def validate(root: object) -> dict[str, object]:
     run_families = require_list(root, "run_families", 7)
     key_items = require_list(root, "key_items", 12)
     starter_archetypes = require_list(root, "starter_archetypes", 3)
-    enemies = require_list(root, "enemies", 6)
+    enemies = require_list(root, "enemies", 36)
     battlefields = require_list(root, "battlefields", 12)
     for group_name, (required, optional) in RECORD_SCHEMAS.items():
         for index, record in enumerate(require_list(root, group_name)):
@@ -1256,12 +1257,15 @@ def validate(root: object) -> dict[str, object]:
         "offensive", "defensive", "healing", "detection", "concealment",
         "manipulation",
     }
-    spell_roles: set[str] = set()
+    spell_role_counts = {
+        role: 0
+        for role in valid_spell_roles
+    }
     for index, spell in enumerate(spells):
         if not isinstance(spell, dict) or spell.get("role") not in valid_spell_roles:
             fail(f"spell {index} role is invalid")
         role = spell["role"]
-        spell_roles.add(role)
+        spell_role_counts[role] += 1
         check_text(spell.get("name"), f"spell {index} name", 32)
         check_integer(spell.get("potency"), f"spell {index} potency", 1, 30)
         check_integer(spell.get("drain"), f"spell {index} drain", 1, 12)
@@ -1274,8 +1278,8 @@ def validate(root: object) -> dict[str, object]:
         if type(spell.get("sustained")) is not bool:
             fail(f"spell {index} sustained must be a boolean")
         check_integer(spell.get("price"), f"spell {index} price", 1, 999)
-    if spell_roles != valid_spell_roles:
-        fail("spells must cover all six functional roles")
+    if set(spell_role_counts.values()) != {3}:
+        fail("spells must provide three records for every functional role")
     deck_tiers: set[int] = set()
     maximum_memory = 0
     for index, deck in enumerate(cyberdecks):
@@ -1605,10 +1609,29 @@ def validate(root: object) -> dict[str, object]:
                 fail(
                     f"starter archetype {index} {key} must reference {slot}"
                 )
-    valid_ai = {"assault", "ranged", "cover", "hunter", "sentry", "support"}
+    valid_ai = {
+        "assault", "ranged", "cover", "hunter", "sentry", "support",
+        "breacher", "suppressor", "controller", "saboteur", "adept",
+        "matrix-linked",
+    }
+    valid_enemy_kinds = {
+        "human", "security", "creature", "drone", "magic",
+        "matrix-linked",
+    }
+    valid_enemy_tactics = {"pressure", "guard", "opportunist"}
+    enemy_role_counts = {role: 0 for role in valid_ai}
+    enemy_role_tactics = {role: set() for role in valid_ai}
+    enemy_kinds: set[str] = set()
     for index, enemy in enumerate(enemies):
         if not isinstance(enemy, dict) or enemy.get("ai") not in valid_ai:
             fail(f"enemy {index} AI is invalid")
+        if enemy.get("kind") not in valid_enemy_kinds:
+            fail(f"enemy {index} kind is invalid")
+        if enemy.get("tactic") not in valid_enemy_tactics:
+            fail(f"enemy {index} tactic is invalid")
+        enemy_role_counts[enemy["ai"]] += 1
+        enemy_role_tactics[enemy["ai"]].add(enemy["tactic"])
+        enemy_kinds.add(enemy["kind"])
         check_text(enemy.get("name"), f"enemy {index} name", 48)
         check_integer(enemy.get("hp"), f"enemy {index} hp", 1, 999)
         check_integer(enemy.get("armor"), f"enemy {index} armor", 0, 99)
@@ -1629,6 +1652,13 @@ def validate(root: object) -> dict[str, object]:
             0,
             3,
         )
+    if set(enemy_role_counts.values()) != {3}:
+        fail("enemy roles must provide exactly three variants")
+    if any(tactics != valid_enemy_tactics
+           for tactics in enemy_role_tactics.values()):
+        fail("enemy role variants must cover all three tactics")
+    if enemy_kinds != valid_enemy_kinds:
+        fail("enemies must cover all six setting kinds")
     battle_features = {tile: 0 for tile in "dhot"}
     for index, rows in enumerate(battlefields):
         checked = check_rows(rows, BATTLE_H, BATTLE_W,
@@ -2301,6 +2331,25 @@ def emit(root: dict[str, object]) -> str:
         "hunter": "CHUM_AI_HUNTER",
         "sentry": "CHUM_AI_SENTRY",
         "support": "CHUM_AI_SUPPORT",
+        "breacher": "CHUM_AI_BREACHER",
+        "suppressor": "CHUM_AI_SUPPRESSOR",
+        "controller": "CHUM_AI_CONTROLLER",
+        "saboteur": "CHUM_AI_SABOTEUR",
+        "adept": "CHUM_AI_ADEPT",
+        "matrix-linked": "CHUM_AI_MATRIX_LINKED",
+    }
+    enemy_kind_ids = {
+        "human": "CHUM_ENEMY_HUMAN",
+        "security": "CHUM_ENEMY_SECURITY",
+        "creature": "CHUM_ENEMY_CREATURE",
+        "drone": "CHUM_ENEMY_DRONE",
+        "magic": "CHUM_ENEMY_MAGIC",
+        "matrix-linked": "CHUM_ENEMY_MATRIX_LINKED",
+    }
+    enemy_tactic_ids = {
+        "pressure": "CHUM_ENEMY_PRESSURE",
+        "guard": "CHUM_ENEMY_GUARD",
+        "opportunist": "CHUM_ENEMY_OPPORTUNIST",
     }
     lines.append("static const chum_enemy_archetype CHUM_GENERATED_ENEMIES[CHUM_ENEMY_ARCHETYPE_COUNT] = {")
     for enemy in root["enemies"]:
@@ -2309,7 +2358,9 @@ def emit(root: dict[str, object]) -> str:
             f"{enemy['hp']}, {enemy['armor']}, {enemy['damage']}, "
             f"{enemy['range']}, {enemy['preferred_range']}, "
             f"{enemy['perception']}, {enemy['morale']}, "
-            f"{enemy['visual_row']}, {ai_ids[enemy['ai']]}}},"
+            f"{enemy['visual_row']}, {ai_ids[enemy['ai']]}, "
+            f"{enemy_kind_ids[enemy['kind']]}, "
+            f"{enemy_tactic_ids[enemy['tactic']]}}},"
         )
     lines.extend(["};", ""])
     lines.append("static const chum_battlefield CHUM_GENERATED_BATTLEFIELDS[CHUM_BATTLEFIELD_COUNT] = {")

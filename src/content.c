@@ -181,6 +181,9 @@ bool game_content_validate(char *error, size_t error_size)
     int start_count = 0;
     int objective_count = 0;
     int area_kind_counts[4] = {0, 0, 0, 0};
+    int spell_role_counts[6] = {0, 0, 0, 0, 0, 0};
+    int enemy_role_counts[CHUM_ENEMY_ROLE_COUNT] = {0};
+    uint32_t enemy_role_tactics[CHUM_ENEMY_ROLE_COUNT] = {0u};
     size_t area_link_count = 0u;
     size_t area_action_count = 0u;
     size_t contract_opportunity_count = 0u;
@@ -188,6 +191,7 @@ bool game_content_validate(char *error, size_t error_size)
     uint32_t program_role_mask = 0u;
     uint32_t ice_family_mask = 0u;
     uint32_t objective_kind_mask = 0u;
+    uint32_t enemy_kind_mask = 0u;
     if (ARRAY_COUNT(CHUM_GENERATED_AREAS) != CHUM_AREA_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_MISSIONS) != CHUM_MISSION_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_DIALOGUES) != CHUM_DIALOGUE_COUNT ||
@@ -294,7 +298,13 @@ bool game_content_validate(char *error, size_t error_size)
             spell->price < 1 || spell->price > 999)
             return content_fail(error, error_size,
                                 "compiled spell metadata invalid");
+        spell_role_counts[(int)spell->role]++;
     }
+    for (index = 0; index < 6; ++index)
+        if (spell_role_counts[index] != 3)
+            return content_fail(
+                error, error_size,
+                "compiled spells do not provide three per role");
     for (index = 0; index < CHUM_CYBERDECK_COUNT; ++index) {
         const chum_cyberdeck *deck = game_content_cyberdeck(index);
         if (!deck || !deck->id || !deck->name ||
@@ -567,10 +577,31 @@ bool game_content_validate(char *error, size_t error_size)
             enemy->visual_row < 0 ||
             enemy->visual_row >= CHUM_ENEMY_VISUAL_COUNT ||
             enemy->ai < CHUM_AI_ASSAULT ||
-            enemy->ai > CHUM_AI_SUPPORT)
+            enemy->ai > CHUM_AI_MATRIX_LINKED ||
+            enemy->kind < CHUM_ENEMY_HUMAN ||
+            enemy->kind > CHUM_ENEMY_MATRIX_LINKED ||
+            enemy->tactic < CHUM_ENEMY_PRESSURE ||
+            enemy->tactic > CHUM_ENEMY_OPPORTUNIST)
             return content_fail(error, error_size,
                                 "compiled enemy metadata invalid");
+        enemy_role_counts[(int)enemy->ai]++;
+        enemy_role_tactics[(int)enemy->ai] |=
+            UINT32_C(1) << (unsigned int)enemy->tactic;
+        enemy_kind_mask |=
+            UINT32_C(1) << (unsigned int)enemy->kind;
     }
+    for (index = 0; index < CHUM_ENEMY_ROLE_COUNT; ++index)
+        if (enemy_role_counts[index] != 3 ||
+            enemy_role_tactics[index] !=
+                (UINT32_C(1) << CHUM_ENEMY_TACTIC_COUNT) - UINT32_C(1))
+            return content_fail(
+                error, error_size,
+                "compiled enemy role variants are incomplete");
+    if (enemy_kind_mask !=
+        (UINT32_C(1) << CHUM_ENEMY_KIND_COUNT) - UINT32_C(1))
+        return content_fail(
+            error, error_size,
+            "compiled enemy setting-kind coverage is incomplete");
     for (index = 0; index < CHUM_DIALOGUE_COUNT; ++index) {
         const chum_dialogue *dialogue = game_content_dialogue(index);
         const chum_mission *mission = game_content_mission(index);

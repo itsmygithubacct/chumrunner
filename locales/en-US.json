@@ -2898,9 +2898,99 @@
       "context": "authored-content"
     },
     {
+      "id": "content.enemies.alarm-spider.name",
+      "kind": "text",
+      "source": "ALARM SPIDER",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.enemies.archive-warden.name",
+      "kind": "text",
+      "source": "ARCHIVE WARDEN",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.enemies.array-observer.name",
+      "kind": "text",
+      "source": "ARRAY OBSERVER",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.enemies.breach-drone.name",
+      "kind": "text",
+      "source": "BREACH DRONE",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.enemies.bulkhead-ram.name",
+      "kind": "text",
+      "source": "BULKHEAD RAM",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.enemies.charge-setter.name",
+      "kind": "text",
+      "source": "CHARGE SETTER",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.enemies.choke-point-unit.name",
+      "kind": "text",
+      "source": "CHOKE POINT UNIT",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.enemies.chorus-proxy.name",
+      "kind": "text",
+      "source": "CHORUS PROXY",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.enemies.cinder-hexer.name",
+      "kind": "text",
+      "source": "CINDER HEXER",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.enemies.cinder-shield.name",
+      "kind": "text",
+      "source": "CINDER SHIELD",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.enemies.combat-tech.name",
+      "kind": "text",
+      "source": "COMBAT TECH",
+      "context": "authored-content"
+    },
+    {
       "id": "content.enemies.field-medic.name",
       "kind": "text",
       "source": "FIELD MEDIC",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.enemies.floodgate-bruiser.name",
+      "kind": "text",
+      "source": "FLOODGATE BRUISER",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.enemies.glass-ritualist.name",
+      "kind": "text",
+      "source": "GLASS RITUALIST",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.enemies.glassbank-overwatch.name",
+      "kind": "text",
+      "source": "GLASSBANK OVERWATCH",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.enemies.grid-cutter.name",
+      "kind": "text",
+      "source": "GRID CUTTER",
       "context": "authored-content"
     },
     {
@@ -2916,15 +3006,105 @@
       "context": "authored-content"
     },
     {
+      "id": "content.enemies.lockbreaker.name",
+      "kind": "text",
+      "source": "LOCKBREAKER",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.enemies.mesh-avatar.name",
+      "kind": "text",
+      "source": "MESH AVATAR",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.enemies.pinning-gunner.name",
+      "kind": "text",
+      "source": "PINNING GUNNER",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.enemies.pursuit-hound.name",
+      "kind": "text",
+      "source": "PURSUIT HOUND",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.enemies.quay-vanguard.name",
+      "kind": "text",
+      "source": "QUAY VANGUARD",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.enemies.rail-marksman.name",
+      "kind": "text",
+      "source": "RAIL MARKSMAN",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.enemies.rain-court-exile.name",
+      "kind": "text",
+      "source": "RAIN COURT EXILE",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.enemies.restraint-adept.name",
+      "kind": "text",
+      "source": "RESTRAINT ADEPT",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.enemies.riot-tangler.name",
+      "kind": "text",
+      "source": "RIOT TANGLER",
+      "context": "authored-content"
+    },
+    {
       "id": "content.enemies.signal-sentry.name",
       "kind": "text",
       "source": "SIGNAL SENTRY",
       "context": "authored-content"
     },
     {
+      "id": "content.enemies.sonic-denial.name",
+      "kind": "text",
+      "source": "SONIC DENIAL",
+      "context": "authored-content"
+    },
+    {
       "id": "content.enemies.street-enforcer.name",
       "kind": "text",
       "source": "STREET ENFORCER",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.enemies.stun-drone.name",
+      "kind": "text",
+      "source": "STUN DRONE",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.enemies.trace-puppet.name",
+      "kind": "text",
+      "source": "TRACE PUPPET",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.enemies.vault-defender.name",
+      "kind": "text",
+      "source": "VAULT DEFENDER",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.enemies.wake-tracker.name",
+      "kind": "text",
+      "source": "WAKE TRACKER",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.enemies.ward-chirurgeon.name",
+      "kind": "text",
+      "source": "WARD CHIRURGEON",
       "context": "authored-content"
     },
     {
@@ -4102,9 +4282,39 @@
       "context": "authored-content"
     },
     {
+      "id": "content.spells.brine-aegis.name",
+      "kind": "text",
+      "source": "BRINE AEGIS",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.spells.current-sense.name",
+      "kind": "text",
+      "source": "CURRENT SENSE",
+      "context": "authored-content"
+    },
+    {
       "id": "content.spells.ember-lance.name",
       "kind": "text",
       "source": "EMBER LANCE",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.spells.fogmantle.name",
+      "kind": "text",
+      "source": "FOGMANTLE",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.spells.glassward.name",
+      "kind": "text",
+      "source": "GLASSWARD",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.spells.hinge-song.name",
+      "kind": "text",
+      "source": "HINGE SONG",
       "context": "authored-content"
     },
     {
@@ -4120,15 +4330,57 @@
       "context": "authored-content"
     },
     {
+      "id": "content.spells.name-thread.name",
+      "kind": "text",
+      "source": "NAME THREAD",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.spells.pulse-mend.name",
+      "kind": "text",
+      "source": "PULSE MEND",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.spells.quiet-breath.name",
+      "kind": "text",
+      "source": "QUIET BREATH",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.spells.salt-spark.name",
+      "kind": "text",
+      "source": "SALT SPARK",
+      "context": "authored-content"
+    },
+    {
       "id": "content.spells.shelter-knot.name",
       "kind": "text",
       "source": "SHELTER KNOT",
       "context": "authored-content"
     },
     {
+      "id": "content.spells.stillwater.name",
+      "kind": "text",
+      "source": "STILLWATER",
+      "context": "authored-content"
+    },
+    {
       "id": "content.spells.stitch-light.name",
       "kind": "text",
       "source": "STITCH LIGHT",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.spells.tide-hand.name",
+      "kind": "text",
+      "source": "TIDE HAND",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.spells.undertow-bolt.name",
+      "kind": "text",
+      "source": "UNDERTOW BOLT",
       "context": "authored-content"
     },
     {
@@ -4393,6 +4645,12 @@
       "id": "source.a-game-mode-lacks-controller-command-coverage.b26338491e",
       "kind": "text",
       "source": "a game mode lacks controller command coverage",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.a-hostile-saboteur-cuts-the-grid-and-advances.f5c75bbf4a",
+      "kind": "text",
+      "source": "A hostile saboteur cuts the grid and advances the alarm.",
       "context": "runtime-presentation"
     },
     {
@@ -6271,6 +6529,36 @@
       "id": "source.contacts.92c6361a41",
       "kind": "text",
       "source": "CONTACTS",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-hostile-coverage-is-incomplete.6d2ac6d206",
+      "kind": "text",
+      "source": "content-breadth hostile coverage is incomplete",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-hostile-metadata-is-invalid.219ed61516",
+      "kind": "text",
+      "source": "content-breadth hostile metadata is invalid",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-hostile-variants-are-incomplete.de3c073464",
+      "kind": "text",
+      "source": "content-breadth hostile variants are incomplete",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-spell-metadata-is-invalid.454eaba7e9",
+      "kind": "text",
+      "source": "content-breadth spell metadata is invalid",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-spells-are-not-three-per-role.2f3476959f",
+      "kind": "text",
+      "source": "content-breadth spells are not three per role",
       "context": "runtime-presentation"
     },
     {
@@ -11644,6 +11932,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.s-hits-s-and-raises-physical-trace-to.81a43fe633",
+      "kind": "format",
+      "source": "%s hits %s and raises physical trace to %d.",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.s-hot-loads-s-for-d-ap-memory.30577b950a",
       "kind": "format",
       "source": "%s hot-loads %s for %d AP // memory %d/%d.",
@@ -11773,6 +12067,12 @@
       "id": "source.s-pierces-armor-force-d-beats-resistance-d.f87af105a6",
       "kind": "format",
       "source": "%s pierces armor: force %d beats resistance %d; drain %d.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.s-pins-s-and-d-nearby-runner-s.2eff1a7c1e",
+      "kind": "format",
+      "source": "%s pins %s and %d nearby runner%s.",
       "context": "runtime-presentation"
     },
     {
@@ -12016,6 +12316,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.s-tangles-s-for-d-stun.421883a56a",
+      "kind": "format",
+      "source": "%s tangles %s for %d Stun.",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.s-training-costs-d-credits.9067a8bc6e",
       "kind": "format",
       "source": "%s training costs %d credits.",
@@ -12196,6 +12502,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.scaled-spell-content-or-training-failed.ef4fbd6c43",
+      "kind": "text",
+      "source": "scaled spell content or training failed",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.scdgxueoi.eec52e8482",
       "kind": "text",
       "source": "SCDGXUEOI",
@@ -12256,9 +12568,15 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.seeded-ai-replay-did-not-cover-every-enemy.d2643805f2",
+      "id": "source.seeded-ai-replay-did-not-cover-every-hostile.8a789097aa",
       "kind": "text",
-      "source": "seeded AI replay did not cover every enemy role",
+      "source": "seeded AI replay did not cover every hostile variant",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.seeded-ai-replay-did-not-cover-every-role.26247fbeb6",
+      "kind": "text",
+      "source": "seeded AI replay did not cover every role and tactic",
       "context": "runtime-presentation"
     },
     {
@@ -12454,12 +12772,6 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.six-role-spell-content-or-training-failed.87b9b98954",
-      "kind": "text",
-      "source": "six-role spell content or training failed",
-      "context": "runtime-presentation"
-    },
-    {
       "id": "source.skill-cap-or-linked-attribute-prerequisite-blocks-that.c182ed4971",
       "kind": "text",
       "source": "Skill cap or linked-attribute prerequisite blocks that upgrade.",
@@ -12649,6 +12961,12 @@
       "id": "source.spell-cast-quick-action-did-not-use-the.4785b307ca",
       "kind": "text",
       "source": "spell-cast quick action did not use the selected loadout",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.spell-catalog-does-not-provide-three-per-role.940da38097",
+      "kind": "text",
+      "source": "spell catalog does not provide three per role",
       "context": "runtime-presentation"
     },
     {

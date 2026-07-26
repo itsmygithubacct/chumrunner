@@ -2585,6 +2585,30 @@ static int nearest_living_crew(const game_state *game, int x, int y)
     return best;
 }
 
+static int most_vulnerable_living_crew(
+    const game_state *game, int x, int y)
+{
+    int best = -1;
+    int best_distance = INT_MAX;
+    int index;
+    for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+        const chum_crew_member *member = &game->crew[index];
+        int distance;
+        if (!member_conscious(member)) continue;
+        distance = battle_distance(x, y, member->battle_x, member->battle_y);
+        if (best < 0 ||
+            member->hp * game->crew[best].max_hp <
+                game->crew[best].hp * member->max_hp ||
+            (member->hp * game->crew[best].max_hp ==
+                 game->crew[best].hp * member->max_hp &&
+             distance < best_distance)) {
+            best = index;
+            best_distance = distance;
+        }
+    }
+    return best;
+}
+
 static bool trigger_overwatch(game_state *game, int enemy_index)
 {
     chum_enemy *enemy = &game->enemies[enemy_index];
@@ -3079,6 +3103,25 @@ static bool support_heal(game_state *game, int healer_index)
     return true;
 }
 
+static int suppress_nearby_crew(
+    game_state *game, int target_index)
+{
+    const chum_crew_member *target = &game->crew[target_index];
+    int suppressed = 0;
+    int index;
+    for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+        chum_crew_member *member = &game->crew[index];
+        if (index == target_index || !member_conscious(member) ||
+            battle_distance(
+                member->battle_x, member->battle_y,
+                target->battle_x, target->battle_y) > 2)
+            continue;
+        member->status = CHUM_STATUS_SUPPRESSED;
+        suppressed++;
+    }
+    return suppressed;
+}
+
 static void surrender_enemy(game_state *game, int enemy_index)
 {
     chum_enemy *enemy;
@@ -3165,6 +3208,10 @@ static void enemy_turn(game_state *game)
         archetype = game_content_enemy(enemy->archetype);
         target = nearest_living_crew(game, enemy->x, enemy->y);
         if (!archetype || target < 0) break;
+        if (archetype->tactic == CHUM_ENEMY_OPPORTUNIST)
+            target = most_vulnerable_living_crew(
+                game, enemy->x, enemy->y);
+        if (target < 0) break;
         if (enemy->alert == 0) {
             int detection_distance =
                 maximum_int(1, archetype->perception / 4);
@@ -3186,12 +3233,30 @@ static void enemy_turn(game_state *game)
         if (archetype->ai == CHUM_AI_SUPPORT &&
             support_heal(game, index))
             continue;
-        if (archetype->ai == CHUM_AI_HUNTER &&
+        if ((archetype->ai == CHUM_AI_HUNTER ||
+             archetype->ai == CHUM_AI_MATRIX_LINKED) &&
             member_conscious(&game->crew[CHUM_ROLE_DECKER]))
             target = CHUM_ROLE_DECKER;
         distance = battle_distance(enemy->x, enemy->y,
                                    game->crew[target].battle_x,
                                    game->crew[target].battle_y);
+        if (archetype->ai == CHUM_AI_SABOTEUR &&
+            (game->facility_awareness < 100 ||
+             (facility_battle(game) &&
+              game->reinforcement_timer == 0))) {
+            game->facility_awareness = clamp_int(
+                game->facility_awareness + 12, 0, 100);
+            facility_add_noise(game, 6);
+            refresh_facility_alert(game);
+            if (facility_battle(game) &&
+                game->facility_alert >= CHUM_ALERT_ALARMED &&
+                game->reinforcement_timer == 0)
+                game->reinforcement_timer = 2;
+            set_message(
+                game,
+                "A hostile saboteur cuts the grid and advances the alarm.");
+            continue;
+        }
         if (enemy->magazine <= 0) {
             int loaded = minimum_int(3, enemy->reserve_ammo);
             if (loaded > 0) {
@@ -3211,18 +3276,43 @@ static void enemy_turn(game_state *game)
             continue;
         }
         if (enemy->morale <= 12 ||
-            enemy->hp * 4 <= enemy->max_hp) {
+            (archetype->tactic == CHUM_ENEMY_PRESSURE ?
+             enemy->hp * 6 <= enemy->max_hp :
+             (archetype->tactic == CHUM_ENEMY_GUARD ?
+              enemy->hp * 3 <= enemy->max_hp :
+              enemy->hp * 4 <= enemy->max_hp))) {
             if (!move_enemy_away(game, index, target))
                 surrender_enemy(game, index);
             continue;
         }
-        if (archetype->ai == CHUM_AI_COVER &&
+        if ((archetype->ai == CHUM_AI_COVER ||
+             archetype->tactic == CHUM_ENEMY_GUARD) &&
             !battle_cover_at(game, enemy->x, enemy->y) &&
             move_enemy_to_adjacent_cover(game, index))
             continue;
+        if (archetype->ai == CHUM_AI_BREACHER) {
+            if (distance > 1) {
+                move_enemy_toward(game, index, target);
+            } else {
+                enemy->magazine--;
+                damage_crew(
+                    game, index, target,
+                    archetype->damage + 1 +
+                    (archetype->tactic == CHUM_ENEMY_PRESSURE ? 1 : 0));
+            }
+            if (!crew_alive(game)) {
+                restore_crew_after_failure(game);
+                return;
+            }
+            continue;
+        }
         if ((archetype->ai == CHUM_AI_RANGED ||
              archetype->ai == CHUM_AI_SENTRY ||
-             archetype->ai == CHUM_AI_SUPPORT) &&
+             archetype->ai == CHUM_AI_SUPPORT ||
+             archetype->ai == CHUM_AI_SUPPRESSOR ||
+             archetype->ai == CHUM_AI_CONTROLLER ||
+             archetype->ai == CHUM_AI_ADEPT ||
+             archetype->ai == CHUM_AI_MATRIX_LINKED) &&
             distance < archetype->preferred_range &&
             move_enemy_away(game, index, target))
             continue;
@@ -3233,11 +3323,49 @@ static void enemy_turn(game_state *game)
             int damage = archetype->damage +
                          (int)(next_random(game) % UINT32_C(4));
             enemy->magazine--;
+            if (archetype->tactic == CHUM_ENEMY_PRESSURE)
+                damage += 1;
+            else if (archetype->tactic == CHUM_ENEMY_OPPORTUNIST &&
+                     game->crew[target].hp * 2 <=
+                         game->crew[target].max_hp)
+                damage += 2;
             if (game->trace >= 80) damage += 2;
             if (archetype->ai == CHUM_AI_HUNTER &&
                 target == CHUM_ROLE_DECKER)
                 damage += 3;
-            damage_crew(game, index, target, damage);
+            if (archetype->ai == CHUM_AI_CONTROLLER) {
+                int stun = 2;
+                bool down = add_stun(game, target, stun);
+                if (!down)
+                    game->crew[target].status = CHUM_STATUS_JAMMED;
+                (void)snprintf(
+                    game->message, sizeof game->message,
+                    "%s tangles %s for %d Stun.",
+                    archetype->name, game_crew_name(target), stun);
+            } else if (archetype->ai == CHUM_AI_ADEPT) {
+                bool down = add_stun(game, target, 1);
+                if (!down)
+                    damage_crew(game, index, target, damage + 1);
+            } else {
+                damage_crew(game, index, target, damage);
+                if (archetype->ai == CHUM_AI_SUPPRESSOR) {
+                    int nearby = suppress_nearby_crew(game, target);
+                    if (nearby > 0)
+                        (void)snprintf(
+                            game->message, sizeof game->message,
+                            "%s pins %s and %d nearby runner%s.",
+                            archetype->name, game_crew_name(target),
+                            nearby, nearby == 1 ? "" : "s");
+                }
+                if (archetype->ai == CHUM_AI_MATRIX_LINKED) {
+                    game->trace = minimum_int(99, game->trace + 8);
+                    (void)snprintf(
+                        game->message, sizeof game->message,
+                        "%s hits %s and raises physical trace to %d.",
+                        archetype->name, game_crew_name(target),
+                        game->trace);
+                }
+            }
         } else {
             move_enemy_toward(game, index, target);
         }
@@ -13782,7 +13910,9 @@ bool game_infiltration_selftest(char *error, size_t error_size)
     int medium_security;
     int high_security;
     int seed;
+    bool archetypes_seen[CHUM_ENEMY_ARCHETYPE_COUNT] = {false};
     uint32_t roles_seen = 0u;
+    uint32_t tactics_seen = 0u;
 
     if (!setup_infiltration_fixture(&game, &move_x, &move_y) ||
         game_toggle_stealth(&game) == GAME_EVENT_NONE ||
@@ -14132,13 +14262,24 @@ bool game_infiltration_selftest(char *error, size_t error_size)
             return fail_test(
                 error, error_size,
                 "seeded enemy role selected an illegal action");
-        roles_seen |= UINT32_C(1) << (unsigned int)role;
+        archetypes_seen[role] = true;
+        roles_seen |=
+            UINT32_C(1) << (unsigned int)archetype->ai;
+        tactics_seen |=
+            UINT32_C(1) << (unsigned int)archetype->tactic;
     }
     if (roles_seen !=
-        (UINT32_C(1) << CHUM_ENEMY_ARCHETYPE_COUNT) - UINT32_C(1))
+            (UINT32_C(1) << CHUM_ENEMY_ROLE_COUNT) - UINT32_C(1) ||
+        tactics_seen !=
+            (UINT32_C(1) << CHUM_ENEMY_TACTIC_COUNT) - UINT32_C(1))
         return fail_test(
             error, error_size,
-            "seeded AI replay did not cover every enemy role");
+            "seeded AI replay did not cover every role and tactic");
+    for (seed = 0; seed < CHUM_ENEMY_ARCHETYPE_COUNT; ++seed)
+        if (!archetypes_seen[seed])
+            return fail_test(
+                error, error_size,
+                "seeded AI replay did not cover every hostile variant");
 
     if (!setup_infiltration_fixture(&game, &move_x, &move_y))
         return fail_test(error, error_size, "save-boundary fixture failed");
@@ -14825,12 +14966,13 @@ bool game_special_selftest(char *error, size_t error_size)
     int hp;
     int rating;
     int index;
+    int spell_role_counts[6] = {0, 0, 0, 0, 0, 0};
 
     game_init(&game);
     if (!apply_starter_archetype(&game, CHUM_ARCHETYPE_EMBER_SEER) ||
         !game_derive_stats(&game.crew[0], &before))
         return fail_test(error, error_size, "cyberware fixture failed");
-    game.credits = 999;
+    game.credits = 9999;
     game.crew[0].owned_equipment_mask |=
         equipment_bit(5) | equipment_bit(6) |
         equipment_bit(9) | equipment_bit(11);
@@ -14883,17 +15025,25 @@ bool game_special_selftest(char *error, size_t error_size)
     game_init(&game);
     if (!apply_starter_archetype(&game, CHUM_ARCHETYPE_EMBER_SEER))
         return fail_test(error, error_size, "spell fixture failed");
-    game.credits = 999;
+    game.credits = 9999;
     if (game_open_services(&game) == GAME_EVENT_NONE)
         return fail_test(error, error_size, "spell training did not open");
     for (index = 0; index < CHUM_SPELL_COUNT; ++index) {
         const chum_spell *spell = game_content_spell(index);
-        if (!spell || (int)spell->role != index ||
+        if (!spell ||
+            spell->role < CHUM_SPELL_OFFENSIVE ||
+            spell->role > CHUM_SPELL_MANIPULATION ||
             game_spell_learn(&game, 0, index) == GAME_EVENT_NONE)
             return fail_test(
                 error, error_size,
-                "six-role spell content or training failed");
+                "scaled spell content or training failed");
+        spell_role_counts[(int)spell->role]++;
     }
+    for (index = 0; index < 6; ++index)
+        if (spell_role_counts[index] != 3)
+            return fail_test(
+                error, error_size,
+                "spell catalog does not provide three per role");
     if (game.crew[0].known_spell_mask != all_spells ||
         game_back(&game) == GAME_EVENT_NONE ||
         game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER)
@@ -15041,6 +15191,136 @@ bool game_special_selftest(char *error, size_t error_size)
         game.crew[0].stun == 0 || game.campaign_hour != 1)
         return fail_test(error, error_size, "magical build route failed");
 
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
+static uint32_t content_breadth_hash_u32(
+    uint32_t hash, uint32_t value)
+{
+    int byte;
+    for (byte = 0; byte < 4; ++byte) {
+        hash ^= (value >> (unsigned int)(byte * 8)) & UINT32_C(0xff);
+        hash *= UINT32_C(16777619);
+    }
+    return hash;
+}
+
+static uint32_t content_breadth_hash_text(
+    uint32_t hash, const char *text)
+{
+    const unsigned char *cursor =
+        (const unsigned char *)(text ? text : "");
+    while (*cursor) {
+        hash ^= (uint32_t)*cursor++;
+        hash *= UINT32_C(16777619);
+    }
+    hash ^= 0u;
+    hash *= UINT32_C(16777619);
+    return hash;
+}
+
+bool game_content_breadth_selftest(
+    char *error, size_t error_size,
+    chum_content_breadth_report *report)
+{
+    chum_content_breadth_report result = {0};
+    int spell_counts[6] = {0, 0, 0, 0, 0, 0};
+    int enemy_counts[CHUM_ENEMY_ROLE_COUNT] = {0};
+    uint32_t enemy_tactics[CHUM_ENEMY_ROLE_COUNT] = {0u};
+    uint32_t kind_mask = 0u;
+    uint32_t tactic_mask = 0u;
+    uint32_t hash = UINT32_C(2166136261);
+    int index;
+
+    if (!game_content_validate(error, error_size) ||
+        !game_special_selftest(error, error_size) ||
+        !game_infiltration_selftest(error, error_size))
+        return false;
+
+    for (index = 0; index < CHUM_SPELL_COUNT; ++index) {
+        const chum_spell *spell = game_content_spell(index);
+        if (!spell || spell->role < CHUM_SPELL_OFFENSIVE ||
+            spell->role > CHUM_SPELL_MANIPULATION)
+            return fail_test(
+                error, error_size,
+                "content-breadth spell metadata is invalid");
+        spell_counts[(int)spell->role]++;
+        hash = content_breadth_hash_text(hash, spell->id);
+        hash = content_breadth_hash_u32(hash, (uint32_t)spell->role);
+        hash = content_breadth_hash_u32(hash, (uint32_t)spell->potency);
+        hash = content_breadth_hash_u32(hash, (uint32_t)spell->drain);
+        hash = content_breadth_hash_u32(hash, (uint32_t)spell->range);
+        hash = content_breadth_hash_u32(
+            hash, spell->sustained ? UINT32_C(1) : 0u);
+        hash = content_breadth_hash_u32(hash, (uint32_t)spell->price);
+    }
+    for (index = 0; index < 6; ++index) {
+        if (spell_counts[index] != 3)
+            return fail_test(
+                error, error_size,
+                "content-breadth spells are not three per role");
+        result.spell_roles++;
+    }
+
+    for (index = 0; index < CHUM_ENEMY_ARCHETYPE_COUNT; ++index) {
+        const chum_enemy_archetype *enemy =
+            game_content_enemy(index);
+        if (!enemy || enemy->ai < CHUM_AI_ASSAULT ||
+            enemy->ai > CHUM_AI_MATRIX_LINKED ||
+            enemy->kind < CHUM_ENEMY_HUMAN ||
+            enemy->kind > CHUM_ENEMY_MATRIX_LINKED ||
+            enemy->tactic < CHUM_ENEMY_PRESSURE ||
+            enemy->tactic > CHUM_ENEMY_OPPORTUNIST)
+            return fail_test(
+                error, error_size,
+                "content-breadth hostile metadata is invalid");
+        enemy_counts[(int)enemy->ai]++;
+        enemy_tactics[(int)enemy->ai] |=
+            UINT32_C(1) << (unsigned int)enemy->tactic;
+        kind_mask |= UINT32_C(1) << (unsigned int)enemy->kind;
+        tactic_mask |= UINT32_C(1) << (unsigned int)enemy->tactic;
+        hash = content_breadth_hash_text(hash, enemy->id);
+        hash = content_breadth_hash_u32(hash, (uint32_t)enemy->ai);
+        hash = content_breadth_hash_u32(hash, (uint32_t)enemy->kind);
+        hash = content_breadth_hash_u32(hash, (uint32_t)enemy->tactic);
+        hash = content_breadth_hash_u32(hash, (uint32_t)enemy->hp);
+        hash = content_breadth_hash_u32(hash, (uint32_t)enemy->armor);
+        hash = content_breadth_hash_u32(hash, (uint32_t)enemy->damage);
+        hash = content_breadth_hash_u32(hash, (uint32_t)enemy->range);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)enemy->preferred_range);
+        hash = content_breadth_hash_u32(
+            hash, (uint32_t)enemy->perception);
+        hash = content_breadth_hash_u32(hash, (uint32_t)enemy->morale);
+    }
+    for (index = 0; index < CHUM_ENEMY_ROLE_COUNT; ++index) {
+        if (enemy_counts[index] != 3 ||
+            enemy_tactics[index] !=
+                (UINT32_C(1) << CHUM_ENEMY_TACTIC_COUNT) -
+                    UINT32_C(1))
+            return fail_test(
+                error, error_size,
+                "content-breadth hostile variants are incomplete");
+        result.enemy_roles++;
+    }
+    if (kind_mask !=
+            (UINT32_C(1) << CHUM_ENEMY_KIND_COUNT) - UINT32_C(1) ||
+        tactic_mask !=
+            (UINT32_C(1) << CHUM_ENEMY_TACTIC_COUNT) - UINT32_C(1))
+        return fail_test(
+            error, error_size,
+            "content-breadth hostile coverage is incomplete");
+
+    result.hash = hash;
+    result.spell_records = CHUM_SPELL_COUNT;
+    result.spell_variants_per_role = 3;
+    result.enemy_records = CHUM_ENEMY_ARCHETYPE_COUNT;
+    result.enemy_kinds = CHUM_ENEMY_KIND_COUNT;
+    result.enemy_tactics = CHUM_ENEMY_TACTIC_COUNT;
+    result.enemy_variants_per_role = 3;
+    result.seeded_turns = 1000;
+    if (report) *report = result;
     if (error && error_size) error[0] = '\0';
     return true;
 }
@@ -19972,13 +20252,22 @@ static bool prepare_campaign_crew(game_state *game)
     int owner;
     if (!game || !travel_to_area(game, 0) ||
         !route_world_to(game, 'P') ||
-        game_open_services(game) == GAME_EVENT_NONE ||
-        game_service_purchase(
+        game_open_services(game) == GAME_EVENT_NONE)
+        return false;
+    for (owner = 1; owner < CHUM_CREW_COUNT; ++owner)
+        if ((game->crew[owner].runner_state == CHUM_RUNNER_AVAILABLE ||
+             game->crew[owner].runner_state == CHUM_RUNNER_CAPTURED) &&
+            game_service_purchase(
+                game, CHUM_SERVICE_RUNNER_CONTRACT,
+                owner) == GAME_EVENT_NONE)
+            return false;
+    if (game_service_purchase(
             game, CHUM_SERVICE_REST,
             game->active_crew) == GAME_EVENT_NONE)
         return false;
     for (owner = 0; owner < CHUM_CREW_COUNT; ++owner)
-        if (game_service_purchase(
+        if (member_on_active_roster(&game->crew[owner]) &&
+            game_service_purchase(
                 game, CHUM_SERVICE_CLINIC,
                 owner) == GAME_EVENT_NONE)
             return false;
@@ -19993,7 +20282,8 @@ static bool prepare_campaign_crew(game_state *game)
             const chum_equipment *owner_weapon =
                 game_content_equipment(game->crew[owner].weapon_id);
             int quantity = game->stash_ammo[ammo_id];
-            if (!owner_weapon || owner_weapon->ammo_id != ammo_id ||
+            if (!member_on_active_roster(&game->crew[owner]) ||
+                !owner_weapon || owner_weapon->ammo_id != ammo_id ||
                 quantity <= 0)
                 continue;
             if (game_inventory_transfer(
@@ -20015,6 +20305,7 @@ static bool prepare_campaign_crew(game_state *game)
         chum_crew_member *member = &game->crew[owner];
         const chum_equipment *weapon =
             game_content_equipment(member->weapon_id);
+        if (!member_on_active_roster(member)) continue;
         if (!weapon || weapon->ammo_id < 0) return false;
         while (member->ammo[weapon->ammo_id] < 50) {
             int before = member->ammo[weapon->ammo_id];
@@ -20037,7 +20328,8 @@ static bool prepare_campaign_route_crew(game_state *game)
         game_open_services(game) == GAME_EVENT_NONE)
         return false;
     for (owner = 0; owner < CHUM_CREW_COUNT; ++owner)
-        if (game_service_purchase(
+        if (member_on_active_roster(&game->crew[owner]) &&
+            game_service_purchase(
                 game, CHUM_SERVICE_DECK_REPAIR,
                 owner) == GAME_EVENT_NONE)
             return false;

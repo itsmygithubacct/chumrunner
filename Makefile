@@ -136,6 +136,8 @@ RELEASE_READINESS_POLICY := packaging/release-readiness-policy.json
 RELEASE_READINESS_CHECKER := tools/check_release_readiness.py
 MIXED_MODE_SOAK_POLICY := packaging/mixed-mode-soak-policy.json
 MIXED_MODE_SOAK_CHECKER := tools/check_mixed_mode_soak_policy.py
+CONTENT_BREADTH_POLICY := packaging/content-breadth-policy.json
+CONTENT_BREADTH_CHECKER := tools/check_content_breadth_policy.py
 
 AUDIO_PROVIDER := cyberpunk
 AUDIO_GENERATOR_VERSION := 0.2.0
@@ -187,7 +189,7 @@ $(LOCALE_GENERATED): $(LOCALE_SOURCE) $(LOCALE_COMPILER) \
 build:
 	mkdir -p $@
 
-test: $(BIN) test-headless test-campaign test-campaign-routes test-campaign-cadence test-run-resolutions test-runner-ai test-character-sheet test-special-feedback test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-combat-choices test-recovery-economy test-special test-matrix test-matrix-ui test-equipment-preview test-conversation-ui test-localization test-release-readiness test-mixed-mode-soak test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-local-telemetry test-fixtures test-content test-audio \
+test: $(BIN) test-headless test-campaign test-campaign-routes test-campaign-cadence test-run-resolutions test-runner-ai test-character-sheet test-special-feedback test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-content-breadth test-combat-choices test-recovery-economy test-special test-matrix test-matrix-ui test-equipment-preview test-conversation-ui test-localization test-release-readiness test-mixed-mode-soak test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-local-telemetry test-fixtures test-content test-audio \
 	test-graphics test-provenance test-link
 
 test-headless: $(BIN) | build
@@ -251,6 +253,11 @@ test-contracts: $(BIN)
 
 test-infiltration: $(BIN)
 	./$(BIN) --infiltration-test
+
+test-content-breadth: $(BIN)
+	$(PYTHON) $(CONTENT_BREADTH_CHECKER) \
+		$(CONTENT_BREADTH_POLICY) --project-root . --binary ./$(BIN)
+	./$(BIN) --content-breadth-test
 
 test-combat-choices: $(BIN)
 	$(PYTHON) $(COMBAT_CHOICE_CHECKER) \
@@ -438,7 +445,8 @@ authoring-gate: audio-check audio-provenance-policy local-telemetry-policy \
 	campaign-route-policy campaign-cadence-policy run-resolution-policy \
 	runner-ai-policy character-sheet-policy special-feedback-policy \
 	matrix-ui-policy equipment-preview-policy conversation-ui-policy \
-	localization-policy release-readiness-policy mixed-mode-soak-policy
+	localization-policy release-readiness-policy mixed-mode-soak-policy \
+	content-breadth-policy
 
 profile:
 	$(PYTHON) $(PARITY_CHECKER) $(PARITY_PROFILE) --details
@@ -590,6 +598,10 @@ mixed-mode-soak-policy:
 	$(PYTHON) $(MIXED_MODE_SOAK_CHECKER) \
 		$(MIXED_MODE_SOAK_POLICY) --project-root .
 
+content-breadth-policy:
+	$(PYTHON) $(CONTENT_BREADTH_CHECKER) \
+		$(CONTENT_BREADTH_POLICY) --project-root .
+
 provenance: test-provenance
 
 audio:
@@ -634,7 +646,7 @@ release-gate:
 	$(MAKE) dist
 
 DIST_DIR := dist
-DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.54.0.tar.gz
+DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.55.0.tar.gz
 
 dist: $(BIN) test-package
 
@@ -687,13 +699,16 @@ test-package: $(BIN) test-graphics test-provenance
 		$(MIXED_MODE_SOAK_POLICY) --project-root . \
 		--binary ./$(BIN) --state-root build/mixed-mode-soak-package \
 		--archive $(DIST_ARCHIVE)
+	$(PYTHON) $(CONTENT_BREADTH_CHECKER) \
+		$(CONTENT_BREADTH_POLICY) --project-root . \
+		--binary ./$(BIN) --archive $(DIST_ARCHIVE)
 
 clean:
 	$(RM) -r build $(BIN) $(DIST_DIR)
 
 
-.PHONY: all test test-headless test-campaign test-campaign-routes test-campaign-cadence test-run-resolutions test-runner-ai test-character-sheet test-special-feedback test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-combat-choices test-recovery-economy test-special test-matrix test-matrix-ui test-equipment-preview test-conversation-ui test-localization test-release-readiness test-mixed-mode-soak test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-local-telemetry test-fixtures test-content \
+.PHONY: all test test-headless test-campaign test-campaign-routes test-campaign-cadence test-run-resolutions test-runner-ai test-character-sheet test-special-feedback test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-content-breadth test-combat-choices test-recovery-economy test-special test-matrix test-matrix-ui test-equipment-preview test-conversation-ui test-localization test-release-readiness test-mixed-mode-soak test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-local-telemetry test-fixtures test-content \
 	test-audio test-graphics test-link audio audio-check test-shared test-clang sanitize \
 	test-provenance authoring-gate profile profile-complete compatibility \
 	content-schema save-boundary-policy failure-recovery-matrix \
-	archetype-route-matrix advancement-policy world-topology-policy area-action-policy loyalty-policy roster-consequence-policy runner-loadout-policy combat-choice-policy recovery-economy-policy campaign-economy-policy inventory-ownership-policy inventory-verbs-policy store-availability-policy acquisition-route-policy stash-lifecycle-policy controller-input-policy accessibility-policy audio-state-policy audio-provenance-policy local-telemetry-policy campaign-route-policy campaign-cadence-policy run-resolution-policy runner-ai-policy character-sheet-policy special-feedback-policy matrix-ui-policy equipment-preview-policy conversation-ui-policy localization-policy release-readiness-policy mixed-mode-soak-policy provenance release-gate dist test-package clean
+	archetype-route-matrix advancement-policy world-topology-policy area-action-policy loyalty-policy roster-consequence-policy runner-loadout-policy combat-choice-policy recovery-economy-policy campaign-economy-policy inventory-ownership-policy inventory-verbs-policy store-availability-policy acquisition-route-policy stash-lifecycle-policy controller-input-policy accessibility-policy audio-state-policy audio-provenance-policy local-telemetry-policy campaign-route-policy campaign-cadence-policy run-resolution-policy runner-ai-policy character-sheet-policy special-feedback-policy matrix-ui-policy equipment-preview-policy conversation-ui-policy localization-policy release-readiness-policy mixed-mode-soak-policy content-breadth-policy provenance release-gate dist test-package clean

@@ -81,7 +81,8 @@ collision tiles, area actions, battlefields, Matrix systems, cyberdecks,
 programs, ICE, files and objectives, contracts, seven run families, five
 factions, twelve contacts, clues, key items, conversations, items, ammunition,
 equipment, five vendor catalogs, three starter archetypes, enemy archetypes,
-six spell roles, cyberware capacity and effects, matrix-success text, and
+18 spells across six functional roles, 36 hostile records across 12 tactical
+roles, cyberware capacity and effects, matrix-success text, and
 mission-to-cinematic trigger policy. The strict
 game-local compiler validates exact record fields, IDs, dimensions, tile
 alphabets, references,
@@ -155,10 +156,13 @@ does not own game data or runtime logic.
   source and packaged replay documented in `docs/matrix-ui.md`.
 - Street Enforcers assault, Watch Drones preserve range, Kestrel Guards seek
   cover, ICE Hounds prioritize Cipher, Signal Sentries detect intruders, and
-  Field Medics support wounded allies. Their authored perception, morale,
-  preferred range, target priorities, retreat, and surrender rules produce
-  distinct behavior. Armor, cover, status, and loadouts all participate in
-  damage resolution.
+  Field Medics support wounded allies. The full hostile catalog has 36 records
+  across 12 tactical roles and six setting kinds. Each role has pressure,
+  guard, and opportunist variants, while breachers, suppressors, controllers,
+  saboteurs, adepts, and Matrix-linked threats add distinct battlefield
+  effects. Authored perception, morale, preferred range, target priorities,
+  retreat, and surrender rules produce distinct behavior. Armor, cover,
+  status, and loadouts all participate in damage resolution.
 - Companion postures are persistent per runner: hold establishes overwatch,
   follow regroups around the active operative, and aggressive closes distance
   and fires. Authored crew and seeded recruits share data-defined Vanguard,
@@ -482,7 +486,10 @@ world travel, encounters or Matrix routing, extraction, and terminal
 settlement. The infiltration replay covers five facility outcomes, four
 combat-entry origins, three district-security profiles, deadline escape,
 hazards, terminals, reinforcements, postures, morale, nonlethal capture, and
-all six enemy roles across 1,000 seeded turns.
+all 36 hostile variants across 12 tactical roles and three tactics over 1,000
+seeded turns. `make test-content-breadth` locks that hostile matrix together
+with 18 spells—three choices for each of six roles—as documented in
+`docs/content-breadth.md`.
 The special-capability replay installs, rejects, removes, and reloads
 cyberware; exercises all six spell roles plus resistance, drain,
 unconsciousness, recovery, and sustaining; and proves combat, technical,

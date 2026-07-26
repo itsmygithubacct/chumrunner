@@ -1,0 +1,127 @@
+"""Contracts for production-scale spell and hostile breadth."""
+
+from __future__ import annotations
+
+import copy
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location(
+    "chumrunner_content_breadth",
+    ROOT / "tools/check_content_breadth_policy.py",
+)
+assert SPEC is not None and SPEC.loader is not None
+CONTENT_BREADTH = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(CONTENT_BREADTH)
+
+
+class ContentBreadthPolicyTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.policy = json.loads(
+            (ROOT / "packaging/content-breadth-policy.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        self.sources = CONTENT_BREADTH.load_inputs(ROOT)
+
+    def validate(
+        self,
+        policy: object | None = None,
+        **changes: object,
+    ) -> dict[str, int]:
+        sources = dict(self.sources)
+        sources.update(changes)
+        return CONTENT_BREADTH.validate(
+            self.policy if policy is None else policy,
+            **sources,
+        )
+
+    def test_current_policy_covers_every_acceptance_dimension(self) -> None:
+        self.assertEqual(
+            self.validate(),
+            {
+                "spells": 18,
+                "spell_roles": 6,
+                "hostiles": 36,
+                "hostile_roles": 12,
+                "kinds": 6,
+                "tactics": 3,
+                "support": 2,
+            },
+        )
+
+    def test_rejects_missing_spell_variant(self) -> None:
+        campaign = copy.deepcopy(self.sources["campaign"])
+        campaign["spells"].pop()
+        with self.assertRaisesRegex(ValueError, "spell record count"):
+            self.validate(campaign=campaign)
+
+    def test_rejects_incomplete_hostile_tactic_matrix(self) -> None:
+        campaign = copy.deepcopy(self.sources["campaign"])
+        campaign["enemies"][1]["tactic"] = "pressure"
+        with self.assertRaisesRegex(ValueError, "full tactic matrix"):
+            self.validate(campaign=campaign)
+
+    def test_rejects_unknown_hostile_role(self) -> None:
+        campaign = copy.deepcopy(self.sources["campaign"])
+        campaign["enemies"][0]["ai"] = "missing-role"
+        with self.assertRaisesRegex(ValueError, "hostile role is invalid"):
+            self.validate(campaign=campaign)
+
+    def test_rejects_removed_runtime_behavior(self) -> None:
+        source = self.sources["game_source"].replace(
+            "if (archetype->ai == CHUM_AI_CONTROLLER) {",
+            "if (archetype->ai == CHUM_AI_SUPPORT) {",
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "hostile behavior breadth"):
+            self.validate(game_source=source)
+
+    def test_rejects_replay_after_graphics_initialization(self) -> None:
+        source = self.sources["main_source"]
+        branch = (
+            '    if (argc == 2 && '
+            'strcmp(argv[1], "--content-breadth-test") == 0)\n'
+            "        return content_breadth_test();\n"
+        )
+        source = source.replace(branch, "")
+        source += "\n" + branch
+        with self.assertRaisesRegex(ValueError, "before graphics"):
+            self.validate(main_source=source)
+
+    def test_rejects_missing_release_support(self) -> None:
+        provenance = copy.deepcopy(self.sources["provenance"])
+        provenance["required_archive_paths"].remove(
+            "docs/content-breadth.md"
+        )
+        with self.assertRaisesRegex(ValueError, "provenance omits"):
+            self.validate(provenance=provenance)
+
+    def test_rejects_missing_package_support(self) -> None:
+        source = self.sources["package_source"].replace(
+            '    "packaging/content-breadth-policy.json",\n',
+            "",
+        )
+        with self.assertRaisesRegex(ValueError, "release package omits"):
+            self.validate(package_source=source)
+
+    def test_replay_rejects_forged_output(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            binary = Path(directory) / "forged"
+            binary.write_text(
+                "#!/bin/sh\n"
+                "printf '%s\\n' 'PASS content-breadth forged'\n",
+                encoding="utf-8",
+            )
+            binary.chmod(0o755)
+            with self.assertRaisesRegex(ValueError, "output differs"):
+                CONTENT_BREADTH.replay(binary)
+
+
+if __name__ == "__main__":
+    unittest.main()

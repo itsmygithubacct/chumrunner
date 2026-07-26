@@ -120,10 +120,10 @@ EXPECTED_REPLAY = {
     "soak_ticks_per_route": 4096,
     "soak_ticks_total": 12288,
     "ending_variants": 3,
-    "low_hash": "482eb658",
-    "median_hash": "c92fe049",
-    "high_hash": "502f1f98",
-    "aggregate_hash": "924ae160",
+    "low_hash": "60fd26b6",
+    "median_hash": "b832fd8b",
+    "high_hash": "f346b7b2",
+    "aggregate_hash": "268ac4ae",
 }
 EXPECTED_ACCEPTANCE = {
     "make_target": "test-campaign-routes",
@@ -138,8 +138,8 @@ EXPECTED_OUTPUT = (
     "optional=0/7/21 total=28 families=7f/7f "
     "matrix=4 physical=24 endings=3 pairs=3 "
     "roundtrips=6 ticks=12288 "
-    "hashes=482eb658/c92fe049/502f1f98 "
-    "aggregate=924ae160\n"
+    "hashes=60fd26b6/b832fd8b/f346b7b2 "
+    "aggregate=268ac4ae\n"
 )
 SUPPORT_PATHS = (
     "docs/campaign-route-replays.md",
@@ -273,10 +273,10 @@ def validate(
         header,
         (
             "typedef struct chum_campaign_route_report",
-            "GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0x482eb658)",
-            "GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0xc92fe049)",
-            "GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC UINT32_C(0x502f1f98)",
-            "GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0x924ae160)",
+            "GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0x60fd26b6)",
+            "GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0xb832fd8b)",
+            "GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC UINT32_C(0xf346b7b2)",
+            "GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0x268ac4ae)",
             "game_campaign_route_selftest(",
         ),
         "campaign route API",
@@ -357,7 +357,7 @@ def validate(
             "./$(BIN) --campaign-routes-test",
             "campaign-route-policy:",
             "--archive $(DIST_ARCHIVE)",
-            "chumrunner-0.54.0.tar.gz",
+            "chumrunner-0.55.0.tar.gz",
         ),
         "campaign route build wiring",
     )
@@ -365,8 +365,8 @@ def validate(
         ci_source,
         (
             "run: make release-gate",
-            "dist/chumrunner-0.54.0.tar.gz",
-            "dist/chumrunner-0.54.0.tar.gz.sha256",
+            "dist/chumrunner-0.55.0.tar.gz",
+            "dist/chumrunner-0.55.0.tar.gz.sha256",
         ),
         "campaign route CI wiring",
     )

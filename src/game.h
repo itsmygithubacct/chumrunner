@@ -35,7 +35,7 @@
 #define CHUM_ITEM_COUNT 4
 #define CHUM_EQUIPMENT_COUNT 12
 #define CHUM_UNAUGMENTED_EQUIPMENT 8
-#define CHUM_SPELL_COUNT 6
+#define CHUM_SPELL_COUNT 18
 #define CHUM_CYBERDECK_COUNT 3
 #define CHUM_PROGRAM_COUNT 12
 #define CHUM_MATRIX_FILE_COUNT 8
@@ -54,7 +54,10 @@
 #define CHUM_PERSONAL_CAPACITY 12
 #define CHUM_STASH_CAPACITY 96
 #define CHUM_CYBERWARE_CAPACITY 6
-#define CHUM_ENEMY_ARCHETYPE_COUNT 6
+#define CHUM_ENEMY_ARCHETYPE_COUNT 36
+#define CHUM_ENEMY_ROLE_COUNT 12
+#define CHUM_ENEMY_KIND_COUNT 6
+#define CHUM_ENEMY_TACTIC_COUNT 3
 #define CHUM_ENEMY_VISUAL_COUNT 4
 #define CHUM_ENEMY_MAX 3
 #define CHUM_BATTLEFIELD_COUNT 12
@@ -70,7 +73,7 @@
 #define CHUM_CINEMATIC_CAPTION_LINES 2
 
 /* Updated only after deterministic release-gate output is reviewed. */
-#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0xad44e09b)
+#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x5bf9bf99)
 #define GAME_EXPECTED_ECONOMY_CRC UINT32_C(0x0c9af8d4)
 #define GAME_EXPECTED_CONTRACT_CRC UINT32_C(0xcf5e0094)
 #define GAME_EXPECTED_RENDER_CRC UINT32_C(0xdb160c3b)
@@ -82,11 +85,11 @@
 #define GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC UINT32_C(0x1e094332)
 #define GAME_EXPECTED_CYBERWARE_RENDER_CRC UINT32_C(0x266b577d)
 #define GAME_EXPECTED_COOLDOWN_RENDER_CRC UINT32_C(0x0c66d496)
-#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x180d38e2)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0x482eb658)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0xc92fe049)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC UINT32_C(0x502f1f98)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0x924ae160)
+#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x30dea80c)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0x60fd26b6)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0xb832fd8b)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC UINT32_C(0xf346b7b2)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0x268ac4ae)
 #define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0x8e4c31ad)
 #define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0xdf93df19)
 #define GAME_EXPECTED_MATRIX_RENDER_CRC UINT32_C(0x86eec8c7)
@@ -95,7 +98,7 @@
 #define GAME_EXPECTED_MATRIX_UI_WORKFLOW_CRC UINT32_C(0xa68a0a5c)
 #define GAME_EXPECTED_EQUIPMENT_PREVIEW_WEAPON_CRC UINT32_C(0x4c6c4fbc)
 #define GAME_EXPECTED_EQUIPMENT_PREVIEW_ARMOR_CRC UINT32_C(0xc07a4ec0)
-#define GAME_EXPECTED_EQUIPMENT_PREVIEW_CYBERWARE_CRC UINT32_C(0xe78a4978)
+#define GAME_EXPECTED_EQUIPMENT_PREVIEW_CYBERWARE_CRC UINT32_C(0x02c943a7)
 #define GAME_EXPECTED_CONVERSATION_REVEAL_CRC UINT32_C(0xd9447dff)
 #define GAME_EXPECTED_CONVERSATION_READY_CRC UINT32_C(0xa3aacea4)
 #define GAME_EXPECTED_CONVERSATION_FALLBACK_CRC UINT32_C(0x22361ac4)
@@ -591,8 +594,29 @@ typedef enum chum_enemy_ai {
     CHUM_AI_COVER = 2,
     CHUM_AI_HUNTER = 3,
     CHUM_AI_SENTRY = 4,
-    CHUM_AI_SUPPORT = 5
+    CHUM_AI_SUPPORT = 5,
+    CHUM_AI_BREACHER = 6,
+    CHUM_AI_SUPPRESSOR = 7,
+    CHUM_AI_CONTROLLER = 8,
+    CHUM_AI_SABOTEUR = 9,
+    CHUM_AI_ADEPT = 10,
+    CHUM_AI_MATRIX_LINKED = 11
 } chum_enemy_ai;
+
+typedef enum chum_enemy_kind {
+    CHUM_ENEMY_HUMAN = 0,
+    CHUM_ENEMY_SECURITY = 1,
+    CHUM_ENEMY_CREATURE = 2,
+    CHUM_ENEMY_DRONE = 3,
+    CHUM_ENEMY_MAGIC = 4,
+    CHUM_ENEMY_MATRIX_LINKED = 5
+} chum_enemy_kind;
+
+typedef enum chum_enemy_tactic {
+    CHUM_ENEMY_PRESSURE = 0,
+    CHUM_ENEMY_GUARD = 1,
+    CHUM_ENEMY_OPPORTUNIST = 2
+} chum_enemy_tactic;
 
 typedef enum chum_runner_posture {
     CHUM_POSTURE_HOLD = 0,
@@ -970,6 +994,8 @@ typedef struct chum_enemy_archetype {
     int morale;
     int visual_row;
     chum_enemy_ai ai;
+    chum_enemy_kind kind;
+    chum_enemy_tactic tactic;
 } chum_enemy_archetype;
 
 typedef struct chum_battlefield {
@@ -1419,6 +1445,19 @@ typedef struct chum_combat_choice_report {
     int capture_checks;
     int ordinary_armor_checks;
 } chum_combat_choice_report;
+
+typedef struct chum_content_breadth_report {
+    uint32_t hash;
+    int spell_records;
+    int spell_roles;
+    int spell_variants_per_role;
+    int enemy_records;
+    int enemy_roles;
+    int enemy_kinds;
+    int enemy_tactics;
+    int enemy_variants_per_role;
+    int seeded_turns;
+} chum_content_breadth_report;
 
 typedef struct chum_recovery_economy_report {
     int healing_routes;
@@ -1961,6 +2000,9 @@ bool game_runner_ai_selftest(
     chum_runner_ai_report *report);
 bool game_infiltration_selftest(char *error, size_t error_size);
 bool game_special_selftest(char *error, size_t error_size);
+bool game_content_breadth_selftest(
+    char *error, size_t error_size,
+    chum_content_breadth_report *report);
 bool game_matrix_selftest(char *error, size_t error_size);
 bool game_dialogue_selftest(char *error, size_t error_size);
 bool game_failure_selftest(char *error, size_t error_size,

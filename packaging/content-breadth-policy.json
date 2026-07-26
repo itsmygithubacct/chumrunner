@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "contract": "chumrunner-content-breadth-v1",
+  "release": "0.55.0",
+  "spells": {
+    "records": 18,
+    "roles": [
+      "offensive",
+      "defensive",
+      "healing",
+      "detection",
+      "concealment",
+      "manipulation"
+    ],
+    "variants_per_role": 3
+  },
+  "hostiles": {
+    "records": 36,
+    "roles": [
+      "assault",
+      "ranged",
+      "cover",
+      "hunter",
+      "sentry",
+      "support",
+      "breacher",
+      "suppressor",
+      "controller",
+      "saboteur",
+      "adept",
+      "matrix-linked"
+    ],
+    "setting_kinds": [
+      "human",
+      "security",
+      "creature",
+      "drone",
+      "magic",
+      "matrix-linked"
+    ],
+    "tactics": [
+      "pressure",
+      "guard",
+      "opportunist"
+    ],
+    "variants_per_role": 3,
+    "tactics_per_role": 3
+  },
+  "runtime": {
+    "function": "game_content_breadth_selftest",
+    "command": "--content-breadth-test",
+    "make_target": "test-content-breadth",
+    "seeded_enemy_turns": 1000,
+    "hash": "6dfae325",
+    "expected_output": "PASS content-breadth spells=18 spell-roles=6 spell-variants=3 hostiles=36 hostile-roles=12 kinds=6 tactics=3 hostile-variants=3 turns=1000 hash=6dfae325"
+  },
+  "release_support": [
+    "docs/content-breadth.md",
+    "packaging/content-breadth-policy.json"
+  ]
+}

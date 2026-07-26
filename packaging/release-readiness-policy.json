@@ -72,7 +72,7 @@
       "save_roundtrips": 4,
       "durable_saves": 2,
       "log_records": 4,
-      "crc32": "98e02294"
+      "crc32": "ed39e529"
     },
     "clean_install_commands": [
       {
@@ -80,7 +80,7 @@
           "--version"
         ],
         "required_output": [
-          "chumrunner 0.54.0"
+          "chumrunner 0.55.0"
         ]
       },
       {
@@ -89,7 +89,7 @@
         ],
         "required_output": [
           "PASS selftest",
-          "hash=ad44e09b"
+          "hash=5bf9bf99"
         ]
       },
       {
@@ -116,7 +116,7 @@
         ],
         "required_output": [
           "PASS campaign-routes",
-          "aggregate=924ae160"
+          "aggregate=268ac4ae"
         ]
       },
       {
@@ -129,7 +129,7 @@
           "checks=0000003f",
           "updates=36000",
           "seconds=1200",
-          "hash=98e02294"
+          "hash=ed39e529"
         ]
       }
     ],
