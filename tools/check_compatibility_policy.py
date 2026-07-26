@@ -29,6 +29,7 @@ EXPECTED_GROUPS = (
     "matrix_systems",
     "vendors",
     "runner_ai_profiles",
+    "recruitable_runners",
     "starter_archetypes",
     "enemies",
     "factions",
@@ -40,7 +41,7 @@ EXPECTED_GROUPS = (
     "cinematics",
 )
 EXPECTED_POLICY_FINGERPRINT = (
-    "fadebaf8f3850421f203fa5701fbf6abb1138db056bf4ff39e7ba573ffc1eae3"
+    "6e75065d371d344c7c39c633fd69a4f883f7b6c407c9998be34c9cc2c81541ef"
 )
 CONTENT_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 

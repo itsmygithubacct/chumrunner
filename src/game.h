@@ -50,7 +50,8 @@
 #define CHUM_VENDOR_COUNT 5
 #define CHUM_FACTION_COUNT 5
 #define CHUM_RUNNER_AI_PROFILE_COUNT 3
-#define CHUM_CONTACT_COUNT 24
+#define CHUM_RECRUITABLE_RUNNER_COUNT 10
+#define CHUM_CONTACT_COUNT 31
 #define CHUM_CONTACT_ROLE_COUNT 7
 #define CHUM_CLUE_COUNT 14
 #define CHUM_RUN_FAMILY_COUNT 7
@@ -82,7 +83,7 @@
 #define CHUM_CINEMATIC_CAPTION_LINES 2
 
 /* Updated only after deterministic release-gate output is reviewed. */
-#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0xbf14ee3c)
+#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x56383e1e)
 #define GAME_EXPECTED_ECONOMY_CRC UINT32_C(0x0c9af8d4)
 #define GAME_EXPECTED_CONTRACT_CRC UINT32_C(0x1098c00a)
 #define GAME_EXPECTED_RENDER_CRC UINT32_C(0xf03e6d99)
@@ -94,11 +95,11 @@
 #define GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC UINT32_C(0x852fdc0a)
 #define GAME_EXPECTED_CYBERWARE_RENDER_CRC UINT32_C(0x875b28d7)
 #define GAME_EXPECTED_COOLDOWN_RENDER_CRC UINT32_C(0x7815f953)
-#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x481b451e)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0x1838cba4)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0x4132f17a)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC UINT32_C(0x4131be3c)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0x0c5dd4b6)
+#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0xc4e5b843)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0x94c636f9)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0x99fec6e9)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC UINT32_C(0x36afe5ce)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0x4c1c00e7)
 #define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0xec6f4ce6)
 #define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0x7aeb941e)
 #define GAME_EXPECTED_MATRIX_RENDER_CRC UINT32_C(0xf29de502)
@@ -124,7 +125,7 @@
 #define GAME_EXPECTED_CHARACTER_DERIVED_RENDER_CRC UINT32_C(0x5bec58de)
 #define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0x2376576d)
 #define GAME_EXPECTED_VENDOR_RENDER_CRC UINT32_C(0x41c99829)
-#define GAME_EXPECTED_SERVICES_RENDER_CRC UINT32_C(0x58db8c00)
+#define GAME_EXPECTED_SERVICES_RENDER_CRC UINT32_C(0x9cce00d2)
 #define GAME_EXPECTED_TERMINAL_RENDER_CRC UINT32_C(0x298d0d6f)
 #define GAME_EXPECTED_CINEMATIC_FIRST_CRC UINT32_C(0x4396dc4d)
 #define GAME_EXPECTED_CINEMATIC_FINAL_CRC UINT32_C(0x7078d9a6)
@@ -252,6 +253,14 @@ typedef enum chum_starter_archetype_id {
     CHUM_ARCHETYPE_GHOST_WIRE = 1,
     CHUM_ARCHETYPE_EMBER_SEER = 2
 } chum_starter_archetype_id;
+
+typedef enum chum_recruit_route {
+    CHUM_RECRUIT_ROUTE_PHYSICAL = 0,
+    CHUM_RECRUIT_ROUTE_SOCIAL = 1,
+    CHUM_RECRUIT_ROUTE_TECHNICAL = 2,
+    CHUM_RECRUIT_ROUTE_MAGIC = 3,
+    CHUM_RECRUIT_ROUTE_COUNT = 4
+} chum_recruit_route;
 
 typedef enum chum_attribute {
     CHUM_ATTRIBUTE_POWER = 0,
@@ -1144,6 +1153,28 @@ typedef struct chum_starter_archetype {
     int ai_profile_id;
 } chum_starter_archetype;
 
+typedef struct chum_recruitable_runner {
+    const char *id;
+    const char *name;
+    const char *specialty;
+    const char *summary;
+    const char *preferred_tactics;
+    const char *low_tide_callback;
+    bool player_character;
+    chum_recruit_route route;
+    int contact_id;
+    int ai_profile_id;
+    int unlock_stage;
+    int attributes[CHUM_ATTRIBUTE_COUNT];
+    int skills[CHUM_SKILL_COUNT];
+    int weapon_id;
+    int armor_id;
+    int cyberware_id;
+    int loyalty;
+    int availability;
+    int fee;
+} chum_recruitable_runner;
+
 typedef struct chum_derived_stats {
     int physical_max;
     int stun_max;
@@ -1555,6 +1586,10 @@ typedef struct chum_content_breadth_report {
     int contact_discovery_routes;
     int contact_availability_routes;
     int contact_roundtrips;
+    int recruitable_runners;
+    int recruit_routes;
+    int recruit_hires;
+    int recruit_roundtrips;
     int equipment_records;
     int weapon_records;
     int weapon_roles;
@@ -1805,6 +1840,8 @@ typedef struct game_state {
     int escape_pressure;
     int captured_hostiles;
     chum_runner_posture crew_posture[CHUM_CREW_COUNT];
+    chum_crew_member runner_roster[CHUM_RECRUITABLE_RUNNER_COUNT];
+    int crew_runner_ids[CHUM_CREW_COUNT];
 
     game_text_speed accessibility_text_speed;
     game_battle_speed accessibility_battle_speed;
@@ -1836,6 +1873,7 @@ const chum_ammo *game_content_ammo(int index);
 const chum_vendor *game_content_vendor(int index);
 const chum_faction *game_content_faction(int index);
 const chum_runner_ai_profile *game_content_runner_ai_profile(int index);
+const chum_recruitable_runner *game_content_recruitable_runner(int index);
 const chum_contact *game_content_contact(int index);
 const chum_clue *game_content_clue(int index);
 const chum_run_family *game_content_run_family(int index);
@@ -1852,8 +1890,11 @@ const chum_starter_archetype *game_content_starter_archetype(int index);
 bool game_content_validate(char *error, size_t error_size);
 
 const char *game_crew_name(int index);
+const char *game_crew_member_name(const game_state *game, int index);
+const char *game_crew_member_specialty(const game_state *game, int index);
 const char *game_crew_role_name(int index);
 const char *game_crew_role_action(int index);
+const char *game_recruit_route_name(chum_recruit_route route);
 const char *game_status_name(chum_status status);
 const char *game_attribute_name(chum_attribute attribute);
 const char *game_skill_name(chum_skill skill);
@@ -1880,7 +1921,7 @@ const char *game_contract_state_name(chum_contract_state state);
 const char *game_contract_outcome_name(chum_contract_outcome outcome);
 const char *game_run_approach_name(chum_run_approach approach);
 const chum_runner_ai_profile *game_authored_runner_ai_profile(
-    int crew_index);
+    int runner_id);
 const chum_runner_ai_profile *game_generate_runner_ai_profile(
     uint32_t seed);
 
@@ -2017,7 +2058,11 @@ chum_loyalty_band game_loyalty_band_for(int loyalty);
 int game_loyalty_change(game_state *game, int crew_index,
                         chum_loyalty_event event, int authored_delta);
 int game_runner_contract_cost(const game_state *game, int crew_index);
+int game_recruit_contract_cost(const game_state *game, int runner_id);
 int game_runner_recovery_cost(const game_state *game, int crew_index);
+const chum_crew_member *game_roster_member(
+    const game_state *game, int runner_id);
+bool game_recruit_available(const game_state *game, int runner_id);
 int game_runner_payroll_quote(const game_state *game, int crew_index);
 bool game_settle_runner_payroll(
     game_state *game, int gross_reward, chum_runner_payroll *payroll);

@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "format": {
-    "current_version": 14,
+    "current_version": 15,
     "payload_bytes": 4096,
-    "state_bytes": 2940
+    "state_bytes": 3860
   },
   "state_categories": {
     "world_and_time": [
@@ -58,7 +58,9 @@
       "flash_ticks",
       "standard_aim_actor",
       "standard_aim_target",
-      "crew_posture"
+      "crew_posture",
+      "runner_roster",
+      "crew_runner_ids"
     ],
     "matrix": [
       "trace",

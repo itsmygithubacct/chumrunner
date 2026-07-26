@@ -1287,7 +1287,7 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
         (void)snprintf(loyalty[index], sizeof loyalty[index], "L%d",
                        member->loyalty);
         party[index] = (kilix_ui_party_member){
-            game_crew_name(index), loyalty[index],
+            game_crew_member_name(game, index), loyalty[index],
             member->runner_state == CHUM_RUNNER_ACTIVE ?
                 (member->status == CHUM_STATUS_CLEAR ? "OK" :
                  game_status_name(member->status)) :
@@ -2095,9 +2095,11 @@ static void draw_character_sheet(ki_td_soft_renderer *renderer,
     kilix_ui_draw_panel(renderer, view, (ki_td_rect){8, 7, 304, 226},
                         &style, NULL);
     (void)snprintf(line, sizeof line, "%s // %s // %s",
-                   game_crew_name(game->character_crew),
+                   game_crew_member_name(game, game->character_crew),
                    game->character_crew == 0 && archetype ?
-                   archetype->name : game_crew_role_name(game->character_crew),
+                   archetype->name :
+                   game_crew_member_specialty(
+                       game, game->character_crew),
                    game_runner_state_name(member->runner_state));
     text_at(canvas, view, 18.0f, 16.0f, line,
             GAME_PROFILE.accent, 2);
@@ -2231,9 +2233,10 @@ static void draw_character_sheet(ki_td_soft_renderer *renderer,
             GAME_PROFILE.wall, 1);
 }
 
-static const char *economy_owner_name(int owner)
+static const char *economy_owner_name(const game_state *game, int owner)
 {
-    return owner < 0 ? "GROUP STASH" : game_crew_name(owner);
+    return owner < 0 ?
+        "GROUP STASH" : game_crew_member_name(game, owner);
 }
 
 static const char *inventory_section_name(chum_inventory_section section)
@@ -2441,7 +2444,7 @@ static void draw_inventory(ki_td_soft_renderer *renderer,
                         &style, NULL);
     (void)snprintf(line, sizeof line,
                    "LOADOUT // %s // LOAD %d/%d",
-                   economy_owner_name(owner),
+                   economy_owner_name(game, owner),
                    game_inventory_load(game, owner),
                    game_inventory_capacity(game, owner));
     text_at(canvas, view, 18.0f, 16.0f, line, GAME_PROFILE.accent, 2);
@@ -2551,7 +2554,8 @@ static void draw_vendor(ki_td_soft_renderer *renderer,
                         &style, NULL);
     (void)snprintf(line, sizeof line,
                    "%.16s // %s C%d L%d/%d",
-                   vendor->name, game_crew_name(owner), game->credits,
+                   vendor->name, game_crew_member_name(game, owner),
+                   game->credits,
                    game_inventory_load(game, owner),
                    game_inventory_capacity(game, owner));
     text_at(canvas, view, 18.0f, 16.0f, line, GAME_PROFILE.accent, 2);
@@ -2662,7 +2666,8 @@ static void draw_services(ki_td_soft_renderer *renderer,
                    safehouse ? "SAFEHOUSE" :
                    (area && area->kind == CHUM_AREA_EXTERIOR ?
                     "TRANSIT" : "SERVICE SITE"),
-                   game_crew_name(game->economy_owner), game->credits,
+                   game_crew_member_name(game, game->economy_owner),
+                   game->credits,
                    game_campaign_day(game),
                    game_campaign_local_hour(game),
                    game_campaign_phase_name(
@@ -2687,12 +2692,16 @@ static void draw_services(ki_td_soft_renderer *renderer,
         else if (index == CHUM_SERVICE_TRANSIT_BACK)
             price = game_transit_fare(game, -1);
         else if (index == CHUM_SERVICE_RUNNER_CONTRACT)
-            price = member->runner_state == CHUM_RUNNER_AVAILABLE ?
-                    game_runner_contract_cost(
+            price = member->runner_state == CHUM_RUNNER_CAPTURED ?
+                    game_runner_recovery_cost(
                         game, game->economy_owner) :
-                    (member->runner_state == CHUM_RUNNER_CAPTURED ?
-                     game_runner_recovery_cost(
-                         game, game->economy_owner) : 0);
+                    game_recruit_contract_cost(
+                        game,
+                        game->service_option > 0 &&
+                        game->service_option <
+                            CHUM_RECRUITABLE_RUNNER_COUNT ?
+                        game->service_option :
+                        game->crew_runner_ids[game->economy_owner]);
         else if (index == CHUM_SERVICE_CYBERWARE_INSTALL &&
                  (member->installed_cyberware_mask &
                   (UINT32_C(1) <<
@@ -2731,7 +2740,39 @@ static void draw_services(ki_td_soft_renderer *renderer,
         text_at(canvas, view, 18.0f, 61.0f + (float)index * 11.0f,
                 line, selected ? GAME_PROFILE.accent : GAME_PROFILE.text, 1);
     }
-    if (game->service_cursor == CHUM_SERVICE_CYBERWARE_INSTALL) {
+    if (game->service_cursor == CHUM_SERVICE_RUNNER_CONTRACT) {
+        int runner_id =
+            game->service_option > 0 &&
+            game->service_option < CHUM_RECRUITABLE_RUNNER_COUNT ?
+            game->service_option :
+            game->crew_runner_ids[game->economy_owner];
+        const chum_recruitable_runner *runner =
+            game_content_recruitable_runner(runner_id);
+        const chum_crew_member *candidate =
+            game_roster_member(game, runner_id);
+        bool assigned =
+            runner_id ==
+            game->crew_runner_ids[game->economy_owner];
+        bool unlocked = game_recruit_available(game, runner_id);
+        (void)snprintf(
+            line, sizeof line,
+            "%s // %s // %s // L%d %s // C%d",
+            runner ? runner->name : "NO RUNNER",
+            runner ? runner->specialty : "?",
+            runner ? game_recruit_route_name(runner->route) : "?",
+            candidate ? candidate->loyalty : 0,
+            assigned ? game_runner_state_name(member->runner_state) :
+            (unlocked ? "AVAILABLE" : "LOCKED"),
+            candidate ? game_recruit_contract_cost(game, runner_id) : 0);
+        text_at(canvas, view, 18.0f, 184.0f, line,
+                GAME_PROFILE.player, 1);
+        (void)snprintf(
+            line, sizeof line, "%.118s",
+            runner ? runner->preferred_tactics :
+            "Select a runner with X/Z.");
+        text_at(canvas, view, 18.0f, 193.0f, line,
+                GAME_PROFILE.wall, 1);
+    } else if (game->service_cursor == CHUM_SERVICE_CYBERWARE_INSTALL) {
         const chum_equipment *equipment =
             game_content_equipment(game->service_option);
         chum_equipment_preview preview = {0};
@@ -3335,7 +3376,8 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
         (void)snprintf(status, sizeof status,
                        "%s HP%d/%d S%d/%d E%d ADV%d MAG%d/%d R%d C%d "
                        "D%d %02d %s",
-                       game_crew_name(game->active_crew), active->hp,
+                       game_crew_member_name(game, game->active_crew),
+                       active->hp,
                        active->max_hp, active->stun, active->max_stun,
                        active->edge, active->advancement,
                        active->weapon_ammo[active->weapon_id],

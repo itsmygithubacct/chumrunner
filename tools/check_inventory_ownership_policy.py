@@ -134,7 +134,7 @@ EXPECTED_OPERATIONS = {
     "program_ownership": "licensed-library-active-subset",
 }
 EXPECTED_SAVE = {
-    "current_version": 14,
+    "current_version": 15,
     "payload_bytes": 4096,
     "persisted_since": 6,
     "durable_fields": [

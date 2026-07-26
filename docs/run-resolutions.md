@@ -12,7 +12,7 @@ its target district, the hotspot is marked `?`; inspect it with the normal
 Action/Enter command to bank the objective. The marker changes to `R`, and the
 pocket terminal reports `OPTIONAL DONE`. The completion is stored in the
 contract's existing `completed_mask`, so active and completed records remain
-canonical v14 saves.
+canonical v15 saves.
 
 The optional bonus is ten percent of the offered reward, with a minimum of ten
 credits. It is paid only with a successful settlement. A player can still use

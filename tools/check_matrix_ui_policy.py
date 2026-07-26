@@ -398,7 +398,7 @@ def validate(
             "test-matrix-ui: $(BIN) | build",
             "./$(BIN) --matrix-ui-test build/matrix-ui",
             "--binary ./$(BIN) --archive $(DIST_ARCHIVE)",
-            "chumrunner-0.60.0.tar.gz",
+            "chumrunner-0.61.0.tar.gz",
         ),
         "Matrix UI build and archive integration",
     )
@@ -441,8 +441,8 @@ def validate(
     require_tokens(
         ci_source,
         (
-            "dist/chumrunner-0.60.0.tar.gz",
-            "dist/chumrunner-0.60.0.tar.gz.sha256",
+            "dist/chumrunner-0.61.0.tar.gz",
+            "dist/chumrunner-0.61.0.tar.gz.sha256",
         ),
         "CI release artifact",
     )

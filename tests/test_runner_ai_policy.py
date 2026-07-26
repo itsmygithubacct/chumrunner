@@ -82,7 +82,7 @@ class RunnerAiPolicyTests(unittest.TestCase):
             {
                 "profiles": 3,
                 "fields": 5,
-                "authored": 3,
+                "authored": 10,
                 "generated": 3,
                 "behaviors": 3,
                 "risk": 3,

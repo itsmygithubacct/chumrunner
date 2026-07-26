@@ -44,17 +44,17 @@ rules.
 ## Determinism and saves
 
 Each profile is completed twice from a new game. Both copies then receive
-4,096 deterministic update ticks. Their 4,096-byte v14 saves must match
+4,096 deterministic update ticks. Their 4,096-byte v15 saves must match
 byte-for-byte, decode successfully, validate, and re-encode canonically. The
 three profile saves must remain distinct.
 
 The locked save fingerprints are:
 
 ```text
-low       1838cba4
-median    4132f17a
-high      4131be3c
-aggregate 0c5dd4b6
+low       94c636f9
+median    99fec6e9
+high      36afe5ce
+aggregate 4c1c00e7
 ```
 
 Across the first replay of each profile, the gate completes 36 story missions

@@ -104,6 +104,12 @@ const chum_runner_ai_profile *game_content_runner_ai_profile(int index)
            &CHUM_GENERATED_RUNNER_AI_PROFILES[index] : NULL;
 }
 
+const chum_recruitable_runner *game_content_recruitable_runner(int index)
+{
+    return index >= 0 && index < CHUM_RECRUITABLE_RUNNER_COUNT ?
+           &CHUM_GENERATED_RECRUITABLE_RUNNERS[index] : NULL;
+}
+
 const chum_contact *game_content_contact(int index)
 {
     return index >= 0 && index < CHUM_CONTACT_COUNT ?
@@ -199,6 +205,7 @@ bool game_content_validate(char *error, size_t error_size)
     int public_interiors_by_district[CHUM_DISTRICT_COUNT] = {0};
     int hosted_contact_count = 0;
     int contact_visit_discoveries = 0;
+    int recruit_player_characters = 0;
     uint32_t enemy_role_tactics[CHUM_ENEMY_ROLE_COUNT] = {0u};
     size_t area_link_count = 0u;
     size_t area_action_count = 0u;
@@ -213,6 +220,8 @@ bool game_content_validate(char *error, size_t error_size)
     uint32_t public_service_mask = 0u;
     uint32_t public_vendor_mask = 0u;
     uint32_t site_security_mask = 0u;
+    uint32_t recruit_route_mask = 0u;
+    uint32_t recruit_contact_mask = 0u;
     if (ARRAY_COUNT(CHUM_GENERATED_AREAS) != CHUM_AREA_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_MISSIONS) != CHUM_MISSION_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_SITE_KITS) != CHUM_SITE_KIT_COUNT ||
@@ -235,6 +244,8 @@ bool game_content_validate(char *error, size_t error_size)
         ARRAY_COUNT(CHUM_GENERATED_FACTIONS) != CHUM_FACTION_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_RUNNER_AI_PROFILES) !=
             CHUM_RUNNER_AI_PROFILE_COUNT ||
+        ARRAY_COUNT(CHUM_GENERATED_RECRUITABLE_RUNNERS) !=
+            CHUM_RECRUITABLE_RUNNER_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_CONTACTS) != CHUM_CONTACT_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_CLUES) != CHUM_CLUE_COUNT ||
         ARRAY_COUNT(CHUM_GENERATED_RUN_FAMILIES) != CHUM_RUN_FAMILY_COUNT ||
@@ -612,7 +623,7 @@ bool game_content_validate(char *error, size_t error_size)
             return content_fail(
                 error, error_size,
                 "compiled contact role coverage is incomplete");
-    if (contact_visit_discoveries != 12)
+    if (contact_visit_discoveries != 19)
         return content_fail(
             error, error_size,
             "compiled contact discovery coverage is incomplete");
@@ -660,6 +671,63 @@ bool game_content_validate(char *error, size_t error_size)
                 return content_fail(error, error_size,
                                     "starter skill out of range");
     }
+    for (index = 0; index < CHUM_RECRUITABLE_RUNNER_COUNT; ++index) {
+        const chum_recruitable_runner *runner =
+            game_content_recruitable_runner(index);
+        const chum_contact *contact;
+        int value;
+        uint32_t contact_bit;
+        if (!runner || !runner->id || !runner->name ||
+            !runner->specialty || !runner->summary ||
+            !runner->preferred_tactics || !runner->low_tide_callback ||
+            runner->route < CHUM_RECRUIT_ROUTE_PHYSICAL ||
+            runner->route >= CHUM_RECRUIT_ROUTE_COUNT ||
+            !(contact = game_content_contact(runner->contact_id)) ||
+            contact->kind != CHUM_CONTACT_RUNNER ||
+            contact->ai_profile_id != runner->ai_profile_id ||
+            !game_content_runner_ai_profile(runner->ai_profile_id) ||
+            runner->unlock_stage < 0 ||
+            runner->unlock_stage >= CHUM_MISSION_COUNT ||
+            !game_content_equipment(runner->weapon_id) ||
+            game_content_equipment(runner->weapon_id)->slot !=
+                CHUM_SLOT_WEAPON ||
+            !game_content_equipment(runner->armor_id) ||
+            game_content_equipment(runner->armor_id)->slot !=
+                CHUM_SLOT_ARMOR ||
+            !game_content_equipment(runner->cyberware_id) ||
+            game_content_equipment(runner->cyberware_id)->slot !=
+                CHUM_SLOT_CYBERWARE ||
+            runner->loyalty < 1 || runner->loyalty > 10 ||
+            runner->availability < 1 || runner->availability > 100 ||
+            runner->fee < 0 || runner->fee > 999)
+            return content_fail(error, error_size,
+                                "compiled recruitable runner invalid");
+        contact_bit = UINT32_C(1) << (unsigned int)runner->contact_id;
+        if ((recruit_contact_mask & contact_bit) != 0u)
+            return content_fail(error, error_size,
+                                "recruitable runner contact is duplicated");
+        recruit_contact_mask |= contact_bit;
+        recruit_route_mask |=
+            UINT32_C(1) << (unsigned int)runner->route;
+        recruit_player_characters += (int)runner->player_character;
+        for (value = 0; value < CHUM_ATTRIBUTE_COUNT; ++value)
+            if (runner->attributes[value] < 1 ||
+                runner->attributes[value] > 8)
+                return content_fail(error, error_size,
+                                    "recruit attribute out of range");
+        for (value = 0; value < CHUM_SKILL_COUNT; ++value)
+            if (runner->skills[value] < 0 ||
+                runner->skills[value] > 8)
+                return content_fail(error, error_size,
+                                    "recruit skill out of range");
+    }
+    if (recruit_player_characters != 1 ||
+        !game_content_recruitable_runner(0)->player_character ||
+        recruit_route_mask !=
+            (UINT32_C(1) << CHUM_RECRUIT_ROUTE_COUNT) - UINT32_C(1))
+        return content_fail(
+            error, error_size,
+            "recruitable runner coverage is incomplete");
     for (index = 0; index < CHUM_ENEMY_ARCHETYPE_COUNT; ++index) {
         const chum_enemy_archetype *enemy = game_content_enemy(index);
         if (!enemy || !enemy->id || !enemy->name ||

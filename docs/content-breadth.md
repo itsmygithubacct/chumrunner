@@ -1,6 +1,6 @@
 # Content breadth contract
 
-Chumrunner's production-scale content gate locks six complete catalog
+Chumrunner's production-scale content gate locks seven complete catalog
 families:
 
 - 18 original spells cover offensive, defensive, healing, detection,
@@ -11,11 +11,17 @@ families:
 - 21 repeatable run templates provide three original scenarios for each of
   seven mechanical families. Every family includes discreet, standard, and
   contested terms.
-- 24 contacts cover seven operational roles: broker, employer, runner,
+- 31 contacts cover seven operational roles: broker, employer, runner,
   transport, medicine, gear, and information. Their role is shown in the
   pocket terminal and remains independent from contract-generation kind.
   The original twelve retain their authored story and clue unlocks; the
-  appended twelve are discovered through first visits to their districts.
+  appended nineteen are discovered through first visits to their districts.
+- 10 recruitable runners provide physical, social, technical, and magical
+  operational routes. Rook remains the player lead, while nine companions can
+  be dismissed, hired, and rehired through their contact and campaign-stage
+  gates. The crew remains capped at three active runners, and each reserve
+  keeps personal condition, advancement, loadout, inventory, deck, spell, and
+  recovery state.
 - 51 equipment records provide 16 weapons across six tactical roles, 16 armor
   pieces with distinct protection/carry/stealth tradeoffs, and
   18 installable cyberware records—three for each of six effects—plus the unmodified
@@ -51,11 +57,12 @@ save-codec paths. The 12-by-5 matrix produces 60 completed routes and 60
 canonical round trips, so route labels cannot pass without functioning game
 behavior.
 
-All twelve district-discovery paths are replayed before every contact is
-checked at and immediately below their willingness threshold, for 48
-availability routes. A canonical v14 round trip preserves all 24 reputation
-entries, while the golden v13 fixture proves that its released equipment
-layout migrates without shifting and all appended records begin absent.
+All nineteen district-discovery paths are replayed before every contact is
+checked at and immediately below their willingness threshold, for 62
+availability routes. A canonical v15 round trip preserves all 31 reputation
+entries and the complete ten-runner roster, while golden v13 and v14 fixtures
+prove that released layouts migrate without shifting and appended records
+begin in their authored default state.
 
 A companion city-breadth contract covers 20 reusable public interiors across
 all eight districts. Every district has at least two; their 20 distinct hosts
@@ -68,16 +75,17 @@ dispatch used by the interiors.
 `make test-content-breadth` validates the authored catalog, compiler contract,
 runtime enums and behavior routes, then runs 1,000 seeded hostile turns, the
 full spell-role replay, and 21 repeatable-template routes with 21 canonical
-round trips, plus the 48 contact-threshold routes and the canonical
-24-contact save. It also validates all 51 equipment records, 11 live equipment
+round trips, plus the 62 contact-threshold routes and the canonical
+31-contact save. It hires every non-player recruit and proves nine canonical
+roster round trips. It also validates all 51 equipment records, 11 live equipment
 behavior routes, one canonical high-ID equipment round trip, and all supplier
-routes, then walks every district and verifies all twelve visit-discovered
+routes, then walks every district and verifies all nineteen visit-discovered
 contacts. It also completes all 60 site routes across the 12 site kits and
 checks every site battlefield and security tier. `make
 content-breadth-policy` checks the same contract without
 rebuilding. Release packaging repeats the locked command from the finished
 archive.
 
-These gates close the spell, hostile, repeatable-template, contact, weapon,
-armor, cyberware, public/service-interior, and restricted/mission-site rows of
-the production content table. Recruitable runners remain separate scale work.
+These gates close the spell, hostile, repeatable-template, contact,
+recruitable-runner, weapon, armor, cyberware, public/service-interior, and
+restricted/mission-site rows of the production content table.

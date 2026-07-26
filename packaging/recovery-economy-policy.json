@@ -68,7 +68,7 @@
       "runner_state",
       "recovery_runs"
     ],
-    "save_version": 14,
+    "save_version": 15,
     "roundtrips": 1,
     "clearing_routes": [
       "safehouse-rest",

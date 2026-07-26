@@ -125,7 +125,7 @@ EXPECTED_THRESHOLDS = [
     },
 ]
 EXPECTED_PERSISTENCE = {
-    "save_version": 14,
+    "save_version": 15,
     "payload_bytes": 4096,
     "field": "crew[].loyalty",
     "roundtrips": 1,
@@ -303,7 +303,7 @@ def validate(
         "loyalty thresholds",
     )
     quote = function_body(
-        game_source, "int game_runner_contract_cost("
+        game_source, "static int member_contract_cost("
     )
     require_tokens(
         quote,
@@ -314,6 +314,22 @@ def validate(
             "fee / 5",
         ),
         "contract quote thresholds",
+    )
+    runner_quote = function_body(
+        game_source, "int game_runner_contract_cost("
+    )
+    recruit_quote = function_body(
+        game_source, "int game_recruit_contract_cost("
+    )
+    require_tokens(
+        runner_quote,
+        ("member_contract_cost(&game->crew[crew_index])",),
+        "active-runner contract quote",
+    )
+    require_tokens(
+        recruit_quote,
+        ("member_contract_cost(game_roster_member(game, runner_id))",),
+        "reserve-runner contract quote",
     )
     service = function_body(
         game_source, "static game_event runner_contract_service("
@@ -404,7 +420,7 @@ def validate(
         render_source,
         (
             "game_loyalty_band_name(",
-            "game_runner_contract_cost(",
+            "game_recruit_contract_cost(",
         ),
         "visible loyalty threshold",
     )

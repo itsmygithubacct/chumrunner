@@ -111,7 +111,7 @@
     "lock_checks": 2
   },
   "save_contract": {
-    "version": 14,
+    "version": 15,
     "bytes": 4096,
     "persisted_fields": [
       "character_section",

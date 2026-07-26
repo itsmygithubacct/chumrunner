@@ -2759,6 +2759,12 @@
       "context": "authored-content"
     },
     {
+      "id": "content.contacts.canto-runner.name",
+      "kind": "text",
+      "source": "CANTO",
+      "context": "authored-content"
+    },
+    {
       "id": "content.contacts.cipher-runner.name",
       "kind": "text",
       "source": "CIPHER",
@@ -2801,6 +2807,24 @@
       "context": "authored-content"
     },
     {
+      "id": "content.contacts.kilo-runner.name",
+      "kind": "text",
+      "source": "KILO",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.contacts.knell-runner.name",
+      "kind": "text",
+      "source": "KNELL",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.contacts.latch-runner.name",
+      "kind": "text",
+      "source": "LATCH",
+      "context": "authored-content"
+    },
+    {
       "id": "content.contacts.little-monday-contact.name",
       "kind": "text",
       "source": "LITTLE MONDAY",
@@ -2819,6 +2843,12 @@
       "context": "authored-content"
     },
     {
+      "id": "content.contacts.moth-runner.name",
+      "kind": "text",
+      "source": "MOTH",
+      "context": "authored-content"
+    },
+    {
       "id": "content.contacts.nix-bell-contact.name",
       "kind": "text",
       "source": "NIX BELL",
@@ -2834,6 +2864,12 @@
       "id": "content.contacts.operator-nine.name",
       "kind": "text",
       "source": "OPERATOR NINE",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.contacts.oriel-runner.name",
+      "kind": "text",
+      "source": "ORIEL",
       "context": "authored-content"
     },
     {
@@ -2876,6 +2912,12 @@
       "id": "content.contacts.sorrel-dane-contact.name",
       "kind": "text",
       "source": "SORREL DANE",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.contacts.tern-runner.name",
+      "kind": "text",
+      "source": "TERN",
       "context": "authored-content"
     },
     {
@@ -5194,6 +5236,126 @@
       "context": "authored-content"
     },
     {
+      "id": "content.recruitable_runners.canto-recruit.name",
+      "kind": "text",
+      "source": "CANTO",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.recruitable_runners.canto-recruit.summary",
+      "kind": "text",
+      "source": "Social infiltrator who makes authority sound familiar long enough to open a route.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.recruitable_runners.cipher-recruit.name",
+      "kind": "text",
+      "source": "CIPHER",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.recruitable_runners.cipher-recruit.summary",
+      "kind": "text",
+      "source": "Fast systems intruder who opens mesh routes before security hardens.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.recruitable_runners.kilo-recruit.name",
+      "kind": "text",
+      "source": "KILO",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.recruitable_runners.kilo-recruit.summary",
+      "kind": "text",
+      "source": "Armored breacher who makes a short, survivable route through fortified ground.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.recruitable_runners.knell-recruit.name",
+      "kind": "text",
+      "source": "KNELL",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.recruitable_runners.knell-recruit.summary",
+      "kind": "text",
+      "source": "Armored controller who absorbs pressure and ends fights without adding bodies.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.recruitable_runners.latch-recruit.name",
+      "kind": "text",
+      "source": "LATCH",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.recruitable_runners.latch-recruit.summary",
+      "kind": "text",
+      "source": "Entry specialist who reads patrol habits, physical locks, and sensor blind spots.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.recruitable_runners.moth-recruit.name",
+      "kind": "text",
+      "source": "MOTH",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.recruitable_runners.moth-recruit.summary",
+      "kind": "text",
+      "source": "Quiet channeler who bends attention away from the crew and toward false trails.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.recruitable_runners.oriel-recruit.name",
+      "kind": "text",
+      "source": "ORIEL",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.recruitable_runners.oriel-recruit.summary",
+      "kind": "text",
+      "source": "Protective channeler who shields allies and exposes hostile magical pressure.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.recruitable_runners.patch-recruit.name",
+      "kind": "text",
+      "source": "PATCH",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.recruitable_runners.patch-recruit.summary",
+      "kind": "text",
+      "source": "Field engineer who converts drones, locks, and damaged machinery into options.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.recruitable_runners.rook-recruit.name",
+      "kind": "text",
+      "source": "ROOK",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.recruitable_runners.rook-recruit.summary",
+      "kind": "text",
+      "source": "Crew lead whose chosen archetype defines the opening route and frontline plan.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.recruitable_runners.tern-recruit.name",
+      "kind": "text",
+      "source": "TERN",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.recruitable_runners.tern-recruit.summary",
+      "kind": "text",
+      "source": "Street medic who keeps witnesses mobile and turns triage into earned trust.",
+      "context": "authored-content"
+    },
+    {
       "id": "content.run_families.acquisition-run.name",
       "kind": "text",
       "source": "ACQUISITION",
@@ -5956,6 +6118,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.118s.55eda4b47c",
+      "kind": "format",
+      "source": "%.118s",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.12s-d-active.924cd6364b",
       "kind": "format",
       "source": "# %.12s +%d ACTIVE",
@@ -6415,6 +6583,18 @@
       "id": "source.active-mission-could-not-enter-its-authored-instance.e830eea773",
       "kind": "text",
       "source": "active mission could not enter its authored instance",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.active-runner-mapping-is-duplicated.de5434ee60",
+      "kind": "text",
+      "source": "active runner mapping is duplicated",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.active-runner-mapping-is-invalid.dca4dcb466",
+      "kind": "text",
+      "source": "active runner mapping is invalid",
       "context": "runtime-presentation"
     },
     {
@@ -7021,6 +7201,12 @@
       "id": "source.authored-matrix-topology-omits-a-functional-role.3265febe26",
       "kind": "text",
       "source": "authored Matrix topology omits a functional role",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.authored-runner-ai-roster-binding-differs.55c1159ef9",
+      "kind": "text",
+      "source": "authored runner AI roster binding differs",
       "context": "runtime-presentation"
     },
     {
@@ -8140,6 +8326,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.content-breadth-core-recruit-did-not-dismiss.b5cc63f8f9",
+      "kind": "text",
+      "source": "content-breadth core recruit did not dismiss",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.content-breadth-cyberware-effect-behavior-failed.38130e9fb2",
       "kind": "text",
       "source": "content-breadth cyberware effect behavior failed",
@@ -8293,6 +8485,78 @@
       "id": "source.content-breadth-quiet-site-route-failed.61b04373cd",
       "kind": "text",
       "source": "content-breadth quiet site route failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-recruit-active-cap-differs.0ef1da8edc",
+      "kind": "text",
+      "source": "content-breadth recruit active cap differs",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-recruit-contact-is-duplicated.686f5c2ae4",
+      "kind": "text",
+      "source": "content-breadth recruit contact is duplicated",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-recruit-d-identity-restore-failed.5f37add77c",
+      "kind": "format",
+      "source": "content-breadth recruit %d identity restore failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-recruit-d-payload-is-not-canonical.321f19057a",
+      "kind": "format",
+      "source": "content-breadth recruit %d payload is not canonical",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-recruit-d-restored-encode-failed.ccb801aaf2",
+      "kind": "format",
+      "source": "content-breadth recruit %d restored encode failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-recruit-d-save-decode-failed.a5eb9d6e52",
+      "kind": "format",
+      "source": "content-breadth recruit %d save decode failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-recruit-d-save-encode-failed.5361024b7f",
+      "kind": "format",
+      "source": "content-breadth recruit %d save encode failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-recruit-hire-route-failed.913b54c8b7",
+      "kind": "text",
+      "source": "content-breadth recruit hire route failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-recruit-metadata-is-invalid.a4bbf19ee0",
+      "kind": "text",
+      "source": "content-breadth recruit metadata is invalid",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-recruit-route-coverage-is-incomplete.8625f42bd0",
+      "kind": "text",
+      "source": "content-breadth recruit route coverage is incomplete",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-recruit-runtime-coverage-is-incomplete.e4e846a428",
+      "kind": "text",
+      "source": "content-breadth recruit runtime coverage is incomplete",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-recruit-service-did-not-open.2fd656e6cf",
+      "kind": "text",
+      "source": "content-breadth recruit service did not open",
       "context": "runtime-presentation"
     },
     {
@@ -11578,9 +11842,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.migrated-choice-callback-did-not-survive-v14-round.d2e8c4b2a1",
+      "id": "source.migrated-choice-callback-did-not-survive-v15-round.a348d4bf4d",
       "kind": "text",
-      "source": "migrated choice callback did not survive v14 round trip",
+      "source": "migrated choice callback did not survive v15 round trip",
       "context": "runtime-presentation"
     },
     {
@@ -11869,6 +12133,12 @@
       "id": "source.no-program.0aa510e424",
       "kind": "text",
       "source": "NO PROGRAM",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.no-runner.f187f65682",
+      "kind": "text",
+      "source": "NO RUNNER",
       "context": "runtime-presentation"
     },
     {
@@ -12463,6 +12733,12 @@
       "id": "source.physical-sensor-shutdown-did-not-alter-matrix-topology.da9496c4c3",
       "kind": "text",
       "source": "physical sensor shutdown did not alter Matrix topology",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.physical.c490f246ad",
+      "kind": "text",
+      "source": "PHYSICAL",
       "context": "runtime-presentation"
     },
     {
@@ -13594,6 +13870,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.runner-contract-selection-is-invalid.e31b93e4df",
+      "kind": "text",
+      "source": "runner-contract selection is invalid",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.runner-contract.1444c6369b",
       "kind": "text",
       "source": "RUNNER CONTRACT",
@@ -13912,6 +14194,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.s-is-locked-until-stage-d-and-a.dba2108b75",
+      "kind": "format",
+      "source": "%s is locked until stage %d and a trusted contact.",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.s-is-now-the-active-field-leader.4a48bbd048",
       "kind": "format",
       "source": "%s is now the active field leader.",
@@ -13939,6 +14227,12 @@
       "id": "source.s-is-stored-not-active-load-it-before.f5b6c8308b",
       "kind": "format",
       "source": "%s is stored, not active; load it before execution.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.s-joins-for-d-credits-s-route-active.8f99f89a10",
+      "kind": "format",
+      "source": "%s joins for %d credits // %s route // active cap %d.",
       "context": "runtime-presentation"
     },
     {
@@ -14173,6 +14467,12 @@
       "id": "source.s-s-r-d-s-d-s-mem.15bc446d30",
       "kind": "format",
       "source": "%s %s R%d S%d // %s // MEM %d/%d // %s C%d",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.s-s-s-l-d-s-c-d.115bd726ee",
+      "kind": "format",
+      "source": "%s // %s // %s // L%d %s // C%d",
       "context": "runtime-presentation"
     },
     {
@@ -14539,6 +14839,18 @@
       "id": "source.select-a-higher-tier-deck-for-a-permanent.9e44e7327b",
       "kind": "text",
       "source": "Select a higher-tier deck for a permanent upgrade.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.select-a-recruitable-companion.aed68c3363",
+      "kind": "text",
+      "source": "Select a recruitable companion.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.select-a-runner-with-x-z.f82e3ed1a3",
+      "kind": "text",
+      "source": "Select a runner with X/Z.",
       "context": "runtime-presentation"
     },
     {
@@ -15634,6 +15946,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.that-runner-is-already-assigned-to-another-slot.0bd32f9348",
+      "kind": "text",
+      "source": "That runner is already assigned to another slot.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.that-runner-is-not-available-for-a-contract.4828e623b9",
+      "kind": "text",
+      "source": "That runner is not available for a contract.",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.that-runner-is-not-under-an-active-crew.f5e2639350",
       "kind": "text",
       "source": "That runner is not under an active crew contract.",
@@ -16288,21 +16612,21 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.v14-matrix-save-fixture-failed.5bf71a088b",
+      "id": "source.v15-matrix-save-fixture-failed.825e7bf551",
       "kind": "text",
-      "source": "v14 Matrix save fixture failed",
+      "source": "v15 Matrix save fixture failed",
       "context": "runtime-presentation"
     },
     {
-      "id": "source.v14-matrix-state-did-not-round-trip-canonically.feb58d86c0",
+      "id": "source.v15-matrix-state-did-not-round-trip-canonically.7344101cbb",
       "kind": "text",
-      "source": "v14 Matrix state did not round-trip canonically",
+      "source": "v15 Matrix state did not round-trip canonically",
       "context": "runtime-presentation"
     },
     {
-      "id": "source.v14-save-round-trip-failed.61f0d0a350",
+      "id": "source.v15-save-round-trip-failed.53249c7941",
       "kind": "text",
-      "source": "v14 save round-trip failed",
+      "source": "v15 save round-trip failed",
       "context": "runtime-presentation"
     },
     {
@@ -16489,6 +16813,12 @@
       "id": "source.version-14-expanded-equipment-and-loadout-state-restored.4664ce0621",
       "kind": "text",
       "source": "Version-14 expanded equipment and loadout state restored.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.version-15-recruitable-roster-and-companion-state-restor.6ef2546e71",
+      "kind": "text",
+      "source": "Version-15 recruitable roster and companion state restored.",
       "context": "runtime-presentation"
     },
     {

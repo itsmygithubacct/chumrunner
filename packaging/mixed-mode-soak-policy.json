@@ -32,13 +32,13 @@
     "application_directory_mode": "0700",
     "filename": "mixed-mode-soak.save",
     "file_mode": "0600",
-    "save_sha256": "11a0f8c19453b6632864f5549366f5890b8f76b2e66322966b41beb5c1e8ad43"
+    "save_sha256": "5e2a6cf13c2c1b4543c0dcf72361c67e94b343e59ba96a4743052561acbcecb0"
   },
   "determinism": {
     "native_replays": 2,
     "archive_replays": 1,
-    "crc32": "23b00e59",
-    "package_prefix": "chumrunner-0.60.0"
+    "crc32": "a885c664",
+    "package_prefix": "chumrunner-0.61.0"
   },
   "archive_support": [
     "docs/mixed-mode-soak.md",

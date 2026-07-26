@@ -44,7 +44,7 @@ while its conversation remains unsettled.
 
 ## History
 
-The version-14 save retains one stable two-bit choice record for
+The version-15 save retains one stable two-bit choice record for
 each of the twelve authored conversations, including the finale's compatible
 fourth-route representation. The history count is derived without mutation,
 is shown as `Hn/12`, survives save/load, and continues to drive later-choice

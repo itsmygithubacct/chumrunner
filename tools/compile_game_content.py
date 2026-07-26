@@ -30,7 +30,8 @@ ROOT_FIELDS = frozenset({
     "interludes",
     "items", "equipment", "spells", "cyberdecks", "programs",
     "matrix_files", "matrix_ice", "matrix_objectives", "matrix_systems",
-    "ammunition", "vendors", "runner_ai_profiles", "starter_archetypes",
+    "ammunition", "vendors", "runner_ai_profiles", "recruitable_runners",
+    "starter_archetypes",
     "enemies", "site_kits", "battlefields", "matrix",
 })
 RECORD_SCHEMAS = {
@@ -175,6 +176,16 @@ RECORD_SCHEMAS = {
         frozenset({
             "id", "specialty", "posture", "risk_tolerance",
             "preferred_range", "retreat_rule", "retreat_hp_percent",
+        }),
+        frozenset(),
+    ),
+    "recruitable_runners": (
+        frozenset({
+            "id", "name", "specialty", "summary", "preferred_tactics",
+            "low_tide_callback", "player_character", "route", "contact",
+            "ai_profile", "unlock_stage", "attributes", "skills",
+            "weapon", "armor", "cyberware", "loyalty", "availability",
+            "fee",
         }),
         frozenset(),
     ),
@@ -329,7 +340,8 @@ def validate(root: object) -> dict[str, object]:
     vendors = require_list(root, "vendors", 5)
     factions = require_list(root, "factions", 5)
     runner_ai_profiles = require_list(root, "runner_ai_profiles", 3)
-    contacts = require_list(root, "contacts", 24)
+    recruitable_runners = require_list(root, "recruitable_runners", 10)
+    contacts = require_list(root, "contacts", 31)
     clues = require_list(root, "clues", 14)
     run_families = require_list(root, "run_families", 7)
     run_templates = require_list(root, "run_templates", 21)
@@ -352,6 +364,7 @@ def validate(root: object) -> dict[str, object]:
             "equipment", "spells", "cyberdecks", "programs", "matrix_files",
             "matrix_ice", "matrix_objectives", "matrix_systems",
             "ammunition", "vendors", "runner_ai_profiles",
+            "recruitable_runners",
             "starter_archetypes", "enemies", "factions", "contacts",
             "clues", "run_families", "run_templates", "key_items",
             "site_kits"):
@@ -659,8 +672,8 @@ def validate(root: object) -> dict[str, object]:
             family_coverage |= 1 << family_index[family]
     if any(count == 0 for count in contact_role_counts.values()):
         fail("contacts must cover every operational role")
-    if visit_discovery_count != 12:
-        fail("contacts must provide exactly 12 visit discoveries")
+    if visit_discovery_count != 19:
+        fail("contacts must provide exactly 19 visit discoveries")
     if family_coverage != (1 << len(run_families)) - 1:
         fail("contacts do not source every run family")
     for index, clue in enumerate(clues):
@@ -1961,6 +1974,11 @@ def validate(root: object) -> dict[str, object]:
                 0,
                 8,
             )
+            if value > attributes[(2, 0, 3, 5, 2, 4)[value_index]] + 1:
+                fail(
+                    f"starter archetype {index} skill {value_index} "
+                    "exceeds its linked attribute prerequisite"
+                )
         for key, slot in (
                 ("weapon", "weapon"),
                 ("armor", "armor"),
@@ -1971,6 +1989,112 @@ def validate(root: object) -> dict[str, object]:
                 fail(
                     f"starter archetype {index} {key} must reference {slot}"
                 )
+    recruit_routes = {"physical", "social", "technical", "magic"}
+    recruit_route_coverage: set[str] = set()
+    recruit_contacts: set[str] = set()
+    player_characters = 0
+    for index, runner in enumerate(recruitable_runners):
+        if not isinstance(runner, dict):
+            fail(f"recruitable runner {index} must be an object")
+        check_text(runner.get("name"),
+                   f"recruitable runner {index} name", 32)
+        check_text(runner.get("specialty"),
+                   f"recruitable runner {index} specialty", 24)
+        check_text(runner.get("summary"),
+                   f"recruitable runner {index} summary", 95)
+        check_text(runner.get("preferred_tactics"),
+                   f"recruitable runner {index} preferred_tactics", 95)
+        check_text(runner.get("low_tide_callback"),
+                   f"recruitable runner {index} low_tide_callback", 95)
+        if type(runner.get("player_character")) is not bool:
+            fail(
+                f"recruitable runner {index} player_character "
+                "must be a boolean"
+            )
+        player_characters += int(runner["player_character"])
+        route = runner.get("route")
+        if route not in recruit_routes:
+            fail(f"recruitable runner {index} route is invalid")
+        recruit_route_coverage.add(route)
+        contact = runner.get("contact")
+        if contact not in contact_index:
+            fail(f"recruitable runner {index} contact is invalid")
+        if contact in recruit_contacts:
+            fail("recruitable runners must use unique contacts")
+        recruit_contacts.add(contact)
+        if contacts[contact_index[contact]]["kind"] != "runner":
+            fail(
+                f"recruitable runner {index} contact must be a runner"
+            )
+        if runner.get("ai_profile") not in runner_ai_profile_index:
+            fail(f"recruitable runner {index} ai_profile is invalid")
+        if (
+            runner_ai_profile_index[runner["ai_profile"]]
+            != runner_ai_profile_index[contacts[contact_index[contact]][
+                "ai_profile"
+            ]]
+        ):
+            fail(
+                f"recruitable runner {index} contact AI profile differs"
+            )
+        check_integer(
+            runner.get("unlock_stage"),
+            f"recruitable runner {index} unlock_stage", 0, 11,
+        )
+        check_integer(
+            runner.get("loyalty"),
+            f"recruitable runner {index} loyalty", 1, 10,
+        )
+        check_integer(
+            runner.get("availability"),
+            f"recruitable runner {index} availability", 1, 100,
+        )
+        check_integer(
+            runner.get("fee"),
+            f"recruitable runner {index} fee", 0, 999,
+        )
+        attributes = runner.get("attributes")
+        skills = runner.get("skills")
+        if not isinstance(attributes, list) or len(attributes) != 6:
+            fail(
+                f"recruitable runner {index} attributes require six entries"
+            )
+        if not isinstance(skills, list) or len(skills) != 6:
+            fail(
+                f"recruitable runner {index} skills require six entries"
+            )
+        for value_index, value in enumerate(attributes):
+            check_integer(
+                value,
+                f"recruitable runner {index} attribute {value_index}",
+                1, 8,
+            )
+        for value_index, value in enumerate(skills):
+            check_integer(
+                value,
+                f"recruitable runner {index} skill {value_index}",
+                0, 8,
+            )
+            if value > attributes[(2, 0, 3, 5, 2, 4)[value_index]] + 1:
+                fail(
+                    f"recruitable runner {index} skill {value_index} "
+                    "exceeds its linked attribute prerequisite"
+                )
+        for key, slot in (
+                ("weapon", "weapon"),
+                ("armor", "armor"),
+                ("cyberware", "cyberware")):
+            equipment_id = runner.get(key)
+            if (not isinstance(equipment_id, str) or
+                    equipment_by_id.get(equipment_id, (-1, ""))[1] != slot):
+                fail(
+                    f"recruitable runner {index} {key} must reference {slot}"
+                )
+    if player_characters != 1 or not recruitable_runners[0][
+            "player_character"]:
+        fail("the first recruitable runner must be the sole player character")
+    if recruit_route_coverage != recruit_routes:
+        fail("recruitable runners must cover every operational route")
     valid_ai = {
         "assault", "ranged", "cover", "hunter", "sentry", "support",
         "breacher", "suppressor", "controller", "saboteur", "adept",
@@ -2225,6 +2349,10 @@ def emit(root: dict[str, object]) -> str:
         profile["id"]: index
         for index, profile in enumerate(root["runner_ai_profiles"])
     }
+    equipment_index = {
+        equipment["id"]: index
+        for index, equipment in enumerate(root["equipment"])
+    }
     matrix_system_index = {
         system["id"]: index
         for index, system in enumerate(root["matrix_systems"])
@@ -2330,6 +2458,40 @@ def emit(root: dict[str, object]) -> str:
             f"{profile['preferred_range']}, "
             f"{retreat_rule_ids[profile['retreat_rule']]}, "
             f"{profile['retreat_hp_percent']}}},"
+        )
+    lines.extend(["};", ""])
+    recruit_route_ids = {
+        "physical": "CHUM_RECRUIT_ROUTE_PHYSICAL",
+        "social": "CHUM_RECRUIT_ROUTE_SOCIAL",
+        "technical": "CHUM_RECRUIT_ROUTE_TECHNICAL",
+        "magic": "CHUM_RECRUIT_ROUTE_MAGIC",
+    }
+    lines.append(
+        "static const chum_recruitable_runner "
+        "CHUM_GENERATED_RECRUITABLE_RUNNERS"
+        "[CHUM_RECRUITABLE_RUNNER_COUNT] = {"
+    )
+    for runner in root["recruitable_runners"]:
+        attributes = ", ".join(str(value) for value in runner["attributes"])
+        skills = ", ".join(str(value) for value in runner["skills"])
+        lines.append(
+            f"    {{{c_string(runner['id'])}, "
+            f"{c_string(runner['name'])}, "
+            f"{c_string(runner['specialty'])}, "
+            f"{c_string(runner['summary'])}, "
+            f"{c_string(runner['preferred_tactics'])}, "
+            f"{c_string(runner['low_tide_callback'])}, "
+            f"{str(runner['player_character']).lower()}, "
+            f"{recruit_route_ids[runner['route']]}, "
+            f"{contact_index[runner['contact']]}, "
+            f"{runner_ai_profile_index[runner['ai_profile']]}, "
+            f"{runner['unlock_stage']}, "
+            f"{{{attributes}}}, {{{skills}}}, "
+            f"{equipment_index[runner['weapon']]}, "
+            f"{equipment_index[runner['armor']]}, "
+            f"{equipment_index[runner['cyberware']]}, "
+            f"{runner['loyalty']}, {runner['availability']}, "
+            f"{runner['fee']}}},"
         )
     lines.extend(["};", ""])
     contact_kind_ids = {
@@ -2869,6 +3031,7 @@ def main() -> int:
         print(
             "PASS game-content schema=1 "
             f"areas={len(root['areas'])} missions={len(root['missions'])} "
+            f"runners={len(root['recruitable_runners'])} "
             f"archetypes={len(root['starter_archetypes'])} "
             f"spells={len(root['spells'])}"
         )

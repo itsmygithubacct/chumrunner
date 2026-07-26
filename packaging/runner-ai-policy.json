@@ -53,6 +53,34 @@
         {
           "runner": "patch-runner",
           "profile": "support-runner-ai"
+        },
+        {
+          "runner": "moth-runner",
+          "profile": "support-runner-ai"
+        },
+        {
+          "runner": "latch-runner",
+          "profile": "operator-runner-ai"
+        },
+        {
+          "runner": "tern-runner",
+          "profile": "support-runner-ai"
+        },
+        {
+          "runner": "kilo-runner",
+          "profile": "vanguard-runner-ai"
+        },
+        {
+          "runner": "canto-runner",
+          "profile": "operator-runner-ai"
+        },
+        {
+          "runner": "oriel-runner",
+          "profile": "support-runner-ai"
+        },
+        {
+          "runner": "knell-runner",
+          "profile": "vanguard-runner-ai"
         }
       ]
     },
@@ -98,7 +126,7 @@
     }
   ],
   "save_contract": {
-    "version": 14,
+    "version": 15,
     "bytes": 4096,
     "profile_storage": "content-derived",
     "posture_storage": "existing-crew-posture",
@@ -110,7 +138,7 @@
     "command": "--runner-ai-test",
     "make_target": "test-runner-ai",
     "profiles": 3,
-    "authored_runners": 3,
+    "authored_runners": 10,
     "generated_runners": 3,
     "distinct_behaviors": 3,
     "risk_checks": 3,

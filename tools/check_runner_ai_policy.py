@@ -81,6 +81,13 @@ EXPECTED_BINDINGS = [
     {"runner": "rook-runner", "profile": "vanguard-runner-ai"},
     {"runner": "cipher-runner", "profile": "operator-runner-ai"},
     {"runner": "patch-runner", "profile": "support-runner-ai"},
+    {"runner": "moth-runner", "profile": "support-runner-ai"},
+    {"runner": "latch-runner", "profile": "operator-runner-ai"},
+    {"runner": "tern-runner", "profile": "support-runner-ai"},
+    {"runner": "kilo-runner", "profile": "vanguard-runner-ai"},
+    {"runner": "canto-runner", "profile": "operator-runner-ai"},
+    {"runner": "oriel-runner", "profile": "support-runner-ai"},
+    {"runner": "knell-runner", "profile": "vanguard-runner-ai"},
 ]
 EXPECTED_FIXTURE = [
     {
@@ -110,7 +117,7 @@ EXPECTED_DECISION_ORDER = [
     "legal-fire",
 ]
 EXPECTED_SAVE = {
-    "version": 14,
+    "version": 15,
     "bytes": 4096,
     "profile_storage": "content-derived",
     "posture_storage": "existing-crew-posture",
@@ -122,7 +129,7 @@ EXPECTED_NATIVE = {
     "command": "--runner-ai-test",
     "make_target": "test-runner-ai",
     "profiles": 3,
-    "authored_runners": 3,
+    "authored_runners": 10,
     "generated_runners": 3,
     "distinct_behaviors": 3,
     "risk_checks": 3,
@@ -131,7 +138,7 @@ EXPECTED_NATIVE = {
     "roundtrips": 1,
 }
 EXPECTED_OUTPUT = (
-    "PASS runner-ai profiles=3 authored=3 generated=3 behaviors=3 "
+    "PASS runner-ai profiles=3 authored=10 generated=3 behaviors=3 "
     "risk=3 retreats=3 deterministic=6 roundtrips=1\n"
 )
 SUPPORT_PATHS = (
@@ -367,8 +374,8 @@ def validate(
     require_tokens(
         authored_body,
         (
-            "CHUM_CONTACT_RUNNER",
-            "contact->ai_profile_id",
+            "game_content_recruitable_runner(runner_id)",
+            "runner->ai_profile_id",
             "game_content_runner_ai_profile(",
         ),
         "authored runner AI binding",
@@ -414,6 +421,7 @@ def validate(
             "CHUM_RUNNER_AI_REGROUP",
             "CHUM_RUNNER_AI_WITHDRAW",
             "result.distinct_behaviors != 3",
+            "result.authored_runners != CHUM_RECRUITABLE_RUNNER_COUNT",
             "result.deterministic_replays != 6",
             "result.canonical_roundtrips != 1",
         ),
@@ -443,7 +451,7 @@ def validate(
             "test-runner-ai:",
             "./$(BIN) --runner-ai-test",
             "runner-ai-policy:",
-            "chumrunner-0.60.0.tar.gz",
+            "chumrunner-0.61.0.tar.gz",
         ),
         "runner AI build wiring",
     )
@@ -451,8 +459,8 @@ def validate(
         ci_source,
         (
             "run: make release-gate",
-            "dist/chumrunner-0.60.0.tar.gz",
-            "dist/chumrunner-0.60.0.tar.gz.sha256",
+            "dist/chumrunner-0.61.0.tar.gz",
+            "dist/chumrunner-0.61.0.tar.gz.sha256",
         ),
         "runner AI CI wiring",
     )

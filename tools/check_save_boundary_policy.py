@@ -265,6 +265,10 @@ def validate(
 
     encoder = function_body(game_source, "size_t game_save_encode(")
     decoder = function_body(game_source, "static bool decode_production(")
+    roster_accessor = function_body(
+        game_source,
+        "const chum_crew_member *game_roster_member(",
+    )
     contract_writer = function_body(game_source, "static void write_contract(")
     contract_reader = function_body(game_source, "static bool read_contract(")
 
@@ -309,7 +313,14 @@ def validate(
         )
     for field in persistent:
         if not state_reference(encoder, "game", field, "->"):
-            fail(f"persisted game_state field is not encoded: {field}")
+            if not (
+                field == "runner_roster"
+                and "game_roster_member(game, index)" in encoder
+                and state_reference(
+                    roster_accessor, "game", "runner_roster", "->"
+                )
+            ):
+                fail(f"persisted game_state field is not encoded: {field}")
         if not state_reference(decoder, "restored", field, "."):
             fail(f"persisted game_state field is not decoded: {field}")
     for field in transient:

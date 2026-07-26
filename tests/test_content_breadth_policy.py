@@ -54,9 +54,11 @@ class ContentBreadthPolicyTests(unittest.TestCase):
                 "run_templates": 21,
                 "run_families": 7,
                 "run_approaches": 3,
-                "contacts": 24,
+                "contacts": 31,
                 "contact_roles": 7,
-                "contact_discoveries": 12,
+                "contact_discoveries": 19,
+                "recruitable_runners": 10,
+                "recruit_routes": 4,
                 "equipment": 51,
                 "weapon_roles": 6,
                 "armor_tradeoffs": 16,
@@ -116,6 +118,28 @@ class ContentBreadthPolicyTests(unittest.TestCase):
         campaign["contacts"][12]["discover_on_visit"] = 1
         with self.assertRaisesRegex(ValueError, "discovery flag"):
                 self.validate(campaign=campaign)
+
+    def test_rejects_missing_recruitable_runner(self) -> None:
+        campaign = copy.deepcopy(self.sources["campaign"])
+        campaign["recruitable_runners"].pop()
+        with self.assertRaisesRegex(ValueError, "recruitable-runner record count"):
+            self.validate(campaign=campaign)
+
+    def test_rejects_incomplete_recruit_route_coverage(self) -> None:
+        campaign = copy.deepcopy(self.sources["campaign"])
+        for runner in campaign["recruitable_runners"]:
+            if runner["route"] == "magic":
+                runner["route"] = "physical"
+        with self.assertRaisesRegex(ValueError, "route coverage"):
+            self.validate(campaign=campaign)
+
+    def test_rejects_duplicate_recruit_contact(self) -> None:
+        campaign = copy.deepcopy(self.sources["campaign"])
+        campaign["recruitable_runners"][1]["contact"] = (
+            campaign["recruitable_runners"][0]["contact"]
+        )
+        with self.assertRaisesRegex(ValueError, "contact is invalid or duplicated"):
+            self.validate(campaign=campaign)
 
     def test_rejects_missing_equipment_record(self) -> None:
         campaign = copy.deepcopy(self.sources["campaign"])

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "contract": "chumrunner-content-breadth-v1",
-  "release": "0.60.0",
+  "release": "0.61.0",
   "spells": {
     "records": 18,
     "roles": [
@@ -65,7 +65,7 @@
     "variants_per_family": 3
   },
   "contacts": {
-    "records": 24,
+    "records": 31,
     "roles": [
       "broker",
       "employer",
@@ -78,13 +78,24 @@
     "role_counts": {
       "broker": 1,
       "employer": 4,
-      "runner": 3,
+      "runner": 10,
       "transport": 4,
       "medicine": 3,
       "gear": 4,
       "information": 5
     },
-    "visit_discoveries": 12
+    "visit_discoveries": 19
+  },
+  "recruitable_runners": {
+    "records": 10,
+    "routes": [
+      "physical",
+      "social",
+      "technical",
+      "magic"
+    ],
+    "active_cap": 3,
+    "hireable": 9
   },
   "equipment": {
     "records": 51,
@@ -135,15 +146,17 @@
     "seeded_enemy_turns": 1000,
     "seeded_template_routes": 21,
     "canonical_template_roundtrips": 21,
-    "contact_discovery_routes": 12,
-    "contact_availability_routes": 48,
+    "contact_discovery_routes": 19,
+    "contact_availability_routes": 62,
     "canonical_contact_roundtrips": 1,
+    "recruit_hires": 9,
+    "canonical_recruit_roundtrips": 9,
     "equipment_behavior_routes": 11,
     "canonical_equipment_roundtrips": 1,
     "site_route_replays": 60,
     "canonical_site_roundtrips": 60,
-    "hash": "fa948c49",
-    "expected_output": "PASS content-breadth spells=18 spell-roles=6 spell-variants=3 hostiles=36 hostile-roles=12 kinds=6 tactics=3 hostile-variants=3 run-templates=21 run-families=7 run-variants=3 approaches=3 routes=21 roundtrips=21 contacts=24 contact-roles=7 discoveries=12 availability=48 contact-roundtrips=1 equipment=51 weapons=16 weapon-roles=6 armor=16 armor-tradeoffs=16 cyberware=18 cyberware-effects=6 suppliers=51 equipment-behaviors=11 equipment-roundtrips=1 site-kits=12 site-route-types=5 site-routes=60 site-security-tiers=4 site-roundtrips=60 turns=1000 hash=fa948c49"
+    "hash": "0ca28caf",
+    "expected_output": "PASS content-breadth spells=18 spell-roles=6 spell-variants=3 hostiles=36 hostile-roles=12 kinds=6 tactics=3 hostile-variants=3 run-templates=21 run-families=7 run-variants=3 approaches=3 routes=21 roundtrips=21 contacts=31 contact-roles=7 discoveries=19 availability=62 contact-roundtrips=1 runners=10 runner-routes=4 hires=9 runner-roundtrips=9 equipment=51 weapons=16 weapon-roles=6 armor=16 armor-tradeoffs=16 cyberware=18 cyberware-effects=6 suppliers=51 equipment-behaviors=11 equipment-roundtrips=1 site-kits=12 site-route-types=5 site-routes=60 site-security-tiers=4 site-roundtrips=60 turns=1000 hash=0ca28caf"
   },
   "release_support": [
     "docs/content-breadth.md",

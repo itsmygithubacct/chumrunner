@@ -239,6 +239,18 @@
       "operator-runner-ai",
       "support-runner-ai"
     ],
+    "recruitable_runners": [
+      "rook-recruit",
+      "cipher-recruit",
+      "patch-recruit",
+      "moth-recruit",
+      "latch-recruit",
+      "tern-recruit",
+      "kilo-recruit",
+      "canto-recruit",
+      "oriel-recruit",
+      "knell-recruit"
+    ],
     "starter_archetypes": [
       "iron-jackal",
       "ghost-wire",
@@ -313,7 +325,14 @@
       "ibis-grell-contact",
       "jori-mica-contact",
       "purl-contact",
-      "little-monday-contact"
+      "little-monday-contact",
+      "moth-runner",
+      "latch-runner",
+      "tern-runner",
+      "kilo-runner",
+      "canto-runner",
+      "oriel-runner",
+      "knell-runner"
     ],
     "clues": [
       "payroll-ghost",
@@ -399,10 +418,10 @@
     ]
   },
   "save_policy": {
-    "current_version": 14,
+    "current_version": 15,
     "payload_bytes": 4096,
-    "supported_versions": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
-    "fixture_versions": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
+    "supported_versions": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    "fixture_versions": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
     "wire_bytes": {
       "1": 40,
       "2": 160,
@@ -417,7 +436,8 @@
       "11": 4096,
       "12": 4096,
       "13": 4096,
-      "14": 4096
+      "14": 4096,
+      "15": 4096
     },
     "state_bytes": {
       "3": 436,
@@ -431,7 +451,8 @@
       "11": 2376,
       "12": 2384,
       "13": 2432,
-      "14": 2940
+      "14": 2940,
+      "15": 3860
     },
     "rules": [
       "Never reinterpret bytes within a released version.",

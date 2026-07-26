@@ -418,7 +418,7 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign["contacts"][12]["discover_on_visit"] = False
         self.rejected(
             campaign,
-            "contacts must provide exactly 12 visit discoveries",
+            "contacts must provide exactly 19 visit discoveries",
         )
 
     def test_rejects_non_runner_contact_ai_profile(self) -> None:

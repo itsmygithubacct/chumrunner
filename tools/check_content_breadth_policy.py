@@ -66,12 +66,13 @@ CONTACT_ROLES = (
 CONTACT_ROLE_COUNTS = {
     "broker": 1,
     "employer": 4,
-    "runner": 3,
+    "runner": 10,
     "transport": 4,
     "medicine": 3,
     "gear": 4,
     "information": 5,
 }
+RECRUIT_ROUTES = ("physical", "social", "technical", "magic")
 WEAPON_ROLES = (
     "melee",
     "sidearm",
@@ -99,19 +100,20 @@ RUN_MECHANIC_FIELDS = (
     "collateral_pay_percent",
     "optional_bonus_percent",
 )
-EXPECTED_HASH = "fa948c49"
+EXPECTED_HASH = "0ca28caf"
 EXPECTED_OUTPUT = (
     "PASS content-breadth spells=18 spell-roles=6 spell-variants=3 "
     "hostiles=36 hostile-roles=12 kinds=6 tactics=3 "
     "hostile-variants=3 run-templates=21 run-families=7 "
     "run-variants=3 approaches=3 routes=21 roundtrips=21 "
-    "contacts=24 contact-roles=7 discoveries=12 availability=48 "
-    "contact-roundtrips=1 equipment=51 weapons=16 weapon-roles=6 "
+    "contacts=31 contact-roles=7 discoveries=19 availability=62 "
+    "contact-roundtrips=1 runners=10 runner-routes=4 hires=9 "
+    "runner-roundtrips=9 equipment=51 weapons=16 weapon-roles=6 "
     "armor=16 armor-tradeoffs=16 cyberware=18 cyberware-effects=6 "
     "suppliers=51 equipment-behaviors=11 equipment-roundtrips=1 "
     "site-kits=12 site-route-types=5 site-routes=60 "
     "site-security-tiers=4 site-roundtrips=60 "
-    "turns=1000 hash=fa948c49"
+    "turns=1000 hash=0ca28caf"
 )
 SUPPORT_PATHS = (
     "docs/content-breadth.md",
@@ -198,6 +200,7 @@ def validate(
             "hostiles",
             "run_templates",
             "contacts",
+            "recruitable_runners",
             "equipment",
             "site_kits",
             "runtime",
@@ -208,7 +211,7 @@ def validate(
     if (
         root["schema_version"] != 1
         or root["contract"] != "chumrunner-content-breadth-v1"
-        or root["release"] != "0.60.0"
+        or root["release"] != "0.61.0"
     ):
         fail("content breadth policy identity differs")
 
@@ -274,11 +277,28 @@ def validate(
     )
     exact_strings(contact_policy["roles"], CONTACT_ROLES, "contact roles")
     if (
-        contact_policy["records"] != 24
+        contact_policy["records"] != 31
         or contact_policy["role_counts"] != CONTACT_ROLE_COUNTS
-        or contact_policy["visit_discoveries"] != 12
+        or contact_policy["visit_discoveries"] != 19
     ):
         fail("contact breadth targets differ")
+
+    recruit_policy = exact_object(
+        root["recruitable_runners"],
+        {"records", "routes", "active_cap", "hireable"},
+        "recruitable-runner policy",
+    )
+    exact_strings(
+        recruit_policy["routes"],
+        RECRUIT_ROUTES,
+        "recruitable-runner routes",
+    )
+    if (
+        recruit_policy["records"] != 10
+        or recruit_policy["active_cap"] != 3
+        or recruit_policy["hireable"] != 9
+    ):
+        fail("recruitable-runner breadth targets differ")
 
     equipment_policy = exact_object(
         root["equipment"],
@@ -341,6 +361,8 @@ def validate(
             "contact_discovery_routes",
             "contact_availability_routes",
             "canonical_contact_roundtrips",
+            "recruit_hires",
+            "canonical_recruit_roundtrips",
             "equipment_behavior_routes",
             "canonical_equipment_roundtrips",
             "site_route_replays",
@@ -357,9 +379,11 @@ def validate(
         "seeded_enemy_turns": 1000,
         "seeded_template_routes": 21,
         "canonical_template_roundtrips": 21,
-        "contact_discovery_routes": 12,
-        "contact_availability_routes": 48,
+        "contact_discovery_routes": 19,
+        "contact_availability_routes": 62,
         "canonical_contact_roundtrips": 1,
+        "recruit_hires": 9,
+        "canonical_recruit_roundtrips": 9,
         "equipment_behavior_routes": 11,
         "canonical_equipment_roundtrips": 1,
         "site_route_replays": 60,
@@ -379,6 +403,8 @@ def validate(
     enemies = campaign_root.get("enemies")
     templates = campaign_root.get("run_templates")
     contacts = campaign_root.get("contacts")
+    recruits = campaign_root.get("recruitable_runners")
+    runner_ai_profiles = campaign_root.get("runner_ai_profiles")
     equipment = campaign_root.get("equipment")
     vendors = campaign_root.get("vendors")
     site_kits = campaign_root.get("site_kits")
@@ -390,8 +416,12 @@ def validate(
         fail("campaign hostile record count differs")
     if not isinstance(templates, list) or len(templates) != 21:
         fail("campaign run-template record count differs")
-    if not isinstance(contacts, list) or len(contacts) != 24:
+    if not isinstance(contacts, list) or len(contacts) != 31:
         fail("campaign contact record count differs")
+    if not isinstance(recruits, list) or len(recruits) != 10:
+        fail("campaign recruitable-runner record count differs")
+    if not isinstance(runner_ai_profiles, list) or not runner_ai_profiles:
+        fail("campaign runner-AI profiles are missing")
     if not isinstance(equipment, list) or len(equipment) != 51:
         fail("campaign equipment record count differs")
     if not isinstance(vendors, list) or not vendors:
@@ -490,6 +520,7 @@ def validate(
     contact_counts = {role: 0 for role in CONTACT_ROLES}
     contact_discoveries = 0
     contact_ids: set[str] = set()
+    contacts_by_id: dict[str, dict[str, object]] = {}
     for record in contacts:
         if not isinstance(record, dict):
             fail("campaign contact record is not an object")
@@ -504,14 +535,113 @@ def validate(
         if type(record.get("discover_on_visit")) is not bool:
             fail("campaign contact discovery flag is invalid")
         contact_ids.add(identifier)
+        contacts_by_id[identifier] = record
         contact_counts[role] += 1
         contact_discoveries += int(record["discover_on_visit"])
     if contact_counts != CONTACT_ROLE_COUNTS:
         fail("campaign contact role coverage differs")
-    if contact_discoveries != 12:
+    if contact_discoveries != 19:
         fail("campaign contact discovery coverage differs")
 
+    runner_ai_ids = {
+        record.get("id")
+        for record in runner_ai_profiles
+        if isinstance(record, dict) and isinstance(record.get("id"), str)
+    }
+    if len(runner_ai_ids) != len(runner_ai_profiles):
+        fail("campaign runner-AI profile IDs are invalid or duplicated")
+    recruit_ids: set[str] = set()
+    recruit_contacts: set[str] = set()
+    recruit_routes: set[str] = set()
+    recruit_player_characters = 0
+    linked_attributes = (2, 0, 3, 5, 2, 4)
+    for index, record in enumerate(recruits):
+        if not isinstance(record, dict):
+            fail("campaign recruitable-runner record is not an object")
+        identifier = record.get("id")
+        if not isinstance(identifier, str) or identifier in recruit_ids:
+            fail("campaign recruitable-runner IDs are invalid or duplicated")
+        for field in (
+            "name",
+            "specialty",
+            "summary",
+            "preferred_tactics",
+            "low_tide_callback",
+        ):
+            if not isinstance(record.get(field), str) or not record[field]:
+                fail(f"campaign recruitable-runner {field} is invalid")
+        if type(record.get("player_character")) is not bool:
+            fail("campaign recruitable-runner player flag is invalid")
+        route = record.get("route")
+        if not isinstance(route, str) or route not in RECRUIT_ROUTES:
+            fail("campaign recruitable-runner route is invalid")
+        contact_id = record.get("contact")
+        contact = (
+            contacts_by_id.get(contact_id)
+            if isinstance(contact_id, str)
+            else None
+        )
+        if (
+            contact is None
+            or contact_id in recruit_contacts
+            or contact.get("kind") != "runner"
+            or contact.get("role") != "runner"
+        ):
+            fail("campaign recruitable-runner contact is invalid or duplicated")
+        if (
+            record.get("ai_profile") not in runner_ai_ids
+            or contact.get("ai_profile") != record.get("ai_profile")
+            or contact.get("name") != record.get("name")
+        ):
+            fail("campaign recruitable-runner contact profile differs")
+        for field, minimum, maximum in (
+            ("unlock_stage", 0, 11),
+            ("loyalty", 1, 10),
+            ("availability", 1, 100),
+            ("fee", 0, 999),
+        ):
+            value = record.get(field)
+            if type(value) is not int or value < minimum or value > maximum:
+                fail(f"campaign recruitable-runner {field} is invalid")
+        attributes = record.get("attributes")
+        skills = record.get("skills")
+        if (
+            not isinstance(attributes, list)
+            or len(attributes) != 6
+            or any(
+                type(value) is not int or value < 1 or value > 8
+                for value in attributes
+            )
+        ):
+            fail("campaign recruitable-runner attributes are invalid")
+        if (
+            not isinstance(skills, list)
+            or len(skills) != 6
+            or any(
+                type(value) is not int or value < 0 or value > 8
+                for value in skills
+            )
+        ):
+            fail("campaign recruitable-runner skills are invalid")
+        if any(
+            value > attributes[linked_attributes[value_index]] + 1
+            for value_index, value in enumerate(skills)
+        ):
+            fail("campaign recruitable-runner skill prerequisite differs")
+        recruit_ids.add(identifier)
+        recruit_contacts.add(contact_id)
+        recruit_routes.add(route)
+        recruit_player_characters += int(record["player_character"])
+    if (
+        recruit_player_characters != 1
+        or not recruits[0]["player_character"]
+    ):
+        fail("campaign recruitable-runner player coverage differs")
+    if recruit_routes != set(RECRUIT_ROUTES):
+        fail("campaign recruitable-runner route coverage differs")
+
     equipment_ids: set[str] = set()
+    equipment_slots: dict[str, str] = {}
     slot_counts = {"weapon": 0, "armor": 0, "cyberware": 0}
     weapon_roles: set[str] = set()
     armor_signatures: set[tuple[int, int, int]] = set()
@@ -527,6 +657,7 @@ def validate(
         if not isinstance(slot, str) or slot not in slot_counts:
             fail("campaign equipment slot is invalid")
         equipment_ids.add(identifier)
+        equipment_slots[identifier] = slot
         slot_counts[slot] += 1
         if slot == "weapon":
             role = record.get("weapon_role")
@@ -571,6 +702,14 @@ def validate(
         or set(cyberware_counts.values()) != {3}
     ):
         fail("campaign cyberware effect coverage differs")
+    for record in recruits:
+        for field, slot in (
+            ("weapon", "weapon"),
+            ("armor", "armor"),
+            ("cyberware", "cyberware"),
+        ):
+            if equipment_slots.get(record.get(field)) != slot:
+                fail("campaign recruitable-runner loadout is invalid")
     stocked_equipment: set[str] = set()
     for vendor in vendors:
         stock = vendor.get("equipment") if isinstance(vendor, dict) else None
@@ -627,7 +766,8 @@ def validate(
             'spells = require_list(root, "spells", 18)',
             'enemies = require_list(root, "enemies", 36)',
             'run_templates = require_list(root, "run_templates", 21)',
-            'contacts = require_list(root, "contacts", 24)',
+            'contacts = require_list(root, "contacts", 31)',
+            'recruitable_runners = require_list(root, "recruitable_runners", 10)',
             'equipment = require_list(root, "equipment", 51)',
             'site_kits = require_list(root, "site_kits", 12)',
             'battlefields = require_list(root, "battlefields", 12)',
@@ -639,7 +779,9 @@ def validate(
             '"run families must provide exactly three templates"',
             '"run family templates must cover all three approaches"',
             '"contacts must cover every operational role"',
-            '"contacts must provide exactly 12 visit discoveries"',
+            '"contacts must provide exactly 19 visit discoveries"',
+            '"recruitable runners must use unique contacts"',
+            '"recruitable runners must cover every operational route"',
             '"equipment must provide 16 weapons, 16 armor, and 19 cyber records"',
             '"weapons must cover melee, sidearm, automatic, long-range, area, and nonlethal"',
             '"armor records must have distinct protection/carry/stealth tradeoffs"',
@@ -649,6 +791,7 @@ def validate(
             '"site kits must cover four security tiers"',
             '"site-kit battlefield feature coverage differs"',
             "CHUM_GENERATED_RUN_TEMPLATES[CHUM_RUN_TEMPLATE_COUNT]",
+            "CHUM_GENERATED_RECRUITABLE_RUNNERS",
             "CHUM_GENERATED_SITE_KITS[CHUM_SITE_KIT_COUNT]",
             "contact_role_ids = {",
         ),
@@ -664,8 +807,9 @@ def validate(
             "#define CHUM_ENEMY_TACTIC_COUNT 3",
             "#define CHUM_RUN_TEMPLATE_VARIANTS 3",
             "#define CHUM_RUN_TEMPLATE_COUNT 21",
-            "#define CHUM_CONTACT_COUNT 24",
+            "#define CHUM_CONTACT_COUNT 31",
             "#define CHUM_CONTACT_ROLE_COUNT 7",
+            "#define CHUM_RECRUITABLE_RUNNER_COUNT 10",
             "#define CHUM_WEAPON_COUNT 16",
             "#define CHUM_ARMOR_COUNT 16",
             "#define CHUM_INSTALLABLE_CYBERWARE_COUNT 18",
@@ -683,6 +827,11 @@ def validate(
             "typedef enum chum_contact_role",
             "chum_contact_role role;",
             "bool discover_on_visit;",
+            "typedef enum chum_recruit_route",
+            "CHUM_RECRUIT_ROUTE_COUNT = 4",
+            "typedef struct chum_recruitable_runner",
+            "const char *preferred_tactics;",
+            "const char *low_tide_callback;",
             "typedef enum chum_weapon_role",
             "CHUM_WEAPON_ROLE_COUNT = 6",
             "chum_weapon_role weapon_role;",
@@ -704,6 +853,9 @@ def validate(
             "compiled run-template coverage is incomplete",
             "compiled contact role coverage is incomplete",
             "compiled contact discovery coverage is incomplete",
+            "game_content_recruitable_runner(int index)",
+            "compiled recruitable runner invalid",
+            "recruitable runner coverage is incomplete",
             "compiled weapon metadata invalid",
             "compiled non-armor metadata invalid",
             "compiled cyberware metadata invalid",
@@ -732,6 +884,11 @@ def validate(
             "content-breadth contact role coverage is incomplete",
             "content-breadth visit contact was not discovered",
             "content-breadth contact save roundtrip is not canonical",
+            "content-breadth recruit route coverage is incomplete",
+            "content-breadth recruit hire route failed",
+            "content-breadth recruit active cap differs",
+            "content-breadth recruit runtime coverage is incomplete",
+            "content-breadth recruit %d payload is not canonical",
             "content-breadth equipment family coverage is incomplete",
             "content-breadth armor tradeoff is duplicated",
             "content-breadth cyberware effects are incomplete",
@@ -770,6 +927,7 @@ def validate(
             "return content_breadth_test();",
             "PASS content-breadth spells=%d",
             "discoveries=%d",
+            "runners=%d runner-routes=%d hires=%d runner-roundtrips=%d",
             "equipment=%d weapons=%d weapon-roles=%d",
             "equipment-behaviors=%d equipment-roundtrips=%d",
             "site-kits=%d site-route-types=%d site-routes=%d",
@@ -809,8 +967,12 @@ def validate(
                 "36",
                 "12 tactical roles",
                 "21",
-                "24 contacts",
+                "31 contacts",
                 "seven operational roles",
+                "10 recruitable runners",
+                "three active runners",
+                "physical",
+                "social",
                 "51 equipment records",
                 "16 weapons",
                 "16 armor",
@@ -856,6 +1018,8 @@ def validate(
         "contacts": len(contacts),
         "contact_roles": len(contact_counts),
         "contact_discoveries": contact_discoveries,
+        "recruitable_runners": len(recruits),
+        "recruit_routes": len(recruit_routes),
         "equipment": len(equipment),
         "weapon_roles": len(weapon_roles),
         "armor_tradeoffs": len(armor_signatures),
@@ -957,6 +1121,8 @@ def main() -> int:
         f"approaches={result['run_approaches']} "
         f"contacts={result['contacts']} "
         f"contact-roles={result['contact_roles']} "
+        f"runners={result['recruitable_runners']} "
+        f"runner-routes={result['recruit_routes']} "
         f"equipment={result['equipment']} "
         f"weapon-roles={result['weapon_roles']} "
         f"armor-tradeoffs={result['armor_tradeoffs']} "
