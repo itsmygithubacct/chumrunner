@@ -190,7 +190,7 @@ EXPECTED_PRIVACY = {
     ],
 }
 EXPECTED_REPORT_SHA256 = (
-    "28b41bf7f28bf59df0ad27ef92ab9a824193fd08233b37f0fc0a1e17c6f40692"
+    "4b94d43a5a694ac5f35dc72bcc7be6a9e3e5a8ddbf83756b52b3a3a97e9bb263"
 )
 EXPECTED_ACCEPTANCE = {
     "make_target": "test-local-telemetry",
@@ -203,7 +203,7 @@ EXPECTED_REPORT = {
     "schema": "chumrunner.local-telemetry",
     "schema_version": 1,
     "game": "chumrunner",
-    "build_version": "0.61.0",
+    "build_version": "0.62.0",
     "seed_profile": EXPECTED_FIXED_SEED,
     "privacy": {
         "local_only": True,
@@ -416,7 +416,7 @@ def validate_schema_contract(schema: object) -> None:
             "chumrunner.local-telemetry"
         or properties["schema_version"].get("const") != 1
         or properties["game"].get("const") != "chumrunner"
-        or properties["build_version"].get("const") != "0.61.0"
+        or properties["build_version"].get("const") != "0.62.0"
     ):
         fail("local telemetry schema constants differ")
     for section, fields in EXPECTED_SECTIONS.items():
@@ -531,7 +531,7 @@ def validate(
         telemetry_header,
         (
             "#define GAME_TELEMETRY_SCHEMA_VERSION 1",
-            '#define GAME_TELEMETRY_BUILD_VERSION "0.61.0"',
+            '#define GAME_TELEMETRY_BUILD_VERSION "0.62.0"',
             "game_telemetry_export(",
         ),
         "telemetry API",
@@ -568,7 +568,7 @@ def validate(
             "game_telemetry_export(path, error, sizeof error)",
             'strcmp(argv[1], "--telemetry-report")',
             "PASS telemetry schema=%d sections=6",
-            "0.61.0",
+            "0.62.0",
         ),
         "telemetry CLI",
     )
@@ -589,7 +589,7 @@ def validate(
             "local-telemetry-policy:",
             "./$(BIN) --telemetry-report build/local-telemetry.json",
             "--binary ./$(BIN)",
-            "chumrunner-0.61.0.tar.gz",
+            "chumrunner-0.62.0.tar.gz",
         ),
         "telemetry build wiring",
     )

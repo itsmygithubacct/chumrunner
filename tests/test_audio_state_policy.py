@@ -139,18 +139,36 @@ class AudioStatePolicyTests(unittest.TestCase):
             {
                 "settings": 6,
                 "buses": 5,
-                "contexts": 3,
-                "entries": 4,
-                "exits": 3,
-                "transitions": 4,
-                "ambience": 1,
+                "contexts": 5,
+                "scenes": 9,
+                "districts": 8,
+                "entries": 9,
+                "exits": 8,
+                "transitions": 10,
+                "district_transitions": 9,
+                "ambience": 8,
                 "alarms": 2,
                 "ducks": 1,
                 "fades": 4,
-                "assets": 4,
-                "manual_scenarios": 8,
+                "assets": 17,
+                "manual_scenarios": 11,
             },
         )
+
+    def test_adaptive_assets_are_byte_reproducible(self) -> None:
+        completed = subprocess.run(
+            [
+                "python3",
+                str(ROOT / "tools/generate_adaptive_audio.py"),
+                "--output",
+                str(ROOT / "assets/audio/adaptive"),
+                "--check",
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stdout)
 
     def test_rejects_bus_contract_drift(self) -> None:
         changed = copy.deepcopy(self.policy)

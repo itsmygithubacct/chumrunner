@@ -86,6 +86,8 @@ STATIC_FILES = (
     "assets/audio/state/world-music/manifest.json",
     "assets/audio/state/combat-music/manifest.json",
     "assets/audio/state/matrix-music/manifest.json",
+    "assets/audio/adaptive/manifest.json",
+    "tools/generate_adaptive_audio.py",
     "assets/graphics/README.md",
     "assets/graphics/manifest.json",
 )
@@ -135,6 +137,7 @@ def package_files(root: Path, binary: Path) -> list[tuple[Path, PurePosixPath, i
     audio_roots = (
         root / "assets/audio/core/noir",
         root / "assets/audio/state",
+        root / "assets/audio/adaptive",
     )
     files.extend(
         (path, PurePosixPath(path.relative_to(root).as_posix()), 0o644)

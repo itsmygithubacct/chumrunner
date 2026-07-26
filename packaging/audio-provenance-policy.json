@@ -99,6 +99,22 @@
         "intensity=0.58",
         "stem=matrix_score"
       ]
+    },
+    {
+      "id": "adaptive-score",
+      "manifest": "assets/audio/adaptive/manifest.json",
+      "manifest_sha256": "63659e4e9a573883d63fe0c08fb54dd4058bca22dc3cf27973da1a44196b0fa3",
+      "generator": "chumrunner_adaptive_audio_generator",
+      "generator_package": "chumrunner",
+      "generator_version": "1.0",
+      "command": "render",
+      "artifact_count": 17,
+      "invocation": [
+        "python3",
+        "tools/generate_adaptive_audio.py",
+        "--output",
+        "assets/audio/adaptive"
+      ]
     }
   ],
   "licensed_sources": {
@@ -115,10 +131,10 @@
     "used_sources": 2
   },
   "release": {
-    "source_wavs": 68,
-    "recipe_only_wavs": 66,
+    "source_wavs": 85,
+    "recipe_only_wavs": 83,
     "recipe_with_foley_wavs": 2,
-    "manifests": 5,
+    "manifests": 6,
     "reject_untracked_audio": true,
     "archive_scan": true,
     "document": "docs/audio-provenance.md",

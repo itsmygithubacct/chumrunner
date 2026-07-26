@@ -45,7 +45,10 @@ static void play_event(
 {
     uint32_t mask = game_audio_mask_for_event(game, event);
     uint32_t cue;
-    for (cue = 0u; cue < GAME_AUDIO_CUE_COUNT; ++cue)
+    for (cue = 0u;
+         cue < GAME_AUDIO_CUE_COUNT &&
+         cue < GAME_AUDIO_EVENT_MASK_BITS;
+         ++cue)
         if ((mask & (UINT32_C(1) << cue)) != 0u)
             game_audio_play(audio, (game_audio_cue)cue);
 }
@@ -2029,13 +2032,15 @@ static int audio_state_test(const char *path)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS audio-state settings=6 buses=5 contexts=3 "
-        "entries=%d exits=%d transitions=%d ambience=%d/%d "
+        "PASS audio-state settings=6 buses=5 contexts=5 "
+        "scenes=9 districts=8 entries=%d exits=%d transitions=%d "
+        "ambience=%d/%d district-transitions=%d "
         "alarms=%d/%d ducks=%d fades=%d persistence=%d\n",
         report.context_entries, report.context_exits,
         report.music_transitions, report.ambience_starts,
-        report.ambience_stops, report.alarm_entries,
-        report.alarm_exits, report.ducks, report.fades,
+        report.ambience_stops, report.district_transitions,
+        report.alarm_entries, report.alarm_exits,
+        report.ducks, report.fades,
         report.persistence_roundtrips);
     return EXIT_SUCCESS;
 }
@@ -5167,7 +5172,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.61.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.62.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

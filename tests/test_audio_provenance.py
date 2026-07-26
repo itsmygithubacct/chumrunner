@@ -58,6 +58,7 @@ class AudioProvenanceTests(unittest.TestCase):
             self.policy["release"]["document"],
             POLICY_PATH.relative_to(ROOT).as_posix(),
             "assets/audio/README.md",
+            "tools/generate_adaptive_audio.py",
         }
         entries = {
             relative: (ROOT / relative).read_bytes()
@@ -75,12 +76,12 @@ class AudioProvenanceTests(unittest.TestCase):
                 archive.addfile(info, io.BytesIO(payload))
 
     def test_current_policy_accounts_for_every_shipped_wav(self) -> None:
-        self.assertEqual(len(self.inventory.assets), 68)
-        self.assertEqual(self.inventory.recipe_only, 66)
+        self.assertEqual(len(self.inventory.assets), 85)
+        self.assertEqual(self.inventory.recipe_only, 83)
         self.assertEqual(self.inventory.with_foley, 2)
         self.assertEqual(self.inventory.used_sources, 2)
         self.assertEqual(self.inventory.collections, 2)
-        self.assertEqual(len(self.inventory.manifests), 5)
+        self.assertEqual(len(self.inventory.manifests), 6)
 
     def test_rejects_recipe_contract_drift(self) -> None:
         changed = copy.deepcopy(self.policy_source)
@@ -188,8 +189,8 @@ class AudioProvenanceTests(unittest.TestCase):
                 self.policy,
                 self.inventory,
             )
-            self.assertEqual(report["audio"], 68)
-            self.assertEqual(report["support"], 10)
+            self.assertEqual(report["audio"], 85)
+            self.assertEqual(report["support"], 12)
 
     def test_archive_rejects_untracked_audio(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

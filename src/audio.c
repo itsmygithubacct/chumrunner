@@ -20,15 +20,40 @@ enum audio_config_field {
 
 static const kilix_game_music_scene_spec AUDIO_SCENES[] = {
     {
-        GAME_AUDIO_CONTEXT_WORLD, GAME_AUDIO_MUSIC_WORLD,
+        GAME_AUDIO_SCENE_MENU, GAME_AUDIO_MUSIC_THEME,
         0u, 1.0f, true
     },
     {
-        GAME_AUDIO_CONTEXT_COMBAT, GAME_AUDIO_MUSIC_COMBAT,
+        GAME_AUDIO_SCENE_WORLD_ACT_ONE, GAME_AUDIO_MUSIC_MISSED_CALL,
         0u, 1.0f, true
     },
     {
-        GAME_AUDIO_CONTEXT_MATRIX, GAME_AUDIO_MUSIC_MATRIX,
+        GAME_AUDIO_SCENE_WORLD_ACT_TWO, GAME_AUDIO_MUSIC_LOW_TIDE,
+        0u, 1.0f, true
+    },
+    {
+        GAME_AUDIO_SCENE_WORLD_ACT_THREE,
+        GAME_AUDIO_MUSIC_BORROWED_NAMES,
+        0u, 1.0f, true
+    },
+    {
+        GAME_AUDIO_SCENE_WORLD_ACT_FOUR, GAME_AUDIO_MUSIC_TIDEGLASS,
+        0u, 1.0f, true
+    },
+    {
+        GAME_AUDIO_SCENE_COMBAT, GAME_AUDIO_MUSIC_RED_WATER,
+        0u, 1.0f, true
+    },
+    {
+        GAME_AUDIO_SCENE_MATRIX, GAME_AUDIO_MUSIC_CHOIR_OF_LOCKS,
+        0u, 1.0f, true
+    },
+    {
+        GAME_AUDIO_SCENE_CINEMATIC, GAME_AUDIO_MUSIC_NAMES_IN_GLASS,
+        0u, 1.0f, true
+    },
+    {
+        GAME_AUDIO_SCENE_FINALE, GAME_AUDIO_MUSIC_BREAKWATER,
         0u, 1.0f, true
     }
 };
@@ -277,11 +302,15 @@ static kilix_game_audio_bus cue_bus(game_audio_cue cue)
 {
     if (cue == GAME_AUDIO_CONFIRM || cue == GAME_AUDIO_DIALOGUE)
         return KILIX_GAME_AUDIO_BUS_UI;
-    if (cue == GAME_AUDIO_AMBIENCE_WORLD)
+    if (cue == GAME_AUDIO_AMBIENCE_WORLD ||
+        (cue >= GAME_AUDIO_AMBIENCE_NULL_MARKET &&
+         cue <= GAME_AUDIO_AMBIENCE_GLASSBANK))
         return KILIX_GAME_AUDIO_BUS_AMBIENCE;
     if (cue == GAME_AUDIO_MUSIC_WORLD ||
         cue == GAME_AUDIO_MUSIC_COMBAT ||
-        cue == GAME_AUDIO_MUSIC_MATRIX)
+        cue == GAME_AUDIO_MUSIC_MATRIX ||
+        (cue >= GAME_AUDIO_MUSIC_THEME &&
+         cue <= GAME_AUDIO_MUSIC_BREAKWATER))
         return KILIX_GAME_AUDIO_BUS_MUSIC;
     return KILIX_GAME_AUDIO_BUS_SFX;
 }
@@ -353,7 +382,10 @@ bool game_audio_init(
     if (!game_audio_settings_valid(selected)) return false;
     (void)memset(audio, 0, sizeof *audio);
     audio->context = GAME_AUDIO_CONTEXT_NONE;
+    audio->scene = GAME_AUDIO_SCENE_NONE;
     audio->ambience_voice = -1;
+    audio->ambience_cue = -1;
+    audio->district = -1;
     for (cue = 0u; cue < GAME_AUDIO_CUE_COUNT; ++cue) {
         cues[cue] = (kilix_game_audio_cue_spec){
             cue, 0u, GAME_PROFILE.audio_paths[cue], 1.0f, 1.0f,
@@ -397,7 +429,54 @@ static game_audio_context context_for_game(const game_state *game)
         return GAME_AUDIO_CONTEXT_COMBAT;
     if (game && game->mode == GAME_MODE_MATRIX)
         return GAME_AUDIO_CONTEXT_MATRIX;
+    if (game && (game->mode == GAME_MODE_CINEMATIC ||
+                 game->mode == GAME_MODE_INTERLUDE))
+        return GAME_AUDIO_CONTEXT_CINEMATIC;
+    if (game && game->mode == GAME_MODE_NEW_GAME)
+        return GAME_AUDIO_CONTEXT_MENU;
     return GAME_AUDIO_CONTEXT_WORLD;
+}
+
+static bool finale_for_game(const game_state *game)
+{
+    return game &&
+           (game->mission_stage >= CHUM_MISSION_COUNT - 1 ||
+            game->mission_id == CHUM_MISSION_COUNT - 1);
+}
+
+static game_audio_scene scene_for_game(
+    const game_state *game, game_audio_context context)
+{
+    int act;
+
+    if (context == GAME_AUDIO_CONTEXT_MENU)
+        return GAME_AUDIO_SCENE_MENU;
+    if (context == GAME_AUDIO_CONTEXT_WORLD) {
+        act = game ? game->mission_stage / 3 : 0;
+        if (act < 0) act = 0;
+        if (act > 3) act = 3;
+        return (game_audio_scene)(
+            GAME_AUDIO_SCENE_WORLD_ACT_ONE + act);
+    }
+    if (finale_for_game(game))
+        return GAME_AUDIO_SCENE_FINALE;
+    if (context == GAME_AUDIO_CONTEXT_COMBAT)
+        return GAME_AUDIO_SCENE_COMBAT;
+    if (context == GAME_AUDIO_CONTEXT_MATRIX)
+        return GAME_AUDIO_SCENE_MATRIX;
+    return GAME_AUDIO_SCENE_CINEMATIC;
+}
+
+static int district_for_game(const game_state *game)
+{
+    const chum_area *area;
+
+    if (!game) return 0;
+    area = game_content_area(game->area_id);
+    if (!area || area->district_id < 0 ||
+        area->district_id >= CHUM_DISTRICT_COUNT)
+        return 0;
+    return area->district_id;
 }
 
 static void stop_ambience(game_audio *audio)
@@ -409,16 +488,41 @@ static void stop_ambience(game_audio *audio)
     audio->trace.ambience_stops++;
 }
 
-static void start_ambience(game_audio *audio)
+static void start_ambience(
+    game_audio *audio, game_audio_cue cue, int district)
 {
-    if (!audio) return;
+    if (!audio || cue < GAME_AUDIO_AMBIENCE_NULL_MARKET ||
+        cue > GAME_AUDIO_AMBIENCE_GLASSBANK ||
+        district < 0 || district >= CHUM_DISTRICT_COUNT)
+        return;
     audio->ambience_voice = kilix_game_audio_loop(
-        &audio->runtime, GAME_AUDIO_AMBIENCE_WORLD,
+        &audio->runtime, (uint32_t)cue,
         KILIX_GAME_AUDIO_BUS_AMBIENCE, 0.72f, 1.0f);
     if (audio->ambience_voice > 0) {
+        audio->ambience_cue = (int)cue;
+        audio->district = district;
         audio->trace.ambience_starts++;
+        audio->trace.district_transitions++;
+        audio->trace.district_visits[district]++;
         refresh_ambience_gain(audio);
     }
+}
+
+static void sync_ambience(game_audio *audio, const game_state *game)
+{
+    int district;
+    game_audio_cue cue;
+
+    if (!audio || audio->context != GAME_AUDIO_CONTEXT_WORLD)
+        return;
+    district = district_for_game(game);
+    cue = (game_audio_cue)(
+        GAME_AUDIO_AMBIENCE_NULL_MARKET + district);
+    if (audio->ambience_voice > 0 &&
+        audio->ambience_cue == (int)cue)
+        return;
+    stop_ambience(audio);
+    start_ambience(audio, cue, district);
 }
 
 static void set_context(
@@ -434,12 +538,21 @@ static void set_context(
     }
     audio->context = context;
     audio->trace.context_entries++;
-    if (kilix_game_audio_set_scene(
-            &audio->runtime, (uint32_t)context))
-        audio->trace.music_transitions++;
-    if (context == GAME_AUDIO_CONTEXT_WORLD)
-        start_ambience(audio);
     audio->synchronized = true;
+}
+
+static void set_scene(game_audio *audio, game_audio_scene scene)
+{
+    if (!audio || scene < GAME_AUDIO_SCENE_MENU ||
+        scene >= GAME_AUDIO_SCENE_COUNT ||
+        audio->scene == scene)
+        return;
+    if (!kilix_game_audio_set_scene(
+            &audio->runtime, (uint32_t)scene))
+        return;
+    audio->scene = scene;
+    audio->trace.music_transitions++;
+    audio->trace.scene_visits[scene]++;
 }
 
 static void fade_alarm_buses(game_audio *audio, bool alarmed)
@@ -468,6 +581,7 @@ static void fade_alarm_buses(game_audio *audio, bool alarmed)
 void game_audio_sync(game_audio *audio, const game_state *game)
 {
     game_audio_context next_context;
+    game_audio_scene next_scene;
     bool was_alarmed;
     bool now_alarmed;
     bool had_state;
@@ -479,6 +593,9 @@ void game_audio_sync(game_audio *audio, const game_state *game)
         had_state && audio->last_alert >= CHUM_ALERT_ALARMED;
     if (!had_state || audio->context != next_context)
         set_context(audio, next_context);
+    next_scene = scene_for_game(game, next_context);
+    set_scene(audio, next_scene);
+    sync_ambience(audio, game);
     now_alarmed = game->facility_alert >= CHUM_ALERT_ALARMED;
     if (now_alarmed && !was_alarmed) {
         game_audio_play(audio, GAME_AUDIO_ALARM_RAISE);
@@ -609,12 +726,17 @@ static bool settings_applied(
 bool game_audio_state_selftest(
     const game_audio_settings *settings, game_audio_trace *report)
 {
+    static const int expected_scene_visits[GAME_AUDIO_SCENE_COUNT] = {
+        1, 1, 1, 1, 2, 1, 1, 1, 1
+    };
     game_audio first;
     game_audio second;
     game_audio_trace trace;
     game_state game;
     float expected_ambience;
     float expected_music;
+    int district;
+    int scene;
 
     if (report) *report = (game_audio_trace){0};
     if (!game_audio_settings_valid(settings) ||
@@ -624,24 +746,54 @@ bool game_audio_state_selftest(
         return false;
 
     game_init(&game);
-    game.mode = GAME_MODE_WORLD;
+    game.mode = GAME_MODE_NEW_GAME;
     game.facility_alert = CHUM_ALERT_UNAWARE;
     game_audio_sync(&first, &game);
-    if (first.context != GAME_AUDIO_CONTEXT_WORLD ||
+    if (first.context != GAME_AUDIO_CONTEXT_MENU ||
+        first.scene != GAME_AUDIO_SCENE_MENU ||
         first.runtime.current_scene !=
-            (uint32_t)GAME_AUDIO_CONTEXT_WORLD ||
-        first.ambience_voice <= 0 ||
-        !pcmmix_voice_active(
-            &first.runtime.mixer, first.ambience_voice))
+            (uint32_t)GAME_AUDIO_SCENE_MENU ||
+        first.ambience_voice > 0)
         goto done;
     game_audio_play(&first, GAME_AUDIO_CONFIRM);
     game_audio_play(&first, GAME_AUDIO_ATTACK);
 
+    for (district = 0; district < CHUM_DISTRICT_COUNT; ++district) {
+        int area_index;
+        const game_audio_scene expected_scene =
+            (game_audio_scene)(
+                GAME_AUDIO_SCENE_WORLD_ACT_ONE +
+                (district < 4 ? district : 3));
+
+        for (area_index = 0; area_index < CHUM_AREA_COUNT; ++area_index) {
+            const chum_area *area = game_content_area(area_index);
+            if (area && area->district_id == district) break;
+        }
+        if (area_index >= CHUM_AREA_COUNT) goto done;
+        game.mode = GAME_MODE_WORLD;
+        game.area_id = area_index;
+        game.mission_stage = (district < 4 ? district : 3) * 3;
+        game_audio_sync(&first, &game);
+        if (first.context != GAME_AUDIO_CONTEXT_WORLD ||
+            first.scene != expected_scene ||
+            first.runtime.current_scene != (uint32_t)expected_scene ||
+            first.district != district ||
+            first.ambience_cue !=
+                GAME_AUDIO_AMBIENCE_NULL_MARKET + district ||
+            first.ambience_voice <= 0 ||
+            !pcmmix_voice_active(
+                &first.runtime.mixer, first.ambience_voice))
+            goto done;
+    }
+
+    game.mission_stage = 0;
+    game.mission_id = 0;
     game.mode = GAME_MODE_ENCOUNTER;
     game_audio_sync(&first, &game);
     if (first.context != GAME_AUDIO_CONTEXT_COMBAT ||
+        first.scene != GAME_AUDIO_SCENE_COMBAT ||
         first.runtime.current_scene !=
-            (uint32_t)GAME_AUDIO_CONTEXT_COMBAT ||
+            (uint32_t)GAME_AUDIO_SCENE_COMBAT ||
         first.ambience_voice > 0)
         goto done;
 
@@ -667,8 +819,9 @@ bool game_audio_state_selftest(
     game.mode = GAME_MODE_MATRIX;
     game_audio_sync(&first, &game);
     if (first.context != GAME_AUDIO_CONTEXT_MATRIX ||
+        first.scene != GAME_AUDIO_SCENE_MATRIX ||
         first.runtime.current_scene !=
-            (uint32_t)GAME_AUDIO_CONTEXT_MATRIX)
+            (uint32_t)GAME_AUDIO_SCENE_MATRIX)
         goto done;
 
     game.facility_alert = CHUM_ALERT_UNAWARE;
@@ -686,17 +839,50 @@ bool game_audio_state_selftest(
                 KILIX_GAME_AUDIO_BUS_MUSIC] / 100.0f))
         goto done;
 
+    game.mode = GAME_MODE_CINEMATIC;
+    game_audio_sync(&first, &game);
+    if (first.context != GAME_AUDIO_CONTEXT_CINEMATIC ||
+        first.scene != GAME_AUDIO_SCENE_CINEMATIC ||
+        first.runtime.current_scene !=
+            (uint32_t)GAME_AUDIO_SCENE_CINEMATIC ||
+        first.ambience_voice > 0)
+        goto done;
+
+    game.mission_stage = CHUM_MISSION_COUNT - 1;
+    game.mission_id = CHUM_MISSION_COUNT - 1;
+    game.mode = GAME_MODE_ENCOUNTER;
+    game_audio_sync(&first, &game);
+    if (first.context != GAME_AUDIO_CONTEXT_COMBAT ||
+        first.scene != GAME_AUDIO_SCENE_FINALE ||
+        first.runtime.current_scene !=
+            (uint32_t)GAME_AUDIO_SCENE_FINALE)
+        goto done;
+    game.mode = GAME_MODE_MATRIX;
+    game_audio_sync(&first, &game);
+    if (first.context != GAME_AUDIO_CONTEXT_MATRIX ||
+        first.scene != GAME_AUDIO_SCENE_FINALE)
+        goto done;
+    game.mode = GAME_MODE_INTERLUDE;
+    game_audio_sync(&first, &game);
+    if (first.context != GAME_AUDIO_CONTEXT_CINEMATIC ||
+        first.scene != GAME_AUDIO_SCENE_FINALE)
+        goto done;
+
     game.mode = GAME_MODE_WORLD;
+    game.area_id = 0;
     game_audio_sync(&first, &game);
     if (first.context != GAME_AUDIO_CONTEXT_WORLD ||
+        first.scene != GAME_AUDIO_SCENE_WORLD_ACT_FOUR ||
         first.runtime.current_scene !=
-            (uint32_t)GAME_AUDIO_CONTEXT_WORLD ||
+            (uint32_t)GAME_AUDIO_SCENE_WORLD_ACT_FOUR ||
+        first.district != 0 ||
         first.ambience_voice <= 0 ||
-        first.trace.context_entries != 4 ||
-        first.trace.context_exits != 3 ||
-        first.trace.music_transitions != 4 ||
-        first.trace.ambience_starts != 2 ||
-        first.trace.ambience_stops != 1 ||
+        first.trace.context_entries != 9 ||
+        first.trace.context_exits != 8 ||
+        first.trace.music_transitions != 10 ||
+        first.trace.ambience_starts != 9 ||
+        first.trace.ambience_stops != 8 ||
+        first.trace.district_transitions != 9 ||
         first.trace.alarm_entries != 1 ||
         first.trace.alarm_exits != 1 ||
         first.trace.ducks != 1 ||
@@ -704,6 +890,14 @@ bool game_audio_state_selftest(
         first.trace.bus_events[KILIX_GAME_AUDIO_BUS_UI] != 1 ||
         first.trace.bus_events[KILIX_GAME_AUDIO_BUS_SFX] < 3)
         goto done;
+    for (district = 0; district < CHUM_DISTRICT_COUNT; ++district)
+        if (first.trace.district_visits[district] !=
+            (district == 0 ? 2 : 1))
+            goto done;
+    for (scene = 0; scene < GAME_AUDIO_SCENE_COUNT; ++scene)
+        if (first.trace.scene_visits[scene] !=
+            expected_scene_visits[scene])
+            goto done;
 
     trace = first.trace;
     game_audio_shutdown(&first);

@@ -109,6 +109,8 @@ AUDIO_STATE_POLICY := packaging/audio-state-policy.json
 AUDIO_STATE_CHECKER := tools/check_audio_state_policy.py
 AUDIO_PROVENANCE_POLICY := packaging/audio-provenance-policy.json
 AUDIO_PROVENANCE_CHECKER := tools/check_audio_provenance.py
+ADAPTIVE_AUDIO_GENERATOR := tools/generate_adaptive_audio.py
+ADAPTIVE_AUDIO_ROOT := assets/audio/adaptive
 LOCAL_TELEMETRY_POLICY := packaging/local-telemetry-policy.json
 LOCAL_TELEMETRY_SCHEMA := packaging/local-telemetry-schema.json
 LOCAL_TELEMETRY_CHECKER := tools/check_local_telemetry_policy.py
@@ -386,12 +388,16 @@ test-accessibility: $(BIN) | build
 	./$(BIN) --accessibility-test build/accessibility
 
 test-audio-state: $(BIN)
+	$(PYTHON) $(ADAPTIVE_AUDIO_GENERATOR) \
+		--output $(ADAPTIVE_AUDIO_ROOT) --check
 	$(PYTHON) $(AUDIO_STATE_CHECKER) \
 		$(AUDIO_STATE_POLICY) --project-root .
 	./$(BIN) --audio-check audio.cfg
 	./$(BIN) --audio-state-test audio.cfg
 
 test-audio-provenance:
+	$(PYTHON) $(ADAPTIVE_AUDIO_GENERATOR) \
+		--output $(ADAPTIVE_AUDIO_ROOT) --check
 	$(PYTHON) $(AUDIO_PROVENANCE_CHECKER) \
 		$(AUDIO_PROVENANCE_POLICY) --project-root .
 
@@ -440,6 +446,14 @@ audio-check:
 	PYTHONPATH="$(SOUND_GENERATOR_DIR)" $(PYTHON) -m python_sound_generator \
 		$(AUDIO_PROVIDER) sources >/dev/null
 	@echo "PASS: $(AUDIO_PROVIDER) audio provider ($(AUDIO_STYLE))"
+
+adaptive-audio:
+	$(PYTHON) $(ADAPTIVE_AUDIO_GENERATOR) \
+		--output $(ADAPTIVE_AUDIO_ROOT)
+
+adaptive-audio-check:
+	$(PYTHON) $(ADAPTIVE_AUDIO_GENERATOR) \
+		--output $(ADAPTIVE_AUDIO_ROOT) --check
 
 authoring-gate: audio-check audio-provenance-policy local-telemetry-policy \
 	campaign-route-policy campaign-cadence-policy run-resolution-policy \
@@ -646,7 +660,7 @@ release-gate:
 	$(MAKE) dist
 
 DIST_DIR := dist
-DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.61.0.tar.gz
+DIST_ARCHIVE := $(DIST_DIR)/chumrunner-0.62.0.tar.gz
 
 dist: $(BIN) test-package
 
@@ -708,7 +722,7 @@ clean:
 
 
 .PHONY: all test test-headless test-campaign test-campaign-routes test-campaign-cadence test-run-resolutions test-runner-ai test-character-sheet test-special-feedback test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-content-breadth test-combat-choices test-recovery-economy test-special test-matrix test-matrix-ui test-equipment-preview test-conversation-ui test-localization test-release-readiness test-mixed-mode-soak test-dialogue test-save-boundaries test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-local-telemetry test-fixtures test-content \
-	test-audio test-graphics test-link audio audio-check test-shared test-clang sanitize \
+	test-audio test-graphics test-link audio audio-check adaptive-audio adaptive-audio-check test-shared test-clang sanitize \
 	test-provenance authoring-gate profile profile-complete compatibility \
 	content-schema save-boundary-policy failure-recovery-matrix \
 	archetype-route-matrix advancement-policy world-topology-policy area-action-policy loyalty-policy roster-consequence-policy runner-loadout-policy combat-choice-policy recovery-economy-policy campaign-economy-policy inventory-ownership-policy inventory-verbs-policy store-availability-policy acquisition-route-policy stash-lifecycle-policy controller-input-policy accessibility-policy audio-state-policy audio-provenance-policy local-telemetry-policy campaign-route-policy campaign-cadence-policy run-resolution-policy runner-ai-policy character-sheet-policy special-feedback-policy matrix-ui-policy equipment-preview-policy conversation-ui-policy localization-policy release-readiness-policy mixed-mode-soak-policy content-breadth-policy provenance release-gate dist test-package clean

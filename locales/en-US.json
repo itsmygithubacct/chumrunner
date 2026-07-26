@@ -6934,6 +6934,108 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.assets-audio-adaptive-ambience-azure-transit-wav.044adaa706",
+      "kind": "text",
+      "source": "assets/audio/adaptive/ambience/azure_transit.wav",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.assets-audio-adaptive-ambience-brine-ward-wav.8d4827163b",
+      "kind": "text",
+      "source": "assets/audio/adaptive/ambience/brine_ward.wav",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.assets-audio-adaptive-ambience-cinder-steps-wav.0ef4f70b8f",
+      "kind": "text",
+      "source": "assets/audio/adaptive/ambience/cinder_steps.wav",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.assets-audio-adaptive-ambience-glassbank-wav.946ff2bd1e",
+      "kind": "text",
+      "source": "assets/audio/adaptive/ambience/glassbank.wav",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.assets-audio-adaptive-ambience-kestrel-lab-wav.1a4455f09f",
+      "kind": "text",
+      "source": "assets/audio/adaptive/ambience/kestrel_lab.wav",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.assets-audio-adaptive-ambience-null-market-wav.fb7c1af9cc",
+      "kind": "text",
+      "source": "assets/audio/adaptive/ambience/null_market.wav",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.assets-audio-adaptive-ambience-pale-quarter-wav.f8a17530c5",
+      "kind": "text",
+      "source": "assets/audio/adaptive/ambience/pale_quarter.wav",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.assets-audio-adaptive-ambience-sump-gardens-wav.ad05018267",
+      "kind": "text",
+      "source": "assets/audio/adaptive/ambience/sump_gardens.wav",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.assets-audio-adaptive-score-borrowed-names-wav.f9fab2081f",
+      "kind": "text",
+      "source": "assets/audio/adaptive/score/borrowed_names.wav",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.assets-audio-adaptive-score-breakwater-wav.69255f1595",
+      "kind": "text",
+      "source": "assets/audio/adaptive/score/breakwater.wav",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.assets-audio-adaptive-score-choir-of-locks-wav.fef2d36845",
+      "kind": "text",
+      "source": "assets/audio/adaptive/score/choir_of_locks.wav",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.assets-audio-adaptive-score-chumrunner-theme-wav.8eaab76e46",
+      "kind": "text",
+      "source": "assets/audio/adaptive/score/chumrunner_theme.wav",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.assets-audio-adaptive-score-low-tide-wav.9f754d154a",
+      "kind": "text",
+      "source": "assets/audio/adaptive/score/low_tide.wav",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.assets-audio-adaptive-score-missed-call-wav.cebbfcd479",
+      "kind": "text",
+      "source": "assets/audio/adaptive/score/missed_call.wav",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.assets-audio-adaptive-score-names-in-glass-wav.f777f72bc6",
+      "kind": "text",
+      "source": "assets/audio/adaptive/score/names_in_glass.wav",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.assets-audio-adaptive-score-red-water-wav.5f3771310c",
+      "kind": "text",
+      "source": "assets/audio/adaptive/score/red_water.wav",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.assets-audio-adaptive-score-tideglass-wav.89b194b3c0",
+      "kind": "text",
+      "source": "assets/audio/adaptive/score/tideglass.wav",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.assets-audio-core-noir-combat-combat-start-wav.eb8361cc6a",
       "kind": "text",
       "source": "assets/audio/core/noir/combat/combat_start.wav",

@@ -64,7 +64,7 @@ DETERMINISM = {
     "native_replays": 2,
     "archive_replays": 1,
     "crc32": "a885c664",
-    "package_prefix": "chumrunner-0.61.0",
+    "package_prefix": "chumrunner-0.62.0",
 }
 ARCHIVE_SUPPORT = [
     "docs/mixed-mode-soak.md",

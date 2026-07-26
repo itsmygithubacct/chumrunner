@@ -146,6 +146,19 @@ EXPECTED_RECIPE_DATA = {
             "stem=matrix_score",
         ],
     },
+    "adaptive-score": {
+        "manifest": "assets/audio/adaptive/manifest.json",
+        "manifest_sha256": "63659e4e9a573883d63fe0c08fb54dd4058bca22dc3cf27973da1a44196b0fa3",
+        "generator": "chumrunner_adaptive_audio_generator",
+        "command": "render",
+        "artifact_count": 17,
+        "invocation": [
+            "python3",
+            "tools/generate_adaptive_audio.py",
+            "--output",
+            "assets/audio/adaptive",
+        ],
+    },
 }
 EXPECTED_LICENSED = {
     "ledger": "assets/audio/source-provenance.json",
@@ -158,10 +171,10 @@ EXPECTED_LICENSED = {
     "used_sources": 2,
 }
 EXPECTED_RELEASE = {
-    "source_wavs": 68,
-    "recipe_only_wavs": 66,
+    "source_wavs": 85,
+    "recipe_only_wavs": 83,
     "recipe_with_foley_wavs": 2,
-    "manifests": 5,
+    "manifests": 6,
     "reject_untracked_audio": True,
     "archive_scan": True,
     "document": "docs/audio-provenance.md",
@@ -313,8 +326,8 @@ def validate_policy(value: object) -> dict[str, Any]:
     if policy["audio_root"] != "assets/audio":
         fail("audio provenance root differs")
     recipes = policy["recipes"]
-    if not isinstance(recipes, list) or len(recipes) != 5:
-        fail("audio provenance recipes must contain five records")
+    if not isinstance(recipes, list) or len(recipes) != 6:
+        fail("audio provenance recipes must contain six records")
     identifiers: list[str] = []
     for index, value in enumerate(recipes):
         recipe = exact_object(value, RECIPE_KEYS, f"recipe {index}")
@@ -338,10 +351,15 @@ def validate_policy(value: object) -> dict[str, Any]:
         }
         if actual != expected:
             fail(f"audio recipe differs: {identifier}")
+        expected_identity = (
+            ("chumrunner", "1.0")
+            if identifier == "adaptive-score"
+            else ("python-sound-generator", "0.2.0")
+        )
         if (
-            recipe["generator_package"] != "python-sound-generator"
-            or recipe["generator_version"] != "0.2.0"
-        ):
+            recipe["generator_package"],
+            recipe["generator_version"],
+        ) != expected_identity:
             fail(f"audio generator identity differs: {identifier}")
         safe_relative(recipe["manifest"], "recipe manifest", suffix=".json")
         valid_sha(recipe["manifest_sha256"], "recipe manifest hash")
@@ -714,8 +732,9 @@ def validate_project_wiring(root: Path, policy: dict[str, Any]) -> None:
         document,
         (
             "# Audio Provenance and Release Inventory",
-            "68 mono 44.1 kHz signed 16-bit PCM WAV files",
-            "Sixty-six shipped WAVs are entirely procedural",
+            "85 mono 44.1 kHz signed 16-bit PCM WAV files",
+            "Eighty-three shipped WAVs are entirely procedural",
+            "byte-for-byte reproducible",
             "CC0 1.0 physical layer",
             "assets/audio/foley-transformations.json",
             "make test-audio-provenance",
@@ -730,10 +749,12 @@ def validate_project_wiring(root: Path, policy: dict[str, Any]) -> None:
             "AUDIO_PROVENANCE_POLICY :=",
             "AUDIO_PROVENANCE_CHECKER :=",
             "AUDIO_GENERATOR_VERSION := 0.2.0",
+            "ADAPTIVE_AUDIO_GENERATOR := tools/generate_adaptive_audio.py",
+            "adaptive-audio-check:",
             "test-audio-provenance:",
             "audio-provenance-policy:",
             "--archive $(DIST_ARCHIVE)",
-            "chumrunner-0.61.0.tar.gz",
+            "chumrunner-0.62.0.tar.gz",
         ),
         "audio provenance build wiring",
     )
@@ -744,6 +765,8 @@ def validate_project_wiring(root: Path, policy: dict[str, Any]) -> None:
         "docs/audio-provenance.md",
         "packaging/audio-provenance-policy.json",
         "assets/audio/foley-transformations.json",
+        "assets/audio/adaptive/manifest.json",
+        "tools/generate_adaptive_audio.py",
     ):
         if f'"{path}"' not in package_source:
             fail(f"release package omits audio provenance artifact: {path}")
@@ -760,6 +783,7 @@ def validate_project_wiring(root: Path, policy: dict[str, Any]) -> None:
         "packaging/audio-provenance-policy.json",
         "assets/audio/foley-transformations.json",
         "assets/audio/source-provenance.json",
+        "tools/generate_adaptive_audio.py",
         *(recipe["manifest"] for recipe in policy["recipes"]),
     }
     if not required_paths.issubset(set(provenance["required_archive_paths"])):
@@ -776,6 +800,8 @@ def validate_project_wiring(root: Path, policy: dict[str, Any]) -> None:
         "assets/audio/core/noir/manifest.json",
         "assets/audio/source-provenance.json",
         "assets/audio/foley-transformations.json",
+        "assets/audio/adaptive/manifest.json",
+        "tools/generate_adaptive_audio.py",
         "docs/audio-provenance.md",
         "packaging/audio-provenance-policy.json",
         "tools/check_audio_provenance.py",
@@ -886,6 +912,7 @@ def check_archive(
         policy["release"]["document"],
         policy_path.resolve().relative_to(root).as_posix(),
         "assets/audio/README.md",
+        "tools/generate_adaptive_audio.py",
     }
     for relative in support:
         source = root / safe_relative(relative, "audio support path")

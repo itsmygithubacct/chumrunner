@@ -470,7 +470,8 @@ const char *game_special_feedback_outcome_name(
 static uint32_t audio_cue_bit(game_audio_cue cue)
 {
     return cue >= GAME_AUDIO_CONFIRM &&
-           (uint32_t)cue < GAME_AUDIO_CUE_COUNT ?
+           (uint32_t)cue < GAME_AUDIO_CUE_COUNT &&
+           (uint32_t)cue < GAME_AUDIO_EVENT_MASK_BITS ?
            UINT32_C(1) << (unsigned int)cue : 0u;
 }
 

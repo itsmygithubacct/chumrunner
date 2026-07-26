@@ -30,8 +30,9 @@ CONFIG_KEYS = {
 }
 STATE_KEYS = {
     "contexts",
-    "world_ambience",
+    "district_ambience",
     "music_scenes",
+    "selection",
     "ui_cues",
     "alarm",
     "enter_exit_traced",
@@ -41,15 +42,19 @@ AUTOMATED_KEYS = {
     "function",
     "command",
     "config_command",
+    "reproducibility_command",
     "make_target",
     "settings",
     "buses",
     "contexts",
+    "scenes",
+    "districts",
     "entries",
     "exits",
     "music_transitions",
     "ambience_starts",
     "ambience_stops",
+    "district_transitions",
     "alarm_entries",
     "alarm_exits",
     "ducks",
@@ -81,18 +86,51 @@ EXPECTED_BUSES = [
     {"id": "music", "default": 70, "persistent": True},
 ]
 EXPECTED_STATE = {
-    "contexts": ["world", "combat", "matrix"],
-    "world_ambience": {
-        "cue": "world-crowd",
-        "bus": "ambience",
-        "loop": True,
-        "stops_outside_world": True,
-    },
-    "music_scenes": [
-        {"context": "world", "cue": "world-score", "loop": True},
-        {"context": "combat", "cue": "combat-score", "loop": True},
-        {"context": "matrix", "cue": "matrix-score", "loop": True},
+    "contexts": ["world", "combat", "matrix", "cinematic", "menu"],
+    "district_ambience": [
+        {
+            "district": district,
+            "cue": f"{district}-ambience",
+            "bus": "ambience",
+            "loop": True,
+        }
+        for district in (
+            "null-market",
+            "azure-transit",
+            "kestrel-lab",
+            "brine-ward",
+            "sump-gardens",
+            "cinder-steps",
+            "pale-quarter",
+            "glassbank",
+        )
     ],
+    "music_scenes": [
+        {"scene": "menu", "cue": "chumrunner-theme", "loop": True},
+        {"scene": "world-act-one", "cue": "missed-call", "loop": True},
+        {"scene": "world-act-two", "cue": "low-tide", "loop": True},
+        {
+            "scene": "world-act-three",
+            "cue": "borrowed-names",
+            "loop": True,
+        },
+        {"scene": "world-act-four", "cue": "tideglass", "loop": True},
+        {"scene": "combat", "cue": "red-water", "loop": True},
+        {"scene": "matrix", "cue": "choir-of-locks", "loop": True},
+        {
+            "scene": "cinematic",
+            "cue": "names-in-glass",
+            "loop": True,
+        },
+        {"scene": "finale", "cue": "breakwater", "loop": True},
+    ],
+    "selection": {
+        "missions_per_world_act": 3,
+        "finale_mission": 11,
+        "cinematic_modes": ["cinematic", "interlude"],
+        "menu_modes": ["new-game"],
+        "ambience_stops_outside_world": True,
+    },
     "ui_cues": ["confirm", "dialogue"],
     "alarm": {
         "enter_cue": "alarm-raise",
@@ -104,57 +142,126 @@ EXPECTED_STATE = {
     "enter_exit_traced": True,
     "settings_persistence": "versioned-config-and-second-init",
 }
+ADAPTIVE_MANIFEST = "assets/audio/adaptive/manifest.json"
+ADAPTIVE_ASSET_DATA = (
+    (
+        "null-market-ambience",
+        "ambience/null_market.wav",
+        "f57cb8bed57e6a4d1bb412fe9369c9211587ac959ed734e18539b4a640ada5e4",
+    ),
+    (
+        "azure-transit-ambience",
+        "ambience/azure_transit.wav",
+        "541edcc9601b56a62ef81861f8ed8967b7af87abffe20fb80fe5d1f60a44678f",
+    ),
+    (
+        "kestrel-lab-ambience",
+        "ambience/kestrel_lab.wav",
+        "affab7852b4bf561c3f4d1f6b9d502f6a15d186cf84af3a6520947c9fc42de47",
+    ),
+    (
+        "brine-ward-ambience",
+        "ambience/brine_ward.wav",
+        "0f885a70c086051196c7c17c1203a66b2e112060fe28794f9d54ae60193c8ab5",
+    ),
+    (
+        "sump-gardens-ambience",
+        "ambience/sump_gardens.wav",
+        "a026d00467d128c428b5a7db2c01fcb8e44b5d12b90289baddec09aa9d8dc728",
+    ),
+    (
+        "cinder-steps-ambience",
+        "ambience/cinder_steps.wav",
+        "a3098ff3915d116aeb8738c94c7b531a49df0adc3c164fe38b34f382032d6e11",
+    ),
+    (
+        "pale-quarter-ambience",
+        "ambience/pale_quarter.wav",
+        "802640826b8e38b0d32efcfcdda3221e6292989c5c272e0a07f404d4d2d8943f",
+    ),
+    (
+        "glassbank-ambience",
+        "ambience/glassbank.wav",
+        "88da010de5580e833e9eddd5b7f513a2238fe98468d4ca916da1c0f8760aa31b",
+    ),
+    (
+        "chumrunner-theme",
+        "score/chumrunner_theme.wav",
+        "9fbab52e6710b5bc66a860ebae98a3e8cfa2a25769f0d0720d091a11a4ba31f1",
+    ),
+    (
+        "missed-call",
+        "score/missed_call.wav",
+        "484bb83acfe9dc0185d78dfa1b5c044398a41689d7ff2157f550854e480d39c8",
+    ),
+    (
+        "low-tide",
+        "score/low_tide.wav",
+        "dee601a45f2a0377216ddb93e136104b175b38f7218b37d68d18eb3adb5ddb8c",
+    ),
+    (
+        "borrowed-names",
+        "score/borrowed_names.wav",
+        "738254af705889b2450c1d6d7605239ff0f3753de3126693b0ac983ef840bd18",
+    ),
+    (
+        "tideglass",
+        "score/tideglass.wav",
+        "ae03abddfe9027583ac47a9f9f85f1f887abb1736ddb8ce9ed9424771a1f6b9f",
+    ),
+    (
+        "red-water",
+        "score/red_water.wav",
+        "f406553d3aca915cb6f2920e40692ecb59ccd504940eddf89e334d75efa72fed",
+    ),
+    (
+        "choir-of-locks",
+        "score/choir_of_locks.wav",
+        "0c7f5c6f146fbc84b6ac35aed06650e10f7e895415abbbe36b77ce65105d9763",
+    ),
+    (
+        "names-in-glass",
+        "score/names_in_glass.wav",
+        "de026bbc1f952ad5f62452266073d02ca2c92e21c0b384d995187fcd9ea4e72e",
+    ),
+    (
+        "breakwater",
+        "score/breakwater.wav",
+        "602e968ef6aa8ee08dfe12cf868bdcf09f738396d1e53868a940cf905dac5171",
+    ),
+)
 EXPECTED_ASSETS = [
     {
-        "id": "world-crowd",
-        "path": "assets/audio/state/world-ambience/world_crowd.wav",
-        "manifest": "assets/audio/state/world-ambience/manifest.json",
-        "generator": "environment_ambience_generator",
-        "source_cue": "crowd",
+        "id": cue,
+        "path": f"assets/audio/adaptive/{relative}",
+        "manifest": ADAPTIVE_MANIFEST,
+        "generator": "chumrunner_adaptive_audio_generator",
+        "source_cue": cue,
         "loop": True,
-        "sha256": "24e6bd6f8b76825550e35c7342f2ff3a109bf904afdcbec55f783226f1225d03",
-    },
-    {
-        "id": "world-score",
-        "path": "assets/audio/state/world-music/world_score.wav",
-        "manifest": "assets/audio/state/world-music/manifest.json",
-        "generator": "environment_ambience_generator",
-        "source_cue": "mechanical",
-        "loop": True,
-        "sha256": "7e031b442e749e15dda372673d6ba95efd536825cda6f52aea9e98d16cf649e0",
-    },
-    {
-        "id": "combat-score",
-        "path": "assets/audio/state/combat-music/combat_score.wav",
-        "manifest": "assets/audio/state/combat-music/manifest.json",
-        "generator": "environment_ambience_generator",
-        "source_cue": "dungeon",
-        "loop": True,
-        "sha256": "0f000f6e68625ab6a7844ee126cacd0834f23a46337ffd08231c30eec7e73320",
-    },
-    {
-        "id": "matrix-score",
-        "path": "assets/audio/state/matrix-music/matrix_score.wav",
-        "manifest": "assets/audio/state/matrix-music/manifest.json",
-        "generator": "environment_ambience_generator",
-        "source_cue": "space",
-        "loop": True,
-        "sha256": "53fc80cc3fcf045790b2370328887bb0f15826169902aa83bdbb11efc046adeb",
-    },
+        "sha256": digest,
+    }
+    for cue, relative, digest in ADAPTIVE_ASSET_DATA
 ]
 EXPECTED_AUTOMATED = {
     "function": "game_audio_state_selftest",
     "command": "--audio-state-test audio.cfg",
     "config_command": "--audio-check audio.cfg",
+    "reproducibility_command": (
+        "python3 tools/generate_adaptive_audio.py "
+        "--output assets/audio/adaptive --check"
+    ),
     "make_target": "test-audio-state",
     "settings": 6,
     "buses": 5,
-    "contexts": 3,
-    "entries": 4,
-    "exits": 3,
-    "music_transitions": 4,
-    "ambience_starts": 2,
-    "ambience_stops": 1,
+    "contexts": 5,
+    "scenes": 9,
+    "districts": 8,
+    "entries": 9,
+    "exits": 8,
+    "music_transitions": 10,
+    "ambience_starts": 9,
+    "ambience_stops": 8,
+    "district_transitions": 9,
     "alarm_entries": 1,
     "alarm_exits": 1,
     "ducks": 1,
@@ -164,8 +271,11 @@ EXPECTED_AUTOMATED = {
 EXPECTED_MANUAL = {
     "document": "docs/audio-state-checklist.md",
     "scenarios": [
-        "world-ambience-loop",
-        "world-combat-matrix-transitions",
+        "new-game-theme",
+        "district-ambience-routing",
+        "world-act-score-progression",
+        "combat-matrix-cinematic-transitions",
+        "finale-override",
         "ui-and-sfx-routing",
         "alarm-enter-duck-and-clear",
         "independent-volume-buses",
@@ -295,6 +405,9 @@ def validate(
             "GAME_AUDIO_CONTEXT_WORLD = 0",
             "GAME_AUDIO_CONTEXT_COMBAT = 1",
             "GAME_AUDIO_CONTEXT_MATRIX = 2",
+            "GAME_AUDIO_CONTEXT_CINEMATIC = 3",
+            "GAME_AUDIO_CONTEXT_MENU = 4",
+            "GAME_AUDIO_SCENE_COUNT = 9",
             "game_audio_load_config(",
             "game_audio_sync(",
             "game_audio_state_selftest(",
@@ -317,6 +430,10 @@ def validate(
             "kilix_game_audio_fade_bus(",
             "GAME_AUDIO_ALARM_RAISE",
             "GAME_AUDIO_ALARM_CLEAR",
+            "GAME_AUDIO_AMBIENCE_NULL_MARKET",
+            "GAME_AUDIO_MUSIC_BREAKWATER",
+            "district_for_game(",
+            "scene_for_game(",
             "ambience *= 0.35f",
             "music *= 0.45f",
             "game_audio_state_selftest(",
@@ -327,7 +444,7 @@ def validate(
     require_tokens(
         game_header,
         (
-            "#define GAME_AUDIO_CUE_COUNT 23u",
+            "#define GAME_AUDIO_CUE_COUNT 40u",
             "GAME_AUDIO_ALARM_RAISE = 10",
             "GAME_AUDIO_ALARM_CLEAR = 11",
             "GAME_AUDIO_AMBIENCE_WORLD = 12",
@@ -341,6 +458,10 @@ def validate(
             "GAME_AUDIO_MAGIC_DRAIN = 20",
             "GAME_AUDIO_CYBERWARE_ACTIVATE = 21",
             "GAME_AUDIO_COOLDOWN = 22",
+            "GAME_AUDIO_AMBIENCE_NULL_MARKET = 23",
+            "GAME_AUDIO_AMBIENCE_GLASSBANK = 30",
+            "GAME_AUDIO_MUSIC_THEME = 31",
+            "GAME_AUDIO_MUSIC_BREAKWATER = 39",
         ),
         "audio cue state",
     )
@@ -358,8 +479,9 @@ def validate(
             "--audio-state-test",
             "--audio-check",
             "--audio",
-            "PASS audio-state settings=6 buses=5 contexts=3",
-            "0.61.0",
+            "PASS audio-state settings=6 buses=5 contexts=5",
+            "scenes=9 districts=8",
+            "0.62.0",
         ),
         "audio-state CLI acceptance",
     )
@@ -371,9 +493,10 @@ def validate(
             "test-audio-state:",
             "audio-state-policy:",
             "$(AUDIO_STATE_CHECKER)",
+            "generate_adaptive_audio.py",
             "./$(BIN) --audio-state-test audio.cfg",
             "./$(BIN) --audio-check audio.cfg",
-            "chumrunner-0.61.0.tar.gz",
+            "chumrunner-0.62.0.tar.gz",
         ),
         "audio-state build wiring",
     )
@@ -394,6 +517,10 @@ def validate(
             "# Audio State Checklist",
             "persistent volume preferences",
             "World mode starts",
+            "eight district",
+            "four campaign acts",
+            "Cinematic and interlude",
+            "final mission",
             "Entering an encounter",
             "Entering the Matrix",
             "ALARMED",
@@ -412,15 +539,24 @@ def validate(
             manifest.get("schema_version") != 1
             or manifest.get("generator") != asset["generator"]
             or not isinstance(artifacts, list)
-            or len(artifacts) != 1
-            or not isinstance(artifacts[0], dict)
+            or len(artifacts) != len(EXPECTED_ASSETS)
+            or any(not isinstance(item, dict) for item in artifacts)
         ):
             fail(f"audio state manifest differs: {asset['manifest']}")
-        artifact = artifacts[0]
+        manifest_root = Path(asset["manifest"]).parent
+        relative_asset = Path(asset["path"]).relative_to(
+            manifest_root
+        ).as_posix()
+        matches = [
+            item for item in artifacts
+            if item.get("file") == relative_asset
+        ]
+        if len(matches) != 1:
+            fail(f"audio state manifest artifact differs: {asset['id']}")
+        artifact = matches[0]
         seam = artifact.get("seam")
         if (
-            artifact.get("file") != Path(asset["path"]).name
-            or artifact.get("cue") != asset["source_cue"]
+            artifact.get("cue") != asset["source_cue"]
             or artifact.get("loop") is not True
             or artifact.get("sha256") != asset["sha256"]
             or artifact.get("sources") != []
@@ -446,6 +582,8 @@ def validate(
         "packaging/audio-state-policy.json",
         "tools/check_audio_state_policy.py",
         "tests/test_audio_state_policy.py",
+        "assets/audio/adaptive/manifest.json",
+        "tools/generate_adaptive_audio.py",
         "Makefile",
     }
     if not isinstance(evidence, list) or not required_evidence.issubset(
@@ -457,6 +595,7 @@ def validate(
         "audio.cfg",
         "docs/audio-state-checklist.md",
         "packaging/audio-state-policy.json",
+        "tools/generate_adaptive_audio.py",
         *(asset["path"] for asset in EXPECTED_ASSETS),
         *(asset["manifest"] for asset in EXPECTED_ASSETS),
     }
@@ -471,20 +610,27 @@ def validate(
         "audio.cfg",
         "docs/audio-state-checklist.md",
         "packaging/audio-state-policy.json",
+        "assets/audio/adaptive/manifest.json",
+        "tools/generate_adaptive_audio.py",
     ):
         if f'"{path}"' not in package_source:
             fail(f"release package omits audio-state artifact: {path}")
-    if 'root / "assets/audio/state"' not in package_source:
-        fail("release package omits the audio-state asset tree")
+    if 'root / "assets/audio/adaptive"' not in package_source:
+        fail("release package omits the adaptive audio asset tree")
 
     return {
         "settings": 6,
         "buses": len(EXPECTED_BUSES),
         "contexts": len(EXPECTED_STATE["contexts"]),
+        "scenes": len(EXPECTED_STATE["music_scenes"]),
+        "districts": len(EXPECTED_STATE["district_ambience"]),
         "entries": EXPECTED_AUTOMATED["entries"],
         "exits": EXPECTED_AUTOMATED["exits"],
         "transitions": EXPECTED_AUTOMATED["music_transitions"],
-        "ambience": 1,
+        "district_transitions": EXPECTED_AUTOMATED[
+            "district_transitions"
+        ],
+        "ambience": len(EXPECTED_STATE["district_ambience"]),
         "alarms": 2,
         "ducks": EXPECTED_AUTOMATED["ducks"],
         "fades": EXPECTED_AUTOMATED["fades"],
@@ -562,9 +708,12 @@ def main() -> int:
     print(
         "PASS audio-state-policy "
         f"settings={result['settings']} buses={result['buses']} "
-        f"contexts={result['contexts']} entries={result['entries']} "
+        f"contexts={result['contexts']} scenes={result['scenes']} "
+        f"districts={result['districts']} entries={result['entries']} "
         f"exits={result['exits']} transitions={result['transitions']} "
-        f"ambience={result['ambience']} alarms={result['alarms']} "
+        f"ambience={result['ambience']} "
+        f"district-transitions={result['district_transitions']} "
+        f"alarms={result['alarms']} "
         f"ducks={result['ducks']} fades={result['fades']} "
         f"assets={result['assets']}"
     )

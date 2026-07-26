@@ -505,7 +505,7 @@ def validate(
             "stash_lifecycle_test(",
             "--stash-lifecycle-test",
             "PASS stash-lifecycle",
-            "0.61.0",
+            "0.62.0",
         ),
         "stash lifecycle CLI",
     )

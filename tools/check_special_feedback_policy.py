@@ -317,7 +317,7 @@ def validate(
     require_tokens(
         header,
         (
-            "#define GAME_AUDIO_CUE_COUNT 23u",
+            "#define GAME_AUDIO_CUE_COUNT 40u",
             "#define CHUM_SPECIAL_FEEDBACK_TICKS 18",
             "CHUM_SPECIAL_FEEDBACK_SPELL = 1",
             "CHUM_SPECIAL_FEEDBACK_CYBERWARE = 2",
@@ -487,7 +487,7 @@ def validate(
             "test-special-feedback: $(BIN)",
             "./$(BIN) --special-feedback-test",
             "--binary ./$(BIN) --archive $(DIST_ARCHIVE)",
-            "chumrunner-0.61.0.tar.gz",
+            "chumrunner-0.62.0.tar.gz",
         ),
         "build and archive integration",
     )
@@ -529,8 +529,8 @@ def validate(
     require_tokens(
         ci_source,
         (
-            "dist/chumrunner-0.61.0.tar.gz",
-            "dist/chumrunner-0.61.0.tar.gz.sha256",
+            "dist/chumrunner-0.62.0.tar.gz",
+            "dist/chumrunner-0.62.0.tar.gz.sha256",
         ),
         "CI release artifact",
     )

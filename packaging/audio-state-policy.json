@@ -24,18 +24,35 @@
     {"id": "music", "default": 70, "persistent": true}
   ],
   "state": {
-    "contexts": ["world", "combat", "matrix"],
-    "world_ambience": {
-      "cue": "world-crowd",
-      "bus": "ambience",
-      "loop": true,
-      "stops_outside_world": true
-    },
-    "music_scenes": [
-      {"context": "world", "cue": "world-score", "loop": true},
-      {"context": "combat", "cue": "combat-score", "loop": true},
-      {"context": "matrix", "cue": "matrix-score", "loop": true}
+    "contexts": ["world", "combat", "matrix", "cinematic", "menu"],
+    "district_ambience": [
+      {"district": "null-market", "cue": "null-market-ambience", "bus": "ambience", "loop": true},
+      {"district": "azure-transit", "cue": "azure-transit-ambience", "bus": "ambience", "loop": true},
+      {"district": "kestrel-lab", "cue": "kestrel-lab-ambience", "bus": "ambience", "loop": true},
+      {"district": "brine-ward", "cue": "brine-ward-ambience", "bus": "ambience", "loop": true},
+      {"district": "sump-gardens", "cue": "sump-gardens-ambience", "bus": "ambience", "loop": true},
+      {"district": "cinder-steps", "cue": "cinder-steps-ambience", "bus": "ambience", "loop": true},
+      {"district": "pale-quarter", "cue": "pale-quarter-ambience", "bus": "ambience", "loop": true},
+      {"district": "glassbank", "cue": "glassbank-ambience", "bus": "ambience", "loop": true}
     ],
+    "music_scenes": [
+      {"scene": "menu", "cue": "chumrunner-theme", "loop": true},
+      {"scene": "world-act-one", "cue": "missed-call", "loop": true},
+      {"scene": "world-act-two", "cue": "low-tide", "loop": true},
+      {"scene": "world-act-three", "cue": "borrowed-names", "loop": true},
+      {"scene": "world-act-four", "cue": "tideglass", "loop": true},
+      {"scene": "combat", "cue": "red-water", "loop": true},
+      {"scene": "matrix", "cue": "choir-of-locks", "loop": true},
+      {"scene": "cinematic", "cue": "names-in-glass", "loop": true},
+      {"scene": "finale", "cue": "breakwater", "loop": true}
+    ],
+    "selection": {
+      "missions_per_world_act": 3,
+      "finale_mission": 11,
+      "cinematic_modes": ["cinematic", "interlude"],
+      "menu_modes": ["new-game"],
+      "ambience_stops_outside_world": true
+    },
     "ui_cues": ["confirm", "dialogue"],
     "alarm": {
       "enter_cue": "alarm-raise",
@@ -49,55 +66,176 @@
   },
   "assets": [
     {
-      "id": "world-crowd",
-      "path": "assets/audio/state/world-ambience/world_crowd.wav",
-      "manifest": "assets/audio/state/world-ambience/manifest.json",
-      "generator": "environment_ambience_generator",
-      "source_cue": "crowd",
+      "id": "null-market-ambience",
+      "path": "assets/audio/adaptive/ambience/null_market.wav",
+      "manifest": "assets/audio/adaptive/manifest.json",
+      "generator": "chumrunner_adaptive_audio_generator",
+      "source_cue": "null-market-ambience",
       "loop": true,
-      "sha256": "24e6bd6f8b76825550e35c7342f2ff3a109bf904afdcbec55f783226f1225d03"
+      "sha256": "f57cb8bed57e6a4d1bb412fe9369c9211587ac959ed734e18539b4a640ada5e4"
     },
     {
-      "id": "world-score",
-      "path": "assets/audio/state/world-music/world_score.wav",
-      "manifest": "assets/audio/state/world-music/manifest.json",
-      "generator": "environment_ambience_generator",
-      "source_cue": "mechanical",
+      "id": "azure-transit-ambience",
+      "path": "assets/audio/adaptive/ambience/azure_transit.wav",
+      "manifest": "assets/audio/adaptive/manifest.json",
+      "generator": "chumrunner_adaptive_audio_generator",
+      "source_cue": "azure-transit-ambience",
       "loop": true,
-      "sha256": "7e031b442e749e15dda372673d6ba95efd536825cda6f52aea9e98d16cf649e0"
+      "sha256": "541edcc9601b56a62ef81861f8ed8967b7af87abffe20fb80fe5d1f60a44678f"
     },
     {
-      "id": "combat-score",
-      "path": "assets/audio/state/combat-music/combat_score.wav",
-      "manifest": "assets/audio/state/combat-music/manifest.json",
-      "generator": "environment_ambience_generator",
-      "source_cue": "dungeon",
+      "id": "kestrel-lab-ambience",
+      "path": "assets/audio/adaptive/ambience/kestrel_lab.wav",
+      "manifest": "assets/audio/adaptive/manifest.json",
+      "generator": "chumrunner_adaptive_audio_generator",
+      "source_cue": "kestrel-lab-ambience",
       "loop": true,
-      "sha256": "0f000f6e68625ab6a7844ee126cacd0834f23a46337ffd08231c30eec7e73320"
+      "sha256": "affab7852b4bf561c3f4d1f6b9d502f6a15d186cf84af3a6520947c9fc42de47"
     },
     {
-      "id": "matrix-score",
-      "path": "assets/audio/state/matrix-music/matrix_score.wav",
-      "manifest": "assets/audio/state/matrix-music/manifest.json",
-      "generator": "environment_ambience_generator",
-      "source_cue": "space",
+      "id": "brine-ward-ambience",
+      "path": "assets/audio/adaptive/ambience/brine_ward.wav",
+      "manifest": "assets/audio/adaptive/manifest.json",
+      "generator": "chumrunner_adaptive_audio_generator",
+      "source_cue": "brine-ward-ambience",
       "loop": true,
-      "sha256": "53fc80cc3fcf045790b2370328887bb0f15826169902aa83bdbb11efc046adeb"
+      "sha256": "0f885a70c086051196c7c17c1203a66b2e112060fe28794f9d54ae60193c8ab5"
+    },
+    {
+      "id": "sump-gardens-ambience",
+      "path": "assets/audio/adaptive/ambience/sump_gardens.wav",
+      "manifest": "assets/audio/adaptive/manifest.json",
+      "generator": "chumrunner_adaptive_audio_generator",
+      "source_cue": "sump-gardens-ambience",
+      "loop": true,
+      "sha256": "a026d00467d128c428b5a7db2c01fcb8e44b5d12b90289baddec09aa9d8dc728"
+    },
+    {
+      "id": "cinder-steps-ambience",
+      "path": "assets/audio/adaptive/ambience/cinder_steps.wav",
+      "manifest": "assets/audio/adaptive/manifest.json",
+      "generator": "chumrunner_adaptive_audio_generator",
+      "source_cue": "cinder-steps-ambience",
+      "loop": true,
+      "sha256": "a3098ff3915d116aeb8738c94c7b531a49df0adc3c164fe38b34f382032d6e11"
+    },
+    {
+      "id": "pale-quarter-ambience",
+      "path": "assets/audio/adaptive/ambience/pale_quarter.wav",
+      "manifest": "assets/audio/adaptive/manifest.json",
+      "generator": "chumrunner_adaptive_audio_generator",
+      "source_cue": "pale-quarter-ambience",
+      "loop": true,
+      "sha256": "802640826b8e38b0d32efcfcdda3221e6292989c5c272e0a07f404d4d2d8943f"
+    },
+    {
+      "id": "glassbank-ambience",
+      "path": "assets/audio/adaptive/ambience/glassbank.wav",
+      "manifest": "assets/audio/adaptive/manifest.json",
+      "generator": "chumrunner_adaptive_audio_generator",
+      "source_cue": "glassbank-ambience",
+      "loop": true,
+      "sha256": "88da010de5580e833e9eddd5b7f513a2238fe98468d4ca916da1c0f8760aa31b"
+    },
+    {
+      "id": "chumrunner-theme",
+      "path": "assets/audio/adaptive/score/chumrunner_theme.wav",
+      "manifest": "assets/audio/adaptive/manifest.json",
+      "generator": "chumrunner_adaptive_audio_generator",
+      "source_cue": "chumrunner-theme",
+      "loop": true,
+      "sha256": "9fbab52e6710b5bc66a860ebae98a3e8cfa2a25769f0d0720d091a11a4ba31f1"
+    },
+    {
+      "id": "missed-call",
+      "path": "assets/audio/adaptive/score/missed_call.wav",
+      "manifest": "assets/audio/adaptive/manifest.json",
+      "generator": "chumrunner_adaptive_audio_generator",
+      "source_cue": "missed-call",
+      "loop": true,
+      "sha256": "484bb83acfe9dc0185d78dfa1b5c044398a41689d7ff2157f550854e480d39c8"
+    },
+    {
+      "id": "low-tide",
+      "path": "assets/audio/adaptive/score/low_tide.wav",
+      "manifest": "assets/audio/adaptive/manifest.json",
+      "generator": "chumrunner_adaptive_audio_generator",
+      "source_cue": "low-tide",
+      "loop": true,
+      "sha256": "dee601a45f2a0377216ddb93e136104b175b38f7218b37d68d18eb3adb5ddb8c"
+    },
+    {
+      "id": "borrowed-names",
+      "path": "assets/audio/adaptive/score/borrowed_names.wav",
+      "manifest": "assets/audio/adaptive/manifest.json",
+      "generator": "chumrunner_adaptive_audio_generator",
+      "source_cue": "borrowed-names",
+      "loop": true,
+      "sha256": "738254af705889b2450c1d6d7605239ff0f3753de3126693b0ac983ef840bd18"
+    },
+    {
+      "id": "tideglass",
+      "path": "assets/audio/adaptive/score/tideglass.wav",
+      "manifest": "assets/audio/adaptive/manifest.json",
+      "generator": "chumrunner_adaptive_audio_generator",
+      "source_cue": "tideglass",
+      "loop": true,
+      "sha256": "ae03abddfe9027583ac47a9f9f85f1f887abb1736ddb8ce9ed9424771a1f6b9f"
+    },
+    {
+      "id": "red-water",
+      "path": "assets/audio/adaptive/score/red_water.wav",
+      "manifest": "assets/audio/adaptive/manifest.json",
+      "generator": "chumrunner_adaptive_audio_generator",
+      "source_cue": "red-water",
+      "loop": true,
+      "sha256": "f406553d3aca915cb6f2920e40692ecb59ccd504940eddf89e334d75efa72fed"
+    },
+    {
+      "id": "choir-of-locks",
+      "path": "assets/audio/adaptive/score/choir_of_locks.wav",
+      "manifest": "assets/audio/adaptive/manifest.json",
+      "generator": "chumrunner_adaptive_audio_generator",
+      "source_cue": "choir-of-locks",
+      "loop": true,
+      "sha256": "0c7f5c6f146fbc84b6ac35aed06650e10f7e895415abbbe36b77ce65105d9763"
+    },
+    {
+      "id": "names-in-glass",
+      "path": "assets/audio/adaptive/score/names_in_glass.wav",
+      "manifest": "assets/audio/adaptive/manifest.json",
+      "generator": "chumrunner_adaptive_audio_generator",
+      "source_cue": "names-in-glass",
+      "loop": true,
+      "sha256": "de026bbc1f952ad5f62452266073d02ca2c92e21c0b384d995187fcd9ea4e72e"
+    },
+    {
+      "id": "breakwater",
+      "path": "assets/audio/adaptive/score/breakwater.wav",
+      "manifest": "assets/audio/adaptive/manifest.json",
+      "generator": "chumrunner_adaptive_audio_generator",
+      "source_cue": "breakwater",
+      "loop": true,
+      "sha256": "602e968ef6aa8ee08dfe12cf868bdcf09f738396d1e53868a940cf905dac5171"
     }
   ],
   "automated_test": {
     "function": "game_audio_state_selftest",
     "command": "--audio-state-test audio.cfg",
     "config_command": "--audio-check audio.cfg",
+    "reproducibility_command": "python3 tools/generate_adaptive_audio.py --output assets/audio/adaptive --check",
     "make_target": "test-audio-state",
     "settings": 6,
     "buses": 5,
-    "contexts": 3,
-    "entries": 4,
-    "exits": 3,
-    "music_transitions": 4,
-    "ambience_starts": 2,
-    "ambience_stops": 1,
+    "contexts": 5,
+    "scenes": 9,
+    "districts": 8,
+    "entries": 9,
+    "exits": 8,
+    "music_transitions": 10,
+    "ambience_starts": 9,
+    "ambience_stops": 8,
+    "district_transitions": 9,
     "alarm_entries": 1,
     "alarm_exits": 1,
     "ducks": 1,
@@ -107,8 +245,11 @@
   "manual_checklist": {
     "document": "docs/audio-state-checklist.md",
     "scenarios": [
-      "world-ambience-loop",
-      "world-combat-matrix-transitions",
+      "new-game-theme",
+      "district-ambience-routing",
+      "world-act-score-progression",
+      "combat-matrix-cinematic-transitions",
+      "finale-override",
       "ui-and-sfx-routing",
       "alarm-enter-duck-and-clear",
       "independent-volume-buses",

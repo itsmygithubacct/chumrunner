@@ -1,0 +1,390 @@
+{
+  "artifacts": [
+    {
+      "cue": "null-market-ambience",
+      "duration_seconds": 12.0,
+      "file": "ambience/null_market.wav",
+      "loop": true,
+      "options": {
+        "character": "rain tarps, vendor power and distant public-address tones",
+        "duration_seconds": 12,
+        "role": "district-ambience"
+      },
+      "peak_dbfs": -9.481145,
+      "rms_dbfs": -20.247022,
+      "seam": {
+        "level_ratio": 1.004535,
+        "seamless": true,
+        "step_ratio": 0.0
+      },
+      "seed": 1314212940,
+      "sha256": "f57cb8bed57e6a4d1bb412fe9369c9211587ac959ed734e18539b4a640ada5e4",
+      "sources": [],
+      "variation": 1
+    },
+    {
+      "cue": "azure-transit-ambience",
+      "duration_seconds": 12.0,
+      "file": "ambience/azure_transit.wav",
+      "loop": true,
+      "options": {
+        "character": "rail harmonics, platform relays and tunnel pressure",
+        "duration_seconds": 12,
+        "role": "district-ambience"
+      },
+      "peak_dbfs": -9.481145,
+      "rms_dbfs": -19.341731,
+      "seam": {
+        "level_ratio": 1.180077,
+        "seamless": true,
+        "step_ratio": 0.0
+      },
+      "seed": 1096439122,
+      "sha256": "541edcc9601b56a62ef81861f8ed8967b7af87abffe20fb80fe5d1f60a44678f",
+      "sources": [],
+      "variation": 1
+    },
+    {
+      "cue": "kestrel-lab-ambience",
+      "duration_seconds": 12.0,
+      "file": "ambience/kestrel_lab.wav",
+      "loop": true,
+      "options": {
+        "character": "sterile ventilation, glass instruments and diagnostic clocks",
+        "duration_seconds": 12,
+        "role": "district-ambience"
+      },
+      "peak_dbfs": -9.481145,
+      "rms_dbfs": -19.746537,
+      "seam": {
+        "level_ratio": 1.229039,
+        "seamless": true,
+        "step_ratio": 0.0
+      },
+      "seed": 1262834516,
+      "sha256": "affab7852b4bf561c3f4d1f6b9d502f6a15d186cf84af3a6520947c9fc42de47",
+      "sources": [],
+      "variation": 1
+    },
+    {
+      "cue": "brine-ward-ambience",
+      "duration_seconds": 12.0,
+      "file": "ambience/brine_ward.wav",
+      "loop": true,
+      "options": {
+        "character": "clinic filtration, respirators and low emergency paging",
+        "duration_seconds": 12,
+        "role": "district-ambience"
+      },
+      "peak_dbfs": -9.481145,
+      "rms_dbfs": -19.958647,
+      "seam": {
+        "level_ratio": 0.868271,
+        "seamless": true,
+        "step_ratio": 0.0
+      },
+      "seed": 1112688974,
+      "sha256": "0f885a70c086051196c7c17c1203a66b2e112060fe28794f9d54ae60193c8ab5",
+      "sources": [],
+      "variation": 1
+    },
+    {
+      "cue": "sump-gardens-ambience",
+      "duration_seconds": 12.0,
+      "file": "ambience/sump_gardens.wav",
+      "loop": true,
+      "options": {
+        "character": "water wheels, grow lamps and improvised irrigation",
+        "duration_seconds": 12,
+        "role": "district-ambience"
+      },
+      "peak_dbfs": -9.481145,
+      "rms_dbfs": -18.962245,
+      "seam": {
+        "level_ratio": 0.832764,
+        "seamless": true,
+        "step_ratio": 0.0
+      },
+      "seed": 1398099280,
+      "sha256": "a026d00467d128c428b5a7db2c01fcb8e44b5d12b90289baddec09aa9d8dc728",
+      "sources": [],
+      "variation": 1
+    },
+    {
+      "cue": "cinder-steps-ambience",
+      "duration_seconds": 12.0,
+      "file": "ambience/cinder_steps.wav",
+      "loop": true,
+      "options": {
+        "character": "foundry fans, chain lifts and hot metal resonance",
+        "duration_seconds": 12,
+        "role": "district-ambience"
+      },
+      "peak_dbfs": -9.481145,
+      "rms_dbfs": -19.368462,
+      "seam": {
+        "level_ratio": 1.152473,
+        "seamless": true,
+        "step_ratio": 0.0
+      },
+      "seed": 1128877636,
+      "sha256": "a3098ff3915d116aeb8738c94c7b531a49df0adc3c164fe38b34f382032d6e11",
+      "sources": [],
+      "variation": 1
+    },
+    {
+      "cue": "pale-quarter-ambience",
+      "duration_seconds": 12.0,
+      "file": "ambience/pale_quarter.wav",
+      "loop": true,
+      "options": {
+        "character": "memorial chimes, sea wind and quiet municipal machinery",
+        "duration_seconds": 12,
+        "role": "district-ambience"
+      },
+      "peak_dbfs": -9.481145,
+      "rms_dbfs": -19.343818,
+      "seam": {
+        "level_ratio": 0.520909,
+        "seamless": true,
+        "step_ratio": 0.0
+      },
+      "seed": 1346456645,
+      "sha256": "802640826b8e38b0d32efcfcdda3221e6292989c5c272e0a07f404d4d2d8943f",
+      "sources": [],
+      "variation": 1
+    },
+    {
+      "cue": "glassbank-ambience",
+      "duration_seconds": 12.0,
+      "file": "ambience/glassbank.wav",
+      "loop": true,
+      "options": {
+        "character": "tower climate systems, security scans and elevator motors",
+        "duration_seconds": 12,
+        "role": "district-ambience"
+      },
+      "peak_dbfs": -9.481145,
+      "rms_dbfs": -20.154152,
+      "seam": {
+        "level_ratio": 0.753907,
+        "seamless": true,
+        "step_ratio": 0.0
+      },
+      "seed": 1196179795,
+      "sha256": "88da010de5580e833e9eddd5b7f513a2238fe98468d4ca916da1c0f8760aa31b",
+      "sources": [],
+      "variation": 1
+    },
+    {
+      "cue": "chumrunner-theme",
+      "duration_seconds": 16.0,
+      "file": "score/chumrunner_theme.wav",
+      "loop": true,
+      "options": {
+        "character": "the title motif: guarded, warm and tidebound",
+        "duration_seconds": 16,
+        "role": "adaptive-score"
+      },
+      "peak_dbfs": -9.481145,
+      "rms_dbfs": -21.424399,
+      "seam": {
+        "level_ratio": 1.143768,
+        "seamless": true,
+        "step_ratio": 0.0
+      },
+      "seed": 1414022477,
+      "sha256": "9fbab52e6710b5bc66a860ebae98a3e8cfa2a25769f0d0720d091a11a4ba31f1",
+      "sources": [],
+      "variation": 1
+    },
+    {
+      "cue": "missed-call",
+      "duration_seconds": 16.0,
+      "file": "score/missed_call.wav",
+      "loop": true,
+      "options": {
+        "character": "Act I restraint, unanswered calls and rain on cheap windows",
+        "duration_seconds": 16,
+        "role": "adaptive-score"
+      },
+      "peak_dbfs": -9.481145,
+      "rms_dbfs": -20.619949,
+      "seam": {
+        "level_ratio": 1.03468,
+        "seamless": true,
+        "step_ratio": 0.0
+      },
+      "seed": 1296651091,
+      "sha256": "484bb83acfe9dc0185d78dfa1b5c044398a41689d7ff2157f550854e480d39c8",
+      "sources": [],
+      "variation": 1
+    },
+    {
+      "cue": "low-tide",
+      "duration_seconds": 16.0,
+      "file": "score/low_tide.wav",
+      "loop": true,
+      "options": {
+        "character": "Act II motion, narrowing options and machinery below the waterline",
+        "duration_seconds": 16,
+        "role": "adaptive-score"
+      },
+      "peak_dbfs": -9.481145,
+      "rms_dbfs": -20.950084,
+      "seam": {
+        "level_ratio": 0.996127,
+        "seamless": true,
+        "step_ratio": 0.0
+      },
+      "seed": 1280268116,
+      "sha256": "dee601a45f2a0377216ddb93e136104b175b38f7218b37d68d18eb3adb5ddb8c",
+      "sources": [],
+      "variation": 1
+    },
+    {
+      "cue": "borrowed-names",
+      "duration_seconds": 16.0,
+      "file": "score/borrowed_names.wav",
+      "loop": true,
+      "options": {
+        "character": "Act III fractured identities and a pulse that will not settle",
+        "duration_seconds": 16,
+        "role": "adaptive-score"
+      },
+      "peak_dbfs": -9.481145,
+      "rms_dbfs": -20.59017,
+      "seam": {
+        "level_ratio": 1.272624,
+        "seamless": true,
+        "step_ratio": 0.0
+      },
+      "seed": 1112494674,
+      "sha256": "738254af705889b2450c1d6d7605239ff0f3753de3126693b0ac983ef840bd18",
+      "sources": [],
+      "variation": 1
+    },
+    {
+      "cue": "tideglass",
+      "duration_seconds": 16.0,
+      "file": "score/tideglass.wav",
+      "loop": true,
+      "options": {
+        "character": "Act IV resolve, exposed systems and the harbor turning",
+        "duration_seconds": 16,
+        "role": "adaptive-score"
+      },
+      "peak_dbfs": -9.481145,
+      "rms_dbfs": -21.002466,
+      "seam": {
+        "level_ratio": 1.438348,
+        "seamless": true,
+        "step_ratio": 0.0
+      },
+      "seed": 1414087749,
+      "sha256": "ae03abddfe9027583ac47a9f9f85f1f887abb1736ddb8ce9ed9424771a1f6b9f",
+      "sources": [],
+      "variation": 1
+    },
+    {
+      "cue": "red-water",
+      "duration_seconds": 16.0,
+      "file": "score/red_water.wav",
+      "loop": true,
+      "options": {
+        "character": "physical combat, clipped breath and accelerating danger",
+        "duration_seconds": 16,
+        "role": "adaptive-score"
+      },
+      "peak_dbfs": -9.481145,
+      "rms_dbfs": -21.310542,
+      "seam": {
+        "level_ratio": 1.518126,
+        "seamless": true,
+        "step_ratio": 0.0
+      },
+      "seed": 1380271191,
+      "sha256": "f406553d3aca915cb6f2920e40692ecb59ccd504940eddf89e334d75efa72fed",
+      "sources": [],
+      "variation": 1
+    },
+    {
+      "cue": "choir-of-locks",
+      "duration_seconds": 16.0,
+      "file": "score/choir_of_locks.wav",
+      "loop": true,
+      "options": {
+        "character": "Matrix intrusion, crystalline locks and recursive threat",
+        "duration_seconds": 16,
+        "role": "adaptive-score"
+      },
+      "peak_dbfs": -9.481145,
+      "rms_dbfs": -20.779483,
+      "seam": {
+        "level_ratio": 1.193373,
+        "seamless": true,
+        "step_ratio": 0.0
+      },
+      "seed": 1128812361,
+      "sha256": "0c7f5c6f146fbc84b6ac35aed06650e10f7e895415abbbe36b77ce65105d9763",
+      "sources": [],
+      "variation": 1
+    },
+    {
+      "cue": "names-in-glass",
+      "duration_seconds": 16.0,
+      "file": "score/names_in_glass.wav",
+      "loop": true,
+      "options": {
+        "character": "cinematic reflection, remembered voices and fragile human detail",
+        "duration_seconds": 16,
+        "role": "adaptive-score"
+      },
+      "peak_dbfs": -9.481145,
+      "rms_dbfs": -21.237194,
+      "seam": {
+        "level_ratio": 1.162396,
+        "seamless": true,
+        "step_ratio": 0.0
+      },
+      "seed": 1312902469,
+      "sha256": "de026bbc1f952ad5f62452266073d02ca2c92e21c0b384d995187fcd9ea4e72e",
+      "sources": [],
+      "variation": 1
+    },
+    {
+      "cue": "breakwater",
+      "duration_seconds": 16.0,
+      "file": "score/breakwater.wav",
+      "loop": true,
+      "options": {
+        "character": "finale pressure, collective resolve and a line held against the sea",
+        "duration_seconds": 16,
+        "role": "adaptive-score"
+      },
+      "peak_dbfs": -9.481145,
+      "rms_dbfs": -20.860879,
+      "seam": {
+        "level_ratio": 1.534382,
+        "seamless": true,
+        "step_ratio": 0.0
+      },
+      "seed": 1112687937,
+      "sha256": "602e968ef6aa8ee08dfe12cf868bdcf09f738396d1e53868a940cf905dac5171",
+      "sources": [],
+      "variation": 1
+    }
+  ],
+  "audio": {
+    "channels": 1,
+    "encoding": "signed PCM WAV",
+    "sample_rate": 44100,
+    "sample_width": 2
+  },
+  "command": "render",
+  "format": "mono 44100 Hz signed 16-bit PCM WAV",
+  "generator": "chumrunner_adaptive_audio_generator",
+  "generator_version": "1.0",
+  "schema_version": 1,
+  "seed_scheme": "stable-v2"
+}

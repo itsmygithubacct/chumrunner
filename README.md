@@ -340,10 +340,11 @@ written out in text. The acceptance and physical review steps are in
 Persistent audio levels are in `audio.cfg`. Master, SFX, UI, ambience, and
 music buses have independent 0-100 gains plus a non-destructive mute setting;
 start with `./chumrunner --audio FILE` to load a complete alternate file.
-World exploration runs separate crowd and score loops, combat and Matrix
-states crossfade to their own score beds, and facility alarms play enter/clear
-cues while smoothly ducking and restoring ambience and music. The listening
-and output-device review is in `docs/audio-state-checklist.md`.
+World exploration selects one of eight district sound beds and one of four
+campaign-act scores. New-game, combat, Matrix, cinematic/interlude, and finale
+states each select an authored score while facility alarms play enter/clear
+cues and smoothly duck and restore ambience and music. The listening and
+output-device review is in `docs/audio-state-checklist.md`.
 
 A deterministic local balance report can be written with
 `./chumrunner --telemetry-report FILE`. The export contains only fixed-seed
@@ -698,17 +699,18 @@ also executes the behavioral walks and validates
 `accessibility.cfg`.
 
 `packaging/audio-state-policy.json` locks six persistent settings, all five
-buses, world/combat/Matrix state, world ambience, four score transitions,
-UI/SFX routing, alarm enter/clear, ducking, fades, four seamless generated
-loops, and the physical listening checklist. `make audio-state-policy` audits
-the runtime, exact asset hashes and manifests, documentation, and release
-inventory; `make test-audio-state` executes the offline event trace and
-validates `audio.cfg`.
+buses, five contexts, nine music scenes, eight district ambience routes, four
+campaign acts, the final-mission override, UI/SFX routing, alarm enter/clear,
+ducking, fades, 17 seamless adaptive loops, and the physical listening
+checklist. `make audio-state-policy` audits the runtime, exact asset hashes and
+manifest, documentation, and release inventory; `make test-audio-state`
+rebuilds the adaptive bank for a byte comparison, executes the offline event
+trace, and validates `audio.cfg`.
 
-`packaging/audio-provenance-policy.json` accounts for all 68 shipped WAVs
-through five exact generator manifests. It resolves the two CC0 Foley layers
+`packaging/audio-provenance-policy.json` accounts for all 85 shipped WAVs
+through six exact generator manifests. It resolves the two CC0 Foley layers
 through source, original-file, excerpt, transformation, mix, and output hashes;
-the other 66 WAVs are entirely procedural. `make test-audio-provenance`
+the other 83 WAVs are entirely procedural. `make test-audio-provenance`
 compares the source tree with that inventory, while `make test-package` repeats
 the comparison inside the finished archive and rejects any extra audio file.
 The public chain and addition rules are in `docs/audio-provenance.md`.
@@ -756,14 +758,15 @@ district/progression/qualification/contact/faction/reputation/cadence states,
 and
 proves purchases recheck access without partially changing inventory.
 
-The runtime uses game-kit's five semantic audio buses for twelve one-shot cues
-selected from the complete 64-file cyberpunk/noir bank plus four seamless
-procedural loops for district ambience and world, combat, and Matrix score
-state. `make audio` remains the explicit one-shot-bank authoring operation;
-the checked-in bank manifest, four loop manifests, source ledger, and exact
-Foley transformation record retain deterministic recipes and CC0 provenance.
-The release gate requires a one-to-one match between all five manifests and
-the 68 packaged WAV paths and bytes.
+The runtime uses game-kit's five semantic audio buses for 19 one-shot routes
+selected from the complete 64-file cyberpunk/noir bank, eight adaptive
+district sound beds, and nine adaptive score scenes. `make audio` remains the
+explicit one-shot-bank authoring operation; `make adaptive-audio` renders the
+project-owned score and `make adaptive-audio-check` requires an exact fresh
+render. The six checked-in manifests, source ledger, and exact Foley
+transformation record retain deterministic recipes and CC0 provenance. The
+release gate requires a one-to-one match between all six manifests and the 85
+packaged WAV paths and bytes.
 
 ## Graphics pack
 
