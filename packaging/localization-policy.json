@@ -9,10 +9,10 @@
       "en-US",
       "qps-ploc"
     ],
-    "entries": 2845,
+    "entries": 2851,
     "kinds": {
-      "text": 2599,
-      "format": 245,
+      "text": 2601,
+      "format": 249,
       "plural": 1
     },
     "stable_authored_ids": 990,
@@ -66,11 +66,11 @@
     "captures": [
       {
         "id": "world-small",
-        "crc32": "3b12cc00"
+        "crc32": "9a64abde"
       },
       {
         "id": "dialogue-medium",
-        "crc32": "fde1030c"
+        "crc32": "0c2be5d4"
       },
       {
         "id": "terminal-large",
@@ -88,7 +88,7 @@
     "function": "localization_test",
     "command": "--localization-test",
     "make_target": "test-localization",
-    "required_control_draws": 17,
-    "dynamic_fallbacks": 474
+    "required_control_draws": 13,
+    "dynamic_fallbacks": 406
   }
 }

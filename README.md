@@ -332,8 +332,9 @@ retain the explicit forecast or use the current target in one step. Start with
 `./chumrunner --accessibility FILE` to load a complete alternate file. The
 packaged file seeds reduced motion for a new campaign, while an existing save
 retains its in-game motion preference unless an alternate file is explicitly
-selected. The UI fits every mode from 640x400 through 1280x800, world
-interactions carry glyph labels as well as color, and tactical state is
+selected. The UI fits every mode from 640x400 through 1280x800. World
+interactions use distinct silhouettes and shapes, the active runner uses a
+chevron and border, condition meters carry text labels, and tactical state is
 written out in text. The acceptance and physical review steps are in
 `docs/accessibility-checklist.md`.
 
@@ -374,10 +375,11 @@ supplier window, fare profile, atomic purchase rejection, and version-15 save
 round trip before graphics initialization. The exact behavior and acceptance
 contract are in `docs/campaign-cadence.md`.
 
-Generated work marks its optional opportunity with `?` and changes that marker
-to `R` after completion. Bodyguard, courier, acquisition, and extraction work
-can then use the marker for an alternate safehouse handoff once all other
-required objectives are complete. `./chumrunner --run-resolution-test` replays
+Generated work marks its optional opportunity with an open diamond and changes
+that cue to a framed tick after completion. Bodyguard, courier, acquisition,
+and extraction work can then use the location for an alternate safehouse
+handoff once all other required objectives are complete.
+`./chumrunner --run-resolution-test` replays
 quiet, loud, collateral, and alternate settlements before graphics
 initialization. `make test-run-resolutions` also audits the contract in
 `packaging/run-resolution-policy.json`; player-facing route details are in
@@ -693,8 +695,8 @@ walks and validates `controls.cfg`.
 
 `packaging/accessibility-policy.json` locks six settings, four text speeds,
 three battle speeds, three story-text modes, all 39 mode/viewport render
-walks, five color-independent world glyphs, reduced motion and shake, both
-skip semantics, both tactical assists, and five deterministic golden
+walks, five color-independent world prop families, reduced motion and shake,
+both skip semantics, both tactical assists, and five deterministic golden
 captures. `make accessibility-policy` audits the configuration, runtime,
 documentation, save classification, and release inventory; `make test-accessibility`
 also executes the behavioral walks and validates
@@ -796,16 +798,21 @@ is also exported as a 320x180 PNG and load-ready P6 PPM. Eighteen illustrated
 
 The runtime resolves the versioned graphics manifest with `kilix-assets`, then
 loads and caches the four PNG backdrops, crew and enemy character atlases, and
-the story plates. Brine Ward, Sump Gardens, Cinder Steps, and the Pale Quarter reuse their
-authored story plates beneath the gameplay overlay, while both act breaks use
-the safehouse plate. The native
-cinematic player adds authored caption pages, subtle camera motion, reduced
+the story plates. World exploration uses an opaque, scrolling 256x224
+playfield with district-specific material palettes, recognizable prop
+silhouettes, a fixed 64-pixel party rail, and all three active runners visible
+in formation. The camera follows and clamps inside each map. Encounter,
+Matrix, and dialogue presentation continue to use the authored backdrops while
+their dedicated same-world rebuilds are in progress. Brine Ward, Sump Gardens,
+Cinder Steps, and the Pale Quarter reuse their authored story plates for
+cinematic presentation, while both act breaks use the safehouse plate. The
+native cinematic player adds authored caption pages, subtle camera motion, reduced
 motion, delayed skip, save/resume, replay from the journal, and a readable
-missing-illustration fallback. World movement keeps Rook
-foot-anchored and registers walk-pose legs beneath a stable torso; the single
-back pose alternates only its lower-body region so his sword and coat no longer
-jump from side to side. The deterministic geometric renderer remains a
-readable gameplay overlay and missing-asset fallback.
+missing-illustration fallback. World movement keeps each runner foot-anchored;
+Rook's walk-pose legs register beneath a stable torso, and his single back pose
+alternates only its lower-body region so his sword and coat no longer jump
+from side to side. The deterministic renderer remains the gameplay and
+missing-asset fallback.
 `CHUMRUNNER_ASSET_ROOT` can point at an alternate package root.
 
 `make test-graphics` verifies dimensions, alpha contracts, grid labels,

@@ -419,7 +419,8 @@ def validate(
         (
             "contract_opportunity_at(",
             "game_contract_optional_complete(",
-            "'R' : '?'",
+            "if (opportunity_complete) {",
+            "draw_legacy_world_prop(",
             "REQ %02x/%02x // OPT %s",
             "OPTIONAL %s // CODE %d",
         ),
@@ -477,8 +478,8 @@ def validate(
         (
             "# Run Resolutions",
             "## Optional opportunities",
-            "marked `?`",
-            "marker changes to `R`",
+            "open diamond",
+            "framed tick",
             "safehouse handoff",
             "costs 15 credits",
             "two hours",

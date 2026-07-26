@@ -98,7 +98,7 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "ad1b1ce1",
+        "crc32": "e833a8b4",
     },
     {
         "id": "conversation-ready-controller",
@@ -106,7 +106,7 @@ RENDERS = [
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "06d285a3",
+        "crc32": "e33bc324",
     },
     {
         "id": "conversation-fallback-keyboard",
@@ -114,7 +114,7 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "b6d608db",
+        "crc32": "e1aea59a",
     },
 ]
 NATIVE = {
@@ -137,12 +137,12 @@ EXPECTED_OUTPUT = (
     "PASS conversation-ui dialogues=12 portraits=4 fallbacks=8 "
     "history=12 text-speeds=4 reveal-gates=8 interrupts=2 "
     "keyboard=7 controller=5 viewports=2 renders=3 "
-    "hashes=ad1b1ce1/06d285a3/b6d608db\n"
+    "hashes=e833a8b4/e33bc324/e1aea59a\n"
 )
 HASH_MACROS = {
-    "GAME_EXPECTED_CONVERSATION_REVEAL_CRC": "ad1b1ce1",
-    "GAME_EXPECTED_CONVERSATION_READY_CRC": "06d285a3",
-    "GAME_EXPECTED_CONVERSATION_FALLBACK_CRC": "b6d608db",
+    "GAME_EXPECTED_CONVERSATION_REVEAL_CRC": "e833a8b4",
+    "GAME_EXPECTED_CONVERSATION_READY_CRC": "e33bc324",
+    "GAME_EXPECTED_CONVERSATION_FALLBACK_CRC": "e1aea59a",
 }
 SUPPORT_PATHS = (
     "docs/conversation-ui.md",
@@ -467,9 +467,9 @@ def validate(
             "Escape",
             "controller cancel",
             "stable two-bit choice record",
-            "ad1b1ce1",
-            "06d285a3",
-            "b6d608db",
+            "e833a8b4",
+            "e33bc324",
+            "e1aea59a",
         ),
         "conversation documentation",
     )

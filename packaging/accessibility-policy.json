@@ -38,7 +38,16 @@
       "render_walks": 39
     },
     "color_independent": {
-      "world_marker_glyphs": ["N", "T", "J", "E", "I"],
+      "world_prop_cues": [
+        "npc-silhouette",
+        "transit-kiosk",
+        "matrix-jack",
+        "exit-arrow",
+        "objective-terminal"
+      ],
+      "active_party_cue": "chevron-and-border",
+      "opportunity_cues": ["open-diamond", "framed-tick"],
+      "condition_meter_labels": ["H", "S"],
       "selection_marker": ">",
       "tactical_text": [
         "target",
@@ -92,18 +101,18 @@
     "viewports": 3,
     "render_walks": 39,
     "goldens": [
-      {"id": "small", "size": [640, 400], "crc32": "70772bdc"},
-      {"id": "medium", "size": [960, 540], "crc32": "ec6f4ce6"},
-      {"id": "large", "size": [1280, 800], "crc32": "827e616a"},
+      {"id": "small", "size": [640, 400], "crc32": "d16a4bb6"},
+      {"id": "medium", "size": [960, 540], "crc32": "b5ca94dc"},
+      {"id": "large", "size": [1280, 800], "crc32": "148b5d32"},
       {
         "id": "tactical-symbols",
         "size": [960, 540],
-        "crc32": "ed50e1e1"
+        "crc32": "cb3380b0"
       },
       {
         "id": "reduced-effects",
         "size": [960, 540],
-        "crc32": "98eb57c4"
+        "crc32": "3bc065f2"
       }
     ]
   },
@@ -113,7 +122,7 @@
       "progressive-text-and-reveal",
       "battle-presentation-speed",
       "small-medium-large-layout",
-      "marker-and-status-without-color",
+      "prop-and-status-without-color",
       "reduced-motion-and-shake",
       "hold-and-toggle-skip",
       "preview-and-quick-tactical-confirmation",

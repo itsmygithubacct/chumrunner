@@ -28,8 +28,8 @@ CATALOG = {
     "generator": "tools/generate_locale_catalog.py",
     "compiler": "tools/compile_localization.py",
     "locales": ["en-US", "qps-ploc"],
-    "entries": 2845,
-    "kinds": {"text": 2599, "format": 245, "plural": 1},
+    "entries": 2851,
+    "kinds": {"text": 2601, "format": 249, "plural": 1},
     "stable_authored_ids": 990,
     "source_inputs": 7,
 }
@@ -57,8 +57,8 @@ REQUIRED_CONTROLS = [
     "ui.world.keyboard-controls",
 ]
 CAPTURES = [
-    {"id": "world-small", "crc32": "3b12cc00"},
-    {"id": "dialogue-medium", "crc32": "fde1030c"},
+    {"id": "world-small", "crc32": "9a64abde"},
+    {"id": "dialogue-medium", "crc32": "0c2be5d4"},
     {"id": "terminal-large", "crc32": "f5c5065d"},
     {"id": "glyph-repertoire", "crc32": "5a467744"},
 ]
@@ -81,14 +81,14 @@ NATIVE = {
     "function": "localization_test",
     "command": "--localization-test",
     "make_target": "test-localization",
-    "required_control_draws": 17,
-    "dynamic_fallbacks": 474,
+    "required_control_draws": 13,
+    "dynamic_fallbacks": 406,
 }
 EXPECTED_OUTPUT = (
-    "PASS localization locale=qps-ploc entries=2845 formats=1 "
+    "PASS localization locale=qps-ploc entries=2851 formats=1 "
     "plural-branches=2 glyphs=95 modes=13 viewports=3 renders=39 "
-    "required-draws=17 missing=0 clipped=0 unsupported=0 dynamic=474 "
-    "hashes=3b12cc00,fde1030c,f5c5065d,5a467744\n"
+    "required-draws=13 missing=0 clipped=0 unsupported=0 dynamic=406 "
+    "hashes=9a64abde,0c2be5d4,f5c5065d,5a467744\n"
 )
 ARCHIVE_PATHS = {
     "docs/localization.md",

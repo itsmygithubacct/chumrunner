@@ -140,7 +140,7 @@ class AccessibilityPolicyTests(unittest.TestCase):
                 "viewports": 3,
                 "renders": 39,
                 "goldens": 5,
-                "markers": 5,
+                "cues": 5,
                 "reduced_checks": 2,
                 "hold_modes": 2,
                 "tactical_assists": 2,
@@ -208,10 +208,10 @@ class AccessibilityPolicyTests(unittest.TestCase):
         ):
             self.validate(game_source=changed)
 
-    def test_rejects_marker_glyph_removal(self) -> None:
+    def test_rejects_world_prop_cue_removal(self) -> None:
         changed = self.render_source.replace(
-            "char marker[2] = {",
-            "char missing_marker[2] = {",
+            "case 'J':",
+            "case 'X':",
         )
         with self.assertRaisesRegex(
             ValueError, "accessible rendering evidence is missing"

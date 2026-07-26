@@ -86,21 +86,21 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "2e8ccbf3",
+        "crc32": "6c0ceb87",
     },
     {
         "id": "matrix-small-controller",
         "width": 640,
         "height": 400,
         "device": "controller",
-        "crc32": "c5afa0ec",
+        "crc32": "872f8098",
     },
     {
         "id": "matrix-workflow-controller",
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "d2f92799",
+        "crc32": "2819f5e2",
     },
 ]
 NATIVE = {
@@ -120,12 +120,12 @@ NATIVE = {
 EXPECTED_OUTPUT = (
     "PASS matrix-ui fields=9 markers=5 active=5+1 costs=3 "
     "keyboard=2 controller=15 viewports=2 renders=3 "
-    "hashes=2e8ccbf3/c5afa0ec/d2f92799\n"
+    "hashes=6c0ceb87/872f8098/2819f5e2\n"
 )
 HASH_MACROS = {
-    "GAME_EXPECTED_MATRIX_UI_KEYBOARD_CRC": "2e8ccbf3",
-    "GAME_EXPECTED_MATRIX_UI_CONTROLLER_CRC": "c5afa0ec",
-    "GAME_EXPECTED_MATRIX_UI_WORKFLOW_CRC": "d2f92799",
+    "GAME_EXPECTED_MATRIX_UI_KEYBOARD_CRC": "6c0ceb87",
+    "GAME_EXPECTED_MATRIX_UI_CONTROLLER_CRC": "872f8098",
+    "GAME_EXPECTED_MATRIX_UI_WORKFLOW_CRC": "2819f5e2",
 }
 SUPPORT_PATHS = (
     "docs/matrix-ui.md",

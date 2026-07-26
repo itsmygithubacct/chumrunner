@@ -4498,7 +4498,7 @@ static int accessibility_test(const char *path)
     (void)printf(
         "PASS accessibility settings=6 text-speeds=4 battle-speeds=3 "
         "story-modes=3 modes=13 viewports=3 renders=%d goldens=5 "
-        "markers=5 reduced=2 hold-toggle=2 tactical-assists=2\n",
+        "cues=5 reduced=2 hold-toggle=2 tactical-assists=2\n",
         renders);
     return EXIT_SUCCESS;
 }

@@ -87,7 +87,16 @@ EXPECTED_FEATURES = {
         "render_walks": 39,
     },
     "color_independent": {
-        "world_marker_glyphs": ["N", "T", "J", "E", "I"],
+        "world_prop_cues": [
+            "npc-silhouette",
+            "transit-kiosk",
+            "matrix-jack",
+            "exit-arrow",
+            "objective-terminal",
+        ],
+        "active_party_cue": "chevron-and-border",
+        "opportunity_cues": ["open-diamond", "framed-tick"],
+        "condition_meter_labels": ["H", "S"],
         "selection_marker": ">",
         "tactical_text": [
             "target",
@@ -129,18 +138,18 @@ EXPECTED_FEATURES = {
     },
 }
 EXPECTED_GOLDENS = [
-    {"id": "small", "size": [640, 400], "crc32": "70772bdc"},
-    {"id": "medium", "size": [960, 540], "crc32": "ec6f4ce6"},
-    {"id": "large", "size": [1280, 800], "crc32": "827e616a"},
+    {"id": "small", "size": [640, 400], "crc32": "d16a4bb6"},
+    {"id": "medium", "size": [960, 540], "crc32": "b5ca94dc"},
+    {"id": "large", "size": [1280, 800], "crc32": "148b5d32"},
     {
         "id": "tactical-symbols",
         "size": [960, 540],
-        "crc32": "ed50e1e1",
+        "crc32": "cb3380b0",
     },
     {
         "id": "reduced-effects",
         "size": [960, 540],
-        "crc32": "98eb57c4",
+        "crc32": "3bc065f2",
     },
 ]
 EXPECTED_AUTOMATED = {
@@ -163,7 +172,7 @@ EXPECTED_MANUAL = {
         "progressive-text-and-reveal",
         "battle-presentation-speed",
         "small-medium-large-layout",
-        "marker-and-status-without-color",
+        "prop-and-status-without-color",
         "reduced-motion-and-shake",
         "hold-and-toggle-skip",
         "preview-and-quick-tactical-confirmation",
@@ -369,9 +378,15 @@ def validate(
         (
             "revealed_lines(",
             "game_accessibility_visible_characters(",
-            "char marker[2] = {",
-            "'R' : '?'",
-            "marker, GAME_PROFILE.text",
+            "draw_world_prop(",
+            "case 'N':",
+            "case 'T':",
+            "case 'J':",
+            "case 'E':",
+            "case 'I':",
+            "draw_world_party_rail(",
+            '"H"',
+            '"S"',
             "!game->accessibility_reduced_flash",
             "!game->cinematic_reduced_motion",
             "KI_TD_SCALE_PIXEL_ART",
@@ -472,7 +487,7 @@ def validate(
         "viewports": 3,
         "renders": 39,
         "goldens": len(EXPECTED_GOLDENS),
-        "markers": 5,
+        "cues": 5,
         "reduced_checks": 2,
         "hold_modes": 2,
         "tactical_assists": 2,
@@ -540,7 +555,7 @@ def main() -> int:
         f"text={result['text_speeds']} battle={result['battle_speeds']} "
         f"modes={result['modes']} viewports={result['viewports']} "
         f"renders={result['renders']} goldens={result['goldens']} "
-        f"markers={result['markers']} reduced={result['reduced_checks']} "
+        f"cues={result['cues']} reduced={result['reduced_checks']} "
         f"hold={result['hold_modes']} tactical={result['tactical_assists']}"
     )
     return 0

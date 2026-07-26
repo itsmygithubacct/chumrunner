@@ -6214,6 +6214,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.9s.f11e511fc0",
+      "kind": "format",
+      "source": "%.9s",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.a-02d-r-02d.24b9b06458",
+      "kind": "format",
+      "source": "A%02d R%02d",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.a-captured-runner-must-be-recovered-through-the.9021643bfc",
       "kind": "text",
       "source": "A captured runner must be recovered through the contract desk.",
@@ -7447,6 +7459,12 @@
       "id": "source.c-02d-s.b2f674a16e",
       "kind": "format",
       "source": "%c %02d // %s",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.c-04d-d-02d.9f41eba60d",
+      "kind": "format",
+      "source": "C%04d D%02d",
       "context": "runtime-presentation"
     },
     {
@@ -9748,6 +9766,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.e-d-l-d.6a6bbfda5f",
+      "kind": "format",
+      "source": "E%d L%+d",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.earned-advancement-did-not-consume-complete-xp-threshold.31a4c6fff2",
       "kind": "text",
       "source": "earned advancement did not consume complete XP thresholds",
@@ -11065,6 +11089,12 @@
       "id": "source.key-e.8e063b6da5",
       "kind": "text",
       "source": "key-e",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.key-enter.4d6d0c4f15",
+      "kind": "text",
+      "source": "KEY ENTER",
       "context": "runtime-presentation"
     },
     {
@@ -12655,6 +12685,12 @@
       "id": "source.p-esc-close-prepared-loadouts-persist-into-matrix.0f87625b41",
       "kind": "text",
       "source": "P/ESC CLOSE // PREPARED LOADOUTS PERSIST INTO MATRIX RUNS.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.pad-a-act.70085f3fa3",
+      "kind": "text",
+      "source": "PAD A ACT",
       "context": "runtime-presentation"
     },
     {
