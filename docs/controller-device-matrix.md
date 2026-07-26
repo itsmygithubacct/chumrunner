@@ -62,7 +62,7 @@ reported mapping, result, and tester date beside these rows:
 | Hot-plug connect | Launch with keyboard, connect, then press B0 | Session continues; first controller action works |
 | Hot-plug disconnect | Hold a direction and disconnect | Held action releases; keyboard prompt returns |
 | Navigation | Visit world, encounter, Matrix, dialogue, cinematic, journal, interlude, onboarding, character, inventory, vendor, services, and terminal modes | Directional selection works in every mode |
-| Confirm and cancel | Use B0 and B1 in every visited mode | Behavior matches Enter and Escape |
+| Confirm and cancel | Use B0 and B1 in every visited mode | Behavior matches Enter and Escape; unfinished dialogue reveals before B0 can choose, and B1 records no route |
 | Command strip | Cycle with B4/B5 and execute with B2 or B3 | Label and executed contextual action agree |
 | Analog boundary and repeat | Move slowly through neutral, then hold past the threshold | No drift inside the dead-zone; repeat begins after the configured delay |
 | Prompt switch and remap | Alternate keyboard/controller actions, then launch with a copied remap | Prompts follow the last device; replacement binding works and removed binding does not |

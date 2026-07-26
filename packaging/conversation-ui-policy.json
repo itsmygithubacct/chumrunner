@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-DIALOG-005",
+  "identity_contract": {
+    "dialogues": 12,
+    "speaker_labels": 12,
+    "portrait_atlas": "assets/graphics/atlases/portraits.png",
+    "portrait_grid": {
+      "columns": 4,
+      "rows": 2,
+      "cell_width": 444,
+      "cell_height": 444
+    },
+    "portrait_dialogues": [
+      {
+        "id": "mara-velle",
+        "column": 3,
+        "row": 0
+      },
+      {
+        "id": "finch-hunt",
+        "column": 3,
+        "row": 1
+      },
+      {
+        "id": "patch-swarm-plan",
+        "column": 2,
+        "row": 1
+      },
+      {
+        "id": "cipher-release-graph",
+        "column": 1,
+        "row": 1
+      }
+    ],
+    "speaker_label_fallbacks": 8
+  },
+  "advance_contract": {
+    "text_speeds": [
+      "slow",
+      "normal",
+      "fast",
+      "instant"
+    ],
+    "progressive_modes": 3,
+    "choice_paths": [
+      "confirm",
+      "direct-number",
+      "supportive-pragmatic",
+      "controller-command"
+    ],
+    "unfinished_choice_reveals_first": true,
+    "visible_states": [
+      "REVEAL",
+      "PICK"
+    ],
+    "interrupt_devices": [
+      "keyboard-escape",
+      "controller-cancel"
+    ],
+    "interrupt_records_choice": false,
+    "conversation_can_reopen": true
+  },
+  "history_contract": {
+    "slots": 12,
+    "encoding": "stable-two-bit-choice-history",
+    "saved": true,
+    "later_callbacks": true,
+    "visible_counter": "Hn/12"
+  },
+  "input_contract": {
+    "keyboard_actions": [
+      "direct-choice-reveal",
+      "escape-interrupt",
+      "confirm-reveal",
+      "choice-select",
+      "confirm-pick",
+      "supportive-reveal",
+      "supportive-pick"
+    ],
+    "controller_actions": [
+      "command-reveal",
+      "command-pick",
+      "cancel-interrupt",
+      "confirm-reveal",
+      "confirm-pick"
+    ],
+    "keyboard_presses": 7,
+    "controller_presses": 5,
+    "reveal_gates": 8,
+    "interrupts": 2,
+    "device_specific_prompts": true
+  },
+  "render_contract": {
+    "unique_viewports": 2,
+    "renders": [
+      {
+        "id": "conversation-reveal-keyboard",
+        "state": "progressive-reveal",
+        "width": 640,
+        "height": 400,
+        "device": "keyboard",
+        "crc32": "014313af"
+      },
+      {
+        "id": "conversation-ready-controller",
+        "state": "ready-with-history",
+        "width": 960,
+        "height": 540,
+        "device": "controller",
+        "crc32": "a692d15b"
+      },
+      {
+        "id": "conversation-fallback-keyboard",
+        "state": "speaker-label-fallback",
+        "width": 640,
+        "height": 400,
+        "device": "keyboard",
+        "crc32": "48608365"
+      }
+    ]
+  },
+  "native_test": {
+    "function": "conversation_ui_test",
+    "command": "--conversation-ui-test",
+    "make_target": "test-conversation-ui",
+    "dialogues": 12,
+    "portraits": 4,
+    "fallbacks": 8,
+    "history_slots": 12,
+    "text_speeds": 4,
+    "reveal_gates": 8,
+    "interrupts": 2,
+    "keyboard_presses": 7,
+    "controller_presses": 5,
+    "unique_viewports": 2,
+    "render_fixtures": 3
+  }
+}

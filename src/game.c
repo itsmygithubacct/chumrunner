@@ -6173,6 +6173,40 @@ int game_dialogue_recorded_choice(const game_state *game, int dialogue_id)
     return encoded == 0u ? -1 : (int)encoded - 1;
 }
 
+int game_dialogue_history_count(const game_state *game)
+{
+    int count = 0;
+    int dialogue_id;
+    if (!game) return 0;
+    for (dialogue_id = 0;
+         dialogue_id < CHUM_DIALOGUE_COUNT; ++dialogue_id)
+        if (game_dialogue_recorded_choice(game, dialogue_id) >= 0)
+            count++;
+    return count;
+}
+
+bool game_dialogue_portrait_cell(int dialogue_id, int *column, int *row)
+{
+    const chum_dialogue *dialogue =
+        game_content_dialogue(dialogue_id);
+    int selected = -1;
+    if (column) *column = -1;
+    if (row) *row = -1;
+    if (!dialogue || !column || !row) return false;
+    if (strcmp(dialogue->speaker, "ROOK") == 0)
+        selected = 0;
+    else if (strcmp(dialogue->speaker, "CIPHER") == 0)
+        selected = 1;
+    else if (strcmp(dialogue->speaker, "PATCH") == 0)
+        selected = 2;
+    else if (strcmp(dialogue->speaker, "MARA VELLE") == 0)
+        selected = 3;
+    if (selected < 0) return false;
+    *column = selected;
+    *row = dialogue_id == 0 ? 0 : 1;
+    return true;
+}
+
 static void record_dialogue_choice(game_state *game, int dialogue_id,
                                    int choice_index)
 {
@@ -6279,6 +6313,10 @@ game_event game_dialogue_choose(game_state *game, int choice_index)
     if (!dialogue || choice_index < 0 ||
         (size_t)choice_index >= dialogue->choice_count)
         return GAME_EVENT_NONE;
+    if (!game_accessibility_current_text_complete(game)) {
+        game_accessibility_complete_current_text(game);
+        return GAME_EVENT_CONFIRM;
+    }
     choice = &dialogue->choices[choice_index];
     if (!game_dialogue_choice_available(game, choice, NULL, 0u)) {
         char reason[32];

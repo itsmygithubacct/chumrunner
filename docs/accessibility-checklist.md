@@ -60,7 +60,9 @@ The locked CRC-32 values and dimensions live in
 Before a release:
 
 1. Set each text speed, open dialogue, a cinematic, and an interlude, and
-   verify that confirm reveals unfinished text before it advances.
+   verify that confirm reveals unfinished text before it advances. In
+   dialogue, repeat with 1–4, Y/N, and a controller command choice; none may
+   bypass the reveal step.
 2. Trigger a player shot and a hostile shot at every battle speed. Confirm
    that timing changes while damage, ammunition, action points, and the random
    result do not.

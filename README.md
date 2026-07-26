@@ -243,6 +243,20 @@ and ready or blocked state. Run `make test-equipment-preview` for the locked
 keyboard, controller, small-window, source, and packaged replay described in
 `docs/equipment-previews.md`.
 
+### Conversation presentation
+
+Every authored conversation keeps the speaker label visible. Mara Velle,
+Patch, and Cipher also use their reviewed dialogue portrait cells, while the
+remaining speakers use the label-only fallback without reserving an empty
+image area. The prompt explicitly switches from `REVEAL` to `PICK`, shows the
+active text speed, and displays the durable choice count as `Hn/12`. At
+non-instant speeds, Enter/Space, 1–4, Y/N, controller confirm, and controller
+command choices all reveal unfinished text before they can record a route.
+Escape or controller cancel defers the conversation without changing its
+history, so the unsettled contact can be used again. Run
+`make test-conversation-ui` for the keyboard/controller workflows and locked
+small-window captures documented in `docs/conversation-ui.md`.
+
 ## Controls
 
 In the world, use WASD or arrows to move, Enter/Space to talk or use a nearby
@@ -261,8 +275,9 @@ and Derived, and Enter to buy an upgrade or explain a derived statistic. The
 formulas, abbreviations, and preview states are documented in
 `docs/character-sheet.md`. `J` opens the cinematic journal. Dialogue
 uses W/S to select among two or three authored routes and Enter to confirm;
-`1`/`2`/`3` choose directly. `Y` and `N` remain shortcuts for the first two
-routes.
+`1`/`2`/`3`/`4` choose directly. `Y` and `N` remain shortcuts for the first
+two routes. Any of those choice inputs first completes unfinished dialogue
+text at a non-instant text speed.
 
 On a controller, the left stick or D-pad moves and selects, the south face
 button confirms, and the east face button cancels. The shoulder buttons cycle
@@ -474,6 +489,10 @@ skill-, funding-, and access-tone-gated redacted evidence route in Crown Array.
 The finale replay covers all four TIDEGLASS settlements and proves that each
 route reaches its intended epilogue, including the loyalty- and prior-choice
 gates on the hopeful ending.
+The conversation-presentation replay separately checks all twelve speaker
+labels, four portrait mappings, eight label fallbacks, four text speeds,
+reveal-before-choice across every shortcut family, interruption on both input
+devices, visible history, and three small-window captures.
 Together these routes check
 payment and key-item conditions, item exchange,
 faction/contact/loyalty consequences, contract settlement, unavailable-route

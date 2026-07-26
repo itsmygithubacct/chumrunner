@@ -88,7 +88,7 @@
 #define GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC UINT32_C(0x502f1f98)
 #define GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0x924ae160)
 #define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0x8e4c31ad)
-#define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0x9290ad18)
+#define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0xac67bac9)
 #define GAME_EXPECTED_MATRIX_RENDER_CRC UINT32_C(0x86eec8c7)
 #define GAME_EXPECTED_MATRIX_UI_KEYBOARD_CRC UINT32_C(0x44e64b79)
 #define GAME_EXPECTED_MATRIX_UI_CONTROLLER_CRC UINT32_C(0xafc52066)
@@ -96,6 +96,9 @@
 #define GAME_EXPECTED_EQUIPMENT_PREVIEW_WEAPON_CRC UINT32_C(0x4c6c4fbc)
 #define GAME_EXPECTED_EQUIPMENT_PREVIEW_ARMOR_CRC UINT32_C(0xc07a4ec0)
 #define GAME_EXPECTED_EQUIPMENT_PREVIEW_CYBERWARE_CRC UINT32_C(0xe78a4978)
+#define GAME_EXPECTED_CONVERSATION_REVEAL_CRC UINT32_C(0x014313af)
+#define GAME_EXPECTED_CONVERSATION_READY_CRC UINT32_C(0xa692d15b)
+#define GAME_EXPECTED_CONVERSATION_FALLBACK_CRC UINT32_C(0x48608365)
 #define GAME_EXPECTED_BRINE_RENDER_CRC UINT32_C(0x8975d97f)
 #define GAME_EXPECTED_SUMP_RENDER_CRC UINT32_C(0x8c93959e)
 #define GAME_EXPECTED_CINDER_RENDER_CRC UINT32_C(0xd70c65a7)
@@ -1742,6 +1745,8 @@ game_event game_dialogue_select(game_state *game, int direction);
 game_event game_dialogue_confirm(game_state *game);
 game_event game_dialogue_choose(game_state *game, int choice_index);
 int game_dialogue_recorded_choice(const game_state *game, int dialogue_id);
+int game_dialogue_history_count(const game_state *game);
+bool game_dialogue_portrait_cell(int dialogue_id, int *column, int *row);
 int game_dialogue_choice_score(const game_state *game,
                                const chum_dialogue_choice *choice);
 bool game_dialogue_choice_available(const game_state *game,

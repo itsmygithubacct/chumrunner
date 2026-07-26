@@ -11,6 +11,11 @@ tactical, and Matrix geometry remains layered over the backdrop art so
 collision and state stay legible. Both gameplay and cinematics retain readable
 fallback rendering when packaged images are unavailable.
 
+The conversation panel also loads `atlases/portraits.png` for the authored
+Mara Velle, Patch, and Cipher appearances. Speaker text remains the identity
+fallback whenever a conversation has no assigned portrait or the atlas is
+unavailable.
+
 The graphics-pack contract is in `manifest.json`, and its `cinematic_index`
 field points to the separate still-scene contract. Cinematic text remains a
 localizable UI layer rather than part of the art. Cell coordinates are

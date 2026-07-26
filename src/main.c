@@ -3725,6 +3725,371 @@ static int equipment_preview_test(const char *path)
     return EXIT_SUCCESS;
 }
 
+static bool conversation_open(
+    game_state *game, int dialogue_id, game_text_speed speed,
+    bool complete)
+{
+    const chum_dialogue *dialogue =
+        game_content_dialogue(dialogue_id);
+    const chum_area *area;
+    if (!game || !dialogue ||
+        speed < GAME_TEXT_SPEED_SLOW ||
+        speed > GAME_TEXT_SPEED_INSTANT)
+        return false;
+    area = game_content_area(dialogue->area_id);
+    if (!area) return false;
+    game->mission_stage = dialogue_id;
+    game->area_id = dialogue->area_id;
+    game->player_x = area->entry_x;
+    game->player_y = area->entry_y;
+    game->map_mask |=
+        UINT32_C(1) << (unsigned int)dialogue->area_id;
+    game->mode = GAME_MODE_DIALOGUE;
+    game->dialogue_id = dialogue_id;
+    game->dialogue_cursor = 0;
+    game->accessibility_text_speed = speed;
+    game_accessibility_reset_text(game);
+    if (complete)
+        game_accessibility_complete_current_text(game);
+    (void)snprintf(
+        game->message, sizeof game->message, "%s",
+        dialogue->prompt);
+    return true;
+}
+
+static bool conversation_prepare(
+    game_state *game, int dialogue_id, game_text_speed speed,
+    bool complete)
+{
+    if (!game) return false;
+    game_init(game);
+    return conversation_open(
+        game, dialogue_id, speed, complete);
+}
+
+static bool conversation_metadata_selftest(
+    int *portraits, int *fallbacks)
+{
+    static const int expected_columns[CHUM_DIALOGUE_COUNT] = {
+        3, -1, -1, -1, -1, 3, -1, -1, 2, -1, 1, -1
+    };
+    int portrait_count = 0;
+    int fallback_count = 0;
+    int dialogue_id;
+    game_state history;
+    game_init(&history);
+    for (dialogue_id = 0;
+         dialogue_id < CHUM_DIALOGUE_COUNT; ++dialogue_id) {
+        const chum_dialogue *dialogue =
+            game_content_dialogue(dialogue_id);
+        int column;
+        int row;
+        bool has_portrait = game_dialogue_portrait_cell(
+            dialogue_id, &column, &row);
+        if (!dialogue || !dialogue->speaker ||
+            dialogue->speaker[0] == '\0' ||
+            !dialogue->prompt ||
+            dialogue->prompt[0] == '\0' ||
+            game_dialogue_recorded_choice(
+                &history, dialogue_id) != -1 ||
+            has_portrait != (expected_columns[dialogue_id] >= 0))
+            return false;
+        if (has_portrait) {
+            if (column != expected_columns[dialogue_id] ||
+                row != (dialogue_id == 0 ? 0 : 1))
+                return false;
+            portrait_count++;
+        } else {
+            if (column != -1 || row != -1)
+                return false;
+            fallback_count++;
+        }
+    }
+    if (portraits) *portraits = portrait_count;
+    if (fallbacks) *fallbacks = fallback_count;
+    return portrait_count == 4 && fallback_count == 8;
+}
+
+static bool conversation_text_speed_selftest(int *reveal_gates)
+{
+    int gates = 0;
+    int speed;
+    for (speed = GAME_TEXT_SPEED_SLOW;
+         speed <= GAME_TEXT_SPEED_INSTANT; ++speed) {
+        game_state game;
+        game_event event;
+        if (!conversation_prepare(
+                &game, 0, (game_text_speed)speed, false) ||
+            game_dialogue_history_count(&game) != 0)
+            return false;
+        event = game_dialogue_choose(&game, 0);
+        if (speed == GAME_TEXT_SPEED_INSTANT) {
+            if (event == GAME_EVENT_NONE ||
+                game.mode != GAME_MODE_WORLD ||
+                game_dialogue_history_count(&game) != 1)
+                return false;
+        } else {
+            if (event != GAME_EVENT_CONFIRM ||
+                game.mode != GAME_MODE_DIALOGUE ||
+                game.dialogue_flags != 0u ||
+                game.dialogue_choice_history != 0u ||
+                !game_accessibility_current_text_complete(&game))
+                return false;
+            gates++;
+            if (game_dialogue_choose(&game, 0) ==
+                    GAME_EVENT_NONE ||
+                game.mode != GAME_MODE_WORLD ||
+                game_dialogue_history_count(&game) != 1)
+                return false;
+        }
+    }
+    if (reveal_gates) *reveal_gates = gates;
+    return gates == 3;
+}
+
+static bool conversation_interrupt_selftest(void)
+{
+    game_state game;
+    uint32_t dialogue_flags;
+    uint32_t consequence_flags;
+    uint32_t choice_history;
+    uint32_t clue_mask;
+    uint32_t contact_mask;
+    int credits;
+
+    game_init(&game);
+    game.player_x = 4;
+    game.player_y = 1;
+    if (game_action(&game) == GAME_EVENT_NONE ||
+        game.mode != GAME_MODE_DIALOGUE ||
+        game.dialogue_id != 0)
+        return false;
+    game.accessibility_text_ticks = 2u;
+    dialogue_flags = game.dialogue_flags;
+    consequence_flags = game.consequence_flags;
+    choice_history = game.dialogue_choice_history;
+    clue_mask = game.clue_mask;
+    contact_mask = game.contact_mask;
+    credits = game.credits;
+    if (game_back(&game) == GAME_EVENT_NONE ||
+        game.mode != GAME_MODE_WORLD ||
+        game.dialogue_id != -1 ||
+        game.dialogue_flags != dialogue_flags ||
+        game.consequence_flags != consequence_flags ||
+        game.dialogue_choice_history != choice_history ||
+        game.clue_mask != clue_mask ||
+        game.contact_mask != contact_mask ||
+        game.credits != credits ||
+        game_dialogue_history_count(&game) != 0)
+        return false;
+    return game_action(&game) != GAME_EVENT_NONE &&
+           game.mode == GAME_MODE_DIALOGUE &&
+           game.dialogue_id == 0 &&
+           game.accessibility_text_ticks == 0u &&
+           game_dialogue_history_count(&game) == 0;
+}
+
+static int conversation_ui_test(const char *path)
+{
+    game_state reveal;
+    game_state ready;
+    game_state fallback;
+    game_state keyboard;
+    game_state controller;
+    game_input keyboard_input;
+    game_input controller_input;
+    uint32_t reveal_hash;
+    uint32_t ready_hash;
+    uint32_t fallback_hash;
+    int portraits = 0;
+    int fallbacks = 0;
+    int reveal_gates = 0;
+    int interrupts = 0;
+    int keyboard_presses = 0;
+    int controller_presses = 0;
+
+    if (!path ||
+        !conversation_metadata_selftest(&portraits, &fallbacks) ||
+        !conversation_text_speed_selftest(&reveal_gates) ||
+        !conversation_interrupt_selftest()) {
+        (void)fprintf(
+            stderr, "FAIL conversation UI semantic acceptance\n");
+        return EXIT_FAILURE;
+    }
+
+    if (!conversation_prepare(
+            &reveal, 0, GAME_TEXT_SPEED_FAST, false)) {
+        (void)fprintf(
+            stderr, "FAIL conversation UI reveal fixture\n");
+        return EXIT_FAILURE;
+    }
+    reveal.accessibility_text_ticks = 4u;
+    if (!accessibility_capture(
+            &reveal, path, "conversation-reveal-keyboard",
+            640, 400, &reveal_hash)) {
+        (void)fprintf(
+            stderr, "FAIL conversation UI reveal capture\n");
+        return EXIT_FAILURE;
+    }
+    if (!conversation_prepare(
+            &ready, 0, GAME_TEXT_SPEED_INSTANT, true) ||
+        game_dialogue_choose(&ready, 0) == GAME_EVENT_NONE ||
+        game_dialogue_history_count(&ready) != 1 ||
+        !conversation_open(
+            &ready, 10, GAME_TEXT_SPEED_INSTANT, true)) {
+        (void)fprintf(
+            stderr, "FAIL conversation UI history fixture\n");
+        return EXIT_FAILURE;
+    }
+    ready.input_prompt_device = GAME_PROMPT_CONTROLLER;
+    ready.dialogue_cursor = 2;
+    if (!accessibility_capture(
+            &ready, path, "conversation-ready-controller",
+            960, 540, &ready_hash) ||
+        !conversation_prepare(
+            &fallback, 2, GAME_TEXT_SPEED_NORMAL, true) ||
+        !accessibility_capture(
+            &fallback, path, "conversation-fallback-keyboard",
+            640, 400, &fallback_hash)) {
+        (void)fprintf(
+            stderr, "FAIL conversation UI ready/fallback capture\n");
+        return EXIT_FAILURE;
+    }
+
+    if (!conversation_prepare(
+            &keyboard, 0, GAME_TEXT_SPEED_FAST, false) ||
+        !game_input_init(&keyboard_input) ||
+        !matrix_ui_keyboard_press(
+            &keyboard_input, &keyboard, '2',
+            &keyboard_presses) ||
+        keyboard.mode != GAME_MODE_DIALOGUE ||
+        !game_accessibility_current_text_complete(&keyboard) ||
+        game_dialogue_history_count(&keyboard) != 0 ||
+        !matrix_ui_keyboard_press(
+            &keyboard_input, &keyboard, KITTYKB_KEY_ESCAPE,
+            &keyboard_presses) ||
+        keyboard.mode != GAME_MODE_WORLD ||
+        game_dialogue_history_count(&keyboard) != 0) {
+        game_input_shutdown(&keyboard_input);
+        (void)fprintf(
+            stderr, "FAIL conversation UI keyboard interrupt\n");
+        return EXIT_FAILURE;
+    }
+    interrupts++;
+    if (!conversation_prepare(
+            &keyboard, 0, GAME_TEXT_SPEED_NORMAL, false) ||
+        !matrix_ui_keyboard_press(
+            &keyboard_input, &keyboard, KITTYKB_KEY_ENTER,
+            &keyboard_presses) ||
+        keyboard.mode != GAME_MODE_DIALOGUE ||
+        !game_accessibility_current_text_complete(&keyboard) ||
+        !matrix_ui_keyboard_press(
+            &keyboard_input, &keyboard, 's',
+            &keyboard_presses) ||
+        keyboard.dialogue_cursor != 1 ||
+        !matrix_ui_keyboard_press(
+            &keyboard_input, &keyboard, KITTYKB_KEY_ENTER,
+            &keyboard_presses) ||
+        keyboard.mode != GAME_MODE_WORLD ||
+        game_dialogue_recorded_choice(&keyboard, 0) != 1 ||
+        !conversation_prepare(
+            &keyboard, 0, GAME_TEXT_SPEED_SLOW, false) ||
+        !matrix_ui_keyboard_press(
+            &keyboard_input, &keyboard, 'y',
+            &keyboard_presses) ||
+        keyboard.mode != GAME_MODE_DIALOGUE ||
+        game_dialogue_history_count(&keyboard) != 0 ||
+        !matrix_ui_keyboard_press(
+            &keyboard_input, &keyboard, 'y',
+            &keyboard_presses) ||
+        keyboard.mode != GAME_MODE_WORLD ||
+        game_dialogue_recorded_choice(&keyboard, 0) != 0 ||
+        keyboard.input_prompt_device != GAME_PROMPT_KEYBOARD) {
+        game_input_shutdown(&keyboard_input);
+        (void)fprintf(
+            stderr, "FAIL conversation UI keyboard advance\n");
+        return EXIT_FAILURE;
+    }
+    game_input_shutdown(&keyboard_input);
+    reveal_gates += 3;
+
+    if (!conversation_prepare(
+            &controller, 0, GAME_TEXT_SPEED_SLOW, false) ||
+        !game_input_init(&controller_input) ||
+        !matrix_ui_controller_connect(&controller_input) ||
+        !matrix_ui_controller_button(
+            &controller_input, &controller, 2u,
+            &controller_presses) ||
+        controller.mode != GAME_MODE_DIALOGUE ||
+        !game_accessibility_current_text_complete(&controller) ||
+        game_dialogue_history_count(&controller) != 0 ||
+        !matrix_ui_controller_button(
+            &controller_input, &controller, 2u,
+            &controller_presses) ||
+        controller.mode != GAME_MODE_WORLD ||
+        game_dialogue_recorded_choice(&controller, 0) != 0 ||
+        !conversation_prepare(
+            &controller, 0, GAME_TEXT_SPEED_NORMAL, false) ||
+        !matrix_ui_controller_button(
+            &controller_input, &controller, 1u,
+            &controller_presses) ||
+        controller.mode != GAME_MODE_WORLD ||
+        game_dialogue_history_count(&controller) != 0) {
+        game_input_shutdown(&controller_input);
+        (void)fprintf(
+            stderr, "FAIL conversation UI controller command/interrupt\n");
+        return EXIT_FAILURE;
+    }
+    interrupts++;
+    if (!conversation_prepare(
+            &controller, 0, GAME_TEXT_SPEED_NORMAL, false) ||
+        !matrix_ui_controller_button(
+            &controller_input, &controller, 0u,
+            &controller_presses) ||
+        controller.mode != GAME_MODE_DIALOGUE ||
+        !game_accessibility_current_text_complete(&controller) ||
+        !matrix_ui_controller_button(
+            &controller_input, &controller, 0u,
+            &controller_presses) ||
+        controller.mode != GAME_MODE_WORLD ||
+        game_dialogue_recorded_choice(&controller, 0) != 0 ||
+        controller.input_prompt_device != GAME_PROMPT_CONTROLLER) {
+        game_input_shutdown(&controller_input);
+        (void)fprintf(
+            stderr, "FAIL conversation UI controller advance\n");
+        return EXIT_FAILURE;
+    }
+    game_input_shutdown(&controller_input);
+    reveal_gates += 2;
+
+    if (reveal_hash != GAME_EXPECTED_CONVERSATION_REVEAL_CRC ||
+        ready_hash != GAME_EXPECTED_CONVERSATION_READY_CRC ||
+        fallback_hash != GAME_EXPECTED_CONVERSATION_FALLBACK_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL conversation UI hashes reveal=%08x/%08x "
+            "ready=%08x/%08x fallback=%08x/%08x\n",
+            GAME_EXPECTED_CONVERSATION_REVEAL_CRC, reveal_hash,
+            GAME_EXPECTED_CONVERSATION_READY_CRC, ready_hash,
+            GAME_EXPECTED_CONVERSATION_FALLBACK_CRC, fallback_hash);
+        return EXIT_FAILURE;
+    }
+    if (portraits != 4 || fallbacks != 8 ||
+        reveal_gates != 8 || interrupts != 2 ||
+        keyboard_presses != 7 || controller_presses != 5) {
+        (void)fprintf(
+            stderr, "FAIL conversation UI coverage totals\n");
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS conversation-ui dialogues=12 portraits=4 fallbacks=8 "
+        "history=12 text-speeds=4 reveal-gates=8 interrupts=2 "
+        "keyboard=7 controller=5 viewports=2 renders=3 "
+        "hashes=%08x/%08x/%08x\n",
+        reveal_hash, ready_hash, fallback_hash);
+    return EXIT_SUCCESS;
+}
+
 static bool accessibility_text_speed_selftest(void)
 {
     static const size_t expected[] = {2u, 8u, 16u, 100u};
@@ -4235,6 +4600,7 @@ static void usage(const char *program)
         "--special-test | --special-feedback-test | --matrix-test | "
         "--matrix-ui-test FILE | "
         "--equipment-preview-test FILE | "
+        "--conversation-ui-test FILE | "
         "--dialogue-test | "
         "--store-availability-test | "
         "--acquisition-route-test | "
@@ -4307,6 +4673,9 @@ int main(int argc, char **argv)
     if (argc == 3 &&
         strcmp(argv[1], "--equipment-preview-test") == 0)
         return equipment_preview_test(argv[2]);
+    if (argc == 3 &&
+        strcmp(argv[1], "--conversation-ui-test") == 0)
+        return conversation_ui_test(argv[2]);
     if (argc == 2 && strcmp(argv[1], "--dialogue-test") == 0)
         return dialogue_test();
     if (argc == 2 && strcmp(argv[1], "--save-boundary-test") == 0)
@@ -4374,7 +4743,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.50.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.51.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

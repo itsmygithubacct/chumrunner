@@ -21,6 +21,7 @@
 #define BATTLE_TILE_H 13.0f
 #define GAME_BACKDROP_COUNT 4
 #define CHARACTER_CELL 222u
+#define PORTRAIT_CELL 444u
 #define ROOK_MOTION_VARIANT_COUNT 5
 #define GAME_GRAPHICS_CACHE_BYTES (128u * 1024u * 1024u)
 #define CINEMATIC_MOTION_TICKS 180u
@@ -49,6 +50,8 @@ static const kilix_asset_image *game_characters;
 static kilix_asset_atlas game_character_atlas;
 static const kilix_asset_image *game_enemies;
 static kilix_asset_atlas game_enemy_atlas;
+static const kilix_asset_image *game_portraits;
+static kilix_asset_atlas game_portrait_atlas;
 static uint8_t *game_rook_motion_pixels;
 static ki_td_rgba8 game_rook_motion_cells[ROOK_MOTION_VARIANT_COUNT];
 static bool game_graphics_cache_ready;
@@ -92,6 +95,25 @@ static bool enemy_cell(int column, int row, ki_td_rgba8 *image)
         return false;
     region = kilix_asset_atlas_cell(
         &game_enemy_atlas, (uint32_t)column, (uint32_t)row);
+    if (!kilix_asset_region_is_valid(&region) ||
+        region.width > (uint32_t)INT_MAX ||
+        region.height > (uint32_t)INT_MAX)
+        return false;
+    *image = ki_td_rgba8_make(region.pixels, (int)region.width,
+                              (int)region.height);
+    image->stride = region.stride;
+    return ki_td_rgba8_is_valid(image);
+}
+
+static bool portrait_cell(int column, int row, ki_td_rgba8 *image)
+{
+    kilix_asset_region region;
+    if (image) *image = (ki_td_rgba8){0};
+    if (!image || column < 0 || column >= 4 ||
+        row < 0 || row >= 2)
+        return false;
+    region = kilix_asset_atlas_cell(
+        &game_portrait_atlas, (uint32_t)column, (uint32_t)row);
     if (!kilix_asset_region_is_valid(&region) ||
         region.width > (uint32_t)INT_MAX ||
         region.height > (uint32_t)INT_MAX)
@@ -298,6 +320,7 @@ bool game_graphics_init(void)
     char path[512];
     const kilix_asset_manifest_atlas *characters;
     const kilix_asset_manifest_atlas *enemies;
+    const kilix_asset_manifest_atlas *portraits;
     int index;
 
     game_graphics_shutdown();
@@ -310,7 +333,7 @@ bool game_graphics_init(void)
     limits.max_dimension = 2048u;
     if (!kilix_asset_cache_init(
             &game_graphics_cache,
-            (size_t)GAME_BACKDROP_COUNT + CHUM_CINEMATIC_MAX + 2u,
+            (size_t)GAME_BACKDROP_COUNT + CHUM_CINEMATIC_MAX + 3u,
             GAME_GRAPHICS_CACHE_BYTES))
         return false;
     game_graphics_cache_ready = true;
@@ -371,6 +394,25 @@ bool game_graphics_init(void)
         game_graphics_shutdown();
         return false;
     }
+    portraits = kilix_asset_manifest_find_atlas(
+        &game_graphics_manifest, "portraits");
+    if (portraits && portraits->columns == 4u &&
+        portraits->rows == 2u && portraits->width == 1776u &&
+        portraits->height == 888u &&
+        portraits->cell_width == PORTRAIT_CELL &&
+        portraits->cell_height == PORTRAIT_CELL &&
+        kilix_asset_resolve(&locator, portraits->path, path,
+                            sizeof path) == KILIX_ASSET_OK &&
+        kilix_asset_cache_load_png(&game_graphics_cache, path, &limits,
+                                   &game_portraits) == KILIX_ASSET_OK &&
+        kilix_asset_atlas_init_grid(
+            &game_portrait_atlas, game_portraits, 4u, 2u)) {
+        /* Optional at runtime; the speaker label remains the fallback. */
+    } else {
+        game_portraits = NULL;
+        (void)memset(
+            &game_portrait_atlas, 0, sizeof game_portrait_atlas);
+    }
     limits.max_file_bytes = 16u * 1024u * 1024u;
     limits.max_image_bytes = 8u * 1024u * 1024u;
     for (index = 0; index < game_content_cinematic_count() &&
@@ -399,6 +441,8 @@ void game_graphics_shutdown(void)
     (void)memset(&game_character_atlas, 0, sizeof game_character_atlas);
     game_enemies = NULL;
     (void)memset(&game_enemy_atlas, 0, sizeof game_enemy_atlas);
+    game_portraits = NULL;
+    (void)memset(&game_portrait_atlas, 0, sizeof game_portrait_atlas);
     (void)memset(game_backdrops, 0, sizeof game_backdrops);
     (void)memset(game_cinematics, 0, sizeof game_cinematics);
     kilix_asset_manifest_clear(&game_graphics_manifest);
@@ -1506,6 +1550,16 @@ static size_t wrap_dialogue_prompt(
     return 2u;
 }
 
+static const char *dialogue_text_speed_label(game_text_speed speed)
+{
+    static const char *const labels[] = {
+        "SLOW", "NORMAL", "FAST", "INSTANT"
+    };
+    return speed >= GAME_TEXT_SPEED_SLOW &&
+           speed <= GAME_TEXT_SPEED_INSTANT ?
+           labels[(int)speed] : "TEXT";
+}
+
 static void draw_dialogue(ki_td_soft_renderer *renderer,
                           const ki_td_view *world_view,
                           const ki_td_view *ui_view,
@@ -1516,23 +1570,38 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
     const char *lines[2];
     char revealed[CHUM_CINEMATIC_CAPTION_LINES][256] = {{0}};
     const char *visible_lines[CHUM_CINEMATIC_CAPTION_LINES] = {NULL};
+    ki_td_rgba8 portrait;
+    const ki_td_rgba8 *selected_portrait = NULL;
     size_t line_count;
     sr_canvas *canvas = ki_td_soft_canvas(renderer);
     kilix_ui_style style =
         game_ui_style(GAME_PROFILE.background, GAME_PROFILE.accent);
-    const char *controls = controller_prompts(game) ?
-        "D-PAD SELECT  A PICK  B BACK  LB/RB COMMAND" :
-        "W/S SELECT  ENTER PICK  ESC BACK";
+    char controls[80];
+    int portrait_column;
+    int portrait_row;
     size_t index;
     (void)world_view;
     if (!dialogue) return;
     style.row_height = 14;
+    style.padding = 4;
     line_count = wrap_dialogue_prompt(dialogue->prompt, wrapped, lines);
     revealed_lines(
         game, lines, line_count, revealed, visible_lines);
+    if (game_dialogue_portrait_cell(
+            game->dialogue_id, &portrait_column, &portrait_row) &&
+        portrait_cell(portrait_column, portrait_row, &portrait))
+        selected_portrait = &portrait;
+    (void)snprintf(
+        controls, sizeof controls,
+        controller_prompts(game) ?
+        "A %s %s H%d/%d" :
+        "ENTER %s %s H%d/%d",
+        game_accessibility_current_text_complete(game) ? "PICK" : "REVEAL",
+        dialogue_text_speed_label(game->accessibility_text_speed),
+        game_dialogue_history_count(game), CHUM_DIALOGUE_COUNT);
     kilix_ui_draw_dialogue(
-        renderer, ui_view, (ki_td_rect){28, 38, 264, 124}, &style, NULL,
-        NULL, dialogue->speaker, visible_lines, line_count,
+        renderer, ui_view, (ki_td_rect){8, 38, 304, 124}, &style, NULL,
+        selected_portrait, dialogue->speaker, visible_lines, line_count,
         controls);
     for (index = 0u; index < dialogue->choice_count; ++index) {
         const chum_dialogue_choice *choice = &dialogue->choices[index];
@@ -1555,7 +1624,7 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
                 selected ? '>' : ' ', (int)index + 1, choice->label,
                 reason);
         text_at(
-            canvas, ui_view, 36.0f, 88.0f + (float)index * 13.0f,
+            canvas, ui_view, 36.0f, 94.0f + (float)index * 12.0f,
             label,
             selected ? (available ? GAME_PROFILE.accent :
                                     GAME_PROFILE.hazard) :

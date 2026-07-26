@@ -432,7 +432,7 @@ def validate(
             "--controls-check",
             "--controls",
             "PASS controller-input actions=%d modes=%d devices=%d",
-            "0.50.0",
+            "0.51.0",
         ),
         "controller input CLI",
     )
@@ -442,7 +442,7 @@ def validate(
         render_source,
         (
             "D-PAD MOVE/SELECT A ACT B BACK",
-            "D-PAD SELECT  A PICK  B BACK",
+            '"A %s %s H%d/%d"',
             "D-PAD CATEGORY/RECORD A ACT B CLOSE",
             "D-PAD RUNNER/SERVICE A CONFIRM B CLOSE",
             "game_input_command_label(game)",
@@ -479,7 +479,7 @@ def validate(
             "$(CONTROLLER_INPUT_CHECKER)",
             "./$(BIN) --controller-input-test",
             "./$(BIN) --controls-check controls.cfg",
-            "chumrunner-0.50.0.tar.gz",
+            "chumrunner-0.51.0.tar.gz",
         ),
         "controller input build wiring",
     )
