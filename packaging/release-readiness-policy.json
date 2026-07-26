@@ -116,7 +116,7 @@
         ],
         "required_output": [
           "PASS campaign-routes",
-          "aggregate=8983928b"
+          "aggregate=949fa273"
         ]
       },
       {

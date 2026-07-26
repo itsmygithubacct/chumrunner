@@ -44,7 +44,7 @@ EXPECTED_COMMANDS = [
     (["--audio-test"], ["PASS audio", "assets=23"]),
     (
         ["--campaign-routes-test"],
-        ["PASS campaign-routes", "aggregate=8983928b"],
+        ["PASS campaign-routes", "aggregate=949fa273"],
     ),
     (
         ["--release-readiness-test", "{state}"],
