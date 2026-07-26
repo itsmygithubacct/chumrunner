@@ -90,31 +90,31 @@
         "id": "spell",
         "width": 960,
         "height": 540,
-        "crc32": "69638ffe"
+        "crc32": "10732d25"
       },
       {
         "id": "spell-resisted",
         "width": 960,
         "height": 540,
-        "crc32": "3f0c7b31"
+        "crc32": "e2d51775"
       },
       {
         "id": "spell-reduced",
         "width": 960,
         "height": 540,
-        "crc32": "80abf23f"
+        "crc32": "280d69e5"
       },
       {
         "id": "cyberware",
         "width": 960,
         "height": 540,
-        "crc32": "a1384986"
+        "crc32": "d7e20a14"
       },
       {
         "id": "cooldown",
         "width": 960,
         "height": 540,
-        "crc32": "26b5694b"
+        "crc32": "eba344b6"
       }
     ]
   },

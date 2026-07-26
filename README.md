@@ -167,13 +167,15 @@ does not own game data or runtime logic.
   animation and shake while retaining the numbers, labels, message log, and
   semantic audio route. Run `make test-special-feedback` to replay the locked
   presentation contract documented in `docs/special-feedback.md`.
-- The Matrix interface uses a fixed `@` current-node marker, explicit link and
-  exit coordinates, and a complete active program rail with per-program
-  cooldowns. Turn rows expose persona, shield, deck condition, trace, memory,
-  storage, objective requirements, ICE integrity and blocking, plus the exact
-  `MOVE 1AP`, run, and load costs. Keyboard and controller workflows are
-  locked at the 640x400 small-window size; run `make test-matrix-ui` for the
-  source and packaged replay documented in `docs/matrix-ui.md`.
+- The Matrix interface presents a shape-coded 7x5 node graph with physical
+  links, a persona chevron, exit arrow, objective ring, ICE cross, and
+  cut-square unknown nodes. Explicit link and exit coordinates accompany a
+  complete active program rail with per-program cooldowns. Turn rows expose
+  persona, shield, deck condition, trace, memory, storage, objective
+  requirements, ICE integrity and blocking, plus the exact `MOVE 1AP`, run,
+  and load costs. Keyboard and controller workflows are locked at the 640x400
+  small-window size; run `make test-matrix-ui` for the source and packaged
+  replay documented in `docs/matrix-ui.md`.
 - Street Enforcers assault, Watch Drones preserve range, Kestrel Guards seek
   cover, ICE Hounds prioritize Cipher, Signal Sentries detect intruders, and
   Field Medics support wounded allies. The full hostile catalog has 36 records
@@ -801,11 +803,15 @@ loads and caches the four PNG backdrops, crew and enemy character atlases, and
 the story plates. World exploration uses an opaque, scrolling 256x224
 playfield with district-specific material palettes, recognizable prop
 silhouettes, a fixed 64-pixel party rail, and all three active runners visible
-in formation. The camera follows and clamps inside each map. Encounter,
-Matrix, and dialogue presentation continue to use the authored backdrops while
-their dedicated same-world rebuilds are in progress. Brine Ward, Sump Gardens,
-Cinder Steps, and the Pale Quarter reuse their authored story plates for
-cinematic presentation, while both act breaks use the safehouse plate. The
+in formation. The camera follows and clamps inside each map. Encounters retain
+that composition and district palette, replacing the detached battle frame
+with material cover, doors, hazards, terminals, objectives, full actor
+sprites, and a compact forecast strip. Matrix runs use an embodied circuit
+graph with linked, shape-coded nodes and a persistent operator/program rail.
+Dialogue presentation continues to use the authored backdrops while its
+dedicated rebuild is in progress. Brine Ward, Sump Gardens, Cinder Steps, and
+the Pale Quarter reuse their authored story plates for cinematic presentation,
+while both act breaks use the safehouse plate. The
 native cinematic player adds authored caption pages, subtle camera motion, reduced
 motion, delayed skip, save/resume, replay from the journal, and a readable
 missing-illustration fallback. World movement keeps each runner foot-anchored;

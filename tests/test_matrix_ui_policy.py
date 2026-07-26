@@ -46,7 +46,7 @@ class MatrixUiPolicyTests(unittest.TestCase):
             self.validate(),
             {
                 "fields": 9,
-                "markers": 5,
+                "cues": 5,
                 "active": 5,
                 "hot_load": 1,
                 "costs": 3,
@@ -80,19 +80,19 @@ class MatrixUiPolicyTests(unittest.TestCase):
 
     def test_rejects_missing_active_program_list(self) -> None:
         source = self.sources["render_source"].replace(
-            '"ACTIVE %d M%d/%d"',
-            '"PROGRAM %d M%d/%d"',
+            '"PROGRAMS"',
+            '"SOFTWARE"',
             1,
         )
         with self.assertRaisesRegex(
-            ValueError, "complete color-independent Matrix renderer"
+            ValueError, "complete active-program rail"
         ):
             self.validate(render_source=source)
 
     def test_rejects_hidden_exit_coordinates(self) -> None:
         source = self.sources["render_source"].replace(
-            " EXIT E%d,%d MOVE 1AP",
-            " MOVE 1AP",
+            " LINKS %s EXIT %d,%d",
+            " LINKS %s",
             1,
         )
         with self.assertRaisesRegex(

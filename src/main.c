@@ -3585,7 +3585,7 @@ static int matrix_ui_test(const char *path)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS matrix-ui fields=9 markers=5 active=5+1 costs=3 "
+        "PASS matrix-ui fields=9 cues=5 active=5+1 costs=3 "
         "keyboard=2 controller=15 viewports=2 renders=3 "
         "hashes=%08x/%08x/%08x\n",
         keyboard_hash, controller_hash, workflow_hash);

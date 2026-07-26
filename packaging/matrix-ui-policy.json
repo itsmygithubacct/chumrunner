@@ -15,12 +15,12 @@
   "topology_contract": {
     "columns": 7,
     "rows": 5,
-    "semantic_markers": [
-      "@",
-      "E",
-      "O",
-      "I",
-      "?"
+    "semantic_cues": [
+      "persona-chevron",
+      "exit-arrow",
+      "objective-ring",
+      "ice-cross",
+      "unmapped-cut-square"
     ],
     "link_labels": [
       "U",
@@ -86,21 +86,21 @@
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "6c0ceb87"
+        "crc32": "aa44bbd1"
       },
       {
         "id": "matrix-small-controller",
         "width": 640,
         "height": 400,
         "device": "controller",
-        "crc32": "872f8098"
+        "crc32": "4b18418d"
       },
       {
         "id": "matrix-workflow-controller",
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "2819f5e2"
+        "crc32": "4cd634cc"
       }
     ]
   },
@@ -109,7 +109,7 @@
     "command": "--matrix-ui-test",
     "make_target": "test-matrix-ui",
     "visible_fields": 9,
-    "semantic_markers": 5,
+    "semantic_cues": 5,
     "baseline_active_programs": 5,
     "hot_load_delta": 1,
     "cost_labels": 3,

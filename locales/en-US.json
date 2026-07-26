@@ -6130,9 +6130,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.16s-10s-t-d-10s.a1117bf8f5",
+      "id": "source.16s-8s-t-d-10s.fd4a83dd97",
       "kind": "format",
-      "source": "%.16s / %.10s / T%d %.10s",
+      "source": "%.16s %.8s T%d %.10s",
       "context": "runtime-presentation"
     },
     {
@@ -6211,6 +6211,12 @@
       "id": "source.8-wil-2-resilience.e19f8862b0",
       "kind": "text",
       "source": "8 + WIL*2 + RESILIENCE",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.8s-5s-r-d-cd-d-s.fcad96e0d2",
+      "kind": "format",
+      "source": ">%.8s %.5s R%d CD%d %s",
       "context": "runtime-presentation"
     },
     {
@@ -6538,12 +6544,6 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.act.ee71241ebf",
-      "kind": "text",
-      "source": "ACT",
-      "context": "runtime-presentation"
-    },
-    {
       "id": "source.activation.b15526c9c0",
       "kind": "text",
       "source": "activation",
@@ -6565,12 +6565,6 @@
       "id": "source.active-crew-or-action-points-are-invalid.9b5e0386a1",
       "kind": "text",
       "source": "active crew or action points are invalid",
-      "context": "runtime-presentation"
-    },
-    {
-      "id": "source.active-d-m-d-d.3bbf4bbe21",
-      "kind": "format",
-      "source": "ACTIVE %d M%d/%d",
       "context": "runtime-presentation"
     },
     {
@@ -6796,9 +6790,15 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.ap-d-d-p-d-d-d-d.3bda2f883c",
+      "id": "source.ap-d-d-p-d-d-d-d.2575a58de7",
       "kind": "format",
-      "source": "AP%d/%d P%d/%d+%d D%d/%d TRACE %s %d%%",
+      "source": "AP%d/%d P%d/%d+%d D%d/%d",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.ap-d-tr-03d.ead7563401",
+      "kind": "format",
+      "source": "AP%d TR%03d",
       "context": "runtime-presentation"
     },
     {
@@ -7390,6 +7390,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.black-ice.e7edd769f6",
+      "kind": "text",
+      "source": "BLACK ICE",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.blind-sensors-admit-the-crew-the-objective-leaves.a0e4c1bb86",
       "kind": "text",
       "source": "Blind sensors admit the crew; the objective leaves no alarm trail.",
@@ -7540,9 +7546,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.c-6-6s-c-d.e78df8f90b",
+      "id": "source.c-5s-c-d.e49341bfb7",
       "kind": "format",
-      "source": "%c%-6.6s C%d",
+      "source": "%c%.5s C%d",
       "context": "runtime-presentation"
     },
     {
@@ -7561,12 +7567,6 @@
       "id": "source.c-d-20-20s-s.192ee4c377",
       "kind": "format",
       "source": "%c%d %-20.20s %s",
-      "context": "runtime-presentation"
-    },
-    {
-      "id": "source.c-d-d-links-s-exit-e-d.59567404b0",
-      "kind": "format",
-      "source": "@ %c %d,%d LINKS %s EXIT E%d,%d MOVE 1AP",
       "context": "runtime-presentation"
     },
     {
@@ -8956,6 +8956,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.cover-d-posture-s.55e79776dd",
+      "kind": "format",
+      "source": "COVER %d POSTURE %s",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.cover.2864716a6e",
       "kind": "text",
       "source": "COVER",
@@ -9292,9 +9298,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.d-s-d-d-m-d.02a9f86325",
-      "kind": "format",
-      "source": "%d:%s %d/%d M%d",
+      "id": "source.d.3f39d5c348",
+      "kind": "text",
+      "source": "D",
       "context": "runtime-presentation"
     },
     {
@@ -9307,6 +9313,12 @@
       "id": "source.data-node-did-not-yield-a-file.46030a357d",
       "kind": "text",
       "source": "data node did not yield a file",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.data.c97c29c7a7",
+      "kind": "text",
+      "source": "DATA",
       "context": "runtime-presentation"
     },
     {
@@ -10006,6 +10018,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.entry.6ee9657aa8",
+      "kind": "text",
+      "source": "ENTRY",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.equipment-ownership-trade-or-equipped-item-protection-fa.c96a1c7ea8",
       "kind": "text",
       "source": "equipment ownership, trade, or equipped-item protection failed",
@@ -10141,6 +10159,12 @@
       "id": "source.exit-node-reached-escape-disconnects-voluntarily.ae342ef13d",
       "kind": "text",
       "source": "Exit node reached; Escape disconnects voluntarily.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.exit.3a0931580d",
+      "kind": "text",
+      "source": "EXIT",
       "context": "runtime-presentation"
     },
     {
@@ -10546,6 +10570,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.gate.dd3bfe5f7d",
+      "kind": "text",
+      "source": "GATE",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.generated-matrix-objective-did-not-use-common-evaluator.13a699b4f3",
       "kind": "text",
       "source": "generated Matrix objective did not use common evaluator",
@@ -10756,12 +10786,6 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.hostiles.185edebb70",
-      "kind": "text",
-      "source": "HOSTILES",
-      "context": "runtime-presentation"
-    },
-    {
       "id": "source.hp-d-d-stun-d-d-cyber-d.89f4772da1",
       "kind": "format",
       "source": "HP %d/%d STUN %d/%d CYBER %d/%d MAGIC %d // %s // L%d %s",
@@ -10783,6 +10807,12 @@
       "id": "source.ice-fixture-failed.02bfda5c36",
       "kind": "text",
       "source": "ICE fixture failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.ice.da6ac2e606",
+      "kind": "text",
+      "source": "ICE",
       "context": "runtime-presentation"
     },
     {
@@ -11257,12 +11287,6 @@
       "id": "source.known-prepare.dcb43a2270",
       "kind": "text",
       "source": "KNOWN/PREPARE",
-      "context": "runtime-presentation"
-    },
-    {
-      "id": "source.l-d.1ba2b38b5d",
-      "kind": "format",
-      "source": "L%d",
       "context": "runtime-presentation"
     },
     {
@@ -11956,6 +11980,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.mem-02d-02d.e325638a7e",
+      "kind": "format",
+      "source": "MEM %02d/%02d",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.mid-run-load-fixture-failed.cc6301a144",
       "kind": "text",
       "source": "mid-run load fixture failed",
@@ -12109,6 +12139,12 @@
       "id": "source.move-one.1d170083eb",
       "kind": "text",
       "source": "MOVE ONE",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.move-wasd-aim-enter-target-6.d72c41d0ce",
+      "kind": "text",
+      "source": "MOVE WASD AIM ENTER TARGET 6",
       "context": "runtime-presentation"
     },
     {
@@ -12304,6 +12340,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.node-9s-d-d-links-s-exit-d.cdeaee247f",
+      "kind": "format",
+      "source": "NODE %.9s %d,%d LINKS %s EXIT %d,%d",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.node-c-d-d-ap-d-trace-d.cab44f794f",
       "kind": "format",
       "source": "Node %c %d,%d // AP %d // trace %d%%.",
@@ -12400,15 +12442,15 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.o-obj-i-ice.93467e2585",
-      "kind": "text",
-      "source": "O OBJ I ICE",
+      "id": "source.obj-6s.a27a53a8d4",
+      "kind": "format",
+      "source": "OBJ %.6s",
       "context": "runtime-presentation"
     },
     {
-      "id": "source.obj-s-s-ice-10s-d-b-d.372bd54902",
+      "id": "source.obj-8s-6s-ice-6s-d-b-d.0a4a7a9d8a",
       "kind": "format",
-      "source": "OBJ %s>%s ICE %.10s:%d B%d S%d/%d",
+      "source": "OBJ %.8s>%.6s ICE %.6s:%d B%d",
       "context": "runtime-presentation"
     },
     {
@@ -12427,6 +12469,12 @@
       "id": "source.objective-zone-interaction-did-not-finish-the-tactical.adb41ec78d",
       "kind": "text",
       "source": "objective-zone interaction did not finish the tactical route",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.objective.77a8599f65",
+      "kind": "text",
+      "source": "OBJECTIVE",
       "context": "runtime-presentation"
     },
     {
@@ -12460,12 +12508,6 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.ok.565339bc4d",
-      "kind": "text",
-      "source": "OK",
-      "context": "runtime-presentation"
-    },
-    {
       "id": "source.onboarding-stepped-back.cd0b4c0611",
       "kind": "text",
       "source": "Onboarding stepped back.",
@@ -12481,6 +12523,12 @@
       "id": "source.operate.3979e29159",
       "kind": "text",
       "source": "OPERATE",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.operator.b4da217345",
+      "kind": "text",
+      "source": "OPERATOR",
       "context": "runtime-presentation"
     },
     {
@@ -12685,6 +12733,12 @@
       "id": "source.p-esc-close-prepared-loadouts-persist-into-matrix.0f87625b41",
       "kind": "text",
       "source": "P/ESC CLOSE // PREPARED LOADOUTS PERSIST INTO MATRIX RUNS.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.p.5c62e091b8",
+      "kind": "text",
+      "source": "P",
       "context": "runtime-presentation"
     },
     {
@@ -13168,6 +13222,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.programs.932e6cbdc0",
+      "kind": "text",
+      "source": "PROGRAMS",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.progression-acquisition-rejection-setup-failed.5c58d2055d",
       "kind": "text",
       "source": "progression acquisition rejection setup failed",
@@ -13324,15 +13384,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.r-d-ap-d-cvr-d-s-n.315c9964e6",
+      "id": "source.r-02d-ap-d.511af350b2",
       "kind": "format",
-      "source": "R%d AP%d CVR%d %s N%d %s",
-      "context": "runtime-presentation"
-    },
-    {
-      "id": "source.r-d-ap-d-d-s.18b04dd3d5",
-      "kind": "format",
-      "source": "R%d AP%d/%d %s",
+      "source": "R%02d AP%d",
       "context": "runtime-presentation"
     },
     {
@@ -13894,6 +13948,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.round-d-ap-d-alert-s-noise-d.6369dc23d0",
+      "kind": "format",
+      "source": "ROUND %d AP%d ALERT %s NOISE %d",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.route-blocked.4b7eabdadb",
       "kind": "text",
       "source": "route blocked",
@@ -13963,6 +14023,12 @@
       "id": "source.run-the-common-drill-with-1-combat-2.52d87f9322",
       "kind": "text",
       "source": "Run the common drill with 1 Combat, 2 Matrix, or 3 Magic.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.run1ap-load-dap-mem-d-d-store-d.1755d3b0c1",
+      "kind": "format",
+      "source": "RUN1AP LOAD%dAP MEM%d/%d STORE%d/%d",
       "context": "runtime-presentation"
     },
     {
@@ -14143,12 +14209,6 @@
       "id": "source.s-42s-s-r-d-d-d-req.f3ff393f15",
       "kind": "format",
       "source": "%s %.42s // %s R%d D%d // REQ %02x/%02x // OPT %s",
-      "context": "runtime-presentation"
-    },
-    {
-      "id": "source.s-5s-r-d-s-cd-d-run1ap.d033305cb8",
-      "kind": "format",
-      "source": ">%s %.5s R%d %s CD%d RUN1AP LOAD%dAP M%d/%d",
       "context": "runtime-presentation"
     },
     {
@@ -15676,9 +15736,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.sto.12e7d7181d",
-      "kind": "text",
-      "source": "STO",
+      "id": "source.store-02d-02d.f2bc927d15",
+      "kind": "format",
+      "source": "STORE%02d/%02d",
       "context": "runtime-presentation"
     },
     {
@@ -15826,9 +15886,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.t-d-hit-d-dmg-d-d.d0826bcd59",
+      "id": "source.t-d-hit-d-dmg-d-d-ap.5d3f485d68",
       "kind": "format",
-      "source": "T%d HIT %d%% DMG %d-%d",
+      "source": "T%d HIT %d%% DMG %d-%d AP%d",
       "context": "runtime-presentation"
     },
     {
@@ -15907,6 +15967,12 @@
       "id": "source.target-cycling-failed.f560dd709f",
       "kind": "text",
       "source": "target cycling failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.target-d-s-hp-d-d-m-d.d0f8c81e23",
+      "kind": "format",
+      "source": "TARGET %d %s HP%d/%d M%d HOSTILES %d",
       "context": "runtime-presentation"
     },
     {
@@ -16393,6 +16459,18 @@
       "id": "source.toggle.d2c4b7798d",
       "kind": "text",
       "source": "TOGGLE",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.trace-03d.e9e4d395a2",
+      "kind": "format",
+      "source": "TRACE %03d",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.trace-9s-d-move-1ap.9bcae4b385",
+      "kind": "format",
+      "source": "TRACE %.9s %d%% MOVE 1AP",
       "context": "runtime-presentation"
     },
     {
@@ -17173,12 +17251,6 @@
       "id": "source.world.d7b0bbea3a",
       "kind": "text",
       "source": "WORLD",
-      "context": "runtime-presentation"
-    },
-    {
-      "id": "source.you-e-exit.f8d0bcad62",
-      "kind": "text",
-      "source": "@ YOU E EXIT",
       "context": "runtime-presentation"
     },
     {

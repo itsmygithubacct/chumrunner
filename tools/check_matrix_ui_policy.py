@@ -39,7 +39,13 @@ VISIBLE_FIELDS = [
 TOPOLOGY = {
     "columns": 7,
     "rows": 5,
-    "semantic_markers": ["@", "E", "O", "I", "?"],
+    "semantic_cues": [
+        "persona-chevron",
+        "exit-arrow",
+        "objective-ring",
+        "ice-cross",
+        "unmapped-cut-square",
+    ],
     "link_labels": ["U", "R", "D", "L"],
     "current_node_is_color_independent": True,
     "exit_coordinates_are_explicit": True,
@@ -86,21 +92,21 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "6c0ceb87",
+        "crc32": "aa44bbd1",
     },
     {
         "id": "matrix-small-controller",
         "width": 640,
         "height": 400,
         "device": "controller",
-        "crc32": "872f8098",
+        "crc32": "4b18418d",
     },
     {
         "id": "matrix-workflow-controller",
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "2819f5e2",
+        "crc32": "4cd634cc",
     },
 ]
 NATIVE = {
@@ -108,7 +114,7 @@ NATIVE = {
     "command": "--matrix-ui-test",
     "make_target": "test-matrix-ui",
     "visible_fields": 9,
-    "semantic_markers": 5,
+    "semantic_cues": 5,
     "baseline_active_programs": 5,
     "hot_load_delta": 1,
     "cost_labels": 3,
@@ -118,14 +124,14 @@ NATIVE = {
     "render_fixtures": 3,
 }
 EXPECTED_OUTPUT = (
-    "PASS matrix-ui fields=9 markers=5 active=5+1 costs=3 "
+    "PASS matrix-ui fields=9 cues=5 active=5+1 costs=3 "
     "keyboard=2 controller=15 viewports=2 renders=3 "
-    "hashes=6c0ceb87/872f8098/2819f5e2\n"
+    "hashes=aa44bbd1/4b18418d/4cd634cc\n"
 )
 HASH_MACROS = {
-    "GAME_EXPECTED_MATRIX_UI_KEYBOARD_CRC": "6c0ceb87",
-    "GAME_EXPECTED_MATRIX_UI_CONTROLLER_CRC": "872f8098",
-    "GAME_EXPECTED_MATRIX_UI_WORKFLOW_CRC": "2819f5e2",
+    "GAME_EXPECTED_MATRIX_UI_KEYBOARD_CRC": "aa44bbd1",
+    "GAME_EXPECTED_MATRIX_UI_CONTROLLER_CRC": "4b18418d",
+    "GAME_EXPECTED_MATRIX_UI_WORKFLOW_CRC": "4cd634cc",
 }
 SUPPORT_PATHS = (
     "docs/matrix-ui.md",
@@ -292,23 +298,51 @@ def validate(
     draw_body = function_body(
         render_source, "static void draw_matrix("
     )
+    node_body = function_body(
+        render_source, "static void draw_matrix_node_shape("
+    )
+    rail_body = function_body(
+        render_source, "static void draw_matrix_rail("
+    )
     require_tokens(
         draw_body,
         (
-            '"ACTIVE %d M%d/%d"',
-            '"%c%-6.6s C%d"',
-            "'@'",
-            '"@ YOU E EXIT"',
-            '"O OBJ I ICE"',
-            "(mapped && node != '#' ? node : '?')",
-            '"@ %c %d,%d LINKS %s EXIT E%d,%d MOVE 1AP"',
-            '"AP%d/%d P%d/%d+%d D%d/%d TRACE %s %d%%"',
-            '">%s %.5s R%d %s CD%d RUN1AP LOAD%dAP M%d/%d"',
-            '"OBJ %s>%s ICE %.10s:%d B%d S%d/%d"',
+            "draw_matrix_node_shape(",
+            "matrix_node_center_x(",
+            "matrix_node_center_y(",
+            '"NODE %.9s %d,%d LINKS %s EXIT %d,%d"',
+            '"AP%d/%d P%d/%d+%d D%d/%d"',
+            '"TRACE %.9s %d%% MOVE 1AP"',
+            '">%.8s %.5s R%d CD%d %s"',
+            '"RUN1AP LOAD%dAP MEM%d/%d STORE%d/%d"',
+            '"OBJ %.8s>%.6s ICE %.6s:%d B%d"',
             "operator->active_program_mask",
             "game_matrix_node_mapped(game, x, y)",
         ),
         "complete color-independent Matrix renderer",
+    )
+    require_tokens(
+        node_body,
+        (
+            "if (!mapped)",
+            "case 'E':",
+            "case 'O':",
+            "case 'I':",
+            "case 'X':",
+            "if (current)",
+        ),
+        "shape-coded Matrix topology",
+    )
+    require_tokens(
+        rail_body,
+        (
+            '"PROGRAMS"',
+            '"%c%.5s C%d"',
+            "operator->active_program_mask",
+            '"MEM %02d/%02d"',
+            '"STORE%02d/%02d"',
+        ),
+        "complete active-program rail",
     )
 
     move_body = function_body(
@@ -377,7 +411,7 @@ def validate(
             "CHUM_PROGRAM_SIPHON",
             '"LOAD PROGRAM"',
             "controller_presses != 15",
-            "PASS matrix-ui fields=9 markers=5 active=5+1 costs=3 ",
+            "PASS matrix-ui fields=9 cues=5 active=5+1 costs=3 ",
         ),
         "native Matrix UI replay",
     )
@@ -423,8 +457,8 @@ def validate(
     require_tokens(
         document,
         (
-            "7x5 map",
-            "`@` for the current node",
+            "7x5 node graph",
+            "persona chevron",
             "`MOVE 1AP`",
             "lists every active program",
             "640x400",
@@ -456,7 +490,7 @@ def validate(
     )
     return {
         "fields": len(VISIBLE_FIELDS),
-        "markers": len(TOPOLOGY["semantic_markers"]),
+        "cues": len(TOPOLOGY["semantic_cues"]),
         "active": int(PROGRAMS["baseline_active_programs"]),
         "hot_load": int(PROGRAMS["hot_load_delta"]),
         "costs": len(PROGRAMS["cost_labels"]),
@@ -568,7 +602,7 @@ def main() -> int:
     print(
         "PASS matrix-ui-policy "
         f"fields={result['fields']} "
-        f"markers={result['markers']} "
+        f"cues={result['cues']} "
         f"active={result['active']}+{result['hot_load']} "
         f"costs={result['costs']} "
         f"keyboard={result['keyboard']} "

@@ -144,12 +144,12 @@ EXPECTED_GOLDENS = [
     {
         "id": "tactical-symbols",
         "size": [960, 540],
-        "crc32": "cb3380b0",
+        "crc32": "1c5e5136",
     },
     {
         "id": "reduced-effects",
         "size": [960, 540],
-        "crc32": "3bc065f2",
+        "crc32": "94a2e263",
     },
 ]
 EXPECTED_AUTOMATED = {
