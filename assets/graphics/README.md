@@ -14,11 +14,21 @@ materials. Every district row uses no more than fourteen colors. No resize or
 chroma pass occurs between that source program and the runtime atlas. `make
 native-environment` reproduces it, and `make test-graphics` rejects byte drift.
 
+`atlases/matrix-native.png` follows the same final-resolution rule. The
+project-owned `tools/generate_native_matrix.py` draws a transparent 384×128
+sheet containing eight 48×64 node monuments and eight actor cells: five ICE
+families, idle and action persona poses, and an ICE defeat pose. The sheet
+uses no more than sixteen colors including transparency and reaches the
+runtime without a resize or chroma pass. `make native-matrix` reproduces it.
+
 The game loads the PNG backdrops, native eight-district atlas, character
 sheets, and cinematic plates at startup. Every exterior, public interior,
 restricted interior, and mission instance selects the material row owned by
-its district. The native cinematic player combines each plate with authored
-caption pages and camera timing. Collision-authoritative map geometry and
+its district. On load, the cinematic player samples every 1280×720 plate into
+a 320×180, 32-color runtime image with deterministic ordered texture. Caption
+pages and nearest-neighbor camera timing are composed over that fixed image.
+An eighteen-tick opening bridge retracts the live gameplay party rail and is
+omitted in reduced-motion mode. Collision-authoritative map geometry and
 semantic props remain layered with the district art so movement and state stay
 legible. Both gameplay and cinematics retain readable fallback rendering when
 packaged images are unavailable.

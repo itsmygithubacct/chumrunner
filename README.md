@@ -179,8 +179,11 @@ does not own game data or runtime logic.
 - The Matrix interface defaults to a forward-perspective stage with an
   embodied persona, directional link portals, node-specific architecture,
   role-coded program implements, five visibly distinct ICE forms, blocking
-  barriers, and trace scans. The shape-coded 7x5 topology is now an optional,
-  zero-AP map overlay opened with `M` or the controller command strip.
+  barriers, and trace scans. Eight node monuments, five ICE forms, idle/action
+  persona poses, and an ICE defeat pose occupy a reproducible sixteen-cell
+  final-resolution atlas with a sixteen-color ceiling. The shape-coded 7x5
+  topology is an optional, zero-AP map overlay opened with `M` or the
+  controller command strip.
   Explicit link and exit coordinates accompany a complete active program rail
   with per-program cooldowns. Turn rows expose persona, shield, deck
   condition, trace, memory, storage, objective requirements, ICE integrity
@@ -868,8 +871,9 @@ physical review.
 
 `assets/graphics/` contains original pixel-art sheets for crew, enemies,
 high-resolution environment concepts, a final-resolution eight-district
-material atlas, inventory/effects, dialogue portraits, interface components,
-and four encounter backdrops. Generated masters remain under `source/`;
+material atlas, a final-resolution Matrix atlas, inventory/effects, dialogue
+portraits, interface components, and four encounter backdrops. Generated
+masters remain under `source/`;
 chroma-cleaned, grid-exact runtime sheets live under `atlases/`. Each backdrop
 is also exported as a 320x180 PNG and load-ready P6 PPM. Eighteen illustrated
 1280x720 story plates and their stable scene index live under `cinematics/`.
@@ -898,8 +902,10 @@ hostile-role silhouettes, and a compact 34-pixel forecast strip. All ten
 recruitable runners receive stable geometry-based identity details in the
 world and party interfaces. Matrix runs use an embodied,
 forward-perspective linkspace with large directional portals, visible ICE,
-node-family architecture, an optional topology overlay, and a persistent
-operator/program rail.
+node-family architecture, stepped pixel strata, an optional topology overlay,
+and a persistent operator/program rail. Eight native node monuments, five ICE
+families, and two persona poses are drawn from exact 48x64 cells rather than
+being resized into the stage.
 Dialogue owns the complete 320×240 frame with a portrait-led identity block;
 speakers without an authored portrait receive a deterministic
 speaker-specific dossier likeness rather than a generic placeholder. Its
@@ -909,9 +915,13 @@ use the same full-frame visual language with purpose-built runner, loadout,
 store, service, and terminal identities. Brine Ward, Sump Gardens, Cinder
 Steps, and the Pale Quarter reuse their authored story plates for cinematic
 presentation, while both act breaks use the safehouse plate. The
-native cinematic player adds authored caption pages, subtle camera motion, reduced
-motion, delayed skip, save/resume, replay from the journal, and a readable
-missing-illustration fallback. World movement keeps each runner foot-anchored;
+native cinematic player converts every story plate into a deterministic
+320x180, 32-color runtime image before adding authored caption pages and
+nearest-neighbor camera motion. An eighteen-tick entry bridge retracts the
+live party rail into the story frame; reduced-motion mode omits that bridge.
+The player also supports delayed skip, save/resume, journal replay, and a
+readable missing-illustration fallback. World movement keeps each runner
+foot-anchored;
 Rook's walk-pose legs register beneath a stable torso, and his single back pose
 alternates only its lower-body region so his sword and coat no longer jump
 from side to side. The deterministic renderer remains the gameplay and
@@ -919,7 +929,8 @@ missing-asset fallback.
 `CHUMRUNNER_ASSET_ROOT` can point at an alternate package root.
 
 `make test-graphics` verifies dimensions, alpha contracts, grid labels,
-provenance, safe paths, and every SHA-256 in the graphics manifest. The cinema
+provenance, safe paths, native environment and Matrix regeneration, and every
+SHA-256 in the graphics manifest. The cinema
 builder separately validates every indexed story plate, trigger link, declared
 dimension, and checksum. Release archives include the manifest, cleaned
 atlases, runtime bitmaps, and cinematic plates, but omit the larger authoring

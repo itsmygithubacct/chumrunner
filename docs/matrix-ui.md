@@ -9,11 +9,21 @@ visible; the lower rows preserve exact costs and state.
 
 ## Embodied stage
 
-The persona occupies the foreground as a complete silhouette with a head,
-torso, arms, legs, shadow, shield field, and selected-program implement. Its
-idle motion is deterministic and becomes a stable pose in reduced-motion mode.
-An executing program travels from the persona toward active ICE or the linked
-node instead of appearing only as text.
+The stage owns a transparent 384x128 native atlas divided into sixteen 48x64
+final-resolution cells. Its first row contains eight node monuments; its
+second row contains five ICE families, idle and executing persona poses, and
+an ICE defeat pose. The checked-in atlas is produced byte-for-byte by
+`tools/generate_native_matrix.py`, uses at most sixteen colors including
+transparency, and is drawn without an intermediate resize. Perspective
+planes, stepped towers, floor clusters, portals, meters, and trace lines are
+then composed around those hard pixel silhouettes.
+
+The persona occupies the foreground as a complete authored silhouette with a
+head, torso, arms, legs, shadow, shield field, and selected-program implement.
+Execution selects a separate action pose. Idle motion is deterministic and
+becomes a stable pose in reduced-motion mode. An executing program travels
+from the persona toward active ICE or the linked node instead of appearing
+only as text.
 
 Each current-node family changes the stage architecture:
 
@@ -94,4 +104,6 @@ Run `make test-matrix-ui` to generate and verify:
 The native replay verifies both input paths, device-specific prompts, all nine
 required UI field groups, seven semantic cues, the active-program list, the
 three action-cost labels, a zero-cost map toggle, and three render fixtures.
-The release gate repeats the replay from the packaged executable.
+The policy also locks all sixteen native art cells, their grid, generator,
+palette ceiling, manifest digest, and renderer wiring. The release gate
+repeats the replay from the packaged executable.

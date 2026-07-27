@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -23,6 +24,7 @@ ROOT_KEYS = {
     "program_contract",
     "resource_contract",
     "input_contract",
+    "native_art_contract",
     "render_contract",
     "native_test",
 }
@@ -100,27 +102,44 @@ INPUT = {
     "controller_presses": 21,
     "device_specific_prompts": True,
 }
+NATIVE_ART = {
+    "atlas_id": "matrix-native",
+    "path": "assets/graphics/atlases/matrix-native.png",
+    "generator": "tools/generate_native_matrix.py",
+    "sha256":
+        "b73c9decefb44215e2eab871ddbdaa9241d84ea8d74bae86435723472404df19",
+    "columns": 8,
+    "rows": 2,
+    "width": 384,
+    "height": 128,
+    "cell_width": 48,
+    "cell_height": 64,
+    "node_cells": 8,
+    "actor_cells": 8,
+    "max_colors": 16,
+    "final_resolution": True,
+}
 RENDERS = [
     {
         "id": "matrix-small-keyboard",
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "05226e8f",
+        "crc32": "240195c1",
     },
     {
         "id": "matrix-small-controller",
         "width": 640,
         "height": 400,
         "device": "controller",
-        "crc32": "b524846e",
+        "crc32": "94077f20",
     },
     {
         "id": "matrix-workflow-controller",
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "0ef74916",
+        "crc32": "319144a7",
     },
 ]
 NATIVE = {
@@ -140,12 +159,12 @@ NATIVE = {
 EXPECTED_OUTPUT = (
     "PASS matrix-ui fields=9 cues=7 active=5+1 costs=3 "
     "keyboard=4 controller=21 viewports=2 renders=3 "
-    "hashes=05226e8f/b524846e/0ef74916\n"
+    "hashes=240195c1/94077f20/319144a7\n"
 )
 HASH_MACROS = {
-    "GAME_EXPECTED_MATRIX_UI_KEYBOARD_CRC": "05226e8f",
-    "GAME_EXPECTED_MATRIX_UI_CONTROLLER_CRC": "b524846e",
-    "GAME_EXPECTED_MATRIX_UI_WORKFLOW_CRC": "0ef74916",
+    "GAME_EXPECTED_MATRIX_UI_KEYBOARD_CRC": "240195c1",
+    "GAME_EXPECTED_MATRIX_UI_CONTROLLER_CRC": "94077f20",
+    "GAME_EXPECTED_MATRIX_UI_WORKFLOW_CRC": "319144a7",
 }
 SUPPORT_PATHS = (
     "docs/matrix-ui.md",
@@ -253,6 +272,9 @@ def validate(
     package_source: str,
     provenance: object,
     ci_source: str,
+    graphics_manifest: object,
+    matrix_generator: str,
+    matrix_atlas_sha256: str,
 ) -> dict[str, int]:
     checked = exact_object(policy, ROOT_KEYS, "Matrix UI policy")
     if checked["schema_version"] != 1:
@@ -283,6 +305,63 @@ def validate(
         checked["input_contract"], set(INPUT), "input contract"
     ) != INPUT:
         fail("input contract differs")
+    if exact_object(
+        checked["native_art_contract"],
+        set(NATIVE_ART),
+        "native art contract",
+    ) != NATIVE_ART:
+        fail("native art contract differs")
+    if not isinstance(graphics_manifest, dict):
+        fail("graphics manifest must be an object")
+    manifest = graphics_manifest
+    atlases = manifest["atlases"]
+    if not isinstance(atlases, list):
+        fail("graphics manifest atlases must be a list")
+    matrix_entries = [
+        entry for entry in atlases
+        if isinstance(entry, dict) and
+        entry.get("id") == NATIVE_ART["atlas_id"]
+    ]
+    if len(matrix_entries) != 1:
+        fail("graphics manifest must contain one native Matrix atlas")
+    matrix_entry = matrix_entries[0]
+    if (
+        matrix_entry.get("path") != NATIVE_ART["path"]
+        or matrix_entry.get("source") != NATIVE_ART["generator"]
+        or matrix_entry.get("sha256") != NATIVE_ART["sha256"]
+        or matrix_entry.get("alpha_required") is not True
+        or matrix_entry.get("grid") != {
+            "columns": NATIVE_ART["columns"],
+            "rows": NATIVE_ART["rows"],
+            "width": NATIVE_ART["width"],
+            "height": NATIVE_ART["height"],
+            "cell_width": NATIVE_ART["cell_width"],
+            "cell_height": NATIVE_ART["cell_height"],
+        }
+        or matrix_entry.get("row_labels") != [
+            "node-architecture",
+            "matrix-actors",
+        ]
+        or not isinstance(matrix_entry.get("column_labels"), list)
+        or len(matrix_entry["column_labels"]) != 8
+    ):
+        fail("native Matrix manifest entry differs")
+    if matrix_atlas_sha256 != NATIVE_ART["sha256"]:
+        fail("native Matrix atlas digest differs")
+    require_tokens(
+        matrix_generator,
+        (
+            "CELL_WIDTH = 48",
+            "CELL_HEIGHT = 64",
+            "COLUMNS = 8",
+            "ROWS = 2",
+            "NODE_DRAWERS = (",
+            "ACTOR_DRAWERS = (",
+            '"--check"',
+            "colors<=16",
+        ),
+        "native Matrix generator",
+    )
     render_contract = exact_object(
         checked["render_contract"],
         {"unique_viewports", "renders"},
@@ -335,6 +414,9 @@ def validate(
     ice_body = function_body(
         render_source, "static void draw_matrix_ice_actor("
     )
+    architecture_body = function_body(
+        render_source, "static void draw_matrix_node_architecture("
+    )
     overlay_body = function_body(
         render_source, "static void draw_matrix_topology_overlay("
     )
@@ -376,6 +458,8 @@ def validate(
     require_tokens(
         persona_body,
         (
+            "matrix_art_cell(action ? 6 : 5, 1, &actor)",
+            "ki_td_soft_rgba_pixel_art(",
             "draw_matrix_program_icon(",
             "game->matrix_shield > 0",
             "game->special_feedback.kind ==",
@@ -386,6 +470,8 @@ def validate(
     require_tokens(
         ice_body,
         (
+            "matrix_art_cell(column, 1, &actor)",
+            "ki_td_soft_rgba_pixel_art(",
             "CHUM_ICE_PROBE",
             "CHUM_ICE_BLOCKER",
             "CHUM_ICE_ATTACK",
@@ -393,6 +479,15 @@ def validate(
             "CHUM_ICE_BLACK",
         ),
         "embodied Matrix ICE families",
+    )
+    require_tokens(
+        architecture_body,
+        (
+            "matrix_node_art_column(node)",
+            "matrix_art_cell(column, 0, &architecture)",
+            "ki_td_soft_rgba_pixel_art(",
+        ),
+        "native Matrix node architecture",
     )
     require_tokens(
         overlay_body,
@@ -617,6 +712,8 @@ def validate(
         "controller": int(INPUT["controller_presses"]),
         "viewports": int(render_contract["unique_viewports"]),
         "renders": len(RENDERS),
+        "art_cells": int(NATIVE_ART["node_cells"]) +
+                     int(NATIVE_ART["actor_cells"]),
         "archive_support": len(SUPPORT_PATHS),
     }
 
@@ -690,6 +787,17 @@ def load_inputs(root: Path) -> dict[str, object]:
         "ci_source": (
             root / ".github/workflows/ci.yml"
         ).read_text(encoding="utf-8"),
+        "graphics_manifest": json.loads(
+            (root / "assets/graphics/manifest.json").read_text(
+                encoding="utf-8"
+            )
+        ),
+        "matrix_generator": (
+            root / "tools/generate_native_matrix.py"
+        ).read_text(encoding="utf-8"),
+        "matrix_atlas_sha256": hashlib.sha256(
+            (root / "assets/graphics/atlases/matrix-native.png").read_bytes()
+        ).hexdigest(),
     }
 
 
@@ -728,6 +836,7 @@ def main() -> int:
         f"controller={result['controller']} "
         f"viewports={result['viewports']} "
         f"renders={result['renders']} "
+        f"art-cells={result['art_cells']} "
         f"archive-support={result['archive_support']}"
     )
     return 0

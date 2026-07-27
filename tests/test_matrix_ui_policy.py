@@ -54,6 +54,7 @@ class MatrixUiPolicyTests(unittest.TestCase):
                 "controller": 21,
                 "viewports": 2,
                 "renders": 3,
+                "art_cells": 16,
                 "archive_support": 2,
             },
         )
@@ -89,6 +90,29 @@ class MatrixUiPolicyTests(unittest.TestCase):
         changed["render_contract"]["renders"][0]["crc32"] = "00000000"
         with self.assertRaisesRegex(ValueError, "render contract"):
             self.validate(changed)
+
+    def test_rejects_native_art_contract_drift(self) -> None:
+        changed = copy.deepcopy(self.policy)
+        changed["native_art_contract"]["max_colors"] = 32
+        with self.assertRaisesRegex(ValueError, "native art contract"):
+            self.validate(changed)
+
+    def test_rejects_native_atlas_digest_drift(self) -> None:
+        with self.assertRaisesRegex(
+            ValueError, "native Matrix atlas digest"
+        ):
+            self.validate(matrix_atlas_sha256="0" * 64)
+
+    def test_rejects_unwired_native_persona(self) -> None:
+        source = self.sources["render_source"].replace(
+            "matrix_art_cell(action ? 6 : 5, 1, &actor)",
+            "matrix_art_cell(5, 1, &actor)",
+            1,
+        )
+        with self.assertRaisesRegex(
+            ValueError, "embodied Matrix persona"
+        ):
+            self.validate(render_source=source)
 
     def test_rejects_missing_active_program_list(self) -> None:
         source = self.sources["render_source"].replace(

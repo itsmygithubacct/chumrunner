@@ -117,7 +117,7 @@ RENDERS = [
         "id": "cooldown",
         "width": 960,
         "height": 540,
-        "crc32": "c8d55cc9",
+        "crc32": "7a224d9d",
     },
     {
         "id": "impact-reaction",
@@ -213,7 +213,7 @@ HASH_MACROS = {
     "GAME_EXPECTED_SPELL_RESIST_RENDER_CRC": "de45d397",
     "GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC": "34bb7659",
     "GAME_EXPECTED_CYBERWARE_RENDER_CRC": "fcec7ea2",
-    "GAME_EXPECTED_COOLDOWN_RENDER_CRC": "c8d55cc9",
+    "GAME_EXPECTED_COOLDOWN_RENDER_CRC": "7a224d9d",
     "GAME_EXPECTED_IMPACT_REACTION_RENDER_CRC": "26abf5b5",
     "GAME_EXPECTED_RELOAD_RENDER_CRC": "bdb66274",
     "GAME_EXPECTED_SUPPORT_RENDER_CRC": "78e49cff",
