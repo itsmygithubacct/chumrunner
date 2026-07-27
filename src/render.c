@@ -157,7 +157,7 @@ static bool environment_cell(int column, int row, ki_td_rgba8 *image)
     kilix_asset_region region;
     if (image) *image = (ki_td_rgba8){0};
     if (!image || column < 0 || column >= 8 ||
-        row < 0 || row >= 4)
+        row < 0 || row >= 1)
         return false;
     region = kilix_asset_atlas_cell(
         &game_environment_atlas, (uint32_t)column, (uint32_t)row);
@@ -469,19 +469,19 @@ bool game_graphics_init(void)
         }
     }
     environment = kilix_asset_manifest_find_atlas(
-        &game_graphics_manifest, "environment");
+        &game_graphics_manifest, "null-market-native");
     if (!environment || environment->columns != 8u ||
-        environment->rows != 4u || environment->width != 1776u ||
-        environment->height != 888u ||
-        environment->cell_width != CHARACTER_CELL ||
-        environment->cell_height != CHARACTER_CELL ||
+        environment->rows != 1u || environment->width != 256u ||
+        environment->height != 32u ||
+        environment->cell_width != WORLD_TILE_SIZE ||
+        environment->cell_height != WORLD_TILE_SIZE ||
         kilix_asset_resolve(&locator, environment->path, path,
                             sizeof path) != KILIX_ASSET_OK ||
         kilix_asset_cache_load_png(
             &game_graphics_cache, path, &limits,
             &game_environment) != KILIX_ASSET_OK ||
         !kilix_asset_atlas_init_grid(
-            &game_environment_atlas, game_environment, 8u, 4u)) {
+            &game_environment_atlas, game_environment, 8u, 1u)) {
         game_graphics_shutdown();
         return false;
     }

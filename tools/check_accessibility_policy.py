@@ -139,9 +139,9 @@ EXPECTED_FEATURES = {
     },
 }
 EXPECTED_GOLDENS = [
-    {"id": "small", "size": [640, 400], "crc32": "9e9c504c"},
-    {"id": "medium", "size": [960, 540], "crc32": "fc9a92e0"},
-    {"id": "large", "size": [1280, 800], "crc32": "86f4dd27"},
+    {"id": "small", "size": [640, 400], "crc32": "80f3b05f"},
+    {"id": "medium", "size": [960, 540], "crc32": "ba62fa47"},
+    {"id": "large", "size": [1280, 800], "crc32": "45939903"},
     {
         "id": "tactical-symbols",
         "size": [960, 540],
@@ -384,6 +384,7 @@ def validate(
             "game_accessibility_visible_characters(",
             "draw_world_prop(",
             "environment_cell(",
+            '"null-market-native"',
             "draw_null_market_environment_tile(",
             "draw_null_market_ambient_layer(",
             "draw_null_market_foreground_layer(",
@@ -408,7 +409,9 @@ def validate(
         (
             "ACCESSIBILITY_POLICY :=",
             "ACCESSIBILITY_CHECKER :=",
+            "NATIVE_ENVIRONMENT_GENERATOR :=",
             "test-accessibility:",
+            "native-environment:",
             "accessibility-policy:",
             "$(ACCESSIBILITY_CHECKER)",
             "./$(BIN) --accessibility-test build/accessibility",

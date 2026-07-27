@@ -158,6 +158,7 @@ AUDIO_OUTPUT_DIR := assets/audio/core/$(AUDIO_STYLE)
 AUDIO_MANIFEST := $(AUDIO_OUTPUT_DIR)/manifest.json
 AUDIO_LEDGER := assets/audio/source-provenance.json
 GRAPHICS_MANIFEST := assets/graphics/manifest.json
+NATIVE_ENVIRONMENT_GENERATOR := tools/generate_native_environment.py
 
 all: $(BIN)
 
@@ -452,8 +453,12 @@ test-audio:
 		-m kilix_game_tools validate-audio $(AUDIO_MANIFEST) $(AUDIO_LEDGER)
 
 test-graphics:
+	$(PYTHON) $(NATIVE_ENVIRONMENT_GENERATOR) --check
 	PYTHONPATH="$(KILIX_GAME_TOOLS_PYTHONPATH)" $(PYTHON) \
 		-m kilix_game_tools validate-graphics $(GRAPHICS_MANIFEST)
+
+native-environment:
+	$(PYTHON) $(NATIVE_ENVIRONMENT_GENERATOR)
 
 test-provenance:
 	$(PYTHON) $(PROVENANCE_CHECKER) $(PROVENANCE_POLICY) --source-root .
@@ -767,7 +772,7 @@ clean:
 
 
 .PHONY: all test test-headless test-campaign test-campaign-routes test-campaign-cadence test-run-resolutions test-runner-ai test-character-sheet test-special-feedback test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-content-breadth test-combat-choices test-recovery-economy test-special test-matrix test-matrix-ui test-equipment-preview test-conversation-ui test-localization test-release-readiness test-mixed-mode-soak test-dialogue test-save-boundaries test-save-corruption test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-audio-review test-local-telemetry test-fixtures test-content \
-	test-audio test-graphics test-link audio audio-check adaptive-audio adaptive-audio-check test-shared test-clang sanitize \
+	test-audio test-graphics test-link audio audio-check adaptive-audio adaptive-audio-check native-environment test-shared test-clang sanitize \
 	test-provenance authoring-gate profile profile-complete compatibility \
 	content-schema save-boundary-policy save-corruption-policy failure-recovery-matrix \
 	archetype-route-matrix advancement-policy world-topology-policy area-action-policy loyalty-policy roster-consequence-policy runner-loadout-policy combat-choice-policy recovery-economy-policy campaign-economy-policy inventory-ownership-policy inventory-verbs-policy store-availability-policy acquisition-route-policy stash-lifecycle-policy controller-input-policy accessibility-policy audio-state-policy audio-provenance-policy audio-review-policy local-telemetry-policy campaign-route-policy campaign-cadence-policy run-resolution-policy runner-ai-policy character-sheet-policy special-feedback-policy matrix-ui-policy equipment-preview-policy conversation-ui-policy localization-policy release-readiness-policy mixed-mode-soak-policy content-breadth-policy provenance release-gate dist test-package clean

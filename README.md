@@ -809,9 +809,10 @@ physical review.
 
 ## Graphics pack
 
-`assets/graphics/` contains seven clean-room pixel-art sheets: crew, enemies,
-environment tiles, inventory/effects, dialogue portraits, interface components,
-and four encounter backdrops. Generated masters remain under `source/`;
+`assets/graphics/` contains eight clean-room pixel-art sheets: crew, enemies,
+high-resolution environment concepts, final-resolution Null Market tiles,
+inventory/effects, dialogue portraits, interface components, and four
+encounter backdrops. Generated masters remain under `source/`;
 chroma-cleaned, grid-exact runtime sheets live under `atlases/`. Each backdrop
 is also exported as a 320x180 PNG and load-ready P6 PPM. Eighteen illustrated
 1280x720 story plates and their stable scene index live under `cinematics/`.
@@ -822,7 +823,7 @@ portrait atlases, and the story plates. World exploration uses an opaque,
 scrolling 256x224 playfield with district-specific material palettes,
 recognizable prop
 silhouettes, a fixed 64-pixel party rail, and all three active runners visible
-in formation. Null Market resolves the shipped environment-atlas row directly
+in formation. Null Market resolves a project-generated final-resolution atlas
 onto the native 32-pixel grid: pavement, market frontage, utilities, water,
 crates, safehouse markings, and the fixer sprite form separate scene layers.
 Steam, sign, and water motion freeze under reduced motion, while a foreground

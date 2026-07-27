@@ -59,6 +59,17 @@
       "prompt_brief": "Thirty-two opaque top-down floor, wall, fixture, and prop tiles."
     },
     {
+      "id": "null-market-native",
+      "path": "assets/graphics/atlases/null-market-native.png",
+      "source": "tools/generate_native_environment.py",
+      "sha256": "99376a31d34b37b35cfd1035629fbf61a79d898ff789f52d2fda53eccef108ff",
+      "alpha_required": false,
+      "grid": {"columns": 8, "rows": 1, "width": 256, "height": 32, "cell_width": 32, "cell_height": 32},
+      "row_labels": ["null-market-runtime"],
+      "column_labels": ["floor-cracked", "floor-patched", "market-front", "terminal", "crate-stack", "water", "utility-wall", "door-wall"],
+      "prompt_brief": "Eight original final-resolution Null Market floor, frontage, fixture, prop, water, and wall cells."
+    },
+    {
       "id": "interface",
       "path": "assets/graphics/atlases/interface.png",
       "source": "assets/graphics/source/interface-chroma.png",

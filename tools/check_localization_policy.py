@@ -57,7 +57,7 @@ REQUIRED_CONTROLS = [
     "ui.world.keyboard-controls",
 ]
 CAPTURES = [
-    {"id": "world-small", "crc32": "d592b024"},
+    {"id": "world-small", "crc32": "cbfd5037"},
     {"id": "dialogue-medium", "crc32": "d8b59477"},
     {"id": "terminal-large", "crc32": "23ed5c0e"},
     {"id": "glyph-repertoire", "crc32": "5a467744"},
@@ -88,7 +88,7 @@ EXPECTED_OUTPUT = (
     "PASS localization locale=qps-ploc entries=2890 formats=1 "
     "plural-branches=2 glyphs=95 modes=13 viewports=3 renders=39 "
     "required-draws=13 missing=0 clipped=0 unsupported=0 dynamic=359 "
-    "hashes=d592b024,d8b59477,23ed5c0e,5a467744\n"
+    "hashes=cbfd5037,d8b59477,23ed5c0e,5a467744\n"
 )
 ARCHIVE_PATHS = {
     "docs/localization.md",

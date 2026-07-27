@@ -228,6 +228,16 @@ class AccessibilityPolicyTests(unittest.TestCase):
         ):
             self.validate(render_source=changed)
 
+    def test_rejects_non_native_null_market_atlas(self) -> None:
+        changed = self.render_source.replace(
+            '"null-market-native"',
+            '"environment"',
+        )
+        with self.assertRaisesRegex(
+            ValueError, "accessible rendering evidence is missing"
+        ):
+            self.validate(render_source=changed)
+
     def test_rejects_all_mode_render_walk_removal(self) -> None:
         changed = self.main_source.replace(
             "accessibility_all_mode_render_selftest(",

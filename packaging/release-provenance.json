@@ -202,7 +202,7 @@
           ],
           "equals": false
         },
-        {"path": ["atlases"], "minimum_length": 7}
+        {"path": ["atlases"], "minimum_length": 8}
       ]
     },
     {
