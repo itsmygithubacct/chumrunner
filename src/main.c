@@ -2104,6 +2104,293 @@ static int render_test(const char *path)
     return EXIT_SUCCESS;
 }
 
+static bool capture_physical_actor_fixture(
+    ki_td_soft_renderer *renderer, const char *path,
+    const char *scenario, game_state *game, uint32_t *hash)
+{
+    uint8_t *rgba;
+    if (!renderer || !path || !scenario || !game || !hash ||
+        !game_render(renderer, game))
+        return false;
+    rgba = ki_td_soft_pack_rgba(renderer);
+    if (!rgba) return false;
+    *hash = kilixstate_crc32(rgba, renderer->rgba_size);
+    return write_scenario_render(renderer, path, scenario);
+}
+
+static int physical_actor_test(const char *path)
+{
+    static const char *const direction_scenarios[4] = {
+        "physical-direction-down",
+        "physical-direction-left",
+        "physical-direction-right",
+        "physical-direction-up"
+    };
+    static const char *const runner_scenarios[4] = {
+        "physical-runners-a",
+        "physical-runners-b",
+        "physical-runners-c",
+        "physical-runners-d"
+    };
+    static const char *const hostile_scenarios[4] = {
+        "physical-hostiles-a",
+        "physical-hostiles-b",
+        "physical-hostiles-c",
+        "physical-hostiles-d"
+    };
+    static const int runner_groups[4][CHUM_CREW_COUNT] = {
+        {0, 1, 2},
+        {3, 4, 5},
+        {6, 7, 8},
+        {9, 3, 7}
+    };
+    static const int hostile_archetypes[CHUM_ENEMY_ROLE_COUNT] = {
+        0, 1, 2, 3, 4, 5, 18, 21, 24, 27, 30, 33
+    };
+    static const uint32_t expected[13] = {
+        GAME_EXPECTED_ACTOR_DIRECTION_DOWN_CRC,
+        GAME_EXPECTED_ACTOR_DIRECTION_LEFT_CRC,
+        GAME_EXPECTED_ACTOR_DIRECTION_RIGHT_CRC,
+        GAME_EXPECTED_ACTOR_DIRECTION_UP_CRC,
+        GAME_EXPECTED_RUNNER_CATALOG_A_CRC,
+        GAME_EXPECTED_RUNNER_CATALOG_B_CRC,
+        GAME_EXPECTED_RUNNER_CATALOG_C_CRC,
+        GAME_EXPECTED_RUNNER_CATALOG_D_CRC,
+        GAME_EXPECTED_HOSTILE_CATALOG_A_CRC,
+        GAME_EXPECTED_HOSTILE_CATALOG_B_CRC,
+        GAME_EXPECTED_HOSTILE_CATALOG_C_CRC,
+        GAME_EXPECTED_HOSTILE_CATALOG_D_CRC,
+        GAME_EXPECTED_MARA_ACTOR_CRC
+    };
+    ki_td_soft_renderer renderer = {0};
+    uint32_t hashes[13] = {0};
+    game_state game;
+    int fixture;
+    if (!path || !ki_td_soft_renderer_init(&renderer, 960, 540))
+        return EXIT_FAILURE;
+
+    for (fixture = 0; fixture < 4; ++fixture) {
+        game_init(&game);
+        game.player_x = 9;
+        game.player_y = 4;
+        game.player_facing = (game_player_facing)fixture;
+        game.walk_ticks = 6u;
+        game.walk_phase = (uint32_t)(unsigned int)(fixture * 3);
+        (void)snprintf(
+            game.message, sizeof game.message,
+            "The crew keeps one readable heading through the route.");
+        if (!capture_physical_actor_fixture(
+                &renderer, path, direction_scenarios[fixture],
+                &game, &hashes[fixture])) {
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+    }
+
+    for (fixture = 0; fixture < 4; ++fixture) {
+        int actor;
+        game_init(&game);
+        if (game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER) {
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+        game.active_crew = 0;
+        game.enemy_count = 1;
+        game.target_enemy = 0;
+        game.player_x = 7;
+        game.player_y = 4;
+        game.player_offset_x = 0;
+        game.player_offset_y = 0;
+        game.player_facing =
+            (game_player_facing)(fixture % 4);
+        game.walk_phase = (uint32_t)(unsigned int)(fixture * 3);
+        (void)memset(
+            game.encounter_crew_offset_x, 0,
+            sizeof game.encounter_crew_offset_x);
+        (void)memset(
+            game.encounter_crew_offset_y, 0,
+            sizeof game.encounter_crew_offset_y);
+        (void)memset(
+            game.encounter_enemy_offset_x, 0,
+            sizeof game.encounter_enemy_offset_x);
+        (void)memset(
+            game.encounter_enemy_offset_y, 0,
+            sizeof game.encounter_enemy_offset_y);
+        for (actor = 0; actor < CHUM_CREW_COUNT; ++actor) {
+            int runner_id = runner_groups[fixture][actor];
+            game.crew_runner_ids[actor] = runner_id;
+            game.crew[actor] = game.runner_roster[runner_id];
+            game.crew[actor].runner_state = CHUM_RUNNER_ACTIVE;
+            game.crew[actor].hp = game.crew[actor].max_hp;
+            game.crew[actor].battle_x = 7 + actor * 2;
+            game.crew[actor].battle_y = 4 + actor * 2;
+        }
+        game.enemies[0].archetype = 0;
+        game.enemies[0].hp = game_content_enemy(0)->hp;
+        game.enemies[0].max_hp = game.enemies[0].hp;
+        game.enemies[0].status = CHUM_STATUS_CLEAR;
+        game.enemies[0].surrendered = 0;
+        game.enemies[0].x = 14;
+        game.enemies[0].y = 5;
+        game.encounter_crew_offset_x[1] = -96;
+        game.encounter_crew_offset_y[2] = 96;
+        game.standard_aim_actor = 0;
+        game.standard_aim_target = 0;
+        (void)snprintf(
+            game.message, sizeof game.message,
+            "Every recruited runner keeps a distinct native silhouette.");
+        if (!capture_physical_actor_fixture(
+                &renderer, path, runner_scenarios[fixture],
+                &game, &hashes[4 + fixture])) {
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+    }
+
+    for (fixture = 0; fixture < 4; ++fixture) {
+        int actor;
+        game_init(&game);
+        if (game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER) {
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+        game.active_crew = 0;
+        game.enemy_count = CHUM_ENEMY_MAX;
+        game.target_enemy = 0;
+        game.player_x = 6;
+        game.player_y = 5;
+        game.player_offset_x = 0;
+        game.player_offset_y = 0;
+        game.crew[0].battle_x = 6;
+        game.crew[0].battle_y = 5;
+        game.crew[1].battle_x = 5;
+        game.crew[1].battle_y = 7;
+        game.crew[2].battle_x = 5;
+        game.crew[2].battle_y = 3;
+        (void)memset(
+            game.encounter_crew_offset_x, 0,
+            sizeof game.encounter_crew_offset_x);
+        (void)memset(
+            game.encounter_crew_offset_y, 0,
+            sizeof game.encounter_crew_offset_y);
+        (void)memset(
+            game.encounter_enemy_offset_x, 0,
+            sizeof game.encounter_enemy_offset_x);
+        (void)memset(
+            game.encounter_enemy_offset_y, 0,
+            sizeof game.encounter_enemy_offset_y);
+        for (actor = 0; actor < CHUM_ENEMY_MAX; ++actor) {
+            int archetype_id =
+                hostile_archetypes[fixture * CHUM_ENEMY_MAX + actor];
+            const chum_enemy_archetype *archetype =
+                game_content_enemy(archetype_id);
+            game.enemies[actor].archetype = archetype_id;
+            game.enemies[actor].hp = archetype ? archetype->hp : 40;
+            game.enemies[actor].max_hp = game.enemies[actor].hp;
+            game.enemies[actor].status = CHUM_STATUS_CLEAR;
+            game.enemies[actor].surrendered = 0;
+            game.enemies[actor].x = 8 + actor;
+            game.enemies[actor].y = 3 + actor * 2;
+        }
+        game.enemy_attack_ticks = 0;
+        game.enemy_attack_actor = -1;
+        game.enemy_attack_target = -1;
+        game.special_feedback = (chum_special_feedback){
+            CHUM_SPECIAL_FEEDBACK_NONE,
+            CHUM_SPECIAL_APPLIED,
+            0, -1, -1, -1, 0, 0, 0, 0
+        };
+        if (fixture == 0) {
+            game.special_feedback = (chum_special_feedback){
+                CHUM_SPECIAL_FEEDBACK_SUPPORT,
+                CHUM_SPECIAL_APPLIED,
+                CHUM_SPECIAL_FEEDBACK_TICKS - 5,
+                CHUM_CREW_COUNT + 1, 2, -1, 8, 0, 0, 0
+            };
+            game.enemy_attack_ticks = CHUM_ENEMY_ATTACK_TICKS;
+            game.enemy_attack_actor = 0;
+            game.enemy_attack_target = 0;
+        } else if (fixture == 1) {
+            game.special_feedback = (chum_special_feedback){
+                CHUM_SPECIAL_FEEDBACK_IMPACT,
+                CHUM_SPECIAL_APPLIED,
+                CHUM_SPECIAL_FEEDBACK_TICKS - 5,
+                0, 1, game.crew[0].weapon_id, 11,
+                game.enemies[1].armor, 0, 0
+            };
+            game.encounter_enemy_offset_x[0] = 96;
+            game.encounter_enemy_offset_y[2] = -96;
+        } else if (fixture == 2) {
+            game.enemies[0].status = CHUM_STATUS_JAMMED;
+            game.enemies[1].hp = 0;
+            game.enemy_attack_ticks = 2;
+            game.enemy_attack_actor = 2;
+            game.enemy_attack_target = 0;
+        } else {
+            game.special_feedback = (chum_special_feedback){
+                CHUM_SPECIAL_FEEDBACK_RELOAD,
+                CHUM_SPECIAL_APPLIED,
+                CHUM_SPECIAL_FEEDBACK_TICKS - 5,
+                CHUM_CREW_COUNT, -1, -1, 3, 0, 0, 0
+            };
+            game.encounter_enemy_offset_x[1] = -96;
+            game.encounter_enemy_offset_y[2] = 96;
+        }
+        (void)snprintf(
+            game.message, sizeof game.message,
+            "Every hostile behavior family keeps a distinct native body.");
+        if (!capture_physical_actor_fixture(
+                &renderer, path, hostile_scenarios[fixture],
+                &game, &hashes[8 + fixture])) {
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+    }
+
+    game_init(&game);
+    game.area_id = 8;
+    game.player_x = 10;
+    game.player_y = 7;
+    game.player_facing = GAME_PLAYER_UP;
+    (void)snprintf(
+        game.message, sizeof game.message,
+        "Mara keeps the same ledger coat beside her wall map.");
+    if (!capture_physical_actor_fixture(
+            &renderer, path, "physical-mara",
+            &game, &hashes[12])) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    for (fixture = 0; fixture < 13; ++fixture)
+        if (hashes[fixture] != expected[fixture]) {
+            (void)fprintf(
+                stderr,
+                "FAIL physical-actors "
+                "down=%08x left=%08x right=%08x up=%08x "
+                "runners=%08x/%08x/%08x/%08x "
+                "hostiles=%08x/%08x/%08x/%08x mara=%08x\n",
+                hashes[0], hashes[1], hashes[2], hashes[3],
+                hashes[4], hashes[5], hashes[6], hashes[7],
+                hashes[8], hashes[9], hashes[10], hashes[11],
+                hashes[12]);
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+    (void)printf(
+        "PASS physical-actors runners=10 principal=1 hostiles=12 "
+        "directions=4 states=9 renders=13 "
+        "down=%08x left=%08x right=%08x up=%08x "
+        "runner-a=%08x runner-b=%08x runner-c=%08x runner-d=%08x "
+        "hostile-a=%08x hostile-b=%08x hostile-c=%08x hostile-d=%08x "
+        "mara=%08x\n",
+        hashes[0], hashes[1], hashes[2], hashes[3],
+        hashes[4], hashes[5], hashes[6], hashes[7],
+        hashes[8], hashes[9], hashes[10], hashes[11], hashes[12]);
+    ki_td_soft_renderer_destroy(&renderer);
+    return EXIT_SUCCESS;
+}
+
 static int cinematic_test(const char *path)
 {
     ki_td_soft_renderer renderer = {0};
@@ -6102,6 +6389,7 @@ static void usage(const char *program)
 {
     (void)fprintf(stderr,
         "usage: %s [--selftest | --render-test FILE | "
+        "--physical-actors-test FILE | "
         "--cinematic-test FILE | --save-test DIR | "
         "--save-corruption-test DIR | --campaign-test | "
         "--campaign-routes-test | "
@@ -6298,6 +6586,8 @@ int main(int argc, char **argv)
             graphics_ready);
     if (argc == 3 && strcmp(argv[1], "--render-test") == 0)
         return render_test(argv[2]);
+    if (argc == 3 && strcmp(argv[1], "--physical-actors-test") == 0)
+        return physical_actor_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--cinematic-test") == 0)
         return cinematic_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--save-test") == 0)

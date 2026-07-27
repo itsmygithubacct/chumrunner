@@ -22,35 +22,36 @@
 #define WORLD_ACTOR_WIDTH 28
 #define WORLD_ACTOR_HEIGHT 32
 #define GAME_BACKDROP_COUNT 4
-#define CHARACTER_CELL 222u
-#define CHARACTER_VISUAL_ROWS 4
+#define PHYSICAL_ACTOR_DIRECTIONS 4
+#define PHYSICAL_ACTOR_STATES 9
+#define PHYSICAL_ACTOR_COLUMNS \
+    (PHYSICAL_ACTOR_DIRECTIONS * PHYSICAL_ACTOR_STATES)
+#define PHYSICAL_RUNNER_ROWS 11
+#define PHYSICAL_HOSTILE_ROWS CHUM_ENEMY_ROLE_COUNT
+#define PHYSICAL_ACTOR_CELL_WIDTH 28u
+#define PHYSICAL_ACTOR_CELL_HEIGHT 32u
 #define PORTRAIT_CELL 444u
 #define MATRIX_ART_COLUMNS 8
 #define MATRIX_ART_ROWS 7
 #define MATRIX_ART_CELL_WIDTH 48u
 #define MATRIX_ART_CELL_HEIGHT 64u
-#define ROOK_MOTION_VARIANT_COUNT 5
 #define GAME_GRAPHICS_CACHE_BYTES (128u * 1024u * 1024u)
 #define CINEMATIC_MOTION_TICKS 180u
 #define CINEMATIC_BRIDGE_TICKS 18u
 #define CINEMATIC_RUNTIME_WIDTH 320
 #define CINEMATIC_RUNTIME_HEIGHT 180
 
-typedef enum rook_motion_variant {
-    ROOK_MOTION_DOWN_A = 0,
-    ROOK_MOTION_DOWN_B = 1,
-    ROOK_MOTION_UP_STEP = 2,
-    ROOK_MOTION_MIRRORED_SIDE = 3,
-    ROOK_MOTION_MIRRORED_WALK = 4
-} rook_motion_variant;
-
-typedef struct sprite_metrics {
-    int left;
-    int right;
-    int top;
-    int bottom;
-    double spine_x;
-} sprite_metrics;
+typedef enum physical_actor_state {
+    PHYSICAL_ACTOR_IDLE = 0,
+    PHYSICAL_ACTOR_WALK_A = 1,
+    PHYSICAL_ACTOR_WALK_B = 2,
+    PHYSICAL_ACTOR_AIM = 3,
+    PHYSICAL_ACTOR_ACTION = 4,
+    PHYSICAL_ACTOR_SUPPORT = 5,
+    PHYSICAL_ACTOR_HIT = 6,
+    PHYSICAL_ACTOR_RELOAD = 7,
+    PHYSICAL_ACTOR_DOWN = 8
+} physical_actor_state;
 
 typedef struct world_palette {
     uint32_t ground;
@@ -130,8 +131,6 @@ static const kilix_asset_image *game_matrix_art;
 static kilix_asset_atlas game_matrix_art_atlas;
 static const kilix_asset_image *game_portraits;
 static kilix_asset_atlas game_portrait_atlas;
-static uint8_t *game_rook_motion_pixels;
-static ki_td_rgba8 game_rook_motion_cells[ROOK_MOTION_VARIANT_COUNT];
 static bool game_graphics_cache_ready;
 
 static const uint32_t CINEMATIC_RUNTIME_PALETTE[] = {
@@ -159,15 +158,21 @@ static bool controller_prompts(const game_state *game)
            game->input_prompt_device == GAME_PROMPT_CONTROLLER;
 }
 
-static bool character_cell(int column, int row, ki_td_rgba8 *image)
+static bool physical_actor_cell(
+    const kilix_asset_atlas *atlas, int rows, int row,
+    game_player_facing direction, physical_actor_state state,
+    ki_td_rgba8 *image)
 {
     kilix_asset_region region;
+    int column;
     if (image) *image = (ki_td_rgba8){0};
-    if (!image || column < 0 || column >= 8 ||
-        row < 0 || row >= CHARACTER_VISUAL_ROWS)
+    if (!atlas || !image || rows <= 0 || row < 0 || row >= rows ||
+        direction < GAME_PLAYER_DOWN || direction > GAME_PLAYER_UP ||
+        state < PHYSICAL_ACTOR_IDLE || state > PHYSICAL_ACTOR_DOWN)
         return false;
+    column = (int)direction * PHYSICAL_ACTOR_STATES + (int)state;
     region = kilix_asset_atlas_cell(
-        &game_character_atlas, (uint32_t)column, (uint32_t)row);
+        atlas, (uint32_t)column, (uint32_t)row);
     if (!kilix_asset_region_is_valid(&region) ||
         region.width > (uint32_t)INT_MAX ||
         region.height > (uint32_t)INT_MAX)
@@ -176,6 +181,24 @@ static bool character_cell(int column, int row, ki_td_rgba8 *image)
                               (int)region.height);
     image->stride = region.stride;
     return ki_td_rgba8_is_valid(image);
+}
+
+static bool actor_cell(
+    int row, game_player_facing direction, physical_actor_state state,
+    ki_td_rgba8 *image)
+{
+    return physical_actor_cell(
+        &game_character_atlas, PHYSICAL_RUNNER_ROWS,
+        row, direction, state, image);
+}
+
+static bool hostile_cell(
+    int row, game_player_facing direction, physical_actor_state state,
+    ki_td_rgba8 *image)
+{
+    return physical_actor_cell(
+        &game_enemy_atlas, PHYSICAL_HOSTILE_ROWS,
+        row, direction, state, image);
 }
 
 static bool environment_cell(int column, int row, ki_td_rgba8 *image)
@@ -187,30 +210,6 @@ static bool environment_cell(int column, int row, ki_td_rgba8 *image)
         return false;
     region = kilix_asset_atlas_cell(
         &game_environment_atlas, (uint32_t)column, (uint32_t)row);
-    if (!kilix_asset_region_is_valid(&region) ||
-        region.width > (uint32_t)INT_MAX ||
-        region.height > (uint32_t)INT_MAX)
-        return false;
-    *image = ki_td_rgba8_make(region.pixels, (int)region.width,
-                              (int)region.height);
-    image->stride = region.stride;
-    return ki_td_rgba8_is_valid(image);
-}
-
-static bool rook_cell(int column, ki_td_rgba8 *image)
-{
-    return character_cell(column, CHUM_ROLE_STREET_SAMURAI, image);
-}
-
-static bool enemy_cell(int column, int row, ki_td_rgba8 *image)
-{
-    kilix_asset_region region;
-    if (image) *image = (ki_td_rgba8){0};
-    if (!image || column < 0 || column >= 8 ||
-        row < 0 || row >= CHUM_ENEMY_VISUAL_COUNT)
-        return false;
-    region = kilix_asset_atlas_cell(
-        &game_enemy_atlas, (uint32_t)column, (uint32_t)row);
     if (!kilix_asset_region_is_valid(&region) ||
         region.width > (uint32_t)INT_MAX ||
         region.height > (uint32_t)INT_MAX)
@@ -256,189 +255,6 @@ static bool portrait_cell(int column, int row, ki_td_rgba8 *image)
     *image = ki_td_rgba8_make(region.pixels, (int)region.width,
                               (int)region.height);
     image->stride = region.stride;
-    return ki_td_rgba8_is_valid(image);
-}
-
-static bool measure_sprite(const ki_td_rgba8 *image, sprite_metrics *metrics)
-{
-    uint64_t spine_total = 0u;
-    uint64_t spine_pixels = 0u;
-    int y;
-    if (!ki_td_rgba8_is_valid(image) || !metrics) return false;
-    metrics->left = image->width;
-    metrics->right = -1;
-    metrics->top = image->height;
-    metrics->bottom = -1;
-    for (y = 0; y < image->height; ++y) {
-        const uint8_t *pixels =
-            image->pixels + (size_t)y * image->stride;
-        int x;
-        for (x = 0; x < image->width; ++x) {
-            if (pixels[(size_t)x * 4u + 3u] < UINT8_C(8)) continue;
-            if (x < metrics->left) metrics->left = x;
-            if (x > metrics->right) metrics->right = x;
-            if (y < metrics->top) metrics->top = y;
-            if (y > metrics->bottom) metrics->bottom = y;
-        }
-    }
-    if (metrics->bottom < metrics->top ||
-        metrics->right < metrics->left)
-        return false;
-    {
-        int upper_bottom =
-            metrics->top + (metrics->bottom - metrics->top + 1) * 2 / 5;
-        for (y = metrics->top; y <= upper_bottom; ++y) {
-            const uint8_t *pixels =
-                image->pixels + (size_t)y * image->stride;
-            int x;
-            for (x = metrics->left; x <= metrics->right; ++x) {
-                if (pixels[(size_t)x * 4u + 3u] < UINT8_C(8)) continue;
-                spine_total += (uint64_t)(unsigned int)x;
-                ++spine_pixels;
-            }
-        }
-    }
-    metrics->spine_x = spine_pixels > 0u ?
-        (double)spine_total / (double)spine_pixels :
-        ((double)metrics->left + (double)metrics->right) * 0.5;
-    return true;
-}
-
-static void copy_cell(uint8_t *destination, const ki_td_rgba8 *source)
-{
-    int y;
-    for (y = 0; y < source->height; ++y)
-        (void)memcpy(
-            destination + (size_t)y * CHARACTER_CELL * 4u,
-            source->pixels + (size_t)y * source->stride,
-            (size_t)CHARACTER_CELL * 4u);
-}
-
-static bool build_leg_motion_cell(uint8_t *destination,
-                                  const ki_td_rgba8 *base,
-                                  const ki_td_rgba8 *step,
-                                  bool mirror_step)
-{
-    sprite_metrics base_metrics;
-    sprite_metrics step_metrics;
-    int half_width;
-    int left;
-    int right;
-    int split;
-    int step_split;
-    int offset_y;
-    int y;
-    if (!destination || !measure_sprite(base, &base_metrics) ||
-        !measure_sprite(step, &step_metrics))
-        return false;
-    copy_cell(destination, base);
-    half_width =
-        (base_metrics.right - base_metrics.left + 1) * 31 / 100;
-    if (half_width < 24) half_width = 24;
-    left = (int)(base_metrics.spine_x + 0.5) - half_width;
-    right = (int)(base_metrics.spine_x + 0.5) + half_width;
-    if (left < 0) left = 0;
-    if (right >= (int)CHARACTER_CELL)
-        right = (int)CHARACTER_CELL - 1;
-    split = base_metrics.bottom -
-        (base_metrics.bottom - base_metrics.top + 1) * 34 / 100;
-    step_split = step_metrics.bottom -
-        (step_metrics.bottom - step_metrics.top + 1) * 34 / 100;
-    offset_y = base_metrics.bottom - step_metrics.bottom;
-    for (y = split; y < (int)CHARACTER_CELL; ++y) {
-        int source_y = y - offset_y;
-        int x;
-        for (x = left; x <= right; ++x) {
-            uint8_t *output =
-                destination +
-                ((size_t)y * CHARACTER_CELL + (size_t)x) * 4u;
-            double aligned_x =
-                (double)x - base_metrics.spine_x + step_metrics.spine_x;
-            int source_x;
-            (void)memset(output, 0, 4u);
-            if (mirror_step)
-                aligned_x = step_metrics.spine_x -
-                            (aligned_x - step_metrics.spine_x);
-            source_x = (int)(aligned_x + 0.5);
-            if (source_y < step_split || source_y < 0 ||
-                source_y >= step->height || source_x < 0 ||
-                source_x >= step->width)
-                continue;
-            (void)memcpy(
-                output,
-                step->pixels + (size_t)source_y * step->stride +
-                    (size_t)source_x * 4u,
-                4u);
-        }
-    }
-    return true;
-}
-
-static bool build_full_mirror(uint8_t *destination,
-                              const ki_td_rgba8 *source)
-{
-    uint32_t y;
-    if (!destination || !ki_td_rgba8_is_valid(source)) return false;
-    for (y = 0u; y < CHARACTER_CELL; ++y) {
-        uint32_t x;
-        for (x = 0u; x < CHARACTER_CELL; ++x) {
-            const uint8_t *pixel =
-                source->pixels + (size_t)y * source->stride +
-                (size_t)(CHARACTER_CELL - 1u - x) * 4u;
-            uint8_t *output =
-                destination +
-                ((size_t)y * CHARACTER_CELL + (size_t)x) * 4u;
-            (void)memcpy(output, pixel, 4u);
-        }
-    }
-    return true;
-}
-
-static bool build_rook_motion_cells(void)
-{
-    const size_t cell_bytes =
-        (size_t)CHARACTER_CELL * CHARACTER_CELL * 4u;
-    ki_td_rgba8 cells[6];
-    int column;
-    int variant;
-    game_rook_motion_pixels =
-        malloc(cell_bytes * ROOK_MOTION_VARIANT_COUNT);
-    if (!game_rook_motion_pixels) return false;
-    for (column = 0; column < 6; ++column)
-        if (!rook_cell(column, &cells[column])) return false;
-    for (variant = 0; variant < ROOK_MOTION_VARIANT_COUNT; ++variant) {
-        uint8_t *destination =
-            game_rook_motion_pixels + (size_t)variant * cell_bytes;
-        bool built;
-        if (variant == ROOK_MOTION_DOWN_A)
-            built = build_leg_motion_cell(
-                destination, &cells[0], &cells[1], false);
-        else if (variant == ROOK_MOTION_DOWN_B)
-            built = build_leg_motion_cell(
-                destination, &cells[0], &cells[2], false);
-        else if (variant == ROOK_MOTION_UP_STEP)
-            built = build_leg_motion_cell(
-                destination, &cells[3], &cells[3], true);
-        else
-            built = build_full_mirror(
-                destination,
-                &cells[variant == ROOK_MOTION_MIRRORED_SIDE ? 4 : 5]);
-        if (!built) return false;
-        game_rook_motion_cells[variant] =
-            ki_td_rgba8_make(destination, (int)CHARACTER_CELL,
-                             (int)CHARACTER_CELL);
-    }
-    return true;
-}
-
-static bool rook_motion_variant_cell(rook_motion_variant variant,
-                                     ki_td_rgba8 *image)
-{
-    if (image) *image = (ki_td_rgba8){0};
-    if (!image || variant < ROOK_MOTION_DOWN_A ||
-        variant > ROOK_MOTION_MIRRORED_WALK)
-        return false;
-    *image = game_rook_motion_cells[variant];
     return ki_td_rgba8_is_valid(image);
 }
 
@@ -589,19 +405,26 @@ bool game_graphics_init(void)
         return false;
     }
     enemies = kilix_asset_manifest_find_atlas(
-        &game_graphics_manifest, "enemies");
-    if (!enemies || enemies->columns != 8u ||
-        enemies->rows != CHUM_ENEMY_VISUAL_COUNT ||
-        enemies->width != 1776u || enemies->height != 888u ||
-        enemies->cell_width != CHARACTER_CELL ||
-        enemies->cell_height != CHARACTER_CELL ||
+        &game_graphics_manifest, "hostiles-native");
+    if (!enemies ||
+        enemies->columns != (uint32_t)PHYSICAL_ACTOR_COLUMNS ||
+        enemies->rows != (uint32_t)PHYSICAL_HOSTILE_ROWS ||
+        enemies->width !=
+            (uint32_t)PHYSICAL_ACTOR_COLUMNS *
+                PHYSICAL_ACTOR_CELL_WIDTH ||
+        enemies->height !=
+            (uint32_t)PHYSICAL_HOSTILE_ROWS *
+                PHYSICAL_ACTOR_CELL_HEIGHT ||
+        enemies->cell_width != PHYSICAL_ACTOR_CELL_WIDTH ||
+        enemies->cell_height != PHYSICAL_ACTOR_CELL_HEIGHT ||
         kilix_asset_resolve(&locator, enemies->path, path,
                             sizeof path) != KILIX_ASSET_OK ||
         kilix_asset_cache_load_png(&game_graphics_cache, path, &limits,
                                    &game_enemies) != KILIX_ASSET_OK ||
         !kilix_asset_atlas_init_grid(&game_enemy_atlas,
-                                     game_enemies, 8u,
-                                     CHUM_ENEMY_VISUAL_COUNT)) {
+                                     game_enemies,
+                                     (uint32_t)PHYSICAL_ACTOR_COLUMNS,
+                                     (uint32_t)PHYSICAL_HOSTILE_ROWS)) {
         game_graphics_shutdown();
         return false;
     }
@@ -664,19 +487,26 @@ bool game_graphics_init(void)
         return false;
     }
     characters = kilix_asset_manifest_find_atlas(
-        &game_graphics_manifest, "characters");
-    if (!characters || characters->columns != 8u ||
-        characters->rows != 4u || characters->width != 1776u ||
-        characters->height != 888u ||
-        characters->cell_width != CHARACTER_CELL ||
-        characters->cell_height != CHARACTER_CELL ||
+        &game_graphics_manifest, "actors-native");
+    if (!characters ||
+        characters->columns != (uint32_t)PHYSICAL_ACTOR_COLUMNS ||
+        characters->rows != (uint32_t)PHYSICAL_RUNNER_ROWS ||
+        characters->width !=
+            (uint32_t)PHYSICAL_ACTOR_COLUMNS *
+                PHYSICAL_ACTOR_CELL_WIDTH ||
+        characters->height !=
+            (uint32_t)PHYSICAL_RUNNER_ROWS *
+                PHYSICAL_ACTOR_CELL_HEIGHT ||
+        characters->cell_width != PHYSICAL_ACTOR_CELL_WIDTH ||
+        characters->cell_height != PHYSICAL_ACTOR_CELL_HEIGHT ||
         kilix_asset_resolve(&locator, characters->path, path,
                             sizeof path) != KILIX_ASSET_OK ||
         kilix_asset_cache_load_png(&game_graphics_cache, path, &limits,
                                    &game_characters) != KILIX_ASSET_OK ||
         !kilix_asset_atlas_init_grid(&game_character_atlas,
-                                     game_characters, 8u, 4u) ||
-        !build_rook_motion_cells()) {
+                                     game_characters,
+                                     (uint32_t)PHYSICAL_ACTOR_COLUMNS,
+                                     (uint32_t)PHYSICAL_RUNNER_ROWS)) {
         game_graphics_shutdown();
         return false;
     }
@@ -729,10 +559,6 @@ void game_graphics_shutdown(void)
         game_cinematic_runtime_pixels[index] = NULL;
         game_cinematic_runtime[index] = (ki_td_rgba8){0};
     }
-    free(game_rook_motion_pixels);
-    game_rook_motion_pixels = NULL;
-    (void)memset(game_rook_motion_cells, 0,
-                 sizeof game_rook_motion_cells);
     game_characters = NULL;
     (void)memset(&game_character_atlas, 0, sizeof game_character_atlas);
     game_environment = NULL;
@@ -1104,40 +930,25 @@ static void standard_attack_recoil_offset(const game_state *game, int actor,
     *offset_y = direction_y / length * strength * (melee ? 1.0f : -1.0f);
 }
 
-static bool rook_motion_cell(const game_state *game, ki_td_rgba8 *image)
+static physical_actor_state physical_walk_state(
+    const game_state *game, bool moving)
 {
-    static const int side_columns[] = {4, 5, 4, 5};
-    bool moving =
-        game->walk_ticks > 0u && !game->cinematic_reduced_motion;
-    int phase = (int)((game->walk_phase / 3u) % 4u);
-    int column;
-    bool mirrored = false;
-    rook_motion_variant variant = ROOK_MOTION_DOWN_A;
-    if (game->player_facing == GAME_PLAYER_DOWN) {
-        if (!moving || (phase & 1) == 0)
-            column = 0;
-        else
-            return rook_motion_variant_cell(
-                phase == 1 ? ROOK_MOTION_DOWN_A :
-                             ROOK_MOTION_DOWN_B,
-                image);
-    }
-    else if (game->player_facing == GAME_PLAYER_UP) {
-        column = 3;
-        if (moving && (phase & 1) != 0)
-            return rook_motion_variant_cell(
-                ROOK_MOTION_UP_STEP, image);
-    } else {
-        column = moving ? side_columns[phase] : 4;
-        /* Rook's authored side pose faces left. */
-        mirrored = game->player_facing == GAME_PLAYER_RIGHT;
-    }
-    if (mirrored) {
-        variant = column == 4 ? ROOK_MOTION_MIRRORED_SIDE :
-                                ROOK_MOTION_MIRRORED_WALK;
-        return rook_motion_variant_cell(variant, image);
-    }
-    return rook_cell(column, image);
+    if (!game || !moving || game->cinematic_reduced_motion)
+        return PHYSICAL_ACTOR_IDLE;
+    return ((game->walk_phase / UINT32_C(3)) & UINT32_C(1)) != 0u ?
+        PHYSICAL_ACTOR_WALK_B : PHYSICAL_ACTOR_WALK_A;
+}
+
+static game_player_facing physical_direction_from_delta(
+    float delta_x, float delta_y, game_player_facing fallback)
+{
+    if (fabsf(delta_x) > fabsf(delta_y))
+        return delta_x < 0.0f ?
+            GAME_PLAYER_LEFT : GAME_PLAYER_RIGHT;
+    if (fabsf(delta_y) > 0.001f)
+        return delta_y < 0.0f ?
+            GAME_PLAYER_UP : GAME_PLAYER_DOWN;
+    return fallback;
 }
 
 static const world_palette *palette_for_area(const chum_area *area)
@@ -1223,6 +1034,20 @@ static void draw_contact_actor(
     int hair = (int)((seed >> 3) % UINT32_C(6));
     int gear = (int)((seed >> 7) % UINT32_C(7));
     float foot = cy + 14.0f;
+
+    if (identity == 0) {
+        ki_td_rgba8 mara;
+        ki_td_soft_fill_ellipse(
+            renderer, view, cx, foot, 8.0f, 2.5f,
+            UINT32_C(0x030609), 0.62f);
+        if (actor_cell(
+                CHUM_RECRUITABLE_RUNNER_COUNT,
+                GAME_PLAYER_DOWN, PHYSICAL_ACTOR_IDLE, &mara) &&
+            draw_foot_anchored(
+                renderer, view, &mara, cx, foot,
+                WORLD_ACTOR_WIDTH, WORLD_ACTOR_HEIGHT, 1.0f))
+            return;
+    }
 
     ki_td_soft_fill_ellipse(
         renderer, view, cx, foot, 8.0f, 2.5f,
@@ -2566,26 +2391,14 @@ static void draw_runner_identity_overlay(
 static bool crew_world_cell(
     const game_state *game, int crew_index, ki_td_rgba8 *image)
 {
-    int phase = (int)((game->walk_phase / UINT32_C(3)) % UINT32_C(4));
     bool moving =
         game->walk_ticks > 0u && !game->cinematic_reduced_motion;
-    int column = 0;
     int runner_id;
-    int visual_row;
     if (crew_index < 0 || crew_index >= CHUM_CREW_COUNT) return false;
     runner_id = crew_runner_identity(game, crew_index);
-    visual_row = runner_visual_row(runner_id);
-    if (runner_id == 0)
-        return rook_motion_cell(game, image);
-    if (game->player_facing == GAME_PLAYER_DOWN)
-        column = moving && (phase & 1) != 0 ? (phase == 1 ? 1 : 2) : 0;
-    else if (game->player_facing == GAME_PLAYER_UP)
-        column = 3;
-    else if (game->player_facing == GAME_PLAYER_LEFT)
-        column = moving ? 5 : 4;
-    else
-        column = 6;
-    return character_cell(column, visual_row, image);
+    return actor_cell(
+        runner_id, game->player_facing,
+        physical_walk_state(game, moving), image);
 }
 
 typedef struct world_actor_draw {
@@ -2665,7 +2478,6 @@ static void draw_scrolling_party(
     for (index = 0; index < count; ++index) {
         int crew_index = actors[index].crew_index;
         int runner_id = crew_runner_identity(game, crew_index);
-        int visual_row = runner_visual_row(runner_id);
         const chum_crew_member *member =
             &game->crew[crew_index];
         bool down =
@@ -2681,7 +2493,9 @@ static void draw_scrolling_party(
                 renderer, view, actors[index].foot_x,
                 actors[index].foot_y, 10.0f, 4.0f,
                 GAME_PROFILE.player, 0.34f);
-        if (down ? character_cell(7, visual_row, &sprite) :
+        if (down ? actor_cell(
+                       runner_id, game->player_facing,
+                       PHYSICAL_ACTOR_DOWN, &sprite) :
                    crew_world_cell(
                        game, crew_index, &sprite)) {
             (void)draw_foot_anchored(
@@ -3511,7 +3325,13 @@ static void draw_legacy_world(ki_td_soft_renderer *renderer,
         ki_td_rgba8 rook;
         ki_td_soft_fill_ellipse(renderer, view, px, py + 5.0f,
                                 7.0f, 2.5f, UINT32_C(0x05070c), 0.65f);
-        if (!rook_motion_cell(game, &rook) ||
+        if (!actor_cell(
+                0, game->player_facing,
+                physical_walk_state(
+                    game,
+                    game->walk_ticks > 0u &&
+                        !game->cinematic_reduced_motion),
+                &rook) ||
             !draw_foot_anchored(renderer, view, &rook, px, py + 5.0f,
                                 22, 22, 1.0f))
             ki_td_soft_fill_circle(renderer, view, px, py,
@@ -3972,31 +3792,147 @@ static void draw_actor_vital_bar(
             fill, 2.0f, color, 1.0f);
 }
 
-static int encounter_crew_pose(
+static game_player_facing encounter_crew_direction(
     const game_state *game, int crew_index)
 {
     int offset_x = game->encounter_crew_offset_x[crew_index];
     int offset_y = game->encounter_crew_offset_y[crew_index];
-    bool step =
-        ((game->tick / UINT32_C(3)) & UINT32_C(1)) != 0u;
-    if (abs(offset_x) > abs(offset_y))
-        return offset_x > 0 ? (step ? 5 : 4) : 6;
-    if (offset_y > 0) return 3;
-    if (offset_y < 0) return step ? 1 : 2;
-    return 0;
+    game_player_facing fallback = game->player_facing;
+    int target = game->target_enemy;
+    if (crew_index == game->active_crew && game->walk_ticks > 0u)
+        return game->player_facing;
+    if (offset_x != 0 || offset_y != 0)
+        return physical_direction_from_delta(
+            (float)-offset_x, (float)-offset_y, fallback);
+    if (game->standard_attack_actor == crew_index &&
+        game->standard_attack_target >= 0 &&
+        game->standard_attack_target < game->enemy_count)
+        target = game->standard_attack_target;
+    if (game->standard_aim_actor == crew_index &&
+        game->standard_aim_target >= 0 &&
+        game->standard_aim_target < game->enemy_count)
+        target = game->standard_aim_target;
+    if (game->special_feedback.ticks > 0 &&
+        game->special_feedback.actor == crew_index &&
+        game->special_feedback.target >= 0 &&
+        game->special_feedback.target < game->enemy_count)
+        target = game->special_feedback.target;
+    if (game->enemy_attack_ticks > 0 &&
+        game->enemy_attack_target == crew_index &&
+        game->enemy_attack_actor >= 0 &&
+        game->enemy_attack_actor < game->enemy_count)
+        target = game->enemy_attack_actor;
+    if (target >= 0 && target < game->enemy_count)
+        return physical_direction_from_delta(
+            enemy_encounter_center_x(game, target) -
+                crew_encounter_center_x(game, crew_index),
+            enemy_encounter_center_y(game, target) -
+                crew_encounter_center_y(game, crew_index),
+            fallback);
+    return fallback;
 }
 
-static int encounter_enemy_pose(
+static physical_actor_state encounter_crew_state(
+    const game_state *game, int crew_index, bool down, bool hurt)
+{
+    bool moving =
+        game->encounter_crew_offset_x[crew_index] != 0 ||
+        game->encounter_crew_offset_y[crew_index] != 0 ||
+        (crew_index == game->active_crew && game->walk_ticks > 0u);
+    if (down) return PHYSICAL_ACTOR_DOWN;
+    if (hurt) return PHYSICAL_ACTOR_HIT;
+    if (game->special_feedback.ticks > 0 &&
+        game->special_feedback.actor == crew_index) {
+        if (game->special_feedback.kind ==
+                CHUM_SPECIAL_FEEDBACK_RELOAD)
+            return PHYSICAL_ACTOR_RELOAD;
+        if (game->special_feedback.kind ==
+                CHUM_SPECIAL_FEEDBACK_SUPPORT ||
+            (game->special_feedback.kind ==
+                 CHUM_SPECIAL_FEEDBACK_SPELL &&
+             game->special_feedback.target < 0))
+            return PHYSICAL_ACTOR_SUPPORT;
+        if (feedback_crew_is_acting(game, crew_index))
+            return PHYSICAL_ACTOR_ACTION;
+    }
+    if (game->standard_attack_ticks > 0 &&
+        game->standard_attack_actor == crew_index)
+        return PHYSICAL_ACTOR_ACTION;
+    if (game->standard_aim_actor == crew_index)
+        return PHYSICAL_ACTOR_AIM;
+    return physical_walk_state(game, moving);
+}
+
+static game_player_facing encounter_enemy_direction(
     const game_state *game, int enemy_index)
 {
     int offset_x = game->encounter_enemy_offset_x[enemy_index];
     int offset_y = game->encounter_enemy_offset_y[enemy_index];
-    bool step =
-        ((game->tick / UINT32_C(3)) & UINT32_C(1)) != 0u;
-    if (abs(offset_x) > abs(offset_y))
-        return offset_x > 0 ? (step ? 2 : 1) : 3;
-    if (offset_y != 0) return step ? 2 : 1;
-    return 0;
+    int target = game->active_crew;
+    if (offset_x != 0 || offset_y != 0)
+        return physical_direction_from_delta(
+            (float)-offset_x, (float)-offset_y, GAME_PLAYER_LEFT);
+    if (game->enemy_attack_ticks > 0 &&
+        game->enemy_attack_actor == enemy_index &&
+        game->enemy_attack_target >= 0 &&
+        game->enemy_attack_target < CHUM_CREW_COUNT)
+        target = game->enemy_attack_target;
+    if (game->special_feedback.ticks > 0 &&
+        game->special_feedback.actor ==
+            CHUM_CREW_COUNT + enemy_index &&
+        game->special_feedback.target >= 0 &&
+        game->special_feedback.target < game->enemy_count &&
+        game->special_feedback.target != enemy_index)
+        return physical_direction_from_delta(
+            enemy_encounter_center_x(
+                game, game->special_feedback.target) -
+                enemy_encounter_center_x(game, enemy_index),
+            enemy_encounter_center_y(
+                game, game->special_feedback.target) -
+                enemy_encounter_center_y(game, enemy_index),
+            GAME_PLAYER_LEFT);
+    if (game->special_feedback.ticks > 0 &&
+        game->special_feedback.target == enemy_index &&
+        game->special_feedback.actor >= 0 &&
+        game->special_feedback.actor < CHUM_CREW_COUNT)
+        target = game->special_feedback.actor;
+    if (target >= 0 && target < CHUM_CREW_COUNT)
+        return physical_direction_from_delta(
+            crew_encounter_center_x(game, target) -
+                enemy_encounter_center_x(game, enemy_index),
+            crew_encounter_center_y(game, target) -
+                enemy_encounter_center_y(game, enemy_index),
+            GAME_PLAYER_LEFT);
+    return GAME_PLAYER_LEFT;
+}
+
+static physical_actor_state encounter_enemy_state(
+    const game_state *game, int enemy_index,
+    bool down, bool surrendered)
+{
+    bool moving =
+        game->encounter_enemy_offset_x[enemy_index] != 0 ||
+        game->encounter_enemy_offset_y[enemy_index] != 0;
+    if (down || surrendered) return PHYSICAL_ACTOR_DOWN;
+    if (feedback_enemy_is_reacting(game, enemy_index))
+        return PHYSICAL_ACTOR_HIT;
+    if (feedback_enemy_is_acting(game, enemy_index)) {
+        if (game->special_feedback.kind ==
+                CHUM_SPECIAL_FEEDBACK_RELOAD)
+            return PHYSICAL_ACTOR_RELOAD;
+        return PHYSICAL_ACTOR_SUPPORT;
+    }
+    if (!game->cinematic_reduced_motion &&
+        game->enemy_attack_ticks > 0 &&
+        game->enemy_attack_actor == enemy_index) {
+        int elapsed =
+            CHUM_ENEMY_ATTACK_TICKS - game->enemy_attack_ticks;
+        return elapsed < CHUM_ENEMY_ATTACK_TICKS / 2 ?
+            PHYSICAL_ACTOR_ACTION : PHYSICAL_ACTOR_AIM;
+    }
+    if (game->enemies[enemy_index].status == CHUM_STATUS_JAMMED)
+        return PHYSICAL_ACTOR_RELOAD;
+    return physical_walk_state(game, moving);
 }
 
 static void draw_enemy_role_overlay(
@@ -4282,13 +4218,13 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
         const chum_crew_member *member = &game->crew[index];
         int runner_id = crew_runner_identity(game, index);
-        int visual_row = runner_visual_row(runner_id);
-        int pose = encounter_crew_pose(game, index);
         float px;
         float py;
         float recoil_x;
         float recoil_y;
         ki_td_rgba8 operative;
+        game_player_facing direction;
+        physical_actor_state state;
         bool hurt =
             !game->cinematic_reduced_motion &&
             game->enemy_attack_ticks > 0 &&
@@ -4297,6 +4233,8 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
             member->hp <= 0 ||
             member->stun >= member->max_stun ||
             member->runner_state == CHUM_RUNNER_INCAPACITATED;
+        direction = encounter_crew_direction(game, index);
+        state = encounter_crew_state(game, index, down, hurt);
         px = crew_encounter_center_x(game, index);
         py = crew_encounter_foot_y(game, index);
         standard_attack_recoil_offset(
@@ -4315,10 +4253,13 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
                 GAME_PROFILE.text, 1.0f);
         }
         if (down) {
-            if (character_cell(7, visual_row, &operative)) {
+            if (actor_cell(
+                    runner_id, direction,
+                    PHYSICAL_ACTOR_DOWN, &operative)) {
                 (void)draw_foot_anchored(
                     renderer, world_view, &operative,
-                    px, py + 3.0f, 22, 26, 0.72f);
+                    px, py + 3.0f,
+                    WORLD_ACTOR_WIDTH, WORLD_ACTOR_HEIGHT, 0.72f);
                 draw_runner_identity_overlay(
                     renderer, world_view, runner_id,
                     px, py + 3.0f, 0.52f);
@@ -4329,20 +4270,13 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
             ki_td_soft_fill_ellipse(
                 renderer, world_view, px, py - 7.0f,
                 8.5f, 13.0f, UINT32_C(0x8f6cff), 0.24f);
-        if (hurt)
-            (void)character_cell(7, visual_row, &operative);
-        else if ((game->standard_attack_ticks > 0 &&
-                  game->standard_attack_actor == index) ||
-                 feedback_crew_is_acting(game, index) ||
-                 game->standard_aim_actor == index)
-            (void)character_cell(6, visual_row, &operative);
-        else
-            (void)character_cell(pose, visual_row, &operative);
+        (void)actor_cell(
+            runner_id, direction, state, &operative);
         if (ki_td_rgba8_is_valid(&operative)) {
             (void)draw_foot_anchored(
                 renderer, world_view, &operative,
                 px + recoil_x, py + recoil_y,
-                22, 26, 1.0f);
+                WORLD_ACTOR_WIDTH, WORLD_ACTOR_HEIGHT, 1.0f);
             draw_runner_identity_overlay(
                 renderer, world_view, runner_id,
                 px + recoil_x, py + recoil_y, 1.0f);
@@ -4370,7 +4304,8 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
         float px;
         float py;
         float actor_alpha;
-        int pose;
+        game_player_facing direction;
+        physical_actor_state state;
         bool down;
         bool surrendered;
         ki_td_rgba8 hostile;
@@ -4378,14 +4313,9 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
         py = enemy_encounter_foot_y(game, index);
         down = enemy->hp <= 0;
         surrendered = enemy->surrendered != 0;
-        pose = down || surrendered ? 7 :
-               ((!game->cinematic_reduced_motion &&
-                 game->enemy_attack_ticks > 0 &&
-                 game->enemy_attack_actor == index) ||
-                feedback_enemy_is_acting(game, index) ? 4 :
-                (feedback_enemy_is_reacting(game, index) ? 5 :
-                 (enemy->status == CHUM_STATUS_JAMMED ? 6 :
-                  encounter_enemy_pose(game, index))));
+        direction = encounter_enemy_direction(game, index);
+        state = encounter_enemy_state(
+            game, index, down, surrendered);
         actor_alpha = down ? 0.68f : (surrendered ? 0.58f : 1.0f);
         ki_td_soft_fill_ellipse(
             renderer, world_view, px, py + 1.0f,
@@ -4412,12 +4342,13 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
         {
             const chum_enemy_archetype *archetype =
                 game_content_enemy(enemy->archetype);
-            int visual_row = archetype ? archetype->visual_row : 0;
-            if (enemy_cell(pose, visual_row, &hostile)) {
-                if (pose == 4) px -= 2.0f;
+            int visual_row = archetype ? (int)archetype->ai : 0;
+            if (hostile_cell(
+                    visual_row, direction, state, &hostile)) {
                 (void)draw_foot_anchored(
                     renderer, world_view, &hostile,
-                    px, down ? py + 2.0f : py, 22, 26,
+                    px, down ? py + 2.0f : py,
+                    WORLD_ACTOR_WIDTH, WORLD_ACTOR_HEIGHT,
                     actor_alpha);
                 if (archetype && !down)
                     draw_enemy_role_overlay(

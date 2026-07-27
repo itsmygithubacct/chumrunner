@@ -176,6 +176,18 @@ does not own game data or runtime logic.
   the poses, numbers, labels, message log, and semantic audio route. Run
   `make test-special-feedback` to replay the locked presentation contract
   documented in `docs/special-feedback.md`.
+- Exploration and live physical encounters share final-resolution 28x32 actor
+  cells at one consistent scale. All ten recruitable runners, Mara Velle, and
+  all twelve hostile behavior roles have distinct rows with down, left, right,
+  and up art across idle, two-step walk, aim, action, support, hit, reload, and
+  down states. Gameplay movement and targets select direction; authoritative
+  combat state selects the pose, while reduced motion keeps semantic poses and
+  removes only optional gait alternation. The complete contract is in
+  `docs/physical-actors.md` and
+  `packaging/physical-actor-policy.json`. Run
+  `make test-physical-actors` or
+  `./chumrunner --physical-actors-test build/physical-actors` to replay all
+  thirteen locked direction, identity, role, and principal-contact captures.
 - The Matrix interface defaults to a forward-perspective stage with an
   embodied persona, directional link portals, node-specific architecture,
   role-coded program implements, five visibly distinct ICE forms, blocking

@@ -202,7 +202,7 @@
           ],
           "equals": false
         },
-        {"path": ["atlases"], "minimum_length": 8}
+        {"path": ["atlases"], "minimum_length": 11}
       ]
     },
     {
@@ -229,6 +229,7 @@
     "docs/campaign-cadence.md",
     "docs/combat-cadence.md",
     "docs/physical-movement.md",
+    "docs/physical-actors.md",
     "docs/same-world-encounters.md",
     "docs/run-resolutions.md",
     "docs/runner-ai.md",
@@ -267,6 +268,7 @@
     "packaging/campaign-cadence-policy.json",
     "packaging/combat-cadence-policy.json",
     "packaging/physical-movement-policy.json",
+    "packaging/physical-actor-policy.json",
     "packaging/same-world-encounter-policy.json",
     "packaging/run-resolution-policy.json",
     "packaging/runner-ai-policy.json",
@@ -313,6 +315,9 @@
     "assets/audio/adaptive/score/breakwater.wav",
     "tools/generate_adaptive_audio.py",
     "assets/graphics/manifest.json",
+    "assets/graphics/atlases/actors-native.png",
+    "assets/graphics/atlases/hostiles-native.png",
+    "tools/generate_native_actors.py",
     "assets/graphics/cinematics/index.json"
   ]
 }

@@ -23,6 +23,18 @@ portal travel, hit, shield, trace, barrier, objective, and collapse art. The
 sheet uses no more than sixteen colors including transparency and reaches the
 runtime without a resize or chroma pass. `make native-matrix` reproduces it.
 
+`atlases/actors-native.png` and `atlases/hostiles-native.png` apply that rule
+to physical characters. `tools/generate_native_actors.py` draws 28×32 cells
+for four directions and nine gameplay states. The first sheet has 396 cells
+covering all ten recruitable runners plus Mara Velle; the second has 432 cells
+covering all twelve hostile behavior roles. Each cell is nonempty and unique,
+each sheet uses no more than sixteen colors including transparency, and the
+runtime selects runner rows by stable identity and hostile rows by AI role.
+Both exploration and encounters draw these cells at the same physical scale.
+`make native-actors` reproduces the sheets, while
+`make test-physical-actors` locks their runtime direction, state, identity,
+role, reduced-motion, and release behavior.
+
 The game loads the PNG backdrops, native eight-district atlas, character
 sheets, and cinematic plates at startup. Every exterior, public interior,
 restricted interior, and mission instance selects the material row owned by

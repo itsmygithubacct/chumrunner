@@ -94,24 +94,24 @@ REDUCED = {
     "modes": 2,
 }
 RENDERS = [
-    {"id": "spell", "width": 960, "height": 540, "crc32": "be7e7909"},
+    {"id": "spell", "width": 960, "height": 540, "crc32": "b905bd83"},
     {
         "id": "spell-resisted",
         "width": 960,
         "height": 540,
-        "crc32": "de45d397",
+        "crc32": "45a27867",
     },
     {
         "id": "spell-reduced",
         "width": 960,
         "height": 540,
-        "crc32": "34bb7659",
+        "crc32": "117e34bc",
     },
     {
         "id": "cyberware",
         "width": 960,
         "height": 540,
-        "crc32": "fcec7ea2",
+        "crc32": "a750e0b3",
     },
     {
         "id": "cooldown",
@@ -123,25 +123,25 @@ RENDERS = [
         "id": "impact-reaction",
         "width": 960,
         "height": 540,
-        "crc32": "26abf5b5",
+        "crc32": "7b533340",
     },
     {
         "id": "reload",
         "width": 960,
         "height": 540,
-        "crc32": "bdb66274",
+        "crc32": "63f8976a",
     },
     {
         "id": "support",
         "width": 960,
         "height": 540,
-        "crc32": "78e49cff",
+        "crc32": "8c79d12d",
     },
     {
         "id": "enemy-defeated",
         "width": 960,
         "height": 540,
-        "crc32": "bb6308db",
+        "crc32": "a6a50809",
     },
 ]
 AUDIO_CUES = [
@@ -209,15 +209,15 @@ SUPPORT_PATHS = (
     "packaging/special-feedback-policy.json",
 )
 HASH_MACROS = {
-    "GAME_EXPECTED_SPELL_RENDER_CRC": "be7e7909",
-    "GAME_EXPECTED_SPELL_RESIST_RENDER_CRC": "de45d397",
-    "GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC": "34bb7659",
-    "GAME_EXPECTED_CYBERWARE_RENDER_CRC": "fcec7ea2",
+    "GAME_EXPECTED_SPELL_RENDER_CRC": "b905bd83",
+    "GAME_EXPECTED_SPELL_RESIST_RENDER_CRC": "45a27867",
+    "GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC": "117e34bc",
+    "GAME_EXPECTED_CYBERWARE_RENDER_CRC": "a750e0b3",
     "GAME_EXPECTED_COOLDOWN_RENDER_CRC": "fea96613",
-    "GAME_EXPECTED_IMPACT_REACTION_RENDER_CRC": "26abf5b5",
-    "GAME_EXPECTED_RELOAD_RENDER_CRC": "bdb66274",
-    "GAME_EXPECTED_SUPPORT_RENDER_CRC": "78e49cff",
-    "GAME_EXPECTED_ENEMY_DEFEATED_RENDER_CRC": "bb6308db",
+    "GAME_EXPECTED_IMPACT_REACTION_RENDER_CRC": "7b533340",
+    "GAME_EXPECTED_RELOAD_RENDER_CRC": "63f8976a",
+    "GAME_EXPECTED_SUPPORT_RENDER_CRC": "8c79d12d",
+    "GAME_EXPECTED_ENEMY_DEFEATED_RENDER_CRC": "a6a50809",
 }
 
 
@@ -535,13 +535,35 @@ def validate(
     )
     if render_body.count("if (!reduced && have_source)") != 2:
         fail("color-independent reduced-effects renderer guards differ")
-    require_tokens(
+    crew_state_body = function_body(
         render_source,
+        "static physical_actor_state encounter_crew_state(",
+    )
+    require_tokens(
+        crew_state_body,
         (
-            "feedback_crew_is_acting(",
-            "feedback_enemy_is_acting(",
-            "feedback_enemy_is_reacting(game, index) ? 5",
-            "down || surrendered ? 7",
+            "PHYSICAL_ACTOR_ACTION",
+            "PHYSICAL_ACTOR_SUPPORT",
+            "PHYSICAL_ACTOR_HIT",
+            "PHYSICAL_ACTOR_RELOAD",
+            "PHYSICAL_ACTOR_DOWN",
+        ),
+        "authored crew action and reaction poses",
+    )
+    enemy_state_body = function_body(
+        render_source,
+        "static physical_actor_state encounter_enemy_state(",
+    )
+    require_tokens(
+        enemy_state_body,
+        (
+            "feedback_enemy_is_acting(game, enemy_index)",
+            "feedback_enemy_is_reacting(game, enemy_index)",
+            "PHYSICAL_ACTOR_ACTION",
+            "PHYSICAL_ACTOR_SUPPORT",
+            "PHYSICAL_ACTOR_HIT",
+            "PHYSICAL_ACTOR_RELOAD",
+            "PHYSICAL_ACTOR_DOWN",
         ),
         "authored action and reaction poses",
     )

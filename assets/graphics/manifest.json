@@ -37,6 +37,17 @@
       "prompt_brief": "Original near-future crew and fixer, eight-direction/action animation contract."
     },
     {
+      "id": "actors-native",
+      "path": "assets/graphics/atlases/actors-native.png",
+      "source": "tools/generate_native_actors.py",
+      "sha256": "6ae0e3308a8a4237c5c69870948af65a828626d01f28e796071fd3e37bd97296",
+      "alpha_required": true,
+      "grid": {"columns": 36, "rows": 11, "width": 1008, "height": 352, "cell_width": 28, "cell_height": 32},
+      "row_labels": ["rook", "cipher", "patch", "moth", "latch", "tern", "kilo", "canto", "oriel", "knell", "mara-velle"],
+      "column_labels": ["down-idle", "down-walk-a", "down-walk-b", "down-aim", "down-action", "down-support", "down-hit", "down-reload", "down-down", "left-idle", "left-walk-a", "left-walk-b", "left-aim", "left-action", "left-support", "left-hit", "left-reload", "left-down", "right-idle", "right-walk-a", "right-walk-b", "right-aim", "right-action", "right-support", "right-hit", "right-reload", "right-down", "up-idle", "up-walk-a", "up-walk-b", "up-aim", "up-action", "up-support", "up-hit", "up-reload", "up-down"],
+      "prompt_brief": "Three hundred ninety-six original final-resolution physical actor cells: all ten runners and Mara Velle in four directions and nine gameplay states."
+    },
+    {
       "id": "enemies",
       "path": "assets/graphics/atlases/enemies.png",
       "source": "assets/graphics/source/enemies-chroma.png",
@@ -46,6 +57,17 @@
       "row_labels": ["street-enforcer", "watch-drone", "kestrel-guard", "ice-hound"],
       "column_labels": ["idle", "move-a", "move-b", "side", "attack", "hit", "disabled", "defeated"],
       "prompt_brief": "Four campaign enemy families with complete tactical pose states."
+    },
+    {
+      "id": "hostiles-native",
+      "path": "assets/graphics/atlases/hostiles-native.png",
+      "source": "tools/generate_native_actors.py",
+      "sha256": "ab74b5c5d6382b7f3e88787801497fbaefa4d74cfda670e10ecd5f0c8e7139d8",
+      "alpha_required": true,
+      "grid": {"columns": 36, "rows": 12, "width": 1008, "height": 384, "cell_width": 28, "cell_height": 32},
+      "row_labels": ["assault", "ranged", "cover", "hunter", "sentry", "support", "breacher", "suppressor", "controller", "saboteur", "adept", "matrix-linked"],
+      "column_labels": ["down-idle", "down-walk-a", "down-walk-b", "down-aim", "down-action", "down-support", "down-hit", "down-reload", "down-down", "left-idle", "left-walk-a", "left-walk-b", "left-aim", "left-action", "left-support", "left-hit", "left-reload", "left-down", "right-idle", "right-walk-a", "right-walk-b", "right-aim", "right-action", "right-support", "right-hit", "right-reload", "right-down", "up-idle", "up-walk-a", "up-walk-b", "up-aim", "up-action", "up-support", "up-hit", "up-reload", "up-down"],
+      "prompt_brief": "Four hundred thirty-two original final-resolution hostile cells: all twelve behavior families in four directions and nine gameplay states."
     },
     {
       "id": "environment",

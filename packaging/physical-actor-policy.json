@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "requirement_ids": [
+    "CR-PRESENT-006",
+    "CR-PRESENT-007",
+    "CR-FEEL-003"
+  ],
+  "command": "--physical-actors-test build/physical-actors",
+  "document": "docs/physical-actors.md",
+  "cell": {
+    "width": 28,
+    "height": 32,
+    "directions": ["down", "left", "right", "up"],
+    "states": [
+      "idle",
+      "walk-a",
+      "walk-b",
+      "aim",
+      "action",
+      "support",
+      "hit",
+      "reload",
+      "down"
+    ],
+    "palette_colors_maximum": 16,
+    "alpha_values": [0, 255],
+    "runtime_scale": "one-source-pixel-per-logical-pixel"
+  },
+  "atlases": [
+    {
+      "id": "actors-native",
+      "path": "assets/graphics/atlases/actors-native.png",
+      "source": "tools/generate_native_actors.py",
+      "sha256": "6ae0e3308a8a4237c5c69870948af65a828626d01f28e796071fd3e37bd97296",
+      "columns": 36,
+      "rows": 11,
+      "width": 1008,
+      "height": 352,
+      "cells": 396,
+      "row_labels": [
+        "rook",
+        "cipher",
+        "patch",
+        "moth",
+        "latch",
+        "tern",
+        "kilo",
+        "canto",
+        "oriel",
+        "knell",
+        "mara-velle"
+      ]
+    },
+    {
+      "id": "hostiles-native",
+      "path": "assets/graphics/atlases/hostiles-native.png",
+      "source": "tools/generate_native_actors.py",
+      "sha256": "ab74b5c5d6382b7f3e88787801497fbaefa4d74cfda670e10ecd5f0c8e7139d8",
+      "columns": 36,
+      "rows": 12,
+      "width": 1008,
+      "height": 384,
+      "cells": 432,
+      "row_labels": [
+        "assault",
+        "ranged",
+        "cover",
+        "hunter",
+        "sentry",
+        "support",
+        "breacher",
+        "suppressor",
+        "controller",
+        "saboteur",
+        "adept",
+        "matrix-linked"
+      ]
+    }
+  ],
+  "coverage": {
+    "recruitable_runners": 10,
+    "principal_contacts": 1,
+    "hostile_roles": 12,
+    "runner_rows_are_stable_ids": true,
+    "hostile_rows_are_ai_roles": true,
+    "every_cell_nonempty": true,
+    "every_cell_unique": true
+  },
+  "runtime": {
+    "exploration_row_mapping": "runner-id",
+    "encounter_runner_row_mapping": "runner-id",
+    "encounter_hostile_row_mapping": "ai-role",
+    "exploration_size": [28, 32],
+    "encounter_size": [28, 32],
+    "same_physical_scale": true,
+    "feet_anchored": true,
+    "direction_follows_movement_or_target": true,
+    "state_follows_authoritative_gameplay": true,
+    "reduced_motion_keeps_direction_and_state": true,
+    "reduced_motion_suppresses_optional_gait": true,
+    "procedural_fallbacks_retained": true
+  },
+  "captures": [
+    {"id": "physical-direction-down", "size": [960, 540], "crc32": "b41a5f0d"},
+    {"id": "physical-direction-left", "size": [960, 540], "crc32": "7714c470"},
+    {"id": "physical-direction-right", "size": [960, 540], "crc32": "7bfeccd3"},
+    {"id": "physical-direction-up", "size": [960, 540], "crc32": "99636b99"},
+    {"id": "physical-runners-a", "size": [960, 540], "crc32": "86b29f41"},
+    {"id": "physical-runners-b", "size": [960, 540], "crc32": "ef065a6f"},
+    {"id": "physical-runners-c", "size": [960, 540], "crc32": "2faad195"},
+    {"id": "physical-runners-d", "size": [960, 540], "crc32": "a67d69bc"},
+    {"id": "physical-hostiles-a", "size": [960, 540], "crc32": "aa0e825a"},
+    {"id": "physical-hostiles-b", "size": [960, 540], "crc32": "50fd4d0b"},
+    {"id": "physical-hostiles-c", "size": [960, 540], "crc32": "864ff1ac"},
+    {"id": "physical-hostiles-d", "size": [960, 540], "crc32": "57e6e6b9"},
+    {"id": "physical-mara", "size": [960, 540], "crc32": "16349383"}
+  ],
+  "acceptance": {
+    "make_target": "test-physical-actors",
+    "generator_target": "native-actors",
+    "generator_check": true,
+    "native_render_replay": true,
+    "deterministic_process_pairs": 2,
+    "archive_replay": true,
+    "support_files": [
+      "docs/physical-actors.md",
+      "packaging/physical-actor-policy.json",
+      "tools/generate_native_actors.py"
+    ]
+  }
+}

@@ -133,8 +133,10 @@ class SpecialFeedbackPolicyTests(unittest.TestCase):
 
     def test_rejects_removed_authored_reaction_pose(self) -> None:
         source = self.sources["render_source"].replace(
-            "feedback_enemy_is_reacting(game, index) ? 5",
-            "feedback_enemy_is_reacting(game, index) ? 0",
+            "if (feedback_enemy_is_reacting(game, enemy_index))\n"
+            "        return PHYSICAL_ACTOR_HIT;",
+            "if (feedback_enemy_is_reacting(game, enemy_index))\n"
+            "        return PHYSICAL_ACTOR_IDLE;",
             1,
         )
         with self.assertRaisesRegex(

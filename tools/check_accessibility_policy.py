@@ -143,18 +143,18 @@ EXPECTED_FEATURES = {
     },
 }
 EXPECTED_GOLDENS = [
-    {"id": "small", "size": [640, 400], "crc32": "2c7c96fb"},
-    {"id": "medium", "size": [960, 540], "crc32": "ea2737a6"},
-    {"id": "large", "size": [1280, 800], "crc32": "59b36bfe"},
+    {"id": "small", "size": [640, 400], "crc32": "67511ab2"},
+    {"id": "medium", "size": [960, 540], "crc32": "d1eb1854"},
+    {"id": "large", "size": [1280, 800], "crc32": "724dab9c"},
     {
         "id": "tactical-symbols",
         "size": [960, 540],
-        "crc32": "4e1dd4ce",
+        "crc32": "a9be2ad6",
     },
     {
         "id": "reduced-effects",
         "size": [960, 540],
-        "crc32": "3a0bec2f",
+        "crc32": "ce19d9e8",
     },
 ]
 EXPECTED_AUTOMATED = {

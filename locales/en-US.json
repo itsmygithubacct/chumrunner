@@ -6664,6 +6664,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.actors-native.258f29504a",
+      "kind": "text",
+      "source": "actors-native",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.adjacent-empty-magazine-scenario-did-not-favor-close.9f73ef59c2",
       "kind": "text",
       "source": "adjacent empty-magazine scenario did not favor close combat",
@@ -8029,12 +8035,6 @@
       "id": "source.character.19cd78f5ea",
       "kind": "text",
       "source": "CHARACTER",
-      "context": "runtime-presentation"
-    },
-    {
-      "id": "source.characters.25d939ffd0",
-      "kind": "text",
-      "source": "characters",
       "context": "runtime-presentation"
     },
     {
@@ -10198,12 +10198,6 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.enemies.d01100137a",
-      "kind": "text",
-      "source": "enemies",
-      "context": "runtime-presentation"
-    },
-    {
       "id": "source.enemy-attack-presentation-is-invalid.1fc8cf2d3e",
       "kind": "text",
       "source": "enemy attack presentation is invalid",
@@ -11191,6 +11185,12 @@
       "id": "source.hostile-tactical-positions-overlap.fe27293ba8",
       "kind": "text",
       "source": "hostile tactical positions overlap",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.hostiles-native.979fc86ad5",
+      "kind": "text",
+      "source": "hostiles-native",
       "context": "runtime-presentation"
     },
     {
