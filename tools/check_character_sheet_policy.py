@@ -133,7 +133,7 @@ EXPECTED_PREVIEW = {
     "lock_checks": 2,
 }
 EXPECTED_SAVE = {
-    "version": 15,
+    "version": 16,
     "bytes": 4096,
     "persisted_fields": ["character_section", "character_cursor"],
     "sections": 3,

@@ -126,7 +126,7 @@
     }
   ],
   "save_contract": {
-    "version": 15,
+    "version": 16,
     "bytes": 4096,
     "profile_storage": "content-derived",
     "posture_storage": "existing-crew-posture",

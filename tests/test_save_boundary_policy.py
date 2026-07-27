@@ -50,9 +50,9 @@ class SaveBoundaryPolicyTests(unittest.TestCase):
         self.assertEqual(
             self.validate(),
             {
-                "format_version": 15,
-                "state_fields": 147,
-                "persistent_state_fields": 112,
+                "format_version": 16,
+                "state_fields": 150,
+                "persistent_state_fields": 115,
                 "transient_state_fields": 35,
                 "state_categories": 8,
                 "nested_fields": 72,
@@ -73,7 +73,7 @@ class SaveBoundaryPolicyTests(unittest.TestCase):
         self.assertEqual(len(persistent), len(set(persistent)))
         self.assertEqual(len(transient), len(set(transient)))
         self.assertFalse(set(persistent) & set(transient))
-        self.assertEqual(len(persistent) + len(transient), 138)
+        self.assertEqual(len(persistent) + len(transient), 141)
 
     def test_rejects_an_unclassified_game_state_field(self) -> None:
         changed = self.header.replace(
@@ -99,18 +99,17 @@ class SaveBoundaryPolicyTests(unittest.TestCase):
         ):
             self.validate(game_source=changed)
 
-    def test_rejects_a_transient_field_added_to_the_wire(self) -> None:
+    def test_rejects_a_persistent_field_made_transient(self) -> None:
         policy = copy.deepcopy(self.policy)
-        policy["state_categories"]["world_and_time"].append(
-            "player_facing"
+        policy["state_categories"]["world_and_time"].remove("player_facing")
+        policy["transient_state"].append(
+            {
+                "field": "player_facing",
+                "reason": "invalid test classification",
+            }
         )
-        policy["transient_state"] = [
-            entry
-            for entry in policy["transient_state"]
-            if entry["field"] != "player_facing"
-        ]
         with self.assertRaisesRegex(
-            ValueError, "game_state field is not encoded: player_facing"
+            ValueError, "transient game_state field is encoded: player_facing"
         ):
             self.validate(policy)
 
@@ -124,6 +123,25 @@ class SaveBoundaryPolicyTests(unittest.TestCase):
         self.assertNotEqual(changed, self.game_source)
         with self.assertRaisesRegex(
             ValueError, "Matrix topology overlay is not reset"
+        ):
+            self.validate(game_source=changed)
+
+    def test_rejects_missing_held_movement_reset(self) -> None:
+        changed = self.game_source.replace(
+            "static void normalize_save_boundary_transients(game_state *game)\n"
+            "{\n"
+            "    int index;\n"
+            "    if (!game) return;\n"
+            "    game->movement_held = 0;\n",
+            "static void normalize_save_boundary_transients(game_state *game)\n"
+            "{\n"
+            "    int index;\n"
+            "    if (!game) return;\n",
+            1,
+        )
+        self.assertNotEqual(changed, self.game_source)
+        with self.assertRaisesRegex(
+            ValueError, "held physical movement is not reset"
         ):
             self.validate(game_source=changed)
 

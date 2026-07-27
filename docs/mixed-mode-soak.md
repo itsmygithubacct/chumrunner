@@ -21,7 +21,7 @@ the exact state. The private directory is mode `0700`, and
 `mixed-mode-soak.save` is mode `0600`.
 
 `make test-mixed-mode-soak` runs two clean native replays and requires identical
-console output, final save bytes, CRC `a885c664`, and save SHA-256
-`5e2a6cf13c2c1b4543c0dcf72361c67e94b343e59ba96a4743052561acbcecb0`.
+console output, final save bytes, CRC `94da7efc`, and save SHA-256
+`45e8224299a2fdca8fb4f6b1e39d1e3a3d391047924541e2f9d4fb2ed12376a4`.
 `make test-package` repeats the replay from the finished archive. The machine
 contract is `packaging/mixed-mode-soak-policy.json`.

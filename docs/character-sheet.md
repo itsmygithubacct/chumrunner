@@ -50,5 +50,5 @@ boundary, so the preview and final result cannot diverge.
 Run `./chumrunner --character-sheet-test` for the native deterministic replay.
 It checks all ten explanations, all twelve attribute and skill previews
 against completed purchases, both lock classes, affordability, all three
-pages, and canonical version-15 save round trips. `make test-character-sheet`
+pages, and canonical version-16 save round trips. `make test-character-sheet`
 also audits `packaging/character-sheet-policy.json`.

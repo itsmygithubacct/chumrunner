@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-FEEL-001",
+  "command": "--physical-movement-test",
+  "document": "docs/physical-movement.md",
+  "clock": {
+    "update_hz": 30,
+    "position_scale": 4096,
+    "cardinal_speed": 512,
+    "diagonal_speed": 362
+  },
+  "footprint": {
+    "half_width": 640,
+    "half_height": 384,
+    "collision_basis": "authored-walkability"
+  },
+  "rules": {
+    "held_press_release": true,
+    "immediate_facing": true,
+    "opposite_directions_cancel": true,
+    "diagonal_speed_normalized": true,
+    "axis_separated_collision": true,
+    "feet_based_footprint": true,
+    "cell_entry_semantics_preserved": true,
+    "input_intent_transient": true,
+    "subcell_position_persistent": true,
+    "camera_and_party_use_subcell_position": true
+  },
+  "restore": {
+    "current_save_version": 16,
+    "previous_save_version": 15,
+    "previous_position": "cell-center-facing-down",
+    "held_input": "transient-reset-zero"
+  },
+  "replay": {
+    "held_input_checks": 5,
+    "opposite_input_checks": 2,
+    "facing_checks": 3,
+    "footprint_checks": 2,
+    "cell_entry_checks": 1,
+    "deterministic_pairs": 1,
+    "canonical_roundtrips": 2,
+    "keyboard_routes": 1,
+    "controller_routes": 2
+  },
+  "acceptance": {
+    "make_target": "test-physical-movement",
+    "headless_before_graphics": true,
+    "deterministic_process_pairs": 2,
+    "archive_replay": true,
+    "archive_support_files": 2
+  }
+}

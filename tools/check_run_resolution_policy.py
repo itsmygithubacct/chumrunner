@@ -119,7 +119,7 @@ EXPECTED_ACCEPTANCE = {
     "deterministic_process_pairs": 2,
     "archive_replay": True,
     "archive_support_files": 2,
-    "save_format": "v15",
+    "save_format": "v16",
 }
 EXPECTED_OUTPUT = (
     "PASS run-resolutions families=7 hotspots=8 optionals=4 "

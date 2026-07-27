@@ -1,14 +1,17 @@
 {
   "schema_version": 1,
   "format": {
-    "current_version": 15,
+    "current_version": 16,
     "payload_bytes": 4096,
-    "state_bytes": 3860
+    "state_bytes": 3872
   },
   "state_categories": {
     "world_and_time": [
       "player_x",
       "player_y",
+      "player_offset_x",
+      "player_offset_y",
+      "player_facing",
       "credits",
       "reputation",
       "mission_stage",
@@ -137,8 +140,8 @@
   },
   "transient_state": [
     {
-      "field": "player_facing",
-      "reason": "render-only facing is reset when a payload is restored"
+      "field": "movement_held",
+      "reason": "held keyboard or controller intent is cleared when a payload is restored"
     },
     {
       "field": "walk_ticks",

@@ -145,7 +145,7 @@
     "spell_program_isolation": "runner-local"
   },
   "save_contract": {
-    "version": 15,
+    "version": 16,
     "bytes": 4096,
     "runner_state_encoding": "existing-fields",
     "durable_fields": [

@@ -343,6 +343,8 @@ def validate(
         fail("physical combat cadence is not reset at the save boundary")
     if "game->combat_paused = 0;" not in normalizer:
         fail("physical tactical pause is not reset at the save boundary")
+    if "game->movement_held = 0;" not in normalizer:
+        fail("held physical movement is not reset at the save boundary")
 
     nested_policy = require_exact_keys(
         root["nested_structs"], set(NESTED_STRUCTS), "nested_structs"

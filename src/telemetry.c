@@ -153,7 +153,7 @@ static bool telemetry_write(
         "    \"spells\": %d,\n"
         "    \"enemy_archetypes\": %d,\n"
         "    \"matrix_systems\": %d,\n"
-        "    \"save_version\": 15,\n"
+        "    \"save_version\": 16,\n"
         "    \"save_bytes\": %u,\n"
         "    \"campaign_ticks\": 50000,\n"
         "    \"campaign_fingerprint\": \"%08x\"\n"

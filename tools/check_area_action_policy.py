@@ -410,9 +410,11 @@ def validate(
         ),
         "generic action dispatcher",
     )
-    move = function_body(game_source, "game_event game_move(")
+    cell_entry = function_body(
+        game_source, "static game_event enter_world_cell("
+    )
     require_tokens(
-        move,
+        cell_entry,
         (
             "area_action_at(",
             "CHUM_AREA_TRIGGER_STEP",
@@ -421,6 +423,26 @@ def validate(
             "execute_area_action(",
         ),
         "world movement action route",
+    )
+    move = function_body(game_source, "game_event game_move(")
+    require_tokens(
+        move,
+        (
+            "face_movement(game, dx, dy);",
+            "snap_player_position(game);",
+            "tile_walkable(game, next_x, next_y)",
+            "enter_world_cell(game, next_x, next_y, 0, 0, 12u)",
+        ),
+        "discrete world movement adapter",
+    )
+    continuous = function_body(
+        game_source,
+        "static void update_world_movement(game_state *game)\n{",
+    )
+    require_tokens(
+        continuous,
+        ("enter_world_cell(",),
+        "continuous world movement adapter",
     )
     interact = function_body(game_source, "game_event game_action(")
     require_tokens(

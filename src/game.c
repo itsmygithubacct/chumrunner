@@ -6,7 +6,8 @@
 #include <string.h>
 
 #define GAME_SAVE_MAGIC UINT32_C(0x4d554843)
-#define GAME_SAVE_VERSION UINT32_C(15)
+#define GAME_SAVE_VERSION UINT32_C(16)
+#define GAME_V15_VERSION UINT32_C(15)
 #define GAME_V14_VERSION UINT32_C(14)
 #define GAME_V13_VERSION UINT32_C(13)
 #define GAME_V12_VERSION UINT32_C(12)
@@ -38,6 +39,7 @@
 #define GAME_V13_STATE_BYTES 2432u
 #define GAME_V14_STATE_BYTES 2940u
 #define GAME_V15_STATE_BYTES 3860u
+#define GAME_V16_STATE_BYTES 3872u
 #define GAME_V13_EQUIPMENT_COUNT 12
 #define GAME_V12_CONTACT_COUNT 12
 #define GAME_V13_CONTACT_COUNT 24
@@ -68,6 +70,12 @@
 #define CHUM_CINEMATIC_PRICE_OF_FRIENDS 14
 #define CHUM_CINEMATIC_BREAKWATER 16
 #define CHUM_CINEMATIC_GLASS_HARBOR 17
+#define CHUM_MOVEMENT_UP (1 << 0)
+#define CHUM_MOVEMENT_DOWN (1 << 1)
+#define CHUM_MOVEMENT_LEFT (1 << 2)
+#define CHUM_MOVEMENT_RIGHT (1 << 3)
+#define CHUM_MOVEMENT_MASK (CHUM_MOVEMENT_UP | CHUM_MOVEMENT_DOWN | \
+                            CHUM_MOVEMENT_LEFT | CHUM_MOVEMENT_RIGHT)
 
 static uint32_t cinematic_bit(int cinematic_id);
 static uint64_t equipment_bit(int equipment_id);
@@ -104,6 +112,8 @@ static void facility_add_noise(game_state *game, int amount);
 static void secure_facility_objective(
     game_state *game, chum_facility_route route,
     chum_contract_outcome outcome);
+static void snap_player_position(game_state *game);
+static void update_world_movement(game_state *game);
 
 static const char *const CREW_NAMES[CHUM_CREW_COUNT] = {
     "ROOK", "CIPHER", "PATCH"
@@ -789,6 +799,28 @@ static const chum_area *current_area(const game_state *game)
     return game_content_area(game ? game->area_id : -1);
 }
 
+int game_player_world_position_x(const game_state *game)
+{
+    if (!game) return 0;
+    return game->player_x * CHUM_WORLD_POSITION_SCALE +
+           CHUM_WORLD_POSITION_SCALE / 2 + game->player_offset_x;
+}
+
+int game_player_world_position_y(const game_state *game)
+{
+    if (!game) return 0;
+    return game->player_y * CHUM_WORLD_POSITION_SCALE +
+           CHUM_WORLD_POSITION_SCALE / 2 + game->player_offset_y;
+}
+
+static void snap_player_position(game_state *game)
+{
+    if (!game) return;
+    game->player_offset_x = 0;
+    game->player_offset_y = 0;
+    game->movement_held = 0;
+}
+
 static int area_district_id(int area_id)
 {
     const chum_area *area = game_content_area(area_id);
@@ -1228,6 +1260,32 @@ static bool tile_walkable(const game_state *game, int x, int y)
     return game_world_grid_init(game, &grid) &&
            kilix_world_cell_walkable(
                &grid, (kilix_world_cell){(int32_t)x, (int32_t)y});
+}
+
+static int world_cell_for_position(int position)
+{
+    return position >= 0 ?
+           position / CHUM_WORLD_POSITION_SCALE : -1;
+}
+
+static bool world_footprint_open(
+    const game_state *game, int position_x, int position_y)
+{
+    int first_x = world_cell_for_position(
+        position_x - CHUM_WORLD_FOOTPRINT_HALF_WIDTH);
+    int last_x = world_cell_for_position(
+        position_x + CHUM_WORLD_FOOTPRINT_HALF_WIDTH - 1);
+    int first_y = world_cell_for_position(
+        position_y - CHUM_WORLD_FOOTPRINT_HALF_HEIGHT);
+    int last_y = world_cell_for_position(
+        position_y + CHUM_WORLD_FOOTPRINT_HALF_HEIGHT - 1);
+    int x;
+    int y;
+    for (y = first_y; y <= last_y; ++y)
+        for (x = first_x; x <= last_x; ++x)
+            if (!tile_walkable(game, x, y))
+                return false;
+    return true;
 }
 
 static bool find_world_tile(const game_state *game, char wanted,
@@ -2618,6 +2676,7 @@ static void restore_crew_after_failure(game_state *game)
     safehouse = game_content_area(game->area_id);
     game->player_x = safehouse ? safehouse->entry_x : 2;
     game->player_y = safehouse ? safehouse->entry_y : 2;
+    snap_player_position(game);
     game->active_crew =
         member_conscious(&game->crew[0]) ?
         0 : next_living_crew(game, 0);
@@ -4338,6 +4397,7 @@ void game_init(game_state *game)
     area = game_content_area(game->area_id);
     game->player_x = area ? area->entry_x : 2;
     game->player_y = area ? area->entry_y : 2;
+    snap_player_position(game);
     game->credits = 75;
     game->rng = UINT32_C(0x0c11f00d);
     game->mode = GAME_MODE_WORLD;
@@ -5022,6 +5082,10 @@ void game_update(game_state *game)
         game->walk_ticks--;
         game->walk_phase++;
     }
+    if (game->mode == GAME_MODE_WORLD)
+        update_world_movement(game);
+    else
+        game->movement_held = 0;
     if (game->mode == GAME_MODE_ENCOUNTER &&
         !game->combat_paused && enemies_alive(game)) {
         game->combat_cadence_ticks++;
@@ -5407,6 +5471,7 @@ static game_event transition_area_link(
         discover_district_contacts(game, destination_district);
     game->player_x = link->destination_x;
     game->player_y = link->destination_y;
+    snap_player_position(game);
     if (district_crossing) game_advance_campaign_time(game, 1);
     if (active_target_area(game) == destination_district &&
         game->facility_area != destination_district)
@@ -5533,6 +5598,7 @@ static game_event area_contract_opportunity_action(
     game->map_mask |= UINT32_C(1);
     game->player_x = safehouse->entry_x;
     game->player_y = safehouse->entry_y;
+    snap_player_position(game);
     game->mode = GAME_MODE_WORLD;
     game->vendor_id = -1;
     game->facility_area = -1;
@@ -5758,14 +5824,162 @@ static void face_movement(game_state *game, int dx, int dy)
     }
 }
 
-game_event game_move(game_state *game, int dx, int dy)
+static game_event enter_world_cell(
+    game_state *game, int next_x, int next_y,
+    int offset_x, int offset_y, uint32_t walk_ticks)
 {
-    int next_x;
-    int next_y;
     char tile;
     const chum_area_action *step_action;
     const chum_area_action *prompt_action;
     game_event action_event;
+    step_action = area_action_at(
+        current_area(game), next_x, next_y,
+        CHUM_AREA_TRIGGER_STEP);
+    if (step_action &&
+        step_action->effect == CHUM_AREA_EFFECT_TRAVEL)
+        return execute_area_action(game, step_action, true);
+    game->player_x = next_x;
+    game->player_y = next_y;
+    game->player_offset_x = offset_x;
+    game->player_offset_y = offset_y;
+    game->steps++;
+    game->walk_ticks = walk_ticks;
+    tile = world_tile(game, next_x, next_y);
+    {
+        game_event observed = observe_facility_step(game, tile);
+        if (observed != GAME_EVENT_NONE) return observed;
+    }
+    if (step_action) {
+        action_event = execute_area_action(game, step_action, false);
+        if (action_event != GAME_EVENT_NONE) return action_event;
+        set_message(game, step_action->message);
+    } else {
+        prompt_action = nearby_area_action(
+            game, CHUM_AREA_TRIGGER_ACTION, -1, true);
+        if (!prompt_action)
+            prompt_action = nearby_area_action(
+                game, CHUM_AREA_TRIGGER_ACTION, -1, false);
+        if (prompt_action)
+            set_message(game, prompt_action->message);
+        else
+            (void)snprintf(
+                game->message, sizeof game->message,
+                "%s // step %u // heat %d%%",
+                current_area(game)->name, game->steps, game->trace);
+    }
+    if (GAME_PROFILE.encounter_stride > 0 && game->steps > 0u &&
+        game->steps % (uint32_t)GAME_PROFILE.encounter_stride == 0u)
+        return game_begin_encounter(game);
+    return GAME_EVENT_CONFIRM;
+}
+
+static int movement_bit(int dx, int dy)
+{
+    if (dx < 0) return CHUM_MOVEMENT_LEFT;
+    if (dx > 0) return CHUM_MOVEMENT_RIGHT;
+    if (dy < 0) return CHUM_MOVEMENT_UP;
+    if (dy > 0) return CHUM_MOVEMENT_DOWN;
+    return 0;
+}
+
+static void movement_intent(
+    const game_state *game, int *dx, int *dy)
+{
+    int horizontal = 0;
+    int vertical = 0;
+    if (game) {
+        horizontal =
+            ((game->movement_held & CHUM_MOVEMENT_RIGHT) != 0) -
+            ((game->movement_held & CHUM_MOVEMENT_LEFT) != 0);
+        vertical =
+            ((game->movement_held & CHUM_MOVEMENT_DOWN) != 0) -
+            ((game->movement_held & CHUM_MOVEMENT_UP) != 0);
+    }
+    if (dx) *dx = horizontal;
+    if (dy) *dy = vertical;
+}
+
+bool game_set_movement_input(
+    game_state *game, int dx, int dy, bool held)
+{
+    int bit;
+    int intent_x;
+    int intent_y;
+    if (!game || absolute_int(dx) + absolute_int(dy) != 1)
+        return false;
+    bit = movement_bit(dx, dy);
+    if (held)
+        game->movement_held |= bit;
+    else
+        game->movement_held &= ~bit;
+    game->movement_held &= CHUM_MOVEMENT_MASK;
+    if (game->mode != GAME_MODE_WORLD) {
+        if (held) game->movement_held &= ~bit;
+        return !held;
+    }
+    if (held)
+        face_movement(game, dx, dy);
+    else {
+        movement_intent(game, &intent_x, &intent_y);
+        if (intent_x != 0 || intent_y != 0)
+            face_movement(game, intent_x, intent_y);
+    }
+    return true;
+}
+
+static void update_world_movement(game_state *game)
+{
+    int intent_x;
+    int intent_y;
+    int speed;
+    int position_x;
+    int position_y;
+    int candidate_x;
+    int candidate_y;
+    int next_x;
+    int next_y;
+    int offset_x;
+    int offset_y;
+    if (!game || game->mode != GAME_MODE_WORLD) return;
+    movement_intent(game, &intent_x, &intent_y);
+    if (intent_x == 0 && intent_y == 0) return;
+    speed = intent_x != 0 && intent_y != 0 ?
+            CHUM_WORLD_DIAGONAL_SPEED : CHUM_WORLD_MOVE_SPEED;
+    position_x = game_player_world_position_x(game);
+    position_y = game_player_world_position_y(game);
+    candidate_x = position_x + intent_x * speed;
+    candidate_y = position_y;
+    if (!world_footprint_open(game, candidate_x, candidate_y))
+        candidate_x = position_x;
+    candidate_y = position_y + intent_y * speed;
+    if (!world_footprint_open(game, candidate_x, candidate_y))
+        candidate_y = position_y;
+    if (candidate_x == position_x && candidate_y == position_y)
+        return;
+    next_x = world_cell_for_position(candidate_x);
+    next_y = world_cell_for_position(candidate_y);
+    offset_x =
+        candidate_x -
+        next_x * CHUM_WORLD_POSITION_SCALE -
+        CHUM_WORLD_POSITION_SCALE / 2;
+    offset_y =
+        candidate_y -
+        next_y * CHUM_WORLD_POSITION_SCALE -
+        CHUM_WORLD_POSITION_SCALE / 2;
+    if (next_x != game->player_x || next_y != game->player_y) {
+        (void)enter_world_cell(
+            game, next_x, next_y, offset_x, offset_y, 2u);
+        return;
+    }
+    game->player_offset_x = offset_x;
+    game->player_offset_y = offset_y;
+    game->walk_ticks = 2u;
+}
+
+game_event game_move(game_state *game, int dx, int dy)
+{
+    int next_x;
+    int next_y;
     if (!game || absolute_int(dx) + absolute_int(dy) != 1)
         return GAME_EVENT_NONE;
     if (game->mode == GAME_MODE_NEW_GAME)
@@ -5813,6 +6027,7 @@ game_event game_move(game_state *game, int dx, int dy)
         return dy != 0 ? game_journal_move(game, dy) : GAME_EVENT_NONE;
     if (game->mode != GAME_MODE_WORLD) return GAME_EVENT_NONE;
     face_movement(game, dx, dy);
+    snap_player_position(game);
     next_x = game->player_x + dx;
     next_y = game->player_y + dy;
     if (!tile_walkable(game, next_x, next_y)) {
@@ -5823,43 +6038,7 @@ game_event game_move(game_state *game, int dx, int dy)
             set_message(game, "That route is blocked by authored collision data.");
         return GAME_EVENT_NONE;
     }
-    step_action = area_action_at(
-        current_area(game), next_x, next_y,
-        CHUM_AREA_TRIGGER_STEP);
-    if (step_action &&
-        step_action->effect == CHUM_AREA_EFFECT_TRAVEL)
-        return execute_area_action(game, step_action, true);
-    game->player_x = next_x;
-    game->player_y = next_y;
-    game->steps++;
-    game->walk_ticks = 12u;
-    tile = world_tile(game, next_x, next_y);
-    {
-        game_event observed = observe_facility_step(game, tile);
-        if (observed != GAME_EVENT_NONE) return observed;
-    }
-    if (step_action) {
-        action_event = execute_area_action(game, step_action, false);
-        if (action_event != GAME_EVENT_NONE) return action_event;
-        set_message(game, step_action->message);
-    } else {
-        prompt_action = nearby_area_action(
-            game, CHUM_AREA_TRIGGER_ACTION, -1, true);
-        if (!prompt_action)
-            prompt_action = nearby_area_action(
-                game, CHUM_AREA_TRIGGER_ACTION, -1, false);
-        if (prompt_action)
-            set_message(game, prompt_action->message);
-        else
-            (void)snprintf(
-                game->message, sizeof game->message,
-                "%s // step %u // heat %d%%",
-                current_area(game)->name, game->steps, game->trace);
-    }
-    if (GAME_PROFILE.encounter_stride > 0 && game->steps > 0u &&
-        game->steps % (uint32_t)GAME_PROFILE.encounter_stride == 0u)
-        return game_begin_encounter(game);
-    return GAME_EVENT_CONFIRM;
+    return enter_world_cell(game, next_x, next_y, 0, 0, 12u);
 }
 
 static game_event move_tactical(game_state *game, int dx, int dy)
@@ -6244,6 +6423,7 @@ static game_event transit_service(game_state *game, int direction)
     game->area_id = destination_id;
     game->player_x = destination->entry_x;
     game->player_y = destination->entry_y;
+    snap_player_position(game);
     game->mode = GAME_MODE_WORLD;
     game->vendor_id = -1;
     game_advance_campaign_time(game, 1);
@@ -9832,8 +10012,14 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
     if (!message &&
         (game->player_facing < GAME_PLAYER_DOWN ||
          game->player_facing > GAME_PLAYER_UP ||
+         game->player_offset_x < -CHUM_WORLD_POSITION_SCALE / 2 ||
+         game->player_offset_x >= CHUM_WORLD_POSITION_SCALE / 2 ||
+         game->player_offset_y < -CHUM_WORLD_POSITION_SCALE / 2 ||
+         game->player_offset_y >= CHUM_WORLD_POSITION_SCALE / 2 ||
+         game->movement_held < 0 ||
+         (game->movement_held & ~CHUM_MOVEMENT_MASK) != 0 ||
          game->walk_ticks > 12u))
-        message = "player movement presentation is invalid";
+        message = "player fixed-step movement state is invalid";
     if (!message && ((game->mode == GAME_MODE_DIALOGUE) !=
                      (game->dialogue_id >= 0)))
         message = "dialogue mode is inconsistent";
@@ -10704,8 +10890,12 @@ size_t game_save_encode(const game_state *game,
             (unsigned int)(uint8_t)(int8_t)
                 game->contact_reputation[index]);
     write_u8(payload, &offset, 0u);
+    if (offset != GAME_V15_STATE_BYTES) return 0u;
+    write_int(payload, &offset, (int)game->player_facing);
+    WRITE_STATE_INT(player_offset_x);
+    WRITE_STATE_INT(player_offset_y);
 #undef WRITE_STATE_INT
-    return offset == GAME_V15_STATE_BYTES ? GAME_SAVE_BYTES : 0u;
+    return offset == GAME_V16_STATE_BYTES ? GAME_SAVE_BYTES : 0u;
 }
 
 static bool decode_legacy(game_state *game, const uint8_t *payload,
@@ -11584,6 +11774,16 @@ static bool decode_production(game_state *game, const uint8_t *payload,
     } else {
         normalize_migrated_roster(&restored);
     }
+    if (version >= GAME_SAVE_VERSION) {
+        if (!read_int(payload, payload_size, &offset, &mode) ||
+            !READ_STATE_INT(player_offset_x) ||
+            !READ_STATE_INT(player_offset_y) ||
+            offset != GAME_V16_STATE_BYTES)
+            return false;
+        restored.player_facing = (game_player_facing)mode;
+    } else {
+        snap_player_position(&restored);
+    }
 #undef READ_STATE_INT
     while (offset < wire_size) {
         if (!read_u32(payload, payload_size, &offset, &unused) || unused != 0u)
@@ -11593,6 +11793,8 @@ static bool decode_production(game_state *game, const uint8_t *payload,
     set_message(
         &restored,
         version >= GAME_SAVE_VERSION ?
+        "Version-16 continuous position and facing restored." :
+        (version >= GAME_V15_VERSION ?
         "Version-15 recruitable roster and companion state restored." :
         (version >= GAME_V14_VERSION ?
         "Version-14 expanded equipment and loadout state restored." :
@@ -11616,7 +11818,7 @@ static bool decode_production(game_state *game, const uint8_t *payload,
         "Version-5 campaign migrated with deterministic runner builds." :
         (has_cinematics ?
          "Version-4 campaign migrated with story transitions enabled." :
-         "Version-3 campaign migrated with an empty cinematic journal."))))))))))));
+         "Version-3 campaign migrated with an empty cinematic journal.")))))))))))));
     if (!game_validate(&restored, NULL, 0u)) return false;
     *game = restored;
     return true;
@@ -11757,6 +11959,15 @@ static bool decode_v15(game_state *game, const uint8_t *payload,
                        size_t payload_size)
 {
     return decode_production(
+        game, payload, payload_size, GAME_V15_VERSION,
+        true, true, true, true, true, true, true, true, true,
+        true, true);
+}
+
+static bool decode_v16(game_state *game, const uint8_t *payload,
+                       size_t payload_size)
+{
+    return decode_production(
         game, payload, payload_size, GAME_SAVE_VERSION,
         true, true, true, true, true, true, true, true, true,
         true, true);
@@ -11879,6 +12090,13 @@ static bool migrate_v15(kilixstate_reader *reader, void *context)
         decode_v15(decode->game, decode->payload, decode->payload_size));
 }
 
+static bool migrate_v16(kilixstate_reader *reader, void *context)
+{
+    save_decode_context *decode = context;
+    return finish_migration(reader,
+        decode_v16(decode->game, decode->payload, decode->payload_size));
+}
+
 bool game_save_decode(game_state *game, const uint8_t *payload,
                       size_t payload_size)
 {
@@ -11897,7 +12115,8 @@ bool game_save_decode(game_state *game, const uint8_t *payload,
         {GAME_V12_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v12},
         {GAME_V13_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v13},
         {GAME_V14_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v14},
-        {GAME_SAVE_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v15}
+        {GAME_V15_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v15},
+        {GAME_SAVE_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v16}
     };
     save_decode_context context = {game, payload, payload_size};
     if (!game || !payload || payload_size < 8u) return false;
@@ -12428,7 +12647,7 @@ bool game_genre_selftest(char *error, size_t error_size)
         restored.crew[1].integrated_cyberware_mask !=
             game.crew[1].integrated_cyberware_mask ||
         restored.stash_equipment_mask != game.stash_equipment_mask)
-        return fail_test(error, error_size, "v15 save round-trip failed");
+        return fail_test(error, error_size, "v16 save round-trip failed");
     (void)memcpy(v13, payload, sizeof v13);
     put_u32(v13 + 4u, GAME_V13_VERSION);
     (void)memset(v13 + GAME_V13_STATE_BYTES, 0,
@@ -16265,6 +16484,231 @@ bool game_combat_cadence_selftest(
     return true;
 }
 
+static void setup_physical_movement_fixture(
+    game_state *game, int x, int y)
+{
+    game_init(game);
+    game->area_id = 0;
+    game->player_x = x;
+    game->player_y = y;
+    game->mode = GAME_MODE_WORLD;
+    game->steps = 0u;
+    snap_player_position(game);
+}
+
+bool game_physical_movement_selftest(
+    char *error, size_t error_size,
+    chum_physical_movement_report *report)
+{
+    chum_physical_movement_report result = {0};
+    game_state cardinal;
+    game_state diagonal;
+    game_state first;
+    game_state second;
+    game_state restored;
+    uint8_t first_payload[GAME_SAVE_BYTES];
+    uint8_t second_payload[GAME_SAVE_BYTES];
+    int start_x;
+    int start_y;
+    int stopped_x;
+    int update;
+    int64_t cardinal_distance_squared;
+    int64_t diagonal_distance_squared;
+
+    result.update_hz = (int)CHUM_FIXED_UPDATE_HZ;
+    result.cardinal_speed = CHUM_WORLD_MOVE_SPEED;
+    result.diagonal_speed = CHUM_WORLD_DIAGONAL_SPEED;
+
+    setup_physical_movement_fixture(&first, 10, 5);
+    start_x = game_player_world_position_x(&first);
+    if (!game_set_movement_input(&first, 1, 0, true) ||
+        first.player_facing != GAME_PLAYER_RIGHT)
+        return fail_test(
+            error, error_size,
+            "held movement did not update facing on the input edge");
+    result.facing_checks++;
+    for (update = 0; update < 8; ++update)
+        game_update(&first);
+    if (!game_set_movement_input(&first, 1, 0, false) ||
+        game_player_world_position_x(&first) - start_x !=
+            CHUM_WORLD_POSITION_SCALE ||
+        first.player_x != 11 || first.player_offset_x != 0 ||
+        first.player_y != 5 || first.player_offset_y != 0 ||
+        first.steps != 1u || first.movement_held != 0)
+        return fail_test(
+            error, error_size,
+            "held cardinal movement did not cross one cell continuously");
+    result.held_input_checks += 2;
+    result.cell_entry_checks++;
+
+    setup_physical_movement_fixture(&first, 10, 5);
+    start_x = game_player_world_position_x(&first);
+    if (!game_set_movement_input(&first, -1, 0, true) ||
+        !game_set_movement_input(&first, 1, 0, true) ||
+        first.player_facing != GAME_PLAYER_RIGHT)
+        return fail_test(
+            error, error_size,
+            "opposed input did not retain the most recent facing edge");
+    game_update(&first);
+    if (game_player_world_position_x(&first) != start_x)
+        return fail_test(
+            error, error_size,
+            "opposite horizontal directions did not cancel");
+    result.opposite_input_checks++;
+    if (!game_set_movement_input(&first, 1, 0, false) ||
+        first.player_facing != GAME_PLAYER_LEFT)
+        return fail_test(
+            error, error_size,
+            "releasing an opposed direction did not restore facing");
+    game_update(&first);
+    if (game_player_world_position_x(&first) !=
+        start_x - CHUM_WORLD_MOVE_SPEED)
+        return fail_test(
+            error, error_size,
+            "remaining held direction did not resume movement");
+    (void)game_set_movement_input(&first, -1, 0, false);
+    result.opposite_input_checks++;
+    result.facing_checks += 2;
+
+    setup_physical_movement_fixture(&cardinal, 10, 5);
+    setup_physical_movement_fixture(&diagonal, 10, 5);
+    start_x = game_player_world_position_x(&cardinal);
+    start_y = game_player_world_position_y(&cardinal);
+    (void)game_set_movement_input(&cardinal, 1, 0, true);
+    (void)game_set_movement_input(&diagonal, 1, 0, true);
+    (void)game_set_movement_input(&diagonal, 0, 1, true);
+    for (update = 0; update < 3; ++update) {
+        game_update(&cardinal);
+        game_update(&diagonal);
+    }
+    cardinal_distance_squared =
+        (int64_t)(
+            game_player_world_position_x(&cardinal) - start_x) *
+        (int64_t)(
+            game_player_world_position_x(&cardinal) - start_x);
+    diagonal_distance_squared =
+        (int64_t)(
+            game_player_world_position_x(&diagonal) - start_x) *
+        (int64_t)(
+            game_player_world_position_x(&diagonal) - start_x) +
+        (int64_t)(
+            game_player_world_position_y(&diagonal) - start_y) *
+        (int64_t)(
+            game_player_world_position_y(&diagonal) - start_y);
+    if (cardinal_distance_squared <= 0 ||
+        absolute_int(
+            (int)(cardinal_distance_squared -
+                  diagonal_distance_squared)) >
+            CHUM_WORLD_MOVE_SPEED)
+        return fail_test(
+            error, error_size,
+            "fixed-point diagonal movement is not speed-normalized");
+    result.held_input_checks += 3;
+
+    setup_physical_movement_fixture(&first, 18, 1);
+    start_x = game_player_world_position_x(&first);
+    (void)game_set_movement_input(&first, 1, 0, true);
+    for (update = 0; update < 16; ++update)
+        game_update(&first);
+    stopped_x = game_player_world_position_x(&first);
+    if (first.player_x != 18 || stopped_x <= start_x ||
+        stopped_x + CHUM_WORLD_FOOTPRINT_HALF_WIDTH >
+            19 * CHUM_WORLD_POSITION_SCALE)
+        return fail_test(
+            error, error_size,
+            "feet-based footprint crossed solid world terrain");
+    result.footprint_checks++;
+
+    setup_physical_movement_fixture(&first, 18, 1);
+    start_x = game_player_world_position_x(&first);
+    start_y = game_player_world_position_y(&first);
+    (void)game_set_movement_input(&first, 1, 0, true);
+    (void)game_set_movement_input(&first, 0, 1, true);
+    for (update = 0; update < 6; ++update)
+        game_update(&first);
+    if (first.player_x != 18 || first.player_y != 2 ||
+        game_player_world_position_x(&first) <= start_x ||
+        game_player_world_position_y(&first) - start_y !=
+            CHUM_WORLD_DIAGONAL_SPEED * 6)
+        return fail_test(
+            error, error_size,
+            "footprint collision did not slide along the open axis");
+    result.footprint_checks++;
+
+    setup_physical_movement_fixture(&first, 10, 5);
+    setup_physical_movement_fixture(&second, 10, 5);
+    (void)game_set_movement_input(&first, 1, 0, true);
+    (void)game_set_movement_input(&first, 0, 1, true);
+    (void)game_set_movement_input(&second, 1, 0, true);
+    (void)game_set_movement_input(&second, 0, 1, true);
+    for (update = 0; update < 12; ++update) {
+        game_update(&first);
+        game_update(&second);
+    }
+    if (first.player_x != second.player_x ||
+        first.player_y != second.player_y ||
+        first.player_offset_x != second.player_offset_x ||
+        first.player_offset_y != second.player_offset_y ||
+        first.player_facing != second.player_facing ||
+        first.steps != second.steps ||
+        first.tick != second.tick ||
+        game_save_encode(&first, first_payload) != GAME_SAVE_BYTES ||
+        game_save_encode(&second, second_payload) != GAME_SAVE_BYTES ||
+        memcmp(first_payload, second_payload, GAME_SAVE_BYTES) != 0)
+        return fail_test(
+            error, error_size,
+            "paired held-movement replay diverged");
+    result.deterministic_pairs++;
+
+    if (!game_save_decode(
+            &restored, first_payload, sizeof first_payload) ||
+        restored.player_x != first.player_x ||
+        restored.player_y != first.player_y ||
+        restored.player_offset_x != first.player_offset_x ||
+        restored.player_offset_y != first.player_offset_y ||
+        restored.player_facing != first.player_facing ||
+        restored.movement_held != 0 ||
+        game_save_encode(
+            &restored, second_payload) != GAME_SAVE_BYTES ||
+        memcmp(first_payload, second_payload, GAME_SAVE_BYTES) != 0)
+        return fail_test(
+            error, error_size,
+            "continuous position did not round-trip canonically");
+    result.canonical_roundtrips++;
+
+    put_u32(first_payload + 4u, GAME_V15_VERSION);
+    (void)memset(
+        first_payload + GAME_V15_STATE_BYTES, 0,
+        GAME_SAVE_BYTES - GAME_V15_STATE_BYTES);
+    if (!game_save_decode(
+            &restored, first_payload, sizeof first_payload) ||
+        restored.player_offset_x != 0 ||
+        restored.player_offset_y != 0 ||
+        restored.player_facing != GAME_PLAYER_DOWN ||
+        restored.movement_held != 0)
+        return fail_test(
+            error, error_size,
+            "version-15 position migration did not normalize to cell center");
+    result.canonical_roundtrips++;
+
+    if (result.update_hz != 30 ||
+        result.cardinal_speed != 512 ||
+        result.diagonal_speed != 362 ||
+        result.held_input_checks != 5 ||
+        result.opposite_input_checks != 2 ||
+        result.facing_checks != 3 ||
+        result.footprint_checks != 2 ||
+        result.cell_entry_checks != 1 ||
+        result.deterministic_pairs != 1 ||
+        result.canonical_roundtrips != 2)
+        return fail_test(
+            error, error_size,
+            "physical movement acceptance coverage is incomplete");
+    if (report) *report = result;
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
 bool game_recovery_economy_selftest(
     char *error, size_t error_size,
     chum_recovery_economy_report *report)
@@ -19784,7 +20228,7 @@ static void normalize_save_boundary_transients(game_state *game)
 {
     int index;
     if (!game) return;
-    game->player_facing = GAME_PLAYER_DOWN;
+    game->movement_held = 0;
     game->walk_ticks = 0u;
     game->walk_phase = 0u;
     game->standard_attack_ticks = 0;
@@ -19819,7 +20263,7 @@ static void normalize_save_boundary_transients(game_state *game)
     (void)memset(game->message, 0, sizeof game->message);
     set_message(
         game,
-        "Version-15 recruitable roster and companion state restored.");
+        "Version-16 continuous position and facing restored.");
 }
 
 static bool fail_save_boundary(char *error, size_t error_size,

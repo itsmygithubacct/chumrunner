@@ -117,7 +117,7 @@ EXPECTED_DECISION_ORDER = [
     "legal-fire",
 ]
 EXPECTED_SAVE = {
-    "version": 15,
+    "version": 16,
     "bytes": 4096,
     "profile_storage": "content-derived",
     "posture_storage": "existing-crew-posture",

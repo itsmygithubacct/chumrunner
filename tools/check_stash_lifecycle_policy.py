@@ -128,7 +128,7 @@ EXPECTED_PROTECTED = [
     },
 ]
 EXPECTED_SAVE = {
-    "current_version": 15,
+    "current_version": 16,
     "payload_bytes": 4096,
     "legacy_version": 6,
     "legacy_shared_consumables": "preserved",

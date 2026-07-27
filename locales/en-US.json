@@ -8896,6 +8896,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.continuous-position-did-not-round-trip-canonically.ff27cab519",
+      "kind": "text",
+      "source": "continuous position did not round-trip canonically",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.contract-conflict-did-not-roll-dialogue-effects-back.d8c53b54ca",
       "kind": "text",
       "source": "contract conflict did not roll dialogue effects back",
@@ -10492,6 +10498,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.feet-based-footprint-crossed-solid-world-terrain.7bfdca99c2",
+      "kind": "text",
+      "source": "feet-based footprint crossed solid world terrain",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.field-equip.0eb619a492",
       "kind": "text",
       "source": "FIELD EQUIP",
@@ -10600,9 +10612,21 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.fixed-point-diagonal-movement-is-not-speed-normalized.b60b2cfa1e",
+      "kind": "text",
+      "source": "fixed-point diagonal movement is not speed-normalized",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.follow.20f26e0523",
       "kind": "text",
       "source": "FOLLOW",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.footprint-collision-did-not-slide-along-the-open.7a867b4b83",
+      "kind": "text",
+      "source": "footprint collision did not slide along the open axis",
       "context": "runtime-presentation"
     },
     {
@@ -10864,9 +10888,21 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.held-cardinal-movement-did-not-cross-one-cell.1d187ed9cb",
+      "kind": "text",
+      "source": "held cardinal movement did not cross one cell continuously",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.held-controller-direction-did-not-repeat-deterministical.bb0044bb64",
       "kind": "text",
       "source": "held controller direction did not repeat deterministically",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.held-movement-did-not-update-facing-on-the.6cb5a4a753",
+      "kind": "text",
+      "source": "held movement did not update facing on the input edge",
       "context": "runtime-presentation"
     },
     {
@@ -12784,6 +12820,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.opposed-input-did-not-retain-the-most-recent.a6abccde33",
+      "kind": "text",
+      "source": "opposed input did not retain the most recent facing edge",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.opposite-horizontal-directions-did-not-cancel.facece730f",
+      "kind": "text",
+      "source": "opposite horizontal directions did not cancel",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.optimal-range-loaded-magazine-scenario-did-not-favor.fb8dd46fb0",
       "kind": "text",
       "source": "optimal-range loaded-magazine scenario did not favor firearms",
@@ -13024,6 +13072,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.paired-held-movement-replay-diverged.cecc487be0",
+      "kind": "text",
+      "source": "paired held-movement replay diverged",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.partial-reload-did-not-spend-reserve-ammo-and.9a0ae5909a",
       "kind": "text",
       "source": "partial reload did not spend reserve ammo and AP",
@@ -13204,6 +13258,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.physical-movement-acceptance-coverage-is-incomplete.00757c2404",
+      "kind": "text",
+      "source": "physical movement acceptance coverage is incomplete",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.physical-recovery.590c8c9892",
       "kind": "text",
       "source": "physical recovery",
@@ -13246,9 +13306,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.player-movement-presentation-is-invalid.171f195e43",
+      "id": "source.player-fixed-step-movement-state-is-invalid.e4bfc4d704",
       "kind": "text",
-      "source": "player movement presentation is invalid",
+      "source": "player fixed-step movement state is invalid",
       "context": "runtime-presentation"
     },
     {
@@ -13894,6 +13954,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.releasing-an-opposed-direction-did-not-restore-facing.8a986d2bc5",
+      "kind": "text",
+      "source": "releasing an opposed direction did not restore facing",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.reload-scenario-did-not-enter-combat.5c2dda48e2",
       "kind": "text",
       "source": "reload scenario did not enter combat",
@@ -13903,6 +13969,12 @@
       "id": "source.reload.8229c4ee68",
       "kind": "text",
       "source": "RELOAD",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.remaining-held-direction-did-not-resume-movement.98ea982083",
+      "kind": "text",
+      "source": "remaining held direction did not resume movement",
       "context": "runtime-presentation"
     },
     {
@@ -17200,9 +17272,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.v15-save-round-trip-failed.53249c7941",
+      "id": "source.v16-save-round-trip-failed.a822042d01",
       "kind": "text",
-      "source": "v15 save round-trip failed",
+      "source": "v16 save round-trip failed",
       "context": "runtime-presentation"
     },
     {
@@ -17392,9 +17464,21 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.version-15-position-migration-did-not-normalize-to.bb2be3a41f",
+      "kind": "text",
+      "source": "version-15 position migration did not normalize to cell center",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.version-15-recruitable-roster-and-companion-state-restor.6ef2546e71",
       "kind": "text",
       "source": "Version-15 recruitable roster and companion state restored.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.version-16-continuous-position-and-facing-restored.88cf8d64b8",
+      "kind": "text",
+      "source": "Version-16 continuous position and facing restored.",
       "context": "runtime-presentation"
     },
     {

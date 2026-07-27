@@ -74,7 +74,7 @@
       "save_roundtrips": 4,
       "durable_saves": 2,
       "log_records": 4,
-      "crc32": "84eb3c52"
+      "crc32": "37425a27"
     },
     "clean_install_commands": [
       {
@@ -91,7 +91,7 @@
         ],
         "required_output": [
           "PASS selftest",
-          "hash=989c118c"
+          "hash=caedafb4"
         ]
       },
       {
@@ -118,7 +118,7 @@
         ],
         "required_output": [
           "PASS campaign-routes",
-          "aggregate=4c1c00e7"
+          "aggregate=b4b1bbfa"
         ]
       },
       {
@@ -131,7 +131,7 @@
           "checks=0000003f",
           "updates=36000",
           "seconds=1200",
-          "hash=84eb3c52"
+          "hash=37425a27"
         ]
       }
     ],

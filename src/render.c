@@ -1379,10 +1379,13 @@ static int collect_scrolling_party(
     world_actor_draw actors[CHUM_CREW_COUNT])
 {
     float base_x =
-        (float)(game->player_x * WORLD_TILE_SIZE) +
-        (float)WORLD_TILE_SIZE * 0.5f;
+        (float)game_player_world_position_x(game) *
+        (float)WORLD_TILE_SIZE /
+        (float)CHUM_WORLD_POSITION_SCALE;
     float base_y =
-        (float)(game->player_y * WORLD_TILE_SIZE) + 27.0f;
+        (float)game_player_world_position_y(game) *
+        (float)WORLD_TILE_SIZE /
+        (float)CHUM_WORLD_POSITION_SCALE + 11.0f;
     float follower_dx[2] = {-11.0f, 11.0f};
     float follower_dy[2] = {-13.0f, -13.0f};
     int follower = 0;
@@ -1533,11 +1536,13 @@ static void configure_scrolling_world_view(
     float world_height =
         (float)(GAME_WORLD_ROWS * WORLD_TILE_SIZE);
     float focus_x =
-        (float)(game->player_x * WORLD_TILE_SIZE) +
-        (float)WORLD_TILE_SIZE * 0.5f;
+        (float)game_player_world_position_x(game) *
+        (float)WORLD_TILE_SIZE /
+        (float)CHUM_WORLD_POSITION_SCALE;
     float focus_y =
-        (float)(game->player_y * WORLD_TILE_SIZE) +
-        (float)WORLD_TILE_SIZE * 0.5f;
+        (float)game_player_world_position_y(game) *
+        (float)WORLD_TILE_SIZE /
+        (float)CHUM_WORLD_POSITION_SCALE;
     float camera_x = focus_x - (float)WORLD_VIEW_WIDTH * 0.5f;
     float camera_y = focus_y - (float)WORLD_VIEW_HEIGHT * 0.5f;
     float max_x = world_width - (float)WORLD_VIEW_WIDTH;
@@ -1995,11 +2000,19 @@ static void draw_legacy_world(ki_td_soft_renderer *renderer,
     }
     {
         float px = have_player_rect ?
-            player_rect.x + player_rect.width * 0.5f :
-            MAP_X + (float)game->player_x * TILE_W + TILE_W * 0.5f;
+            player_rect.x + player_rect.width * 0.5f +
+                (float)game->player_offset_x * TILE_W /
+                (float)CHUM_WORLD_POSITION_SCALE :
+            MAP_X + (float)game->player_x * TILE_W + TILE_W * 0.5f +
+                (float)game->player_offset_x * TILE_W /
+                (float)CHUM_WORLD_POSITION_SCALE;
         float py = have_player_rect ?
-            player_rect.y + player_rect.height * 0.5f :
-            MAP_Y + (float)game->player_y * TILE_H + TILE_H * 0.5f;
+            player_rect.y + player_rect.height * 0.5f +
+                (float)game->player_offset_y * TILE_H /
+                (float)CHUM_WORLD_POSITION_SCALE :
+            MAP_Y + (float)game->player_y * TILE_H + TILE_H * 0.5f +
+                (float)game->player_offset_y * TILE_H /
+                (float)CHUM_WORLD_POSITION_SCALE;
         ki_td_rgba8 rook;
         ki_td_soft_fill_ellipse(renderer, view, px, py + 5.0f,
                                 7.0f, 2.5f, UINT32_C(0x05070c), 0.65f);

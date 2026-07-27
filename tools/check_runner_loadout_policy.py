@@ -173,7 +173,7 @@ DURABLE_FIELDS = (
     "active_program_mask",
 )
 SAVE_CONTRACT = {
-    "version": 15,
+    "version": 16,
     "bytes": 4096,
     "runner_state_encoding": "existing-fields",
     "durable_fields": list(DURABLE_FIELDS),
@@ -292,7 +292,7 @@ def validate(
         root["save_contract"], set(SAVE_CONTRACT), "save_contract"
     )
     if save_contract != SAVE_CONTRACT:
-        fail("save_contract differs from the locked v15 loadout encoding")
+        fail("save_contract differs from the locked v16 loadout encoding")
     native = exact_object(
         root["native_test"], set(NATIVE_TEST), "native_test"
     )
@@ -403,8 +403,8 @@ def validate(
     for field in DURABLE_FIELDS:
         if f"member->{field}" not in encode:
             fail(f"runner loadout save encoding is missing: {field}")
-    if "#define GAME_SAVE_VERSION UINT32_C(15)" not in game_source:
-        fail("v15 save version changed")
+    if "#define GAME_SAVE_VERSION UINT32_C(16)" not in game_source:
+        fail("v16 save version changed")
 
     replay = function_body(
         game_source, "bool game_runner_loadout_selftest("
