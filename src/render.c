@@ -1289,6 +1289,467 @@ static void draw_district_ambient_layer(
     }
 }
 
+static void draw_null_market_resident(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    const world_palette *palette, float foot_x, float foot_y,
+    int activity, uint32_t phase)
+{
+    float motion =
+        phase < UINT32_C(6) ? (float)phase :
+                              (float)(UINT32_C(11) - phase);
+    float sway = (motion - 2.5f) * 0.24f;
+    uint32_t skin = activity == 1 ? UINT32_C(0xb98368) :
+                    (activity == 3 ? UINT32_C(0x8c5d4c) :
+                                     UINT32_C(0xd09a72));
+    uint32_t coat = activity == 0 ? palette->wall_light :
+                    (activity == 1 ? palette->warm :
+                     (activity == 2 ? palette->ground_detail :
+                                      palette->wall));
+
+    ki_td_soft_fill_ellipse(
+        renderer, view, foot_x, foot_y + 1.0f,
+        6.0f, 2.0f, UINT32_C(0x030609), 0.48f);
+
+    if (activity == 2) {
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x - 4.0f, foot_y - 18.0f,
+            8.0f, 11.0f, coat, 0.84f);
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x - 3.0f, foot_y - 7.0f,
+            3.0f, 7.0f, palette->wall_shadow, 0.9f);
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x + 1.0f, foot_y - 6.0f,
+            6.0f, 3.0f, palette->wall_shadow, 0.9f);
+        ki_td_soft_fill_circle(
+            renderer, view, foot_x, foot_y - 21.0f,
+            3.5f, skin, 0.9f);
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x - 4.0f, foot_y - 25.0f,
+            8.0f, 2.0f, palette->wall_shadow, 0.92f);
+        ki_td_soft_line(
+            renderer, view, foot_x + 3.0f, foot_y - 15.0f,
+            foot_x + 8.0f + sway, foot_y - 3.0f,
+            1.5f, palette->wall_light, 0.82f);
+        ki_td_soft_fill_circle(
+            renderer, view, foot_x + 10.0f, foot_y - 2.0f,
+            1.5f, phase % UINT32_C(4) == 0u ?
+                  palette->accent : palette->warm, 0.78f);
+        return;
+    }
+
+    ki_td_soft_fill_rect(
+        renderer, view, foot_x - 4.0f + sway, foot_y - 15.0f,
+        8.0f, 11.0f, coat, 0.82f);
+    ki_td_soft_fill_rect(
+        renderer, view, foot_x - 3.5f, foot_y - 4.0f,
+        3.0f, 4.0f, palette->wall_shadow, 0.9f);
+    ki_td_soft_fill_rect(
+        renderer, view, foot_x + 0.5f, foot_y - 4.0f,
+        3.0f, 4.0f, palette->wall_shadow, 0.9f);
+    ki_td_soft_fill_circle(
+        renderer, view, foot_x + sway, foot_y - 18.0f,
+        3.5f, skin, 0.9f);
+
+    if (activity == 0) {
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x - 3.0f + sway,
+            foot_y - 13.0f, 6.0f, 7.0f,
+            palette->ground_detail, 0.96f);
+        ki_td_soft_line(
+            renderer, view, foot_x + 3.0f + sway,
+            foot_y - 12.0f, foot_x + 8.0f,
+            foot_y - 7.0f - sway, 1.5f,
+            palette->wall_light, 0.8f);
+    } else if (activity == 1) {
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x - 7.0f + sway,
+            foot_y - 14.0f, 4.0f, 9.0f,
+            palette->wall_shadow, 0.98f);
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x + 4.0f + sway,
+            foot_y - 12.0f, 6.0f, 6.0f,
+            palette->warm, 0.94f);
+        ki_td_soft_line(
+            renderer, view, foot_x + 4.0f + sway,
+            foot_y - 9.0f, foot_x + 10.0f + sway,
+            foot_y - 9.0f, 1.0f,
+            palette->wall_shadow, 0.9f);
+    } else {
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x - 4.0f + sway,
+            foot_y - 22.0f, 9.0f, 2.0f,
+            palette->warm, 0.92f);
+        ki_td_soft_line(
+            renderer, view, foot_x + 3.0f + sway,
+            foot_y - 12.0f, foot_x + 9.0f,
+            foot_y - 4.0f + sway, 1.5f,
+            palette->wall_light, 0.8f);
+        ki_td_soft_line(
+            renderer, view, foot_x + 9.0f,
+            foot_y - 4.0f + sway, foot_x + 13.0f,
+            foot_y + 1.0f, 1.0f,
+            palette->wall_shadow, 0.72f);
+    }
+}
+
+static void draw_null_market_safehouse_landmark(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    const world_palette *palette, uint32_t phase)
+{
+    uint32_t lantern =
+        (phase & UINT32_C(1)) != 0u ? palette->warm :
+                                      UINT32_C(0xf0c36a);
+
+    ki_td_soft_fill_rect(
+        renderer, view, 49.0f, 56.0f, 59.0f, 39.0f,
+        UINT32_C(0x070d0f), 0.58f);
+    ki_td_soft_fill_rect(
+        renderer, view, 53.0f, 61.0f, 3.0f, 34.0f,
+        palette->wall_shadow, 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 101.0f, 61.0f, 3.0f, 34.0f,
+        palette->wall_shadow, 1.0f);
+    matrix_fill_quad(
+        renderer, view,
+        46.0f, 44.0f, 112.0f, 44.0f,
+        103.0f, 66.0f, 54.0f, 66.0f,
+        palette->wall_shadow, 1.0f);
+    matrix_fill_quad(
+        renderer, view,
+        51.0f, 47.0f, 107.0f, 47.0f,
+        100.0f, 61.0f, 57.0f, 61.0f,
+        palette->warm, 0.88f);
+    ki_td_soft_line(
+        renderer, view, 62.0f, 48.0f, 58.0f, 61.0f,
+        2.0f, palette->wall_shadow, 0.86f);
+    ki_td_soft_line(
+        renderer, view, 79.0f, 47.0f, 78.0f, 61.0f,
+        2.0f, palette->wall_shadow, 0.86f);
+    ki_td_soft_line(
+        renderer, view, 96.0f, 48.0f, 98.0f, 61.0f,
+        2.0f, palette->wall_shadow, 0.86f);
+
+    ki_td_soft_line(
+        renderer, view, 79.0f, 61.0f, 79.0f, 69.0f,
+        1.0f, palette->wall_light, 0.9f);
+    ki_td_soft_fill_rect(
+        renderer, view, 75.0f, 68.0f, 8.0f, 6.0f,
+        palette->wall_shadow, 1.0f);
+    ki_td_soft_fill_circle(
+        renderer, view, 79.0f, 71.0f, 2.5f,
+        lantern, 0.98f);
+
+    ki_td_soft_fill_rect(
+        renderer, view, 59.0f, 81.0f, 15.0f, 7.0f,
+        palette->wall, 0.96f);
+    ki_td_soft_fill_rect(
+        renderer, view, 61.0f, 79.0f, 11.0f, 3.0f,
+        palette->accent, 0.78f);
+    ki_td_soft_fill_rect(
+        renderer, view, 88.0f, 77.0f, 9.0f, 13.0f,
+        palette->ground_detail, 0.96f);
+    ki_td_soft_fill_rect(
+        renderer, view, 90.0f, 79.0f, 5.0f, 3.0f,
+        palette->warm, 0.82f);
+    ki_td_soft_line(
+        renderer, view, 87.0f, 90.0f, 98.0f, 90.0f,
+        2.0f, palette->wall_light, 0.58f);
+}
+
+static void draw_null_market_courier_landmark(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    const world_palette *palette, uint32_t phase)
+{
+    float pulse = (float)(phase % UINT32_C(3));
+    int parcel;
+
+    ki_td_soft_fill_rect(
+        renderer, view, 207.0f, 39.0f, 5.0f, 77.0f,
+        palette->wall_shadow, 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 323.0f, 39.0f, 5.0f, 108.0f,
+        palette->wall_shadow, 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 208.0f, 40.0f, 120.0f, 6.0f,
+        UINT32_C(0x090f12), 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 212.0f, 42.0f, 112.0f, 2.0f,
+        palette->wall_light, 0.66f);
+    ki_td_soft_line(
+        renderer, view, 215.0f, 48.0f, 319.0f, 54.0f,
+        1.0f, palette->accent, 0.68f);
+
+    for (parcel = 0; parcel < 4; ++parcel) {
+        float x = 225.0f + (float)(parcel * 24);
+        float hang = (float)((parcel + (int)phase) % 3);
+        ki_td_soft_line(
+            renderer, view, x, 44.0f, x, 53.0f + hang,
+            1.0f, palette->wall_light, 0.84f);
+        ki_td_soft_fill_rect(
+            renderer, view, x - 5.0f, 53.0f + hang,
+            10.0f, 7.0f, parcel % 2 == 0 ?
+            palette->warm : palette->wall, 0.96f);
+        ki_td_soft_line(
+            renderer, view, x - 4.0f, 56.0f + hang,
+            x + 4.0f, 56.0f + hang,
+            1.0f, palette->wall_shadow, 0.92f);
+    }
+
+    ki_td_soft_fill_rect(
+        renderer, view, 272.0f, 65.0f, 31.0f, 28.0f,
+        UINT32_C(0x081114), 0.96f);
+    ki_td_soft_line(
+        renderer, view, 287.0f, 68.0f,
+        299.0f, 79.0f, 3.0f,
+        palette->warm, 1.0f);
+    ki_td_soft_line(
+        renderer, view, 299.0f, 79.0f,
+        287.0f, 90.0f, 3.0f,
+        palette->warm, 1.0f);
+    ki_td_soft_line(
+        renderer, view, 287.0f, 90.0f,
+        275.0f, 79.0f, 3.0f,
+        palette->warm, 1.0f);
+    ki_td_soft_line(
+        renderer, view, 275.0f, 79.0f,
+        287.0f, 68.0f, 3.0f,
+        palette->warm, 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 282.0f + pulse, 77.0f,
+        11.0f - pulse, 4.0f, palette->accent, 0.94f);
+
+    ki_td_soft_fill_rect(
+        renderer, view, 280.0f, 119.0f, 49.0f, 36.0f,
+        UINT32_C(0x081013), 0.82f);
+    ki_td_soft_fill_rect(
+        renderer, view, 284.0f, 123.0f, 41.0f, 5.0f,
+        palette->wall, 1.0f);
+    ki_td_soft_line(
+        renderer, view, 287.0f, 131.0f,
+        321.0f, 131.0f, 2.0f,
+        palette->wall_light, 0.7f);
+    ki_td_soft_fill_rect(
+        renderer, view, 285.0f, 136.0f, 12.0f, 10.0f,
+        palette->warm, 0.92f);
+    ki_td_soft_fill_rect(
+        renderer, view, 312.0f, 136.0f, 12.0f, 10.0f,
+        palette->ground_detail, 0.96f);
+    ki_td_soft_line(
+        renderer, view, 304.0f, 128.0f,
+        304.0f, 154.0f, 2.0f,
+        palette->accent, 0.74f);
+}
+
+static void draw_null_market_exchange_badge(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    const world_palette *palette, float cx, int kind,
+    uint32_t phase)
+{
+    float y = 284.0f;
+    ki_td_soft_fill_rect(
+        renderer, view, cx - 15.0f, y - 10.0f,
+        30.0f, 18.0f, UINT32_C(0x071013), 0.96f);
+    if (kind == 0) {
+        ki_td_soft_fill_circle(
+            renderer, view, cx - 5.0f, y - 1.0f,
+            5.0f, palette->warm, 0.94f);
+        ki_td_soft_fill_circle(
+            renderer, view, cx + 5.0f, y - 1.0f,
+            5.0f, palette->warm, 0.94f);
+        ki_td_soft_fill_circle(
+            renderer, view, cx - 5.0f, y - 1.0f,
+            2.5f, UINT32_C(0x071013), 1.0f);
+        ki_td_soft_fill_circle(
+            renderer, view, cx + 5.0f, y - 1.0f,
+            2.5f, UINT32_C(0x071013), 1.0f);
+    } else if (kind == 1) {
+        float wave = (float)(phase % UINT32_C(3));
+        ki_td_soft_line(
+            renderer, view, cx - 11.0f, y + 3.0f,
+            cx - 4.0f, y + 1.0f - wave,
+            2.0f, palette->accent, 0.96f);
+        ki_td_soft_line(
+            renderer, view, cx - 4.0f, y + 1.0f - wave,
+            cx + 3.0f, y + 3.0f,
+            2.0f, palette->accent, 0.96f);
+        ki_td_soft_line(
+            renderer, view, cx + 3.0f, y + 3.0f,
+            cx + 11.0f, y + 1.0f - wave,
+            2.0f, palette->accent, 0.96f);
+        ki_td_soft_line(
+            renderer, view, cx - 7.0f, y - 3.0f,
+            cx + 6.0f, y - 3.0f,
+            2.0f, palette->warm, 0.94f);
+        ki_td_soft_line(
+            renderer, view, cx + 6.0f, y - 3.0f,
+            cx + 2.0f, y + 1.0f,
+            2.0f, palette->warm, 0.94f);
+    } else {
+        ki_td_soft_line(
+            renderer, view, cx, y - 8.0f,
+            cx + 9.0f, y - 2.0f,
+            2.0f, palette->warm, 1.0f);
+        ki_td_soft_line(
+            renderer, view, cx + 9.0f, y - 2.0f,
+            cx + 6.0f, y + 6.0f,
+            2.0f, palette->warm, 1.0f);
+        ki_td_soft_line(
+            renderer, view, cx + 6.0f, y + 6.0f,
+            cx - 6.0f, y + 6.0f,
+            2.0f, palette->warm, 1.0f);
+        ki_td_soft_line(
+            renderer, view, cx - 6.0f, y + 6.0f,
+            cx - 9.0f, y - 2.0f,
+            2.0f, palette->warm, 1.0f);
+        ki_td_soft_line(
+            renderer, view, cx - 9.0f, y - 2.0f,
+            cx, y - 8.0f,
+            2.0f, palette->warm, 1.0f);
+        ki_td_soft_fill_rect(
+            renderer, view, cx - 1.5f, y - 4.0f,
+            3.0f, 7.0f, palette->accent, 0.98f);
+    }
+}
+
+static void draw_null_market_ferry_landmark(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    const world_palette *palette, uint32_t phase)
+{
+    static const float centers[] = {432.0f, 496.0f, 592.0f};
+    int stall;
+
+    ki_td_soft_fill_rect(
+        renderer, view, 411.0f, 267.0f, 202.0f, 7.0f,
+        UINT32_C(0x070d10), 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 416.0f, 270.0f, 192.0f, 2.0f,
+        palette->wall_light, 0.7f);
+    ki_td_soft_line(
+        renderer, view, 421.0f, 264.0f,
+        604.0f, 257.0f, 2.0f,
+        palette->wall_shadow, 0.96f);
+    ki_td_soft_line(
+        renderer, view, 447.0f, 263.0f,
+        447.0f, 273.0f, 2.0f,
+        palette->warm, 0.82f);
+    ki_td_soft_line(
+        renderer, view, 528.0f, 260.0f,
+        528.0f, 273.0f, 2.0f,
+        palette->accent, 0.82f);
+
+    for (stall = 0; stall < 3; ++stall) {
+        float cx = centers[stall];
+        ki_td_soft_fill_rect(
+            renderer, view, cx - 17.0f, 291.0f,
+            34.0f, 37.0f, palette->wall_shadow, 0.98f);
+        ki_td_soft_fill_rect(
+            renderer, view, cx - 12.0f, 296.0f,
+            24.0f, 32.0f, UINT32_C(0x0b181a), 1.0f);
+        ki_td_soft_fill_rect(
+            renderer, view, cx - 8.0f, 300.0f,
+            16.0f, 4.0f, stall == 1 ?
+            palette->accent : palette->warm, 0.82f);
+        draw_null_market_exchange_badge(
+            renderer, view, palette, cx, stall, phase);
+    }
+
+    ki_td_soft_fill_rect(
+        renderer, view, 535.0f, 240.0f, 6.0f, 31.0f,
+        palette->wall_shadow, 1.0f);
+    ki_td_soft_line(
+        renderer, view, 538.0f, 241.0f,
+        565.0f, 252.0f, 3.0f,
+        palette->wall_light, 0.86f);
+    ki_td_soft_line(
+        renderer, view, 564.0f, 252.0f,
+        564.0f, 267.0f, 2.0f,
+        palette->wall_shadow, 0.96f);
+    ki_td_soft_fill_rect(
+        renderer, view, 559.0f, 264.0f, 10.0f, 5.0f,
+        palette->warm, 0.9f);
+}
+
+static void draw_null_market_story_props(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    const world_palette *palette, uint32_t phase)
+{
+    int coil;
+    for (coil = 0; coil < 3; ++coil)
+        ki_td_soft_fill_ellipse(
+            renderer, view, 161.0f + (float)(coil * 4),
+            180.0f - (float)coil * 1.5f,
+            8.0f - (float)coil * 1.5f,
+            4.0f - (float)coil * 0.7f,
+            palette->wall_shadow, 0.76f);
+    ki_td_soft_fill_rect(
+        renderer, view, 180.0f, 174.0f, 13.0f, 9.0f,
+        palette->wall, 0.88f);
+    ki_td_soft_line(
+        renderer, view, 183.0f, 174.0f,
+        189.0f, 168.0f, 2.0f,
+        palette->wall_light, 0.66f);
+
+    ki_td_soft_fill_rect(
+        renderer, view, 367.0f, 155.0f, 18.0f, 7.0f,
+        palette->wall_shadow, 0.96f);
+    ki_td_soft_fill_rect(
+        renderer, view, 370.0f, 151.0f, 12.0f, 5.0f,
+        palette->ground_detail, 0.96f);
+    if (phase < UINT32_C(9)) {
+        float rise = (float)(phase % UINT32_C(5));
+        ki_td_soft_fill_ellipse(
+            renderer, view, 376.0f, 149.0f - rise,
+            3.5f + rise * 0.4f, 1.5f + rise * 0.2f,
+            palette->wall_light, 0.18f);
+    }
+
+    ki_td_soft_fill_rect(
+        renderer, view, 448.0f, 247.0f, 22.0f, 7.0f,
+        palette->wall_shadow, 0.92f);
+    ki_td_soft_line(
+        renderer, view, 451.0f, 247.0f,
+        458.0f, 239.0f, 2.0f,
+        palette->wall_light, 0.64f);
+    ki_td_soft_fill_rect(
+        renderer, view, 579.0f, 339.0f, 22.0f, 8.0f,
+        palette->wall, 0.94f);
+    ki_td_soft_fill_rect(
+        renderer, view, 582.0f, 341.0f, 6.0f, 4.0f,
+        palette->warm, 0.84f);
+}
+
+static void draw_null_market_landmark_layer(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    const chum_area *area, const world_palette *palette,
+    const game_state *game)
+{
+    uint32_t phase;
+    if (!null_market_visual_area(area) || !game) return;
+    phase = district_ambient_phase(game);
+
+    draw_null_market_safehouse_landmark(
+        renderer, view, palette, phase);
+    draw_null_market_courier_landmark(
+        renderer, view, palette, phase);
+    draw_null_market_ferry_landmark(
+        renderer, view, palette, phase);
+    draw_null_market_story_props(
+        renderer, view, palette, phase);
+
+    draw_null_market_resident(
+        renderer, view, palette, 176.0f, 184.0f,
+        2, phase);
+    draw_null_market_resident(
+        renderer, view, palette, 363.0f, 139.0f,
+        1, phase);
+    draw_null_market_resident(
+        renderer, view, palette, 464.0f, 279.0f,
+        0, phase);
+    draw_null_market_resident(
+        renderer, view, palette, 552.0f, 286.0f,
+        3, phase);
+}
+
 static void draw_null_market_semantic_prop(
     ki_td_soft_renderer *renderer, const ki_td_view *view,
     const chum_area *area, const world_palette *palette,
@@ -2081,9 +2542,52 @@ static void draw_null_market_foreground_layer(
     const chum_area *area, const world_palette *palette,
     const game_state *game)
 {
+    static const int stall_x[] = {13, 15, 18};
     int x;
     int y;
+    int stall;
     if (!null_market_visual_area(area)) return;
+
+    ki_td_soft_fill_rect(
+        renderer, view, 52.0f, 62.0f, 54.0f, 5.0f,
+        palette->wall_shadow, 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 56.0f, 62.0f, 46.0f, 2.0f,
+        palette->warm, 0.92f);
+    ki_td_soft_line(
+        renderer, view, 216.0f, 47.0f, 320.0f, 53.0f,
+        1.0f, palette->wall_light, 0.64f);
+    ki_td_soft_line(
+        renderer, view, 239.0f, 53.0f, 239.0f, 72.0f,
+        1.0f, palette->wall_shadow, 0.94f);
+    ki_td_soft_fill_rect(
+        renderer, view, 234.0f, 65.0f, 10.0f, 8.0f,
+        palette->warm, 0.96f);
+    ki_td_soft_line(
+        renderer, view, 235.0f, 69.0f, 243.0f, 69.0f,
+        1.0f, palette->wall_shadow, 0.92f);
+
+    for (stall = 0; stall < 3; ++stall) {
+        float cx = world_cell_center(stall_x[stall]);
+        if (!null_market_prop_overlaps_party(
+                game, stall_x[stall], 9))
+            continue;
+        ki_td_soft_fill_rect(
+            renderer, view, cx - 15.0f, 311.0f,
+            30.0f, 9.0f, palette->wall, 1.0f);
+        ki_td_soft_fill_rect(
+            renderer, view, cx - 15.0f, 311.0f,
+            30.0f, 2.0f,
+            stall == 1 ? palette->accent : palette->warm,
+            0.96f);
+        ki_td_soft_fill_rect(
+            renderer, view, cx - 11.0f, 319.0f,
+            3.0f, 7.0f, palette->wall_shadow, 0.96f);
+        ki_td_soft_fill_rect(
+            renderer, view, cx + 8.0f, 319.0f,
+            3.0f, 7.0f, palette->wall_shadow, 0.96f);
+    }
+
     for (y = 0; y < GAME_WORLD_ROWS; ++y) {
         for (x = 0; x < GAME_WORLD_COLUMNS; ++x) {
             char tile = visual_world_tile(area, x, y);
@@ -2358,6 +2862,8 @@ static void draw_scrolling_world_environment(
     }
     draw_area_identity_layer(
         renderer, view, area, palette);
+    draw_null_market_landmark_layer(
+        renderer, view, area, palette, game);
     draw_district_ambient_layer(
         renderer, view, area, game);
     for (y = 0; y < GAME_WORLD_ROWS; ++y) {

@@ -15,6 +15,29 @@ markers retain their authored visual identity. Hostiles and companions are
 placed into legal nearby world cells instead of fixed deployment coordinates.
 All actors are anchored at their feet in 32-pixel world cells.
 
+## Canonical landmark route
+
+Null Market's opening route now carries three large, authored silhouettes in
+addition to the reusable district materials. The safehouse canopy combines an
+amber tarp, two steel supports, a hanging lamp, a cot, and a utility locker.
+The courier spine spans the parcel exchange with a gantry, suspended parcels,
+a diamond route beacon, sorting rack, and objective pedestal. The ferry arcade
+joins three distinct storefronts: linked exchange rings, a skiff over waves,
+and a ready-room shield, all beneath a dock crane and cable rail.
+
+Four muted ambient residents work along that route as a scrap sorter,
+courier, stall keeper, and dockhand. Their small activity cycles, vent steam,
+water glints, and hanging parcels freeze under reduced motion. Cables, coiled
+scrap, refuse, benches, lockers, parcel racks, counters, and crane fittings
+remain scenery only; authored tile collision and interaction locations remain
+the spatial authority.
+
+The deterministic renderer locks `null-market-landmarks` and
+`null-market-landmarks-encounter` at the same courier-spine camera position,
+plus `null-market-ferry` at the arcade. The encounter capture preserves the
+landmark, resident, story-prop, and foreground layers while adding only
+same-world combat actors and cues.
+
 ## Movement and combat
 
 Live encounters use the same deterministic 30-update-per-second fixed-point

@@ -20,6 +20,8 @@
     "actor_scale_interpolation": true,
     "camera_uses_active_actor_position": true,
     "foreground_occlusion_preserved": true,
+    "bespoke_landmarks_preserved": true,
+    "ambient_residents_preserved": true,
     "retreat_requires_authored_exit": true,
     "resolution_position_continuous": true
   },

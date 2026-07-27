@@ -140,7 +140,7 @@ class AccessibilityPolicyTests(unittest.TestCase):
                 "viewports": 3,
                 "renders": 39,
                 "goldens": 5,
-                "cues": 5,
+                "cues": 9,
                 "reduced_checks": 2,
                 "hold_modes": 2,
                 "tactical_assists": 2,
@@ -228,6 +228,26 @@ class AccessibilityPolicyTests(unittest.TestCase):
         ):
             self.validate(render_source=changed)
 
+    def test_rejects_null_market_landmark_layer_removal(self) -> None:
+        changed = self.render_source.replace(
+            "draw_null_market_landmark_layer(",
+            "missing_null_market_landmark_layer(",
+        )
+        with self.assertRaisesRegex(
+            ValueError, "accessible rendering evidence is missing"
+        ):
+            self.validate(render_source=changed)
+
+    def test_rejects_ambient_resident_removal(self) -> None:
+        changed = self.render_source.replace(
+            "draw_null_market_resident(",
+            "missing_null_market_resident(",
+        )
+        with self.assertRaisesRegex(
+            ValueError, "accessible rendering evidence is missing"
+        ):
+            self.validate(render_source=changed)
+
     def test_rejects_non_native_district_atlas(self) -> None:
         changed = self.render_source.replace(
             '"district-native"',
@@ -252,6 +272,16 @@ class AccessibilityPolicyTests(unittest.TestCase):
         changed = self.main_source.replace(
             '"clinic-interior"',
             '"generic-interior"',
+        )
+        with self.assertRaisesRegex(
+            ValueError, "accessibility CLI acceptance evidence is missing"
+        ):
+            self.validate(main_source=changed)
+
+    def test_rejects_landmark_encounter_capture_removal(self) -> None:
+        changed = self.main_source.replace(
+            '"null-market-landmarks-encounter"',
+            '"generic-market-encounter"',
         )
         with self.assertRaisesRegex(
             ValueError, "accessibility CLI acceptance evidence is missing"

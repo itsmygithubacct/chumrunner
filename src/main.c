@@ -880,6 +880,9 @@ static int render_test(const char *path)
     uint32_t glassbank_hash;
     uint32_t clinic_hash;
     uint32_t identity_hash;
+    uint32_t null_market_landmarks_hash;
+    uint32_t null_market_landmarks_encounter_hash;
+    uint32_t null_market_ferry_hash;
     uint32_t interlude_hash;
     uint32_t act2_interlude_hash;
     uint32_t new_game_hash;
@@ -948,6 +951,101 @@ static int render_test(const char *path)
             kilixstate_crc32(rgba, renderer.rgba_size);
         if (!write_scenario_render(
                 &renderer, path, "world-occlusion")) {
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+    }
+
+    {
+        game_state landmark = game;
+        game_state landmark_encounter;
+        landmark.player_x = 9;
+        landmark.player_y = 4;
+        landmark.player_facing = GAME_PLAYER_RIGHT;
+        landmark.tick = 0u;
+        (void)snprintf(
+            landmark.message, sizeof landmark.message,
+            "The courier spine marks Null Market's parcel exchange.");
+        if (!game_render(&renderer, &landmark)) {
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+        rgba = ki_td_soft_pack_rgba(&renderer);
+        null_market_landmarks_hash =
+            kilixstate_crc32(rgba, renderer.rgba_size);
+        if (!write_scenario_render(
+                &renderer, path, "null-market-landmarks")) {
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+
+        landmark_encounter = landmark;
+        if (game_begin_encounter(&landmark_encounter) !=
+                GAME_EVENT_ENCOUNTER) {
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+        landmark_encounter.active_crew = 0;
+        landmark_encounter.target_enemy = 0;
+        landmark_encounter.player_x = 9;
+        landmark_encounter.player_y = 4;
+        landmark_encounter.player_offset_x = 0;
+        landmark_encounter.player_offset_y = 0;
+        landmark_encounter.crew[0].battle_x = 9;
+        landmark_encounter.crew[0].battle_y = 4;
+        landmark_encounter.crew[1].battle_x = 7;
+        landmark_encounter.crew[1].battle_y = 5;
+        landmark_encounter.crew[2].battle_x = 7;
+        landmark_encounter.crew[2].battle_y = 7;
+        landmark_encounter.enemies[0].x = 12;
+        landmark_encounter.enemies[0].y = 4;
+        if (landmark_encounter.enemy_count > 1) {
+            landmark_encounter.enemies[1].x = 11;
+            landmark_encounter.enemies[1].y = 6;
+        }
+        (void)memset(
+            landmark_encounter.encounter_crew_offset_x, 0,
+            sizeof landmark_encounter.encounter_crew_offset_x);
+        (void)memset(
+            landmark_encounter.encounter_crew_offset_y, 0,
+            sizeof landmark_encounter.encounter_crew_offset_y);
+        (void)memset(
+            landmark_encounter.encounter_enemy_offset_x, 0,
+            sizeof landmark_encounter.encounter_enemy_offset_x);
+        (void)memset(
+            landmark_encounter.encounter_enemy_offset_y, 0,
+            sizeof landmark_encounter.encounter_enemy_offset_y);
+        if (!game_render(&renderer, &landmark_encounter)) {
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+        rgba = ki_td_soft_pack_rgba(&renderer);
+        null_market_landmarks_encounter_hash =
+            kilixstate_crc32(rgba, renderer.rgba_size);
+        if (!write_scenario_render(
+                &renderer, path,
+                "null-market-landmarks-encounter")) {
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+
+        landmark = game;
+        landmark.player_x = 16;
+        landmark.player_y = 9;
+        landmark.player_facing = GAME_PLAYER_UP;
+        landmark.tick = 0u;
+        (void)snprintf(
+            landmark.message, sizeof landmark.message,
+            "Exchange rings, ferry waves, and a ready-room shield.");
+        if (!game_render(&renderer, &landmark)) {
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+        rgba = ki_td_soft_pack_rgba(&renderer);
+        null_market_ferry_hash =
+            kilixstate_crc32(rgba, renderer.rgba_size);
+        if (!write_scenario_render(
+                &renderer, path, "null-market-ferry")) {
             ki_td_soft_renderer_destroy(&renderer);
             return EXIT_FAILURE;
         }
@@ -1660,6 +1758,12 @@ static int render_test(const char *path)
         glassbank_hash != GAME_EXPECTED_GLASSBANK_RENDER_CRC ||
         clinic_hash != GAME_EXPECTED_CLINIC_RENDER_CRC ||
         identity_hash != GAME_EXPECTED_IDENTITY_RENDER_CRC ||
+        null_market_landmarks_hash !=
+            GAME_EXPECTED_NULL_MARKET_LANDMARKS_RENDER_CRC ||
+        null_market_landmarks_encounter_hash !=
+            GAME_EXPECTED_NULL_MARKET_LANDMARKS_ENCOUNTER_CRC ||
+        null_market_ferry_hash !=
+            GAME_EXPECTED_NULL_MARKET_FERRY_RENDER_CRC ||
         interlude_hash != GAME_EXPECTED_INTERLUDE_RENDER_CRC ||
         act2_interlude_hash != GAME_EXPECTED_ACT2_INTERLUDE_RENDER_CRC ||
         new_game_hash != GAME_EXPECTED_NEW_GAME_RENDER_CRC ||
@@ -1685,6 +1789,9 @@ static int render_test(const char *path)
                       "brine=%08x/%08x sump=%08x/%08x cinder=%08x/%08x "
                       "pale=%08x/%08x glassbank=%08x/%08x "
                       "clinic=%08x/%08x identity=%08x/%08x "
+                      "landmarks=%08x/%08x "
+                      "landmark-encounter=%08x/%08x "
+                      "ferry=%08x/%08x "
                       "interlude=%08x/%08x act2=%08x/%08x "
                       "new-game=%08x/%08x onboarding=%08x/%08x "
                       "character=%08x/%08x derived=%08x/%08x "
@@ -1719,6 +1826,12 @@ static int render_test(const char *path)
                       GAME_EXPECTED_GLASSBANK_RENDER_CRC, glassbank_hash,
                       GAME_EXPECTED_CLINIC_RENDER_CRC, clinic_hash,
                       GAME_EXPECTED_IDENTITY_RENDER_CRC, identity_hash,
+                      GAME_EXPECTED_NULL_MARKET_LANDMARKS_RENDER_CRC,
+                      null_market_landmarks_hash,
+                      GAME_EXPECTED_NULL_MARKET_LANDMARKS_ENCOUNTER_CRC,
+                      null_market_landmarks_encounter_hash,
+                      GAME_EXPECTED_NULL_MARKET_FERRY_RENDER_CRC,
+                      null_market_ferry_hash,
                       GAME_EXPECTED_INTERLUDE_RENDER_CRC, interlude_hash,
                       GAME_EXPECTED_ACT2_INTERLUDE_RENDER_CRC,
                       act2_interlude_hash,
@@ -1744,6 +1857,7 @@ static int render_test(const char *path)
                  "brine=%08x sump=%08x cinder=%08x pale=%08x "
                  "glassbank=%08x "
                  "clinic=%08x identity=%08x "
+                 "landmarks=%08x landmark-encounter=%08x ferry=%08x "
                  "interlude=%08x act2=%08x new-game=%08x "
                  "onboarding=%08x character=%08x derived=%08x "
                  "inventory=%08x "
@@ -1758,6 +1872,9 @@ static int render_test(const char *path)
                  brine_hash,
                  sump_hash, cinder_hash, pale_hash, glassbank_hash,
                  clinic_hash, identity_hash,
+                 null_market_landmarks_hash,
+                 null_market_landmarks_encounter_hash,
+                 null_market_ferry_hash,
                  interlude_hash,
                  act2_interlude_hash, new_game_hash,
                  onboarding_hash, character_hash,
@@ -5070,7 +5187,7 @@ static int accessibility_test(const char *path)
     (void)printf(
         "PASS accessibility settings=6 text-speeds=4 battle-speeds=3 "
         "story-modes=3 modes=13 viewports=3 renders=%d goldens=5 "
-        "cues=5 reduced=2 hold-toggle=2 tactical-assists=2\n",
+        "cues=9 reduced=2 hold-toggle=2 tactical-assists=2\n",
         renders);
     return EXIT_SUCCESS;
 }

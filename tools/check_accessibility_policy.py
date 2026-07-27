@@ -93,6 +93,10 @@ EXPECTED_FEATURES = {
             "matrix-jack",
             "exit-arrow",
             "objective-terminal",
+            "safehouse-canopy",
+            "courier-spine",
+            "exchange-ferry-ready-arcade",
+            "ambient-resident-activity",
         ],
         "active_party_cue": "chevron-and-border",
         "opportunity_cues": ["open-diamond", "framed-tick"],
@@ -139,18 +143,18 @@ EXPECTED_FEATURES = {
     },
 }
 EXPECTED_GOLDENS = [
-    {"id": "small", "size": [640, 400], "crc32": "43e700c6"},
-    {"id": "medium", "size": [960, 540], "crc32": "c8ea650d"},
-    {"id": "large", "size": [1280, 800], "crc32": "3a0daf95"},
+    {"id": "small", "size": [640, 400], "crc32": "2c7c96fb"},
+    {"id": "medium", "size": [960, 540], "crc32": "ea2737a6"},
+    {"id": "large", "size": [1280, 800], "crc32": "59b36bfe"},
     {
         "id": "tactical-symbols",
         "size": [960, 540],
-        "crc32": "ac8d7162",
+        "crc32": "4e1dd4ce",
     },
     {
         "id": "reduced-effects",
         "size": [960, 540],
-        "crc32": "dcb26bc4",
+        "crc32": "48bb85bf",
     },
 ]
 EXPECTED_AUTOMATED = {
@@ -373,6 +377,9 @@ def validate(
             "world ambient reduced-motion freeze",
             '"clinic-interior"',
             '"identity-families"',
+            '"null-market-landmarks"',
+            '"null-market-landmarks-encounter"',
+            '"null-market-ferry"',
             "--accessibility-test",
             "--accessibility-check",
             "--accessibility",
@@ -393,6 +400,8 @@ def validate(
             '"district-native"',
             "draw_district_environment_tile(",
             "draw_district_ambient_layer(",
+            "draw_null_market_landmark_layer(",
+            "draw_null_market_resident(",
             "draw_null_market_foreground_layer(",
             "district_ambient_phase(",
             "runner_visual_row(",
@@ -509,7 +518,9 @@ def validate(
         "viewports": 3,
         "renders": 39,
         "goldens": len(EXPECTED_GOLDENS),
-        "cues": 5,
+        "cues": len(
+            EXPECTED_FEATURES["color_independent"]["world_prop_cues"]
+        ),
         "reduced_checks": 2,
         "hold_modes": 2,
         "tactical_assists": 2,

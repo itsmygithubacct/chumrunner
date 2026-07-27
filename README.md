@@ -882,6 +882,12 @@ project-generated 32-pixel material atlas, with distinct floors, frontage,
 terminals, cover, hazards, walls, and doors. District decals, weather, service
 badges, vendor fixtures, contact silhouettes, restricted-floor markings, and
 foreground occlusion add scene depth without changing collision or simulation.
+Null Market's canonical route adds an amber safehouse canopy, a parcel-hung
+courier spine and sorting pedestal, a three-symbol ferry arcade beneath a
+dock crane, four working residents, and route-specific cables, scrap, steam,
+lockers, counters, and refuse. Locked exploration and encounter captures use
+the same courier-spine camera position, while a third capture proves the
+exchange, ferry, and ready-room storefront silhouettes.
 Ambient motion freezes under reduced motion. The camera follows and clamps
 inside each map. Encounters retain that composition and district palette,
 replacing the detached battle frame with material cover, doors, hazards,

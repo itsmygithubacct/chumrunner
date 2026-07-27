@@ -65,7 +65,7 @@ class SameWorldEncounterPolicyTests(unittest.TestCase):
     def test_current_policy_locks_runtime_and_release_evidence(self) -> None:
         self.assertEqual(
             self.validate(),
-            {"rules": 11, "replay": 26, "support": 2},
+            {"rules": 13, "replay": 26, "support": 2},
         )
 
     def test_rejects_unknown_policy_fields(self) -> None:
@@ -89,6 +89,17 @@ class SameWorldEncounterPolicyTests(unittest.TestCase):
         self.assertNotEqual(changed, self.sources["game_source"])
         with self.assertRaisesRegex(ValueError, "physical retreat"):
             self.validate(game_source=changed)
+
+    def test_rejects_missing_landmark_render_evidence(self) -> None:
+        changed = self.sources["render_source"].replace(
+            "draw_null_market_landmark_layer(",
+            "missing_null_market_landmark_layer(",
+        )
+        self.assertNotEqual(changed, self.sources["render_source"])
+        with self.assertRaisesRegex(
+            ValueError, "same-world encounter rendering"
+        ):
+            self.validate(render_source=changed)
 
     def test_rejects_a_forged_script_replay(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

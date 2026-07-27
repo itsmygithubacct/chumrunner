@@ -38,7 +38,9 @@ shape cue.
 World interactions use distinct silhouettes and geometry: a person for
 contacts, a screened kiosk for transit, a wired pedestal for a Matrix jack, a
 directional arrow for an exit, and a screen-and-console terminal for an
-objective. Optional opportunities use an open diamond and completed
+objective. Null Market adds an amber safehouse canopy, a parcel-hung courier
+spine, a three-symbol exchange/ferry/ready-room arcade, and four smaller
+working-resident silhouettes. Optional opportunities use an open diamond and completed
 opportunities use a framed tick. The active runner has both a chevron and a
 panel border; condition meters are labeled `H` and `S`. Lists use `>` for
 selection. Tactical forecasts spell out target, hit chance, damage, range,
@@ -84,7 +86,9 @@ Before a release:
 4. Inspect the world prop silhouettes, active-runner chevron, opportunity
    diamond/tick, labeled condition meters, and tactical-symbols golden without
    relying on hue. Each interaction, selected row, forecast, condition, and
-   alert must remain identifiable from shape, position, or text.
+   alert must remain identifiable from shape, position, or text. On the Null
+   Market route, identify the safehouse canopy, courier spine, ferry arcade,
+   and working residents from geometry alone.
 5. Enable reduced motion and reduced flash. Verify a static cinematic crop,
    frozen Null Market steam, signs, and water glints, static character poses
    during movement and attacks, no projectile travel, and no camera shake.

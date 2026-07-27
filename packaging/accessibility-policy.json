@@ -43,7 +43,11 @@
         "transit-kiosk",
         "matrix-jack",
         "exit-arrow",
-        "objective-terminal"
+        "objective-terminal",
+        "safehouse-canopy",
+        "courier-spine",
+        "exchange-ferry-ready-arcade",
+        "ambient-resident-activity"
       ],
       "active_party_cue": "chevron-and-border",
       "opportunity_cues": ["open-diamond", "framed-tick"],
@@ -102,18 +106,18 @@
     "viewports": 3,
     "render_walks": 39,
     "goldens": [
-      {"id": "small", "size": [640, 400], "crc32": "43e700c6"},
-      {"id": "medium", "size": [960, 540], "crc32": "c8ea650d"},
-      {"id": "large", "size": [1280, 800], "crc32": "3a0daf95"},
+      {"id": "small", "size": [640, 400], "crc32": "2c7c96fb"},
+      {"id": "medium", "size": [960, 540], "crc32": "ea2737a6"},
+      {"id": "large", "size": [1280, 800], "crc32": "59b36bfe"},
       {
         "id": "tactical-symbols",
         "size": [960, 540],
-        "crc32": "ac8d7162"
+        "crc32": "4e1dd4ce"
       },
       {
         "id": "reduced-effects",
         "size": [960, 540],
-        "crc32": "dcb26bc4"
+        "crc32": "48bb85bf"
       }
     ]
   },
