@@ -157,8 +157,12 @@ does not own game data or runtime logic.
 - Exploration spans eight exterior districts and 22 linked interiors with
   authored collision, contacts, terminals, mission triggers, locked doors,
   infiltration cover, and explicit extraction routes.
-- Encounters use a 10x7 grid, three AP, movement collision, range, line of
-  sight, environmental cover, targeting, switching, items, overwatch,
+- Encounters use a 10x7 grid on a deterministic 30 Hz live clock. Every
+  24 updates, companions and hostiles take their shared phase even when the
+  player waits; three AP remains the immediate initiative budget, and `T`
+  provides an explicit tactical command pause over the same rules. Movement
+  collision, range, line of sight, environmental cover, targeting, switching,
+  items, overwatch,
   suppression, marking, jamming, burning, doors, hazards, terminals, objective
   zones, retreat, and hostile pathfinding. Firearms expose accuracy, power,
   armor interaction, optimal and maximum range, AP cost, and noise as separate
@@ -445,6 +449,13 @@ targets, Enter/Space or `Z` confirms the displayed shot, and Escape cancels
 targeting before it withdraws from combat. `8` reloads the current weapon for
 one AP from its compatible personal reserve; an empty weapon cannot fire or
 arm overwatch.
+Combat is live by default: the upper rail counts down a 24-update action
+window, then companions follow their postures and hostiles act. Spending the
+last AP advances that shared phase immediately. `T` or the controller command
+strip holds the clock for tactical commands; pressing `T` again resumes it,
+and spending the final AP while paused resumes automatically. Battle-speed
+preferences alter presentation timing only. The exact contract is documented
+in `docs/combat-cadence.md`.
 Confirmed crew attacks show a short muzzle trace and direction-aware recoil;
 hostile attacks expose their source, target, projectile path, hit response,
 and damage message.
@@ -509,7 +520,7 @@ migration dispatcher; direct golden fixtures cover all thirteen prior versions.
 `make test-save-boundaries` validates and canonically round-trips every one of
 the 13 game modes, all five mission phases, nine contract states, four alarm
 levels, and five Matrix trace stages. Its machine-readable policy classifies
-all 145 state leaves as 112 durable fields or 33 explicitly reset
+all 147 state leaves as 112 durable fields or 35 explicitly reset
 presentation/input fields, and requires complete encode/decode coverage for
 all 72 nested runner, hostile, and contract fields.
 
@@ -647,6 +658,14 @@ action points, blast exposure, or the capture objective.
 `make combat-choice-policy` checks the runtime comparison contract.
 `make test-combat-choices` executes all twelve winner-to-alternative
 comparisons plus safe and unsafe blast placements.
+
+`packaging/combat-cadence-policy.json` locks the 30 Hz fixed-step runtime,
+24-update live phase, tactical pause, both AP bridges, presentation-speed
+invariance, save-boundary reset, text labels, controller command, and release
+inventory. `make combat-cadence-policy` audits the contract;
+`make test-combat-cadence` and `./chumrunner --combat-cadence-test` replay it
+twice before graphics initialization, while `make test-package` repeats it
+from the packaged binary.
 
 `packaging/recovery-economy-policy.json` locks finite medpatches, a
 Stun-draining healing spell, 20-credit/eight-hour group rest, 45-credit

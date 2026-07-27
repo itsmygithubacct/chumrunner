@@ -55,6 +55,7 @@ static const game_input_command ENCOUNTER_COMMANDS[] = {
     {'9', 0u, "MELEE"},
     {'0', 0u, "NONLETHAL"},
     {'e', 0u, "INTERACT"},
+    {'t', 0u, "TACTICAL PAUSE"},
     {'p', 0u, "POSTURE"},
     {'l', 0u, "CAST SPELL"},
     {'c', 0u, "CYCLE SPELL"},

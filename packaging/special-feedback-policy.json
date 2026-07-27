@@ -90,25 +90,25 @@
         "id": "spell",
         "width": 960,
         "height": 540,
-        "crc32": "10732d25"
+        "crc32": "1d17031b"
       },
       {
         "id": "spell-resisted",
         "width": 960,
         "height": 540,
-        "crc32": "e2d51775"
+        "crc32": "efb1394b"
       },
       {
         "id": "spell-reduced",
         "width": 960,
         "height": 540,
-        "crc32": "280d69e5"
+        "crc32": "3fdd9c40"
       },
       {
         "id": "cyberware",
         "width": 960,
         "height": 540,
-        "crc32": "d7e20a14"
+        "crc32": "da86242a"
       },
       {
         "id": "cooldown",

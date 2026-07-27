@@ -55,6 +55,7 @@
       "combat_round",
       "cover",
       "enemy_disabled_turns",
+      "captured_hostiles",
       "flash_ticks",
       "standard_aim_actor",
       "standard_aim_target",
@@ -131,8 +132,7 @@
       "encounter_origin",
       "reinforcement_timer",
       "reinforcement_waves",
-      "escape_pressure",
-      "captured_hostiles"
+      "escape_pressure"
     ]
   },
   "transient_state": [
@@ -175,6 +175,14 @@
     {
       "field": "enemy_attack_damage",
       "reason": "render-only damage display is reset when a payload is restored"
+    },
+    {
+      "field": "combat_cadence_ticks",
+      "reason": "restoring an encounter grants a fresh deterministic action window"
+    },
+    {
+      "field": "combat_paused",
+      "reason": "session tactical-pause input is cleared when a payload is restored"
     },
     {
       "field": "special_feedback",

@@ -2627,6 +2627,8 @@ static void restore_crew_after_failure(game_state *game)
     game->target_enemy = -1;
     game->cover = 0;
     game->enemy_disabled_turns = 0;
+    game->combat_cadence_ticks = 0u;
+    game->combat_paused = 0;
     clear_standard_attack(game);
     clear_enemy_attack(game);
     if (game->mission_phase == 2) game->mission_phase = 1;
@@ -2657,6 +2659,8 @@ static void finish_encounter(game_state *game)
         game->action_points = CHUM_MAX_ACTION_POINTS;
         game->target_enemy = -1;
         game->cover = 0;
+        game->combat_cadence_ticks = 0u;
+        game->combat_paused = 0;
         clear_standard_attack(game);
         clear_enemy_attack(game);
         set_message(
@@ -2670,6 +2674,8 @@ static void finish_encounter(game_state *game)
     game->action_points = CHUM_MAX_ACTION_POINTS;
     game->cover = 0;
     game->enemy_disabled_turns = 0;
+    game->combat_cadence_ticks = 0u;
+    game->combat_paused = 0;
     clear_standard_attack(game);
     clear_enemy_attack(game);
     if (game_inventory_load(game, -1) < CHUM_STASH_CAPACITY)
@@ -3355,7 +3361,16 @@ static void surrender_enemy(game_state *game, int enemy_index)
     enemy->morale = 0;
     enemy->status = CHUM_STATUS_CLEAR;
     game->captured_hostiles++;
-    if (!enemies_alive(game)) finish_encounter(game);
+    if (!enemies_alive(game)) {
+        finish_encounter(game);
+    } else if (game->target_enemy == enemy_index ||
+               game->target_enemy < 0 ||
+               game->target_enemy >= game->enemy_count ||
+               !enemy_active(
+                   &game->enemies[game->target_enemy])) {
+        game->target_enemy =
+            next_living_enemy(game, enemy_index);
+    }
 }
 
 static void add_reinforcement(game_state *game)
@@ -3403,6 +3418,9 @@ static void enemy_turn(game_state *game)
 {
     int index;
     bool disabled = game->enemy_disabled_turns > 0;
+    game->combat_cadence_ticks = 0u;
+    game->standard_aim_actor = -1;
+    game->standard_aim_target = -1;
     if (disabled) game->enemy_disabled_turns--;
     companion_posture_phase(game);
     if (game->mode != GAME_MODE_ENCOUNTER) return;
@@ -3619,8 +3637,31 @@ static void enemy_turn(game_state *game)
 static void spend_action_points(game_state *game, int cost)
 {
     game->action_points -= cost;
-    if (game->action_points <= 0 && game->mode == GAME_MODE_ENCOUNTER)
-        enemy_turn(game);
+    if (game->action_points <= 0 && game->mode == GAME_MODE_ENCOUNTER) {
+        if (game->combat_paused) {
+            game->action_points = 0;
+            game->combat_paused = 0;
+            set_message(
+                game,
+                "Tactical command budget spent. Live cadence resumes.");
+        } else {
+            enemy_turn(game);
+        }
+    }
+}
+
+game_event game_toggle_tactical_pause(game_state *game)
+{
+    if (!game || game->mode != GAME_MODE_ENCOUNTER ||
+        !enemies_alive(game))
+        return GAME_EVENT_NONE;
+    game->combat_paused = !game->combat_paused;
+    set_message(
+        game,
+        game->combat_paused ?
+        "Tactical command pause: issue orders; the action clock is held." :
+        "Live cadence resumed; hostiles and companions act continuously.");
+    return GAME_EVENT_CONFIRM;
 }
 
 game_event game_spell_select(game_state *game, int crew_index,
@@ -4981,6 +5022,13 @@ void game_update(game_state *game)
         game->walk_ticks--;
         game->walk_phase++;
     }
+    if (game->mode == GAME_MODE_ENCOUNTER &&
+        !game->combat_paused && enemies_alive(game)) {
+        game->combat_cadence_ticks++;
+        if (game->combat_cadence_ticks >=
+            CHUM_COMBAT_CADENCE_TICKS)
+            enemy_turn(game);
+    }
     if (game->mode == GAME_MODE_CINEMATIC) {
         game->cinematic_elapsed_ticks++;
         if (game->cinematic_skip_held) {
@@ -5003,11 +5051,45 @@ void game_update(game_state *game)
     }
 }
 
+static bool find_encounter_spawn(
+    const game_state *game, int preferred_x, int preferred_y,
+    bool occupied[CHUM_BATTLE_ROWS][CHUM_BATTLE_COLUMNS],
+    int *spawn_x, int *spawn_y)
+{
+    int distance;
+    int x;
+    int y;
+    if (!game || !occupied || !spawn_x || !spawn_y)
+        return false;
+    for (distance = 0;
+         distance < CHUM_BATTLE_COLUMNS + CHUM_BATTLE_ROWS;
+         ++distance) {
+        for (y = 0; y < CHUM_BATTLE_ROWS; ++y) {
+            for (x = 0; x < CHUM_BATTLE_COLUMNS; ++x) {
+                if (absolute_int(x - preferred_x) +
+                        absolute_int(y - preferred_y) != distance ||
+                    occupied[y][x] ||
+                    !battle_tile_open(game, x, y))
+                    continue;
+                occupied[y][x] = true;
+                *spawn_x = x;
+                *spawn_y = y;
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 game_event game_begin_encounter(game_state *game)
 {
     static const int enemy_positions[CHUM_ENEMY_MAX][2] = {
         {8, 1}, {8, 5}, {6, 3}
     };
+    bool occupied[
+        CHUM_BATTLE_ROWS][CHUM_BATTLE_COLUMNS] = {{false}};
+    int crew_positions[CHUM_CREW_COUNT][2];
+    int placed_enemy_positions[CHUM_ENEMY_MAX][2];
     int index;
     int preferred;
     int contract_pressure = 0;
@@ -5062,10 +5144,45 @@ game_event game_begin_encounter(game_state *game)
         };
     }
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
-        game->crew[index].battle_x = 1;
-        game->crew[index].battle_y = index * 2 + 1;
+        if (!find_encounter_spawn(
+                game, 1, index * 2 + 1, occupied,
+                &crew_positions[index][0],
+                &crew_positions[index][1])) {
+            game->mode = GAME_MODE_WORLD;
+            game->enemy_count = 0;
+            game->target_enemy = -1;
+            set_message(
+                game,
+                "This battlefield has no safe deployment route.");
+            return GAME_EVENT_CONFIRM;
+        }
+    }
+    for (index = 0; index < game->enemy_count; ++index) {
+        if (!find_encounter_spawn(
+                game, enemy_positions[index][0],
+                enemy_positions[index][1], occupied,
+                &placed_enemy_positions[index][0],
+                &placed_enemy_positions[index][1])) {
+            game->mode = GAME_MODE_WORLD;
+            game->enemy_count = 0;
+            game->target_enemy = -1;
+            set_message(
+                game,
+                "This battlefield has no hostile deployment route.");
+            return GAME_EVENT_CONFIRM;
+        }
+    }
+    for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+        game->crew[index].battle_x = crew_positions[index][0];
+        game->crew[index].battle_y = crew_positions[index][1];
         game->crew[index].overwatch = 0;
         game->crew[index].status = CHUM_STATUS_CLEAR;
+    }
+    for (index = 0; index < game->enemy_count; ++index) {
+        game->enemies[index].x =
+            placed_enemy_positions[index][0];
+        game->enemies[index].y =
+            placed_enemy_positions[index][1];
     }
     preferred = game->reputation % CHUM_CREW_COUNT;
     game->active_crew = member_conscious(&game->crew[preferred]) ? preferred :
@@ -5075,6 +5192,8 @@ game_event game_begin_encounter(game_state *game)
     game->combat_round = 1;
     game->cover = 0;
     game->enemy_disabled_turns = 0;
+    game->combat_cadence_ticks = 0u;
+    game->combat_paused = 0;
     game->reinforcement_timer =
         restricted && !game->sensors_disabled &&
         game->facility_alert >= CHUM_ALERT_ALARMED ? 2 : 0;
@@ -9045,6 +9164,8 @@ static game_event escape_encounter(game_state *game)
     game->target_enemy = -1;
     game->action_points = CHUM_MAX_ACTION_POINTS;
     game->cover = 0;
+    game->combat_cadence_ticks = 0u;
+    game->combat_paused = 0;
     clear_standard_attack(game);
     clear_enemy_attack(game);
     if (facility_active(game)) {
@@ -9269,7 +9390,7 @@ void game_autopilot(game_state *game)
         (void)game_begin_encounter(game);
 }
 
-static bool tactical_positions_valid(const game_state *game)
+static const char *tactical_positions_error(const game_state *game)
 {
     int first;
     int second;
@@ -9277,29 +9398,30 @@ static bool tactical_positions_valid(const game_state *game)
         const chum_crew_member *member = &game->crew[first];
         if (!member_conscious(member)) continue;
         if (!battle_tile_open(game, member->battle_x, member->battle_y))
-            return false;
+            return "active crew occupies blocked tactical terrain";
         for (second = first + 1; second < CHUM_CREW_COUNT; ++second)
             if (member_conscious(&game->crew[second]) &&
                 game->crew[second].battle_x == member->battle_x &&
                 game->crew[second].battle_y == member->battle_y)
-                return false;
+                return "active crew tactical positions overlap";
         for (second = 0; second < game->enemy_count; ++second)
             if (game->enemies[second].hp > 0 &&
                 game->enemies[second].x == member->battle_x &&
                 game->enemies[second].y == member->battle_y)
-                return false;
+                return "crew and hostile tactical positions overlap";
     }
     for (first = 0; first < game->enemy_count; ++first) {
         const chum_enemy *enemy = &game->enemies[first];
         if (enemy->hp <= 0) continue;
-        if (!battle_tile_open(game, enemy->x, enemy->y)) return false;
+        if (!battle_tile_open(game, enemy->x, enemy->y))
+            return "hostile occupies blocked tactical terrain";
         for (second = first + 1; second < game->enemy_count; ++second)
             if (game->enemies[second].hp > 0 &&
                 game->enemies[second].x == enemy->x &&
                 game->enemies[second].y == enemy->y)
-                return false;
+                return "hostile tactical positions overlap";
     }
-    return true;
+    return NULL;
 }
 
 bool game_validate(const game_state *game, char *error, size_t error_size)
@@ -9307,6 +9429,7 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
     const char *message = NULL;
     const chum_cinematic *cinematic = NULL;
     const chum_interlude *interlude = NULL;
+    const char *tactical_error = NULL;
     uint32_t valid_cinematic_mask;
     int cinematic_count = game_content_cinematic_count();
     int index;
@@ -9778,6 +9901,10 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
                      game->cover < 0 || game->cover > 3 ||
                      game->enemy_disabled_turns < 0 ||
                      game->enemy_disabled_turns > 1 ||
+                     game->combat_cadence_ticks >=
+                         CHUM_COMBAT_CADENCE_TICKS ||
+                     game->combat_paused < 0 ||
+                     game->combat_paused > 1 ||
                      game->enemy_count < 0 || game->enemy_count > CHUM_ENEMY_MAX ||
                      game->combat_round < 0 || game->flash_ticks < 0 ||
                      game->flash_ticks > 8))
@@ -9878,8 +10005,7 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
            game->facility_route != CHUM_FACILITY_NONE ||
            game->reinforcement_timer != 0 ||
            game->reinforcement_waves != 0 ||
-           game->escape_pressure != 0 ||
-           game->captured_hostiles != 0))))
+           game->escape_pressure != 0))))
         message = "facility security state is invalid";
     if (!message && (game->matrix_return_mode != GAME_MODE_WORLD &&
                      game->matrix_return_mode != GAME_MODE_ENCOUNTER))
@@ -9899,18 +10025,24 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
     if (!message &&
         (game->mode == GAME_MODE_ENCOUNTER ||
          (game->mode == GAME_MODE_MATRIX &&
-          game->matrix_return_mode == GAME_MODE_ENCOUNTER)) &&
-        (game->enemy_count < 1 ||
-         (enemies_alive(game) &&
-          (game->target_enemy < 0 ||
-           game->target_enemy >= game->enemy_count ||
-           !enemy_active(&game->enemies[game->target_enemy]))) ||
-         (!enemies_alive(game) &&
-          (!facility_battle(game) ||
-           game->facility_objective_secured ||
-           game->target_enemy != -1)) ||
-         !tactical_positions_valid(game)))
-        message = "active encounter is invalid";
+          game->matrix_return_mode == GAME_MODE_ENCOUNTER))) {
+        if (game->enemy_count < 1)
+            message = "active encounter has no hostile records";
+        else if (enemies_alive(game) &&
+                 (game->target_enemy < 0 ||
+                  game->target_enemy >= game->enemy_count ||
+                  !enemy_active(
+                      &game->enemies[game->target_enemy])))
+            message = "active encounter target is invalid";
+        else if (!enemies_alive(game) &&
+                 (!facility_battle(game) ||
+                  game->facility_objective_secured ||
+                  game->target_enemy != -1))
+            message = "cleared facility encounter state is invalid";
+        else if ((tactical_error =
+                      tactical_positions_error(game)) != NULL)
+            message = tactical_error;
+    }
     if (!message && (game->matrix_x < 0 ||
                      game->matrix_x >= CHUM_MATRIX_COLUMNS ||
                      game->matrix_y < 0 ||
@@ -15886,6 +16018,253 @@ bool game_combat_choice_selftest(
     return true;
 }
 
+static bool setup_combat_cadence_fixture(game_state *game)
+{
+    int index;
+    if (!game) return false;
+    game_init(game);
+    if (game_begin_encounter(game) != GAME_EVENT_ENCOUNTER)
+        return false;
+    game->facility_area = -1;
+    game->facility_alert = CHUM_ALERT_UNAWARE;
+    game->facility_awareness = 0;
+    game->facility_noise = 0;
+    game->reinforcement_timer = 0;
+    game->enemy_count = 1;
+    game->target_enemy = 0;
+    game->enemies[0].hp = 1000;
+    game->enemies[0].max_hp = 1000;
+    game->enemies[0].alert = 0;
+    game->enemies[0].morale = 100;
+    game->enemies[0].surrendered = 0;
+    for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+        game->crew_posture[index] = CHUM_POSTURE_HOLD;
+        game->crew[index].weapon_ammo[
+            game->crew[index].weapon_id] = 0;
+    }
+    game->combat_cadence_ticks = 0u;
+    game->combat_paused = 0;
+    return game_validate(game, NULL, 0u);
+}
+
+bool game_combat_cadence_selftest(
+    char *error, size_t error_size,
+    chum_combat_cadence_report *report)
+{
+    static const game_battle_speed speeds[] = {
+        GAME_BATTLE_SPEED_DELIBERATE,
+        GAME_BATTLE_SPEED_NORMAL,
+        GAME_BATTLE_SPEED_FAST
+    };
+    chum_combat_cadence_report result = {0};
+    game_state first;
+    game_state second;
+    game_state restored;
+    uint8_t first_payload[GAME_SAVE_BYTES];
+    uint8_t second_payload[GAME_SAVE_BYTES];
+    uint8_t speed_payloads[
+        sizeof speeds / sizeof speeds[0]][GAME_SAVE_BYTES];
+    uint32_t update;
+    size_t speed;
+
+    result.update_hz = (int)CHUM_FIXED_UPDATE_HZ;
+    result.phase_ticks = (int)CHUM_COMBAT_CADENCE_TICKS;
+
+    if (!setup_combat_cadence_fixture(&first))
+        return fail_test(
+            error, error_size,
+            "combat cadence idle fixture did not start");
+    for (update = 0u;
+         update + UINT32_C(1) < CHUM_COMBAT_CADENCE_TICKS;
+         ++update)
+        game_update(&first);
+    if (first.combat_round != 1 ||
+        first.combat_cadence_ticks !=
+            CHUM_COMBAT_CADENCE_TICKS - UINT32_C(1))
+        return fail_test(
+            error, error_size,
+            "hostile phase fired before the fixed deadline");
+    game_update(&first);
+    if (first.mode != GAME_MODE_ENCOUNTER ||
+        first.combat_round != 2 ||
+        first.combat_cadence_ticks != 0u ||
+        first.action_points != CHUM_MAX_ACTION_POINTS)
+        return fail_test(
+            error, error_size,
+            "idle combat did not advance on the fixed deadline");
+    result.idle_phases++;
+
+    if (!setup_combat_cadence_fixture(&first) ||
+        !setup_combat_cadence_fixture(&second))
+        return fail_test(
+            error, error_size,
+            "combat cadence deterministic fixtures did not start");
+    for (update = 0u;
+         update < CHUM_COMBAT_CADENCE_TICKS * UINT32_C(2);
+         ++update) {
+        game_update(&first);
+        game_update(&second);
+    }
+    if (game_save_encode(&first, first_payload) != GAME_SAVE_BYTES ||
+        game_save_encode(&second, second_payload) != GAME_SAVE_BYTES ||
+        memcmp(first_payload, second_payload, GAME_SAVE_BYTES) != 0)
+        return fail_test(
+            error, error_size,
+            "fixed combat cadence replay diverged");
+    result.deterministic_pairs++;
+
+    if (!setup_combat_cadence_fixture(&first))
+        return fail_test(
+            error, error_size,
+            "combat cadence pause fixture did not start");
+    for (update = 0u; update < UINT32_C(7); ++update)
+        game_update(&first);
+    if (game_toggle_tactical_pause(&first) != GAME_EVENT_CONFIRM ||
+        !first.combat_paused)
+        return fail_test(
+            error, error_size,
+            "tactical command pause did not engage");
+    for (update = 0u; update < UINT32_C(96); ++update)
+        game_update(&first);
+    if (first.mode != GAME_MODE_ENCOUNTER ||
+        first.combat_round != 1 ||
+        first.combat_cadence_ticks != UINT32_C(7) ||
+        first.action_points != CHUM_MAX_ACTION_POINTS)
+        return fail_test(
+            error, error_size,
+            "tactical command pause changed logical combat");
+    result.pause_checks++;
+    if (game_toggle_tactical_pause(&first) != GAME_EVENT_CONFIRM ||
+        first.combat_paused)
+        return fail_test(
+            error, error_size,
+            "tactical command pause did not release");
+    for (update = UINT32_C(7);
+         update < CHUM_COMBAT_CADENCE_TICKS;
+         ++update)
+        game_update(&first);
+    if (first.combat_round != 2 ||
+        first.combat_cadence_ticks != 0u)
+        return fail_test(
+            error, error_size,
+            "resumed cadence did not preserve its partial window");
+    result.resume_checks++;
+
+    if (!setup_combat_cadence_fixture(&first))
+        return fail_test(
+            error, error_size,
+            "live AP bridge fixture did not start");
+    first.action_points = 1;
+    if (game_tactical_action(
+            &first, CHUM_ACTION_SWITCH) != GAME_EVENT_CONFIRM ||
+        first.mode != GAME_MODE_ENCOUNTER ||
+        first.combat_round != 2 ||
+        first.action_points != CHUM_MAX_ACTION_POINTS ||
+        first.combat_cadence_ticks != 0u)
+        return fail_test(
+            error, error_size,
+            "live AP exhaustion did not bridge to the hostile phase");
+    result.action_point_bridges++;
+
+    if (!setup_combat_cadence_fixture(&first))
+        return fail_test(
+            error, error_size,
+            "paused AP bridge fixture did not start");
+    for (update = 0u; update < UINT32_C(5); ++update)
+        game_update(&first);
+    if (game_toggle_tactical_pause(&first) != GAME_EVENT_CONFIRM)
+        return fail_test(
+            error, error_size,
+            "paused AP bridge could not engage");
+    first.action_points = 1;
+    if (game_tactical_action(
+            &first, CHUM_ACTION_SWITCH) != GAME_EVENT_CONFIRM ||
+        first.combat_paused ||
+        first.combat_round != 1 ||
+        first.action_points != 0 ||
+        first.combat_cadence_ticks != UINT32_C(5))
+        return fail_test(
+            error, error_size,
+            "paused AP exhaustion did not resume the shared cadence");
+    for (update = UINT32_C(5);
+         update < CHUM_COMBAT_CADENCE_TICKS;
+         ++update)
+        game_update(&first);
+    if (first.combat_round != 2 ||
+        first.action_points != CHUM_MAX_ACTION_POINTS ||
+        first.combat_cadence_ticks != 0u)
+        return fail_test(
+            error, error_size,
+            "paused AP bridge did not reach the shared hostile phase");
+    result.action_point_bridges++;
+
+    for (speed = 0u;
+         speed < sizeof speeds / sizeof speeds[0];
+         ++speed) {
+        if (!setup_combat_cadence_fixture(&first))
+            return fail_test(
+                error, error_size,
+                "battle-speed cadence fixture did not start");
+        first.accessibility_battle_speed = speeds[speed];
+        for (update = 0u;
+             update < CHUM_COMBAT_CADENCE_TICKS * UINT32_C(2);
+             ++update)
+            game_update(&first);
+        if (game_save_encode(
+                &first, speed_payloads[speed]) != GAME_SAVE_BYTES)
+            return fail_test(
+                error, error_size,
+                "battle-speed cadence fixture did not encode");
+        result.speed_profiles++;
+    }
+    if (memcmp(
+            speed_payloads[0], speed_payloads[1],
+            GAME_SAVE_BYTES) != 0 ||
+        memcmp(
+            speed_payloads[1], speed_payloads[2],
+            GAME_SAVE_BYTES) != 0)
+        return fail_test(
+            error, error_size,
+            "battle-speed presentation changed combat outcomes");
+
+    if (!setup_combat_cadence_fixture(&first))
+        return fail_test(
+            error, error_size,
+            "combat cadence save fixture did not start");
+    for (update = 0u; update < UINT32_C(7); ++update)
+        game_update(&first);
+    if (game_toggle_tactical_pause(&first) != GAME_EVENT_CONFIRM ||
+        game_save_encode(&first, first_payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(
+            &restored, first_payload, sizeof first_payload) ||
+        restored.mode != GAME_MODE_ENCOUNTER ||
+        restored.combat_cadence_ticks != 0u ||
+        restored.combat_paused ||
+        game_save_encode(
+            &restored, second_payload) != GAME_SAVE_BYTES ||
+        memcmp(first_payload, second_payload, GAME_SAVE_BYTES) != 0)
+        return fail_test(
+            error, error_size,
+            "combat cadence restore did not grant a canonical fresh window");
+    result.canonical_roundtrips++;
+
+    if (result.update_hz != 30 ||
+        result.phase_ticks != 24 ||
+        result.idle_phases != 1 ||
+        result.deterministic_pairs != 1 ||
+        result.pause_checks != 1 ||
+        result.resume_checks != 1 ||
+        result.action_point_bridges != 2 ||
+        result.speed_profiles != 3 ||
+        result.canonical_roundtrips != 1)
+        return fail_test(
+            error, error_size,
+            "combat cadence acceptance coverage is incomplete");
+    if (report) *report = result;
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
 bool game_recovery_economy_selftest(
     char *error, size_t error_size,
     chum_recovery_economy_report *report)
@@ -19415,6 +19794,8 @@ static void normalize_save_boundary_transients(game_state *game)
     game->enemy_attack_actor = -1;
     game->enemy_attack_target = -1;
     game->enemy_attack_damage = 0;
+    game->combat_cadence_ticks = 0u;
+    game->combat_paused = 0;
     clear_special_feedback(game);
     game->cinematic_skip_held = 0;
     game->cinematic_skip_ticks = 0;
@@ -19632,6 +20013,8 @@ bool game_mixed_mode_soak_init(
             return fail_mixed_mode_soak(
                 error, error_size, 0u,
                 "boundary setup", &probe);
+        if (probe.mode == GAME_MODE_ENCOUNTER)
+            probe.combat_paused = 1;
         for (update = 0u;
              update < GAME_MIXED_SOAK_BOUNDARY_UPDATES;
              ++update) {
@@ -19696,6 +20079,7 @@ bool game_mixed_mode_soak_quarter(
             return fail_mixed_mode_soak(
                 error, error_size, quarter,
                 "physical entry", game);
+        game->combat_paused = 1;
         expected_mode = GAME_MODE_ENCOUNTER;
         report->physical_sessions++;
         report->mode_transitions++;

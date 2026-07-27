@@ -41,8 +41,8 @@ class SaveCorruptionPolicyTests(unittest.TestCase):
     def test_current_policy_locks_full_mutation_space(self) -> None:
         report = self.validate()
         self.assertEqual(report["mutations"], 65536)
-        self.assertEqual(report["accepted"], 21425)
-        self.assertEqual(report["rejected"], 44111)
+        self.assertEqual(report["accepted"], 21435)
+        self.assertEqual(report["rejected"], 44101)
         self.assertEqual(report["bits"], 32896)
         self.assertEqual(report["truncations"], 4112)
 

@@ -32,8 +32,8 @@ PAYLOAD = {
     "state_bytes": 3860,
     "mutation_seed": "4352554d",
     "mutations": 65536,
-    "accepted": 21425,
-    "rejected": 44111,
+    "accepted": 21435,
+    "rejected": 44101,
     "length_cases": 4098,
     "length_accepted": 1,
 }
@@ -66,7 +66,7 @@ TRANSACTIONALITY = {
 DETERMINISM = {
     "native_replays": 2,
     "archive_replays": 1,
-    "crc32": "d3b003f4",
+    "crc32": "f7514c56",
     "package_prefix": "chumrunner-0.65.0",
 }
 ARCHIVE_SUPPORT = [
@@ -286,11 +286,11 @@ def validate(
         (
             "# Corrupted-save recovery",
             "65,536",
-            "21,425",
-            "44,111",
+            "21,435",
+            "44,101",
             "32,896",
             "4,112 truncated",
-            "`d3b003f4`",
+            "`f7514c56`",
             DURABLE_RECORD["save_sha256"],
         ),
         "save-corruption guide",

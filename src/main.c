@@ -187,6 +187,28 @@ static int campaign_cadence_test(void)
     return EXIT_SUCCESS;
 }
 
+static int combat_cadence_test(void)
+{
+    char error[192];
+    chum_combat_cadence_report report = {0};
+    if (!game_combat_cadence_selftest(
+            error, sizeof error, &report)) {
+        (void)fprintf(
+            stderr, "FAIL combat cadence: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS combat-cadence hz=%d phase-ticks=%d idle=%d "
+        "deterministic=%d pauses=%d resumes=%d ap-bridge=%d "
+        "speeds=%d roundtrips=%d\n",
+        report.update_hz, report.phase_ticks,
+        report.idle_phases, report.deterministic_pairs,
+        report.pause_checks, report.resume_checks,
+        report.action_point_bridges, report.speed_profiles,
+        report.canonical_roundtrips);
+    return EXIT_SUCCESS;
+}
+
 static int run_resolution_test(void)
 {
     char error[192];
@@ -2552,6 +2574,9 @@ static void handle_key(const kittykb_event *event, game_state *game,
              event_letter(event, 'e'))
         result = game_tactical_action(game, CHUM_ACTION_INTERACT);
     else if (!repeat && game->mode == GAME_MODE_ENCOUNTER &&
+             event_letter(event, 't'))
+        result = game_toggle_tactical_pause(game);
+    else if (!repeat && game->mode == GAME_MODE_ENCOUNTER &&
              event_letter(event, 'p'))
         result = game_tactical_action(game, CHUM_ACTION_POSTURE);
     else if (!repeat && game->mode == GAME_MODE_ENCOUNTER &&
@@ -4821,6 +4846,7 @@ static int run_interactive(
 {
     kittyts_options terminal_options;
     kilix_game_clock clock;
+    kilix_game_clock_options clock_options;
     kilix_game_signal_scope signals = {0};
     kilixstate_store store;
     ki_td_soft_renderer renderer = {0};
@@ -4993,7 +5019,11 @@ static int run_interactive(
         failed ? CHUM_RUNTIME_RESULT_FAILURE :
                  CHUM_RUNTIME_RESULT_OK,
         failed ? 1u : 0u);
-    if (!failed && !kilix_game_clock_init(&clock, NULL)) {
+    kilix_game_clock_options_init(&clock_options);
+    clock_options.step_ns =
+        KILIX_GAME_NANOSECONDS_PER_SECOND /
+        (int64_t)CHUM_FIXED_UPDATE_HZ;
+    if (!failed && !kilix_game_clock_init(&clock, &clock_options)) {
         failed = true;
         game.quit = true;
     }
@@ -5115,6 +5145,7 @@ static void usage(const char *program)
         "--save-corruption-test DIR | --campaign-test | "
         "--campaign-routes-test | "
         "--campaign-cadence-test | "
+        "--combat-cadence-test | "
         "--run-resolution-test | "
         "--runner-ai-test | "
         "--character-sheet-test | "
@@ -5167,6 +5198,9 @@ int main(int argc, char **argv)
     if (argc == 2 &&
         strcmp(argv[1], "--campaign-cadence-test") == 0)
         return campaign_cadence_test();
+    if (argc == 2 &&
+        strcmp(argv[1], "--combat-cadence-test") == 0)
+        return combat_cadence_test();
     if (argc == 2 &&
         strcmp(argv[1], "--run-resolution-test") == 0)
         return run_resolution_test();

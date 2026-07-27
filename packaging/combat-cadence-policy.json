@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-COMBAT-008",
+  "command": "--combat-cadence-test",
+  "document": "docs/combat-cadence.md",
+  "clock": {
+    "update_hz": 30,
+    "phase_ticks": 24,
+    "phase_milliseconds": 800,
+    "default_mode": "live"
+  },
+  "rules": {
+    "idle_hostile_phase": true,
+    "autonomous_companion_phase": true,
+    "action_point_budget": 3,
+    "live_ap_exhaustion_advances": true,
+    "tactical_pause_key": "T",
+    "pause_preserves_partial_window": true,
+    "paused_ap_exhaustion_resumes": true,
+    "battle_speed_is_presentation_only": true,
+    "shared_damage_model": true
+  },
+  "restore": {
+    "cadence_ticks": "transient-reset-zero",
+    "tactical_pause": "transient-reset-live",
+    "fresh_window_after_restore": true
+  },
+  "replay": {
+    "idle_phases": 1,
+    "deterministic_pairs": 1,
+    "pause_checks": 1,
+    "resume_checks": 1,
+    "action_point_bridges": 2,
+    "speed_profiles": 3,
+    "canonical_roundtrips": 1
+  },
+  "acceptance": {
+    "make_target": "test-combat-cadence",
+    "headless_before_graphics": true,
+    "deterministic_process_pairs": 2,
+    "archive_replay": true,
+    "archive_support_files": 2
+  }
+}

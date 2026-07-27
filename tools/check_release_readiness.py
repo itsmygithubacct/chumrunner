@@ -38,7 +38,7 @@ EXPECTED_PLATFORM = {
 
 EXPECTED_COMMANDS = [
     (["--version"], ["chumrunner 0.65.0"]),
-    (["--selftest"], ["PASS selftest", "hash=56383e1e"]),
+    (["--selftest"], ["PASS selftest", "hash=989c118c"]),
     (
         ["--graphics-check"],
         ["PASS graphics-runtime", "assets=loaded"],
@@ -55,7 +55,7 @@ EXPECTED_COMMANDS = [
             "checks=0000003f",
             "updates=36000",
             "seconds=1200",
-            "hash=092c312a",
+            "hash=84eb3c52",
         ],
     ),
 ]
@@ -65,15 +65,15 @@ EXPECTED_READINESS = {
     "updates": 36000,
     "simulated_seconds": 1200,
     "checks": "0000003f",
-    "world_updates": 163,
-    "encounter_updates": 35837,
+    "world_updates": 3784,
+    "encounter_updates": 32216,
     "matrix_updates": 0,
     "other_updates": 0,
-    "mode_transitions": 3,
+    "mode_transitions": 68,
     "save_roundtrips": 4,
     "durable_saves": 2,
     "log_records": 4,
-    "crc32": "092c312a",
+    "crc32": "84eb3c52",
 }
 
 LOG_PATTERN = re.compile(
@@ -217,7 +217,7 @@ def validate(
             "#define CHUM_RELEASE_QUICK_UPDATES UINT32_C(36000)",
             "#define CHUM_RELEASE_SAVE_VERSION UINT32_C(15)",
             "#define CHUM_RELEASE_QUICK_EXPECTED_CRC "
-            "UINT32_C(0x092c312a)",
+            "UINT32_C(0x84eb3c52)",
             "typedef struct chum_runtime_log",
             "typedef struct chum_release_readiness_report",
         ],
@@ -344,7 +344,7 @@ def validate(
             "uninstall",
             "SIGTERM",
             "36,000",
-            "`092c312a`",
+            "`84eb3c52`",
         ],
         "release checklist",
     )

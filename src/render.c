@@ -2360,7 +2360,19 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
         256.0f, 52.0f, UINT32_C(0x080d11), 0.96f);
     ki_td_soft_fill_rect(
         renderer, world_view, 0.0f, 172.0f,
-        256.0f, 2.0f, palette->accent, 1.0f);
+        256.0f, 2.0f, palette->wall_shadow, 1.0f);
+    if (game->combat_paused) {
+        ki_td_soft_fill_rect(
+            renderer, world_view, 0.0f, 172.0f,
+            256.0f, 2.0f, palette->warm, 1.0f);
+    } else {
+        ki_td_soft_fill_rect(
+            renderer, world_view, 0.0f, 172.0f,
+            256.0f *
+                (float)game->combat_cadence_ticks /
+                (float)CHUM_COMBAT_CADENCE_TICKS,
+            2.0f, palette->accent, 1.0f);
+    }
     if (game->standard_aim_actor >= 0 &&
         game->standard_aim_actor < CHUM_CREW_COUNT &&
         game->standard_aim_target >= 0 &&
@@ -2588,11 +2600,23 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
         }
     }
     draw_enemy_attack(renderer, world_view, game);
-    (void)snprintf(
-        label, sizeof label, "ROUND %d AP%d ALERT %s NOISE %d",
-        game->combat_round, game->action_points,
-        game_alert_name(game->facility_alert),
-        game->facility_noise);
+    if (game->combat_paused) {
+        (void)snprintf(
+            label, sizeof label, "PAUSE R%d AP%d ALERT %s NOISE %d",
+            game->combat_round, game->action_points,
+            game_alert_name(game->facility_alert),
+            game->facility_noise);
+    } else {
+        (void)snprintf(
+            label, sizeof label, "LIVE R%d %02u AP%d ALERT %s NOISE %d",
+            game->combat_round,
+            (unsigned int)(
+                CHUM_COMBAT_CADENCE_TICKS -
+                game->combat_cadence_ticks),
+            game->action_points,
+            game_alert_name(game->facility_alert),
+            game->facility_noise);
+    }
     text_at(canvas, ui_view, 4.0f, 177.0f,
             label, GAME_PROFILE.accent, 1);
     if (game->target_enemy >= 0 &&
@@ -2637,7 +2661,7 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
         text_at(canvas, ui_view, 4.0f, 199.0f,
                 label, GAME_PROFILE.accent, 1);
         (void)snprintf(
-            label, sizeof label, "MOVE WASD AIM ENTER TARGET 6");
+            label, sizeof label, "MOVE WASD FIRE ENTER T PAUSE 6 TARGET");
         text_at(canvas, ui_view, 4.0f, 210.0f,
                 label, GAME_PROFILE.text, 1);
     }

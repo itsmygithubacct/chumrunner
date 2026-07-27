@@ -152,11 +152,14 @@ class CampaignRoutePolicyTests(unittest.TestCase):
             self.validate(game_source=changed)
 
     def test_rejects_missing_byte_comparison(self) -> None:
-        changed = self.game_source.replace(
+        marker = "bool game_campaign_route_selftest("
+        prefix, replay = self.game_source.split(marker, 1)
+        changed_replay = replay.replace(
             "first_payload, second_payload,",
             "first_payload, first_payload,",
             1,
         )
+        changed = prefix + marker + changed_replay
         self.assertNotEqual(changed, self.game_source)
         with self.assertRaisesRegex(
             ValueError, "deterministic comparison evidence is missing"

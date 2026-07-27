@@ -51,9 +51,9 @@ class SaveBoundaryPolicyTests(unittest.TestCase):
             self.validate(),
             {
                 "format_version": 15,
-                "state_fields": 145,
+                "state_fields": 147,
                 "persistent_state_fields": 112,
-                "transient_state_fields": 33,
+                "transient_state_fields": 35,
                 "state_categories": 8,
                 "nested_fields": 72,
                 "mode_boundaries": 13,
@@ -73,7 +73,7 @@ class SaveBoundaryPolicyTests(unittest.TestCase):
         self.assertEqual(len(persistent), len(set(persistent)))
         self.assertEqual(len(transient), len(set(transient)))
         self.assertFalse(set(persistent) & set(transient))
-        self.assertEqual(len(persistent) + len(transient), 136)
+        self.assertEqual(len(persistent) + len(transient), 138)
 
     def test_rejects_an_unclassified_game_state_field(self) -> None:
         changed = self.header.replace(

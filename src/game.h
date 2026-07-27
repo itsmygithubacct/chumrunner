@@ -74,6 +74,8 @@
 #define CHUM_BATTLEFIELD_COUNT 12
 #define CHUM_BATTLE_COLUMNS 10
 #define CHUM_BATTLE_ROWS 7
+#define CHUM_FIXED_UPDATE_HZ UINT32_C(30)
+#define CHUM_COMBAT_CADENCE_TICKS UINT32_C(24)
 #define CHUM_STANDARD_ATTACK_TICKS 12
 #define CHUM_MELEE_BASE_DAMAGE 5
 #define CHUM_ENEMY_ATTACK_TICKS 12
@@ -84,17 +86,17 @@
 #define CHUM_CINEMATIC_CAPTION_LINES 2
 
 /* Updated only after deterministic release-gate output is reviewed. */
-#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x56383e1e)
+#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x989c118c)
 #define GAME_EXPECTED_ECONOMY_CRC UINT32_C(0x0c9af8d4)
 #define GAME_EXPECTED_CONTRACT_CRC UINT32_C(0x1098c00a)
-#define GAME_EXPECTED_RENDER_CRC UINT32_C(0x0b0beb00)
-#define GAME_EXPECTED_RECOIL_RENDER_CRC UINT32_C(0xe71bc071)
-#define GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC UINT32_C(0xa185b85e)
-#define GAME_EXPECTED_MELEE_RENDER_CRC UINT32_C(0xfd032889)
-#define GAME_EXPECTED_SPELL_RENDER_CRC UINT32_C(0x10732d25)
-#define GAME_EXPECTED_SPELL_RESIST_RENDER_CRC UINT32_C(0xe2d51775)
-#define GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC UINT32_C(0x280d69e5)
-#define GAME_EXPECTED_CYBERWARE_RENDER_CRC UINT32_C(0xd7e20a14)
+#define GAME_EXPECTED_RENDER_CRC UINT32_C(0xf4e12458)
+#define GAME_EXPECTED_RECOIL_RENDER_CRC UINT32_C(0x86fbcf3c)
+#define GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC UINT32_C(0x16908f70)
+#define GAME_EXPECTED_MELEE_RENDER_CRC UINT32_C(0x23f1fb91)
+#define GAME_EXPECTED_SPELL_RENDER_CRC UINT32_C(0x1d17031b)
+#define GAME_EXPECTED_SPELL_RESIST_RENDER_CRC UINT32_C(0xefb1394b)
+#define GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC UINT32_C(0x3fdd9c40)
+#define GAME_EXPECTED_CYBERWARE_RENDER_CRC UINT32_C(0xda86242a)
 #define GAME_EXPECTED_COOLDOWN_RENDER_CRC UINT32_C(0xc8d55cc9)
 #define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0xc4e5b843)
 #define GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0x94c636f9)
@@ -145,8 +147,8 @@
 #define GAME_EXPECTED_ACCESSIBILITY_SMALL_CRC UINT32_C(0x80f3b05f)
 #define GAME_EXPECTED_ACCESSIBILITY_MEDIUM_CRC UINT32_C(0xba62fa47)
 #define GAME_EXPECTED_ACCESSIBILITY_LARGE_CRC UINT32_C(0x45939903)
-#define GAME_EXPECTED_ACCESSIBILITY_TACTICAL_CRC UINT32_C(0x1c5e5136)
-#define GAME_EXPECTED_ACCESSIBILITY_REDUCED_CRC UINT32_C(0x94a2e263)
+#define GAME_EXPECTED_ACCESSIBILITY_TACTICAL_CRC UINT32_C(0xe3b49e6e)
+#define GAME_EXPECTED_ACCESSIBILITY_REDUCED_CRC UINT32_C(0xeff636b5)
 #define GAME_MIXED_SOAK_UPDATE_HZ UINT32_C(30)
 #define GAME_MIXED_SOAK_QUARTER_UPDATES UINT32_C(27000)
 #define GAME_MIXED_SOAK_QUARTERS UINT32_C(96)
@@ -1585,6 +1587,18 @@ typedef struct chum_combat_choice_report {
     int ordinary_armor_checks;
 } chum_combat_choice_report;
 
+typedef struct chum_combat_cadence_report {
+    int update_hz;
+    int phase_ticks;
+    int idle_phases;
+    int deterministic_pairs;
+    int pause_checks;
+    int resume_checks;
+    int action_point_bridges;
+    int speed_profiles;
+    int canonical_roundtrips;
+} chum_combat_cadence_report;
+
 typedef struct chum_content_breadth_report {
     uint32_t hash;
     int spell_records;
@@ -1770,6 +1784,8 @@ typedef struct game_state {
     int combat_round;
     int cover;
     int enemy_disabled_turns;
+    uint32_t combat_cadence_ticks;
+    int combat_paused;
     int flash_ticks;
     int standard_attack_ticks;
     int standard_attack_actor;
@@ -1983,6 +1999,7 @@ game_event game_buy_attribute(game_state *game, int crew_index,
 game_event game_buy_skill(game_state *game, int crew_index,
                           chum_skill skill);
 void game_update(game_state *game);
+game_event game_toggle_tactical_pause(game_state *game);
 game_event game_move(game_state *game, int dx, int dy);
 game_event game_action(game_state *game);
 game_event game_dialogue_choice(game_state *game, bool supportive);
@@ -2171,6 +2188,9 @@ bool game_runner_loadout_selftest(
 bool game_combat_choice_selftest(
     char *error, size_t error_size,
     chum_combat_choice_report *report);
+bool game_combat_cadence_selftest(
+    char *error, size_t error_size,
+    chum_combat_cadence_report *report);
 bool game_recovery_economy_selftest(
     char *error, size_t error_size,
     chum_recovery_economy_report *report);

@@ -6586,15 +6586,33 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.active-crew-occupies-blocked-tactical-terrain.48d4678380",
+      "kind": "text",
+      "source": "active crew occupies blocked tactical terrain",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.active-crew-or-action-points-are-invalid.9b5e0386a1",
       "kind": "text",
       "source": "active crew or action points are invalid",
       "context": "runtime-presentation"
     },
     {
-      "id": "source.active-encounter-is-invalid.8482f3209e",
+      "id": "source.active-crew-tactical-positions-overlap.ae49f3e0f3",
       "kind": "text",
-      "source": "active encounter is invalid",
+      "source": "active crew tactical positions overlap",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.active-encounter-has-no-hostile-records.3249ee5d71",
+      "kind": "text",
+      "source": "active encounter has no hostile records",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.active-encounter-target-is-invalid.594166c47f",
+      "kind": "text",
+      "source": "active encounter target is invalid",
       "context": "runtime-presentation"
     },
     {
@@ -7402,6 +7420,24 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.battle-speed-cadence-fixture-did-not-encode.ff4996f7f6",
+      "kind": "text",
+      "source": "battle-speed cadence fixture did not encode",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.battle-speed-cadence-fixture-did-not-start.636fb5c0d4",
+      "kind": "text",
+      "source": "battle-speed cadence fixture did not start",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.battle-speed-presentation-changed-combat-outcomes.8a1c38f34d",
+      "kind": "text",
+      "source": "battle-speed presentation changed combat outcomes",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.battle-speed.f41d59d801",
       "kind": "text",
       "source": "battle-speed",
@@ -8140,6 +8176,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.cleared-facility-encounter-state-is-invalid.11ece1924e",
+      "kind": "text",
+      "source": "cleared facility encounter state is invalid",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.clinic-bypassed-captured-runner-recovery.561be09019",
       "kind": "text",
       "source": "clinic bypassed captured-runner recovery",
@@ -8251,6 +8293,42 @@
       "id": "source.combat-build-route-failed.99d48dea7e",
       "kind": "text",
       "source": "combat build route failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.combat-cadence-acceptance-coverage-is-incomplete.37701eedf5",
+      "kind": "text",
+      "source": "combat cadence acceptance coverage is incomplete",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.combat-cadence-deterministic-fixtures-did-not-start.99f2fa51a1",
+      "kind": "text",
+      "source": "combat cadence deterministic fixtures did not start",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.combat-cadence-idle-fixture-did-not-start.0593c1b73a",
+      "kind": "text",
+      "source": "combat cadence idle fixture did not start",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.combat-cadence-pause-fixture-did-not-start.e9a693ad88",
+      "kind": "text",
+      "source": "combat cadence pause fixture did not start",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.combat-cadence-restore-did-not-grant-a-canonical.83e405dbd4",
+      "kind": "text",
+      "source": "combat cadence restore did not grant a canonical fresh window",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.combat-cadence-save-fixture-did-not-start.e0b504b4bf",
+      "kind": "text",
+      "source": "combat cadence save fixture did not start",
       "context": "runtime-presentation"
     },
     {
@@ -9031,6 +9109,12 @@
       "id": "source.crew-advancement-is-invalid.565e1f4ed8",
       "kind": "text",
       "source": "crew advancement is invalid",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.crew-and-hostile-tactical-positions-overlap.822831b1b1",
+      "kind": "text",
+      "source": "crew and hostile tactical positions overlap",
       "context": "runtime-presentation"
     },
     {
@@ -10510,6 +10594,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.fixed-combat-cadence-replay-diverged.1eab84cb24",
+      "kind": "text",
+      "source": "fixed combat cadence replay diverged",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.follow.20f26e0523",
       "kind": "text",
       "source": "FOLLOW",
@@ -10840,9 +10930,27 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.hostile-occupies-blocked-tactical-terrain.77e7ef176f",
+      "kind": "text",
+      "source": "hostile occupies blocked tactical terrain",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.hostile-pathfinding-stalled-behind-cover.ef2e7035da",
       "kind": "text",
       "source": "hostile pathfinding stalled behind cover",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.hostile-phase-fired-before-the-fixed-deadline.84c470c8b8",
+      "kind": "text",
+      "source": "hostile phase fired before the fixed deadline",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.hostile-tactical-positions-overlap.fe27293ba8",
+      "kind": "text",
+      "source": "hostile tactical positions overlap",
       "context": "runtime-presentation"
     },
     {
@@ -10885,6 +10993,12 @@
       "id": "source.identity-verified.3221c03a90",
       "kind": "text",
       "source": "IDENTITY VERIFIED",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.idle-combat-did-not-advance-on-the-fixed.2957b6e677",
+      "kind": "text",
+      "source": "idle combat did not advance on the fixed deadline",
       "context": "runtime-presentation"
     },
     {
@@ -11494,9 +11608,33 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.live-ap-bridge-fixture-did-not-start.8768a42d3d",
+      "kind": "text",
+      "source": "live AP bridge fixture did not start",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.live-ap-exhaustion-did-not-bridge-to-the.d709efad56",
+      "kind": "text",
+      "source": "live AP exhaustion did not bridge to the hostile phase",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.live-cadence-resumed-hostiles-and-companions-act-continu.c7b0b07e41",
+      "kind": "text",
+      "source": "Live cadence resumed; hostiles and companions act continuously.",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.live-conduit-hazard-deals-8-damage-and-ignites.8886807b21",
       "kind": "text",
       "source": "Live conduit hazard deals 8 damage and ignites the runner.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.live-r-d-02u-ap-d-alert-s.5c5d752466",
+      "kind": "format",
+      "source": "LIVE R%d %02u AP%d ALERT %s NOISE %d",
       "context": "runtime-presentation"
     },
     {
@@ -12250,9 +12388,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.move-wasd-aim-enter-target-6.d72c41d0ce",
+      "id": "source.move-wasd-fire-enter-t-pause-6-target.a2d02e9450",
       "kind": "text",
-      "source": "MOVE WASD AIM ENTER TARGET 6",
+      "source": "MOVE WASD FIRE ENTER T PAUSE 6 TARGET",
       "context": "runtime-presentation"
     },
     {
@@ -12889,6 +13027,36 @@
       "id": "source.partial-reload-did-not-spend-reserve-ammo-and.9a0ae5909a",
       "kind": "text",
       "source": "partial reload did not spend reserve ammo and AP",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.pause-r-d-ap-d-alert-s-noise.199804ec5c",
+      "kind": "format",
+      "source": "PAUSE R%d AP%d ALERT %s NOISE %d",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.paused-ap-bridge-could-not-engage.8f76aa8881",
+      "kind": "text",
+      "source": "paused AP bridge could not engage",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.paused-ap-bridge-did-not-reach-the-shared.e6f800dfed",
+      "kind": "text",
+      "source": "paused AP bridge did not reach the shared hostile phase",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.paused-ap-bridge-fixture-did-not-start.a354de6c63",
+      "kind": "text",
+      "source": "paused AP bridge fixture did not start",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.paused-ap-exhaustion-did-not-resume-the-shared.511cab80dc",
+      "kind": "text",
+      "source": "paused AP exhaustion did not resume the shared cadence",
       "context": "runtime-presentation"
     },
     {
@@ -13942,6 +14110,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.resumed-cadence-did-not-preserve-its-partial-window.535c4d0e36",
+      "kind": "text",
+      "source": "resumed cadence did not preserve its partial window",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.retrieve.44551bee54",
       "kind": "text",
       "source": "RETRIEVE",
@@ -14071,12 +14245,6 @@
       "id": "source.roster-transition-changed-shared-or-personal-ownership.14b907bb32",
       "kind": "text",
       "source": "roster transition changed shared or personal ownership",
-      "context": "runtime-presentation"
-    },
-    {
-      "id": "source.round-d-ap-d-alert-s-noise-d.6369dc23d0",
-      "kind": "format",
-      "source": "ROUND %d AP%d ALERT %s NOISE %d",
       "context": "runtime-presentation"
     },
     {
@@ -16024,6 +16192,36 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.tactical-command-budget-spent-live-cadence-resumes.16fc865def",
+      "kind": "text",
+      "source": "Tactical command budget spent. Live cadence resumes.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.tactical-command-pause-changed-logical-combat.4e6219b8c9",
+      "kind": "text",
+      "source": "tactical command pause changed logical combat",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.tactical-command-pause-did-not-engage.f94fda546a",
+      "kind": "text",
+      "source": "tactical command pause did not engage",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.tactical-command-pause-did-not-release.569e69d259",
+      "kind": "text",
+      "source": "tactical command pause did not release",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.tactical-command-pause-issue-orders-the-action-clock.5cb373646a",
+      "kind": "text",
+      "source": "Tactical command pause: issue orders; the action clock is held.",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.tactical-counters-are-invalid.f5b165cfbc",
       "kind": "text",
       "source": "tactical counters are invalid",
@@ -16039,6 +16237,12 @@
       "id": "source.tactical-movement-blocked-by-terrain-or-an-occupied.d55fd61da2",
       "kind": "text",
       "source": "Tactical movement blocked by terrain or an occupied cell.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.tactical-pause.961fa8b8d3",
+      "kind": "text",
+      "source": "TACTICAL PAUSE",
       "context": "runtime-presentation"
     },
     {
@@ -16459,6 +16663,18 @@
       "id": "source.there-is-no-active-restricted-site-access-to.baa532e9b6",
       "kind": "text",
       "source": "There is no active restricted-site access to negotiate.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.this-battlefield-has-no-hostile-deployment-route.4b7827e579",
+      "kind": "text",
+      "source": "This battlefield has no hostile deployment route.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.this-battlefield-has-no-safe-deployment-route.5ab317165d",
+      "kind": "text",
+      "source": "This battlefield has no safe deployment route.",
       "context": "runtime-presentation"
     },
     {

@@ -66,15 +66,15 @@
       "updates": 36000,
       "simulated_seconds": 1200,
       "checks": "0000003f",
-      "world_updates": 163,
-      "encounter_updates": 35837,
+      "world_updates": 3784,
+      "encounter_updates": 32216,
       "matrix_updates": 0,
       "other_updates": 0,
-      "mode_transitions": 3,
+      "mode_transitions": 68,
       "save_roundtrips": 4,
       "durable_saves": 2,
       "log_records": 4,
-      "crc32": "092c312a"
+      "crc32": "84eb3c52"
     },
     "clean_install_commands": [
       {
@@ -91,7 +91,7 @@
         ],
         "required_output": [
           "PASS selftest",
-          "hash=56383e1e"
+          "hash=989c118c"
         ]
       },
       {
@@ -131,7 +131,7 @@
           "checks=0000003f",
           "updates=36000",
           "seconds=1200",
-          "hash=092c312a"
+          "hash=84eb3c52"
         ]
       }
     ],

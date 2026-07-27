@@ -339,6 +339,10 @@ def validate(
         fail("special feedback is not reset at the save boundary")
     if "game->matrix_map_visible = 0;" not in normalizer:
         fail("Matrix topology overlay is not reset at the save boundary")
+    if "game->combat_cadence_ticks = 0u;" not in normalizer:
+        fail("physical combat cadence is not reset at the save boundary")
+    if "game->combat_paused = 0;" not in normalizer:
+        fail("physical tactical pause is not reset at the save boundary")
 
     nested_policy = require_exact_keys(
         root["nested_structs"], set(NESTED_STRUCTS), "nested_structs"
