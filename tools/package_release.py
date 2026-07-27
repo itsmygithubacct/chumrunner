@@ -31,6 +31,7 @@ STATIC_FILES = (
     "docs/combat-cadence.md",
     "docs/physical-movement.md",
     "docs/physical-actors.md",
+    "docs/district-landmarks.md",
     "docs/same-world-encounters.md",
     "docs/run-resolutions.md",
     "docs/runner-ai.md",
@@ -75,6 +76,7 @@ STATIC_FILES = (
     "packaging/combat-cadence-policy.json",
     "packaging/physical-movement-policy.json",
     "packaging/physical-actor-policy.json",
+    "packaging/district-landmark-policy.json",
     "packaging/same-world-encounter-policy.json",
     "packaging/run-resolution-policy.json",
     "packaging/runner-ai-policy.json",
@@ -106,6 +108,7 @@ STATIC_FILES = (
     "assets/graphics/README.md",
     "assets/graphics/manifest.json",
     "tools/generate_native_actors.py",
+    "tools/generate_native_landmarks.py",
 )
 LICENSE_FILES = (
     ("third_party/kilix-game-kit/LICENSE", "licenses/kilix-game-kit.txt"),

@@ -148,7 +148,7 @@
         "id": "cyberware",
         "width": 960,
         "height": 540,
-        "crc32": "a750e0b3"
+        "crc32": "97f41461"
       },
       {
         "id": "cooldown",
@@ -160,25 +160,25 @@
         "id": "impact-reaction",
         "width": 960,
         "height": 540,
-        "crc32": "7b533340"
+        "crc32": "bc35acc0"
       },
       {
         "id": "reload",
         "width": 960,
         "height": 540,
-        "crc32": "63f8976a"
+        "crc32": "a49e08ea"
       },
       {
         "id": "support",
         "width": 960,
         "height": 540,
-        "crc32": "8c79d12d"
+        "crc32": "94d74353"
       },
       {
         "id": "enemy-defeated",
         "width": 960,
         "height": 540,
-        "crc32": "a6a50809"
+        "crc32": "be0b9a77"
       }
     ]
   },

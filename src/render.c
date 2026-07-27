@@ -35,6 +35,15 @@
 #define MATRIX_ART_ROWS 7
 #define MATRIX_ART_CELL_WIDTH 48u
 #define MATRIX_ART_CELL_HEIGHT 64u
+#define LANDMARK_ART_COLUMNS 8
+#define LANDMARK_ART_ROWS 7
+#define LANDMARK_ART_CELL_WIDTH 64u
+#define LANDMARK_ART_CELL_HEIGHT 64u
+#define LANDMARK_AREA_CELL_COUNT CHUM_AREA_COUNT
+#define LANDMARK_EXTERIOR_CELL_START 30
+#define LANDMARK_RESIDENT_CELL_START 44
+#define LANDMARK_STORY_CELL_START 52
+#define LANDMARK_ART_CELL_COUNT 56
 #define GAME_GRAPHICS_CACHE_BYTES (128u * 1024u * 1024u)
 #define CINEMATIC_MOTION_TICKS 180u
 #define CINEMATIC_BRIDGE_TICKS 18u
@@ -63,6 +72,24 @@ typedef struct world_palette {
     uint32_t accent;
     uint32_t warm;
 } world_palette;
+
+typedef struct native_area_landmark_profile {
+    int signature_x;
+    int signature_y;
+    int story_cell;
+    int story_x;
+    int story_y;
+} native_area_landmark_profile;
+
+typedef struct native_district_landmark_profile {
+    int area_index;
+    int first_x;
+    int first_y;
+    int second_x;
+    int second_y;
+    int resident_x;
+    int resident_y;
+} native_district_landmark_profile;
 
 static const world_palette WORLD_PALETTES[CHUM_DISTRICT_COUNT] = {
     {
@@ -115,6 +142,52 @@ static const world_palette WORLD_PALETTES[CHUM_DISTRICT_COUNT] = {
     }
 };
 
+static const native_area_landmark_profile
+NATIVE_AREA_LANDMARKS[CHUM_AREA_COUNT] = {
+    {96, 69, -1, 0, 0},
+    {96, 37, -1, 0, 0},
+    {96, 37, -1, 0, 0},
+    {96, 37, -1, 0, 0},
+    {96, 37, -1, 0, 0},
+    {96, 37, -1, 0, 0},
+    {96, 37, -1, 0, 0},
+    {352, 37, -1, 0, 0},
+    {96, 69, 52, 192, 165},
+    {96, 37, 53, 224, 133},
+    {96, 37, 54, 224, 133},
+    {64, 37, 54, 352, 133},
+    {96, 37, 55, 416, 133},
+    {128, 37, 52, 352, 133},
+    {160, 37, 53, 416, 133},
+    {192, 37, 54, 352, 133},
+    {64, 37, 54, 416, 133},
+    {96, 37, 52, 352, 133},
+    {128, 37, 53, 416, 133},
+    {160, 37, 55, 352, 133},
+    {192, 37, 54, 416, 133},
+    {64, 37, 53, 352, 133},
+    {96, 37, 53, 416, 133},
+    {128, 37, 52, 352, 133},
+    {160, 37, 54, 416, 133},
+    {192, 37, 53, 352, 133},
+    {64, 37, 54, 416, 133},
+    {96, 37, 54, 352, 133},
+    {128, 37, 54, 416, 133},
+    {160, 37, 55, 352, 133}
+};
+
+static const native_district_landmark_profile
+NATIVE_DISTRICT_LANDMARKS[CHUM_DISTRICT_COUNT] = {
+    {0, -1, -1, -1, -1, 186, 265},
+    {1, 288, 133, 224, 229, 346, 233},
+    {2, 96, 101, 352, 229, 154, 169},
+    {3, 416, 37, 224, 133, 250, 201},
+    {4, 416, 37, 256, 101, 90, 201},
+    {5, 352, 37, 224, 133, 442, 201},
+    {6, 352, 37, 224, 133, 442, 201},
+    {7, 96, 37, 224, 133, 442, 201}
+};
+
 static kilix_asset_cache game_graphics_cache;
 static kilix_asset_manifest game_graphics_manifest;
 static const kilix_asset_image *game_backdrops[GAME_BACKDROP_COUNT];
@@ -127,6 +200,8 @@ static const kilix_asset_image *game_environment;
 static kilix_asset_atlas game_environment_atlas;
 static const kilix_asset_image *game_enemies;
 static kilix_asset_atlas game_enemy_atlas;
+static const kilix_asset_image *game_landmarks;
+static kilix_asset_atlas game_landmark_atlas;
 static const kilix_asset_image *game_matrix_art;
 static kilix_asset_atlas game_matrix_art_atlas;
 static const kilix_asset_image *game_portraits;
@@ -216,6 +291,28 @@ static bool environment_cell(int column, int row, ki_td_rgba8 *image)
         return false;
     *image = ki_td_rgba8_make(region.pixels, (int)region.width,
                               (int)region.height);
+    image->stride = region.stride;
+    return ki_td_rgba8_is_valid(image);
+}
+
+static bool landmark_art_cell(int index, ki_td_rgba8 *image)
+{
+    kilix_asset_region region;
+    int column;
+    int row;
+    if (image) *image = (ki_td_rgba8){0};
+    if (!image || index < 0 || index >= LANDMARK_ART_CELL_COUNT)
+        return false;
+    column = index % LANDMARK_ART_COLUMNS;
+    row = index / LANDMARK_ART_COLUMNS;
+    region = kilix_asset_atlas_cell(
+        &game_landmark_atlas, (uint32_t)column, (uint32_t)row);
+    if (!kilix_asset_region_is_valid(&region) ||
+        region.width > (uint32_t)INT_MAX ||
+        region.height > (uint32_t)INT_MAX)
+        return false;
+    *image = ki_td_rgba8_make(
+        region.pixels, (int)region.width, (int)region.height);
     image->stride = region.stride;
     return ki_td_rgba8_is_valid(image);
 }
@@ -377,6 +474,7 @@ bool game_graphics_init(void)
     const kilix_asset_manifest_atlas *characters;
     const kilix_asset_manifest_atlas *environment;
     const kilix_asset_manifest_atlas *enemies;
+    const kilix_asset_manifest_atlas *landmarks;
     const kilix_asset_manifest_atlas *matrix_art;
     const kilix_asset_manifest_atlas *portraits;
     int index;
@@ -391,7 +489,7 @@ bool game_graphics_init(void)
     limits.max_dimension = 2048u;
     if (!kilix_asset_cache_init(
             &game_graphics_cache,
-            (size_t)GAME_BACKDROP_COUNT + CHUM_CINEMATIC_MAX + 5u,
+            (size_t)GAME_BACKDROP_COUNT + CHUM_CINEMATIC_MAX + 6u,
             GAME_GRAPHICS_CACHE_BYTES))
         return false;
     game_graphics_cache_ready = true;
@@ -459,6 +557,32 @@ bool game_graphics_init(void)
         !kilix_asset_atlas_init_grid(
             &game_environment_atlas, game_environment, 8u,
             CHUM_DISTRICT_COUNT)) {
+        game_graphics_shutdown();
+        return false;
+    }
+    landmarks = kilix_asset_manifest_find_atlas(
+        &game_graphics_manifest, "landmarks-native");
+    if (!landmarks ||
+        landmarks->columns != (uint32_t)LANDMARK_ART_COLUMNS ||
+        landmarks->rows != (uint32_t)LANDMARK_ART_ROWS ||
+        landmarks->width !=
+            (uint32_t)LANDMARK_ART_COLUMNS *
+                LANDMARK_ART_CELL_WIDTH ||
+        landmarks->height !=
+            (uint32_t)LANDMARK_ART_ROWS *
+                LANDMARK_ART_CELL_HEIGHT ||
+        landmarks->cell_width != LANDMARK_ART_CELL_WIDTH ||
+        landmarks->cell_height != LANDMARK_ART_CELL_HEIGHT ||
+        kilix_asset_resolve(
+            &locator, landmarks->path, path,
+            sizeof path) != KILIX_ASSET_OK ||
+        kilix_asset_cache_load_png(
+            &game_graphics_cache, path, &limits,
+            &game_landmarks) != KILIX_ASSET_OK ||
+        !kilix_asset_atlas_init_grid(
+            &game_landmark_atlas, game_landmarks,
+            (uint32_t)LANDMARK_ART_COLUMNS,
+            (uint32_t)LANDMARK_ART_ROWS)) {
         game_graphics_shutdown();
         return false;
     }
@@ -566,6 +690,9 @@ void game_graphics_shutdown(void)
                  sizeof game_environment_atlas);
     game_enemies = NULL;
     (void)memset(&game_enemy_atlas, 0, sizeof game_enemy_atlas);
+    game_landmarks = NULL;
+    (void)memset(
+        &game_landmark_atlas, 0, sizeof game_landmark_atlas);
     game_matrix_art = NULL;
     (void)memset(
         &game_matrix_art_atlas, 0, sizeof game_matrix_art_atlas);
@@ -1313,6 +1440,87 @@ static void draw_district_ambient_layer(
             renderer, view, 278.0f + sweep, 32.0f,
             236.0f + sweep, 186.0f,
             1.0f, palette->accent, 0.16f);
+    }
+}
+
+static const native_area_landmark_profile *
+native_area_landmark_profile_for(
+    const chum_area *area, int area_index)
+{
+    if (!area ||
+        area_index < 0 || area_index >= CHUM_AREA_COUNT)
+        return NULL;
+    return area == game_content_area(area_index) ?
+        &NATIVE_AREA_LANDMARKS[area_index] : NULL;
+}
+
+static void draw_native_landmark_cell(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    int cell, int x, int y)
+{
+    ki_td_rgba8 image;
+    if (!landmark_art_cell(cell, &image)) return;
+    ki_td_soft_rgba_resized(
+        renderer, view, (float)x, (float)y, &image,
+        (int)LANDMARK_ART_CELL_WIDTH,
+        (int)LANDMARK_ART_CELL_HEIGHT, 1.0f);
+}
+
+static int native_resident_bob(const game_state *game)
+{
+    uint32_t phase;
+    if (!game || game->cinematic_reduced_motion) return 0;
+    phase = district_ambient_phase(game);
+    return phase >= UINT32_C(3) && phase < UINT32_C(9) ? -1 : 0;
+}
+
+static void draw_native_area_landmark_layer(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    const chum_area *area, const game_state *game)
+{
+    const native_area_landmark_profile *area_profile;
+    int area_index;
+    if (!game) return;
+    area_index = game->area_id;
+    area_profile =
+        native_area_landmark_profile_for(area, area_index);
+    if (!area_profile) return;
+
+    draw_native_landmark_cell(
+        renderer, view, area_index,
+        area_profile->signature_x, area_profile->signature_y);
+
+    if (area->kind == CHUM_AREA_EXTERIOR) {
+        const native_district_landmark_profile *district_profile;
+        int district = area->district_id;
+        int resident_y;
+        if (district < 0 || district >= CHUM_DISTRICT_COUNT) return;
+        district_profile = &NATIVE_DISTRICT_LANDMARKS[district];
+        if (district_profile->area_index != area_index) return;
+        if (district > 0) {
+            int first_cell =
+                LANDMARK_EXTERIOR_CELL_START + (district - 1) * 2;
+            draw_native_landmark_cell(
+                renderer, view, first_cell,
+                district_profile->first_x,
+                district_profile->first_y);
+            draw_native_landmark_cell(
+                renderer, view, first_cell + 1,
+                district_profile->second_x,
+                district_profile->second_y);
+        }
+        resident_y =
+            district_profile->resident_y +
+            native_resident_bob(game);
+        draw_native_landmark_cell(
+            renderer, view,
+            LANDMARK_RESIDENT_CELL_START + district,
+            district_profile->resident_x, resident_y);
+    } else if (area_profile->story_cell >=
+               LANDMARK_STORY_CELL_START) {
+        draw_native_landmark_cell(
+            renderer, view, area_profile->story_cell,
+            area_profile->story_x, area_profile->story_y);
     }
 }
 
@@ -2522,6 +2730,74 @@ static void draw_scrolling_party(
     }
 }
 
+static bool native_landmark_overlaps_actors(
+    const game_state *game, int left, int top)
+{
+    world_actor_draw actors[CHUM_CREW_COUNT];
+    float center_x =
+        (float)left + (float)LANDMARK_ART_CELL_WIDTH * 0.5f;
+    float prop_foot_y =
+        (float)top + (float)LANDMARK_ART_CELL_HEIGHT - 4.0f;
+    int count = collect_scrolling_party(game, actors);
+    int index;
+    for (index = 0; index < count; ++index)
+        if (fabsf(actors[index].foot_x - center_x) < 29.0f &&
+            actors[index].foot_y <= prop_foot_y &&
+            actors[index].foot_y > prop_foot_y - 48.0f)
+            return true;
+    if (game->mode == GAME_MODE_ENCOUNTER)
+        for (index = 0; index < game->enemy_count; ++index) {
+            float foot_x;
+            float foot_y;
+            if (game->enemies[index].hp <= 0) continue;
+            foot_x = enemy_encounter_center_x(game, index);
+            foot_y = enemy_encounter_foot_y(game, index);
+            if (fabsf(foot_x - center_x) < 29.0f &&
+                foot_y <= prop_foot_y &&
+                foot_y > prop_foot_y - 48.0f)
+                return true;
+        }
+    return false;
+}
+
+static void draw_native_area_landmark_foreground_layer(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    const chum_area *area, const game_state *game)
+{
+    const native_area_landmark_profile *area_profile;
+    int area_index;
+    if (!game) return;
+    area_index = game->area_id;
+    area_profile =
+        native_area_landmark_profile_for(area, area_index);
+    if (!area_profile) return;
+
+    if (area->kind == CHUM_AREA_EXTERIOR) {
+        const native_district_landmark_profile *district_profile;
+        int district = area->district_id;
+        int resident_y;
+        if (district < 0 || district >= CHUM_DISTRICT_COUNT) return;
+        district_profile = &NATIVE_DISTRICT_LANDMARKS[district];
+        if (district_profile->area_index != area_index) return;
+        resident_y =
+            district_profile->resident_y +
+            native_resident_bob(game);
+        if (native_landmark_overlaps_actors(
+                game, district_profile->resident_x, resident_y))
+            draw_native_landmark_cell(
+                renderer, view,
+                LANDMARK_RESIDENT_CELL_START + district,
+                district_profile->resident_x, resident_y);
+    } else if (area_profile->story_cell == 55 &&
+               native_landmark_overlaps_actors(
+                   game, area_profile->story_x,
+                   area_profile->story_y)) {
+        draw_native_landmark_cell(
+            renderer, view, area_profile->story_cell,
+            area_profile->story_x, area_profile->story_y);
+    }
+}
+
 static bool null_market_prop_overlaps_party(
     const game_state *game, int x, int y)
 {
@@ -2878,6 +3154,8 @@ static void draw_scrolling_world_environment(
     }
     draw_area_identity_layer(
         renderer, view, area, palette);
+    draw_native_area_landmark_layer(
+        renderer, view, area, game);
     draw_null_market_landmark_layer(
         renderer, view, area, palette, game);
     draw_district_ambient_layer(
@@ -2946,6 +3224,8 @@ static void draw_scrolling_world(
     const world_palette *palette = palette_for_area(area);
     draw_scrolling_world_environment(renderer, view, game);
     draw_scrolling_party(renderer, view, game);
+    draw_native_area_landmark_foreground_layer(
+        renderer, view, area, game);
     draw_null_market_foreground_layer(
         renderer, view, area, palette, game);
 }
@@ -4372,6 +4652,8 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
                     GAME_PROFILE.enemy);
         }
     }
+    draw_native_area_landmark_foreground_layer(
+        renderer, world_view, area, game);
     draw_null_market_foreground_layer(
         renderer, world_view, area, palette, game);
     draw_enemy_attack(renderer, world_view, game);

@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "requirement_ids": ["CR-WORLD-001", "CR-WORLD-003", "CR-WORLD-004"],
+  "command": "--district-landmarks-test",
+  "document": "docs/district-landmarks.md",
+  "atlas": {
+    "id": "landmarks-native",
+    "path": "assets/graphics/atlases/landmarks-native.png",
+    "source": "tools/generate_native_landmarks.py",
+    "sha256": "d59e78697aa90e92af3c87e142594994d5ff8a63cc822cfe228aa85d8047dc6f",
+    "columns": 8,
+    "rows": 7,
+    "width": 512,
+    "height": 448,
+    "cell_width": 64,
+    "cell_height": 64,
+    "palette_colors_maximum": 16,
+    "alpha_values": [0, 255],
+    "area_labels": [
+      "null-market",
+      "azure-transit",
+      "kestrel-lab",
+      "brine-ward",
+      "sump-gardens",
+      "cinder-steps",
+      "pale-quarter",
+      "glassbank",
+      "mara-back-room",
+      "kestrel-quarantine",
+      "mercy-protocol-ward",
+      "purl-exchange",
+      "ro-ferry-office",
+      "rook-ready-room",
+      "static-signal-booth",
+      "razor-counterroom",
+      "pale-clinic",
+      "nine-deck-workshop",
+      "nix-dispatch",
+      "sorrel-ferry-office",
+      "edda-coop-hall",
+      "aven-listening-room",
+      "finch-contract-office",
+      "tess-armory",
+      "anja-research-suite",
+      "ibis-archive",
+      "jori-clinic",
+      "voss-liaison-office",
+      "noma-augmentation-clinic",
+      "sol-quay-terminal"
+    ],
+    "exterior_labels": [
+      "azure-platform-clock",
+      "azure-suspended-gate",
+      "kestrel-bio-vat",
+      "kestrel-scrubber-crane",
+      "brine-ward-mast",
+      "brine-condenser-bridge",
+      "sump-pump-shrine",
+      "sump-hydroponic-rack",
+      "cinder-curfew-tower",
+      "cinder-ash-brazier",
+      "pale-memorial-arch",
+      "pale-triage-stair",
+      "glassbank-vault-crown",
+      "glassbank-prism-bridge"
+    ],
+    "resident_labels": [
+      "null-market-courier",
+      "azure-platform-porter",
+      "kestrel-lab-technician",
+      "brine-ward-painter",
+      "sump-gardens-tender",
+      "cinder-steps-smith",
+      "pale-quarter-medic",
+      "glassbank-security-clerk"
+    ],
+    "story_labels": [
+      "cable-and-crates",
+      "signal-and-parcels",
+      "service-counter",
+      "foreground-railing"
+    ]
+  },
+  "coverage": {
+    "authored_areas": 30,
+    "exterior_districts": 8,
+    "area_signatures": 30,
+    "exterior_landmarks": 14,
+    "resident_activities": 8,
+    "story_prop_clusters": 4,
+    "total_cells": 56,
+    "every_cell_nonempty": true,
+    "every_cell_unique": true,
+    "every_runtime_capture_unique": true
+  },
+  "runtime": {
+    "area_mapping": "stable-authored-area-index",
+    "exterior_mapping": "two-per-non-null-market-district",
+    "resident_mapping": "one-per-exterior-district",
+    "story_mapping": "semantic-interior-profile",
+    "background_layer": "draw_native_area_landmark_layer",
+    "foreground_layer": "draw_native_area_landmark_foreground_layer",
+    "exploration_and_encounter": true,
+    "same_world_coordinates": true,
+    "runtime_size": [64, 64],
+    "runtime_scale": "one-source-pixel-per-logical-pixel",
+    "reduced_motion_freezes_optional_resident_bob": true,
+    "procedural_fallbacks_retained": true
+  },
+  "captures": {
+    "size": [960, 540],
+    "area_crc32": [
+      "0177e9f0", "b98971d3", "06957241", "313de39f", "7d93f9f8",
+      "35993f41", "506dd5ab", "5553d058", "3e88cdb5", "26b5cf3a",
+      "b19b4917", "48efca77", "1112e4a4", "e7986785", "0db5cb3b",
+      "4ab8677e", "a48b0026", "431b51d9", "0e681aff", "6dc798bf",
+      "572082ce", "d7f990e1", "b7859d0a", "233b0681", "ec08ef34",
+      "ede6ed3e", "d9364130", "663ca610", "00c2dc87", "2d8c2e8e"
+    ],
+    "exterior_crc32": [
+      "f56f5c10", "da5b7bd6", "24793b81", "fcdfae4c", "0ce1264c",
+      "58b18541", "aa28c860", "537ae24a", "11ec233e", "abebcdf2",
+      "f8ba3317", "5b57beb6", "16e31ebc", "509e5cfd"
+    ],
+    "resident_crc32": [
+      "d18971c5", "94889e56", "92681a99", "6dd2ff50",
+      "d8cf6eca", "51a6f53d", "965cbee6", "64dc869d"
+    ],
+    "story_crc32": [
+      "7f2c5dea", "4fc8e32d", "bc3e6183", "ddbcd97a"
+    ],
+    "reduced_crc32": "b98971d3",
+    "aggregate_crc32": "7c5f4954"
+  },
+  "acceptance": {
+    "make_target": "test-district-landmarks",
+    "generator_target": "native-landmarks",
+    "generator_check": true,
+    "native_render_replay": true,
+    "deterministic_process_pairs": 2,
+    "archive_replay": true,
+    "support_files": [
+      "docs/district-landmarks.md",
+      "packaging/district-landmark-policy.json",
+      "tools/generate_native_landmarks.py"
+    ]
+  }
+}

@@ -106,18 +106,18 @@
     "viewports": 3,
     "render_walks": 39,
     "goldens": [
-      {"id": "small", "size": [640, 400], "crc32": "67511ab2"},
-      {"id": "medium", "size": [960, 540], "crc32": "d1eb1854"},
-      {"id": "large", "size": [1280, 800], "crc32": "724dab9c"},
+      {"id": "small", "size": [640, 400], "crc32": "26da45fa"},
+      {"id": "medium", "size": [960, 540], "crc32": "268fee85"},
+      {"id": "large", "size": [1280, 800], "crc32": "f796aa49"},
       {
         "id": "tactical-symbols",
         "size": [960, 540],
-        "crc32": "a9be2ad6"
+        "crc32": "f839b09d"
       },
       {
         "id": "reduced-effects",
         "size": [960, 540],
-        "crc32": "ce19d9e8"
+        "crc32": "611db446"
       }
     ]
   },

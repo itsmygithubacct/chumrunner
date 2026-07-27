@@ -188,6 +188,17 @@ does not own game data or runtime logic.
   `make test-physical-actors` or
   `./chumrunner --physical-actors-test build/physical-actors` to replay all
   thirteen locked direction, identity, role, and principal-contact captures.
+- Every physical-world area has an authored 64x64 signature in a reproducible
+  native landmark atlas. The seven exterior routes after Null Market add two
+  larger landmarks apiece, all eight districts show a local resident at work,
+  and interiors select from four story-prop clusters. These cells use their
+  authored world coordinates in exploration and live encounters, with depth
+  sorting for residents and railings and a reduced-motion freeze for optional
+  activity. The complete contract is in `docs/district-landmarks.md` and
+  `packaging/district-landmark-policy.json`. Run
+  `make test-district-landmarks` or
+  `./chumrunner --district-landmarks-test build/district-landmarks` to replay
+  all 57 area, route, resident, story, and reduced-motion captures.
 - The Matrix interface defaults to a forward-perspective stage with an
   embodied persona, directional link portals, node-specific architecture,
   role-coded program implements, five visibly distinct ICE forms, blocking
@@ -714,6 +725,16 @@ positions, version-15 migration, and release inventory.
 `./chumrunner --physical-movement-test` replay it twice before graphics
 initialization, while `make test-package` repeats it from the packaged binary.
 
+`packaging/district-landmark-policy.json` locks the 56-cell native landmark
+atlas, all thirty authored area signatures, fourteen exterior route
+landmarks, eight resident activities, four story clusters, exact world-layer
+mapping, depth behavior, reduced-motion equivalence, and release inventory.
+`make district-landmark-policy` audits the static contract;
+`make test-district-landmarks` and
+`./chumrunner --district-landmarks-test build/district-landmarks` replay it in
+independent processes, while `make test-package` repeats it from the packaged
+binary and packaged graphics.
+
 `packaging/same-world-encounter-policy.json` locks the full 20-by-12 authored
 encounter space, origin and resolution continuity, held movement, AP cell
 crossings, world tile semantics, actor interpolation, scrolling render,
@@ -887,8 +908,9 @@ physical review.
 
 `assets/graphics/` contains original pixel-art sheets for crew, enemies,
 high-resolution environment concepts, a final-resolution eight-district
-material atlas, a final-resolution Matrix atlas, inventory/effects, dialogue
-portraits, interface components, and four encounter backdrops. Generated
+material atlas, a final-resolution physical-world landmark atlas, a
+final-resolution Matrix atlas, inventory/effects, dialogue portraits,
+interface components, and four encounter backdrops. Generated
 masters remain under `source/`;
 chroma-cleaned, grid-exact runtime sheets live under `atlases/`. Each backdrop
 is also exported as a 320x180 PNG and load-ready P6 PPM. Eighteen illustrated
@@ -910,6 +932,11 @@ dock crane, four working residents, and route-specific cables, scrap, steam,
 lockers, counters, and refuse. Locked exploration and encounter captures use
 the same courier-spine camera position, while a third capture proves the
 exchange, ferry, and ready-room storefront silhouettes.
+Every one of the thirty physical areas also resolves a byte-distinct 64x64
+signature. Azure Transit through Glassbank add two route landmarks per
+district, every exterior has a distinct working-resident scene, and interiors
+pair their signature with a semantic story-prop cluster. All 56 cells are
+drawn at final logical resolution from one palette-bounded atlas.
 Ambient motion freezes under reduced motion. The camera follows and clamps
 inside each map. Encounters retain that composition and district palette,
 replacing the detached battle frame with material cover, doors, hazards,
@@ -945,8 +972,8 @@ missing-asset fallback.
 `CHUMRUNNER_ASSET_ROOT` can point at an alternate package root.
 
 `make test-graphics` verifies dimensions, alpha contracts, grid labels,
-provenance, safe paths, native environment and Matrix regeneration, and every
-SHA-256 in the graphics manifest. The cinema
+provenance, safe paths, native environment, landmark, actor, and Matrix
+regeneration, and every SHA-256 in the graphics manifest. The cinema
 builder separately validates every indexed story plate, trigger link, declared
 dimension, and checksum. Release archives include the manifest, cleaned
 atlases, runtime bitmaps, and cinematic plates, but omit the larger authoring

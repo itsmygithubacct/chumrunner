@@ -35,8 +35,18 @@ Both exploration and encounters draw these cells at the same physical scale.
 `make test-physical-actors` locks their runtime direction, state, identity,
 role, reduced-motion, and release behavior.
 
+`atlases/landmarks-native.png` adds authored physical-world identity at the
+same final-resolution boundary. `tools/generate_native_landmarks.py` draws 56
+transparent 64×64 cells: one for every area, two additional route landmarks
+for each exterior after Null Market, one resident activity per district, and
+four story-prop clusters. Every cell is nonempty and unique, the complete
+sheet uses no more than sixteen colors including transparency, and the runtime
+draws it without an intermediate resize. `make native-landmarks` reproduces
+the atlas, while `make test-district-landmarks` locks all 56 cell-specific
+renderer captures and the reduced-motion equivalence frame.
+
 The game loads the PNG backdrops, native eight-district atlas, character
-sheets, and cinematic plates at startup. Every exterior, public interior,
+and landmark sheets, and cinematic plates at startup. Every exterior, public interior,
 restricted interior, and mission instance selects the material row owned by
 its district. On load, the cinematic player samples every 1280×720 plate into
 a 320×180, 32-color runtime image with deterministic ordered texture. Caption

@@ -195,23 +195,23 @@ EXPECTED_CAPTURES = [
     {"id": "physical-direction-up", "size": [960, 540],
      "crc32": "99636b99"},
     {"id": "physical-runners-a", "size": [960, 540],
-     "crc32": "86b29f41"},
+     "crc32": "7c5f007b"},
     {"id": "physical-runners-b", "size": [960, 540],
-     "crc32": "ef065a6f"},
+     "crc32": "15ebc555"},
     {"id": "physical-runners-c", "size": [960, 540],
-     "crc32": "2faad195"},
+     "crc32": "d5474eaf"},
     {"id": "physical-runners-d", "size": [960, 540],
-     "crc32": "a67d69bc"},
+     "crc32": "5c90f686"},
     {"id": "physical-hostiles-a", "size": [960, 540],
-     "crc32": "aa0e825a"},
+     "crc32": "9281ffc8"},
     {"id": "physical-hostiles-b", "size": [960, 540],
-     "crc32": "50fd4d0b"},
+     "crc32": "48960572"},
     {"id": "physical-hostiles-c", "size": [960, 540],
-     "crc32": "864ff1ac"},
+     "crc32": "62aa1d31"},
     {"id": "physical-hostiles-d", "size": [960, 540],
-     "crc32": "57e6e6b9"},
+     "crc32": "cba8a4d2"},
     {"id": "physical-mara", "size": [960, 540],
-     "crc32": "16349383"},
+     "crc32": "e225fad2"},
 ]
 SUPPORT_PATHS = (
     "docs/physical-actors.md",
@@ -231,9 +231,9 @@ EXPECTED_OUTPUT = (
     "PASS physical-actors runners=10 principal=1 hostiles=12 "
     "directions=4 states=9 renders=13 "
     "down=b41a5f0d left=7714c470 right=7bfeccd3 up=99636b99 "
-    "runner-a=86b29f41 runner-b=ef065a6f runner-c=2faad195 "
-    "runner-d=a67d69bc hostile-a=aa0e825a hostile-b=50fd4d0b "
-    "hostile-c=864ff1ac hostile-d=57e6e6b9 mara=16349383\n"
+    "runner-a=7c5f007b runner-b=15ebc555 runner-c=d5474eaf "
+    "runner-d=5c90f686 hostile-a=9281ffc8 hostile-b=48960572 "
+    "hostile-c=62aa1d31 hostile-d=cba8a4d2 mara=e225fad2\n"
 )
 
 
@@ -594,15 +594,15 @@ def validate(
         ("ACTOR_DIRECTION_LEFT", "7714c470"),
         ("ACTOR_DIRECTION_RIGHT", "7bfeccd3"),
         ("ACTOR_DIRECTION_UP", "99636b99"),
-        ("RUNNER_CATALOG_A", "86b29f41"),
-        ("RUNNER_CATALOG_B", "ef065a6f"),
-        ("RUNNER_CATALOG_C", "2faad195"),
-        ("RUNNER_CATALOG_D", "a67d69bc"),
-        ("HOSTILE_CATALOG_A", "aa0e825a"),
-        ("HOSTILE_CATALOG_B", "50fd4d0b"),
-        ("HOSTILE_CATALOG_C", "864ff1ac"),
-        ("HOSTILE_CATALOG_D", "57e6e6b9"),
-        ("MARA_ACTOR", "16349383"),
+        ("RUNNER_CATALOG_A", "7c5f007b"),
+        ("RUNNER_CATALOG_B", "15ebc555"),
+        ("RUNNER_CATALOG_C", "d5474eaf"),
+        ("RUNNER_CATALOG_D", "5c90f686"),
+        ("HOSTILE_CATALOG_A", "9281ffc8"),
+        ("HOSTILE_CATALOG_B", "48960572"),
+        ("HOSTILE_CATALOG_C", "62aa1d31"),
+        ("HOSTILE_CATALOG_D", "cba8a4d2"),
+        ("MARA_ACTOR", "e225fad2"),
     )
     require_tokens(
         header,

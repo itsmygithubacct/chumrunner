@@ -111,7 +111,7 @@ RENDERS = [
         "id": "cyberware",
         "width": 960,
         "height": 540,
-        "crc32": "a750e0b3",
+        "crc32": "97f41461",
     },
     {
         "id": "cooldown",
@@ -123,25 +123,25 @@ RENDERS = [
         "id": "impact-reaction",
         "width": 960,
         "height": 540,
-        "crc32": "7b533340",
+        "crc32": "bc35acc0",
     },
     {
         "id": "reload",
         "width": 960,
         "height": 540,
-        "crc32": "63f8976a",
+        "crc32": "a49e08ea",
     },
     {
         "id": "support",
         "width": 960,
         "height": 540,
-        "crc32": "8c79d12d",
+        "crc32": "94d74353",
     },
     {
         "id": "enemy-defeated",
         "width": 960,
         "height": 540,
-        "crc32": "a6a50809",
+        "crc32": "be0b9a77",
     },
 ]
 AUDIO_CUES = [
@@ -212,12 +212,12 @@ HASH_MACROS = {
     "GAME_EXPECTED_SPELL_RENDER_CRC": "b905bd83",
     "GAME_EXPECTED_SPELL_RESIST_RENDER_CRC": "45a27867",
     "GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC": "117e34bc",
-    "GAME_EXPECTED_CYBERWARE_RENDER_CRC": "a750e0b3",
+    "GAME_EXPECTED_CYBERWARE_RENDER_CRC": "97f41461",
     "GAME_EXPECTED_COOLDOWN_RENDER_CRC": "fea96613",
-    "GAME_EXPECTED_IMPACT_REACTION_RENDER_CRC": "7b533340",
-    "GAME_EXPECTED_RELOAD_RENDER_CRC": "63f8976a",
-    "GAME_EXPECTED_SUPPORT_RENDER_CRC": "8c79d12d",
-    "GAME_EXPECTED_ENEMY_DEFEATED_RENDER_CRC": "a6a50809",
+    "GAME_EXPECTED_IMPACT_REACTION_RENDER_CRC": "bc35acc0",
+    "GAME_EXPECTED_RELOAD_RENDER_CRC": "a49e08ea",
+    "GAME_EXPECTED_SUPPORT_RENDER_CRC": "94d74353",
+    "GAME_EXPECTED_ENEMY_DEFEATED_RENDER_CRC": "be0b9a77",
 }
 
 

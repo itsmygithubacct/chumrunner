@@ -202,7 +202,7 @@
           ],
           "equals": false
         },
-        {"path": ["atlases"], "minimum_length": 11}
+        {"path": ["atlases"], "minimum_length": 12}
       ]
     },
     {
@@ -230,6 +230,7 @@
     "docs/combat-cadence.md",
     "docs/physical-movement.md",
     "docs/physical-actors.md",
+    "docs/district-landmarks.md",
     "docs/same-world-encounters.md",
     "docs/run-resolutions.md",
     "docs/runner-ai.md",
@@ -269,6 +270,7 @@
     "packaging/combat-cadence-policy.json",
     "packaging/physical-movement-policy.json",
     "packaging/physical-actor-policy.json",
+    "packaging/district-landmark-policy.json",
     "packaging/same-world-encounter-policy.json",
     "packaging/run-resolution-policy.json",
     "packaging/runner-ai-policy.json",
@@ -317,7 +319,9 @@
     "assets/graphics/manifest.json",
     "assets/graphics/atlases/actors-native.png",
     "assets/graphics/atlases/hostiles-native.png",
+    "assets/graphics/atlases/landmarks-native.png",
     "tools/generate_native_actors.py",
+    "tools/generate_native_landmarks.py",
     "assets/graphics/cinematics/index.json"
   ]
 }

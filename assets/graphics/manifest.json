@@ -92,6 +92,17 @@
       "prompt_brief": "Sixty-four original final-resolution district floor, frontage, fixture, cover, hazard, wall, and door cells."
     },
     {
+      "id": "landmarks-native",
+      "path": "assets/graphics/atlases/landmarks-native.png",
+      "source": "tools/generate_native_landmarks.py",
+      "sha256": "d59e78697aa90e92af3c87e142594994d5ff8a63cc822cfe228aa85d8047dc6f",
+      "alpha_required": true,
+      "grid": {"columns": 8, "rows": 7, "width": 512, "height": 448, "cell_width": 64, "cell_height": 64},
+      "row_labels": ["area-signatures-00-07", "area-signatures-08-15", "area-signatures-16-23", "area-signatures-24-29-and-exterior-30-31", "exterior-landmarks-32-39", "exterior-landmarks-40-43-and-residents-44-47", "residents-48-51-and-story-props-52-55"],
+      "column_labels": ["cell-00", "cell-01", "cell-02", "cell-03", "cell-04", "cell-05", "cell-06", "cell-07"],
+      "prompt_brief": "Fifty-six original final-resolution area signatures, exterior landmarks, resident activities, and story-prop clusters for all thirty physical-world areas."
+    },
+    {
       "id": "matrix-native",
       "path": "assets/graphics/atlases/matrix-native.png",
       "source": "tools/generate_native_matrix.py",

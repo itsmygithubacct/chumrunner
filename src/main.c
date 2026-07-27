@@ -2391,6 +2391,264 @@ static int physical_actor_test(const char *path)
     return EXIT_SUCCESS;
 }
 
+static void print_district_landmark_hashes(
+    FILE *stream, const char *result, const uint32_t *hashes,
+    uint32_t aggregate)
+{
+    int index;
+    (void)fprintf(
+        stream,
+        "%s district-landmarks areas=30 exterior=14 residents=8 "
+        "stories=4 renders=57 area-crcs=",
+        result);
+    for (index = 0; index < 30; ++index)
+        (void)fprintf(
+            stream, "%s%08x", index == 0 ? "" : ",", hashes[index]);
+    (void)fprintf(stream, " exterior-crcs=");
+    for (index = 0; index < 14; ++index)
+        (void)fprintf(
+            stream, "%s%08x", index == 0 ? "" : ",",
+            hashes[30 + index]);
+    (void)fprintf(stream, " resident-crcs=");
+    for (index = 0; index < 8; ++index)
+        (void)fprintf(
+            stream, "%s%08x", index == 0 ? "" : ",",
+            hashes[44 + index]);
+    (void)fprintf(stream, " story-crcs=");
+    for (index = 0; index < 4; ++index)
+        (void)fprintf(
+            stream, "%s%08x", index == 0 ? "" : ",",
+            hashes[52 + index]);
+    (void)fprintf(
+        stream, " reduced=%08x aggregate=%08x\n",
+        hashes[56], aggregate);
+}
+
+static int district_landmarks_test(const char *path)
+{
+    static const int area_positions[CHUM_AREA_COUNT][2] = {
+        {6, 4}, {6, 3}, {6, 3}, {6, 3}, {6, 3},
+        {6, 3}, {6, 3}, {9, 3}, {6, 5}, {6, 4},
+        {6, 4}, {5, 4}, {6, 4}, {7, 4}, {8, 4},
+        {9, 4}, {5, 4}, {6, 4}, {7, 4}, {8, 4},
+        {8, 4}, {5, 4}, {6, 4}, {7, 4}, {8, 4},
+        {9, 4}, {5, 4}, {6, 4}, {7, 4}, {8, 4}
+    };
+    static const int exterior_positions[14][2] = {
+        {7, 4}, {5, 7}, {6, 4}, {9, 7}, {11, 3},
+        {5, 4}, {11, 3}, {6, 4}, {9, 3}, {5, 4},
+        {9, 3}, {5, 4}, {6, 3}, {5, 4}
+    };
+    static const int resident_positions[CHUM_DISTRICT_COUNT][2] = {
+        {3, 8}, {9, 7}, {7, 5}, {6, 6},
+        {6, 6}, {12, 6}, {12, 6}, {12, 6}
+    };
+    static const int story_areas[4] = {13, 14, 11, 12};
+    static const int story_positions[4][2] = {
+        {12, 5}, {14, 5}, {12, 5}, {14, 5}
+    };
+    static const uint32_t expected[57] = {
+        UINT32_C(0x0177e9f0), UINT32_C(0xb98971d3),
+        UINT32_C(0x06957241), UINT32_C(0x313de39f),
+        UINT32_C(0x7d93f9f8), UINT32_C(0x35993f41),
+        UINT32_C(0x506dd5ab), UINT32_C(0x5553d058),
+        UINT32_C(0x3e88cdb5), UINT32_C(0x26b5cf3a),
+        UINT32_C(0xb19b4917), UINT32_C(0x48efca77),
+        UINT32_C(0x1112e4a4), UINT32_C(0xe7986785),
+        UINT32_C(0x0db5cb3b), UINT32_C(0x4ab8677e),
+        UINT32_C(0xa48b0026), UINT32_C(0x431b51d9),
+        UINT32_C(0x0e681aff), UINT32_C(0x6dc798bf),
+        UINT32_C(0x572082ce), UINT32_C(0xd7f990e1),
+        UINT32_C(0xb7859d0a), UINT32_C(0x233b0681),
+        UINT32_C(0xec08ef34), UINT32_C(0xede6ed3e),
+        UINT32_C(0xd9364130), UINT32_C(0x663ca610),
+        UINT32_C(0x00c2dc87), UINT32_C(0x2d8c2e8e),
+        UINT32_C(0xf56f5c10), UINT32_C(0xda5b7bd6),
+        UINT32_C(0x24793b81), UINT32_C(0xfcdfae4c),
+        UINT32_C(0x0ce1264c), UINT32_C(0x58b18541),
+        UINT32_C(0xaa28c860), UINT32_C(0x537ae24a),
+        UINT32_C(0x11ec233e), UINT32_C(0xabebcdf2),
+        UINT32_C(0xf8ba3317), UINT32_C(0x5b57beb6),
+        UINT32_C(0x16e31ebc), UINT32_C(0x509e5cfd),
+        UINT32_C(0xd18971c5), UINT32_C(0x94889e56),
+        UINT32_C(0x92681a99), UINT32_C(0x6dd2ff50),
+        UINT32_C(0xd8cf6eca), UINT32_C(0x51a6f53d),
+        UINT32_C(0x965cbee6), UINT32_C(0x64dc869d),
+        UINT32_C(0x7f2c5dea), UINT32_C(0x4fc8e32d),
+        UINT32_C(0xbc3e6183), UINT32_C(0xddbcd97a),
+        UINT32_C(0xb98971d3)
+    };
+    ki_td_soft_renderer renderer = {0};
+    uint32_t hashes[57] = {0};
+    uint32_t aggregate;
+    game_state game;
+    char scenario[64];
+    int fixture;
+    int other;
+    if (!path || !ki_td_soft_renderer_init(&renderer, 960, 540))
+        return EXIT_FAILURE;
+
+    for (fixture = 0; fixture < CHUM_AREA_COUNT; ++fixture) {
+        const chum_area *area = game_content_area(fixture);
+        game_init(&game);
+        game.area_id = fixture;
+        game.player_x = area_positions[fixture][0];
+        game.player_y = area_positions[fixture][1];
+        game.player_facing = GAME_PLAYER_DOWN;
+        game.player_offset_x = 0;
+        game.player_offset_y = 0;
+        game.tick = 0u;
+        if (!area) {
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+        (void)snprintf(
+            game.message, sizeof game.message, "%s", area->name);
+        (void)snprintf(
+            scenario, sizeof scenario,
+            "landmark-area-%02d", fixture);
+        if (!capture_physical_actor_fixture(
+                &renderer, path, scenario, &game, &hashes[fixture])) {
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+    }
+
+    for (fixture = 0; fixture < 14; ++fixture) {
+        int area_index = fixture / 2 + 1;
+        const chum_area *area = game_content_area(area_index);
+        game_init(&game);
+        game.area_id = area_index;
+        game.player_x = exterior_positions[fixture][0];
+        game.player_y = exterior_positions[fixture][1];
+        game.player_facing = GAME_PLAYER_DOWN;
+        game.player_offset_x = 0;
+        game.player_offset_y = 0;
+        game.tick = 0u;
+        if (!area) {
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+        (void)snprintf(
+            game.message, sizeof game.message, "%s", area->name);
+        (void)snprintf(
+            scenario, sizeof scenario,
+            "landmark-exterior-%02d", fixture);
+        if (!capture_physical_actor_fixture(
+                &renderer, path, scenario, &game,
+                &hashes[30 + fixture])) {
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+    }
+
+    for (fixture = 0; fixture < CHUM_DISTRICT_COUNT; ++fixture) {
+        const chum_area *area = game_content_area(fixture);
+        game_init(&game);
+        game.area_id = fixture;
+        game.player_x = resident_positions[fixture][0];
+        game.player_y = resident_positions[fixture][1];
+        game.player_facing = GAME_PLAYER_DOWN;
+        game.player_offset_x = 0;
+        game.player_offset_y = 0;
+        game.tick = 16u;
+        if (!area) {
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+        (void)snprintf(
+            game.message, sizeof game.message, "%s", area->name);
+        (void)snprintf(
+            scenario, sizeof scenario,
+            "landmark-resident-%02d", fixture);
+        if (!capture_physical_actor_fixture(
+                &renderer, path, scenario, &game,
+                &hashes[44 + fixture])) {
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+    }
+
+    for (fixture = 0; fixture < 4; ++fixture) {
+        int area_index = story_areas[fixture];
+        const chum_area *area = game_content_area(area_index);
+        game_init(&game);
+        game.area_id = area_index;
+        game.player_x = story_positions[fixture][0];
+        game.player_y = story_positions[fixture][1];
+        game.player_facing = GAME_PLAYER_DOWN;
+        game.player_offset_x = 0;
+        game.player_offset_y = 0;
+        game.tick = 0u;
+        if (!area) {
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+        (void)snprintf(
+            game.message, sizeof game.message, "%s", area->name);
+        (void)snprintf(
+            scenario, sizeof scenario,
+            "landmark-story-%02d", fixture);
+        if (!capture_physical_actor_fixture(
+                &renderer, path, scenario, &game,
+                &hashes[52 + fixture])) {
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+    }
+
+    game_init(&game);
+    game.area_id = 1;
+    game.player_x = area_positions[1][0];
+    game.player_y = area_positions[1][1];
+    game.player_facing = GAME_PLAYER_DOWN;
+    game.player_offset_x = 0;
+    game.player_offset_y = 0;
+    game.tick = 44u;
+    game.cinematic_reduced_motion = 1;
+    (void)snprintf(
+        game.message, sizeof game.message, "%s",
+        game_content_area(1)->name);
+    if (!capture_physical_actor_fixture(
+            &renderer, path, "landmark-reduced",
+            &game, &hashes[56])) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    for (fixture = 0; fixture < 56; ++fixture)
+        for (other = fixture + 1; other < 56; ++other)
+            if (hashes[fixture] == hashes[other]) {
+                (void)fprintf(
+                    stderr,
+                    "FAIL district-landmarks duplicate=%d/%d:%08x\n",
+                    fixture, other, hashes[fixture]);
+                ki_td_soft_renderer_destroy(&renderer);
+                return EXIT_FAILURE;
+            }
+    if (hashes[56] != hashes[1]) {
+        (void)fprintf(
+            stderr,
+            "FAIL district-landmarks reduced=%08x/%08x\n",
+            hashes[1], hashes[56]);
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    aggregate = kilixstate_crc32(
+        (const uint8_t *)hashes, sizeof hashes);
+    for (fixture = 0; fixture < 57; ++fixture)
+        if (hashes[fixture] != expected[fixture]) {
+            print_district_landmark_hashes(
+                stderr, "FAIL", hashes, aggregate);
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+    print_district_landmark_hashes(
+        stdout, "PASS", hashes, aggregate);
+    ki_td_soft_renderer_destroy(&renderer);
+    return EXIT_SUCCESS;
+}
+
 static int cinematic_test(const char *path)
 {
     ki_td_soft_renderer renderer = {0};
@@ -6390,6 +6648,7 @@ static void usage(const char *program)
     (void)fprintf(stderr,
         "usage: %s [--selftest | --render-test FILE | "
         "--physical-actors-test FILE | "
+        "--district-landmarks-test FILE | "
         "--cinematic-test FILE | --save-test DIR | "
         "--save-corruption-test DIR | --campaign-test | "
         "--campaign-routes-test | "
@@ -6588,6 +6847,8 @@ int main(int argc, char **argv)
         return render_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--physical-actors-test") == 0)
         return physical_actor_test(argv[2]);
+    if (argc == 3 && strcmp(argv[1], "--district-landmarks-test") == 0)
+        return district_landmarks_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--cinematic-test") == 0)
         return cinematic_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--save-test") == 0)
