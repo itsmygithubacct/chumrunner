@@ -53,8 +53,10 @@ class MatrixUiPolicyTests(unittest.TestCase):
                 "keyboard": 4,
                 "controller": 21,
                 "viewports": 2,
-                "renders": 3,
-                "art_cells": 16,
+                "renders": 11,
+                "art_cells": 56,
+                "ice_states": 30,
+                "travel": 4,
                 "archive_support": 2,
             },
         )
@@ -105,12 +107,46 @@ class MatrixUiPolicyTests(unittest.TestCase):
 
     def test_rejects_unwired_native_persona(self) -> None:
         source = self.sources["render_source"].replace(
-            "matrix_art_cell(action ? 6 : 5, 1, &actor)",
+            "matrix_art_cell(art_column, art_row, &actor)",
             "matrix_art_cell(5, 1, &actor)",
             1,
         )
         with self.assertRaisesRegex(
             ValueError, "embodied Matrix persona"
+        ):
+            self.validate(render_source=source)
+
+    def test_rejects_incomplete_ice_animation_vocabulary(self) -> None:
+        changed = copy.deepcopy(self.policy)
+        changed["animation_contract"]["ice_states"].remove("defeated")
+        with self.assertRaisesRegex(ValueError, "animation contract"):
+            self.validate(changed)
+
+    def test_rejects_incomplete_ice_state_atlas(self) -> None:
+        changed = copy.deepcopy(self.policy)
+        changed["native_art_contract"]["ice_state_cells"] = 25
+        with self.assertRaisesRegex(ValueError, "native art contract"):
+            self.validate(changed)
+
+    def test_rejects_unwired_matrix_travel(self) -> None:
+        source = self.sources["game_source"].replace(
+            "start_matrix_travel_feedback(game, dx, dy);",
+            "(void)dx; (void)dy;",
+            1,
+        )
+        with self.assertRaisesRegex(
+            ValueError, "Matrix movement cost"
+        ):
+            self.validate(game_source=source)
+
+    def test_rejects_static_ice_art_row(self) -> None:
+        source = self.sources["render_source"].replace(
+            "matrix_art_cell(column, row, &actor)",
+            "matrix_art_cell(column, 1, &actor)",
+            1,
+        )
+        with self.assertRaisesRegex(
+            ValueError, "embodied Matrix ICE families"
         ):
             self.validate(render_source=source)
 

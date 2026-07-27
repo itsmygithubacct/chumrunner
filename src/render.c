@@ -26,7 +26,7 @@
 #define CHARACTER_VISUAL_ROWS 4
 #define PORTRAIT_CELL 444u
 #define MATRIX_ART_COLUMNS 8
-#define MATRIX_ART_ROWS 2
+#define MATRIX_ART_ROWS 7
 #define MATRIX_ART_CELL_WIDTH 48u
 #define MATRIX_ART_CELL_HEIGHT 64u
 #define ROOK_MOTION_VARIANT_COUNT 5
@@ -3776,6 +3776,36 @@ static void draw_special_feedback(
                 source_x - 2.0f, source_y - 20.0f,
                 "=", GAME_PROFILE.text, 1);
         }
+    } else if (
+        feedback->kind == CHUM_SPECIAL_FEEDBACK_MATRIX_TRAVEL) {
+        static const char *const directions[4] = {
+            "UP", "RIGHT", "DOWN", "LEFT"
+        };
+        int direction = feedback->source_id;
+        if (direction < 0 || direction >= 4) direction = 0;
+        (void)snprintf(
+            label, sizeof label, "> ROUTE %s",
+            directions[direction]);
+        if (have_source)
+            text_at(
+                canvas, world_view,
+                source_x - 2.0f, source_y - 4.0f,
+                ">", GAME_PROFILE.text, 1);
+    } else if (
+        feedback->kind == CHUM_SPECIAL_FEEDBACK_MATRIX_ICE) {
+        static const char *const states[] = {
+            "IDLE", "ENTRANCE", "ATTACK", "BLOCK"
+        };
+        int state = feedback->force;
+        if (state < CHUM_MATRIX_VISUAL_IDLE ||
+            state > CHUM_MATRIX_VISUAL_BLOCK)
+            state = CHUM_MATRIX_VISUAL_IDLE;
+        (void)snprintf(
+            label, sizeof label, "! ICE %s",
+            states[state]);
+        text_at(
+            canvas, world_view, 171.0f, 61.0f,
+            "!", GAME_PROFILE.text, 1);
     } else {
         (void)snprintf(
             label, sizeof label, "+ SUPPORT %d RESTORE",
@@ -4872,13 +4902,51 @@ static void draw_matrix_ice_actor(
     const game_state *game, const chum_matrix_ice *ice)
 {
     ki_td_rgba8 actor;
+    const chum_program_record *feedback_program = NULL;
     float bob;
     float x = 174.0f;
     float y;
     int column;
     int maximum;
-    if (!ice || game->matrix_ice_hp <= 0) return;
-    bob = game->cinematic_reduced_motion != 0 ?
+    int row = (int)CHUM_MATRIX_VISUAL_IDLE + 1;
+    bool visible;
+    if (!ice) return;
+    visible = game->matrix_ice_hp > 0;
+    if (game->special_feedback.kind ==
+            CHUM_SPECIAL_FEEDBACK_MATRIX_TRAVEL &&
+        game->special_feedback.ticks > 0 &&
+        game->special_feedback.target == game->matrix_ice_id) {
+        row = (int)CHUM_MATRIX_VISUAL_ENTRANCE + 1;
+        visible = true;
+    } else if (
+        game->special_feedback.kind ==
+            CHUM_SPECIAL_FEEDBACK_MATRIX_ICE &&
+        game->special_feedback.ticks > 0 &&
+        game->special_feedback.source_id == game->matrix_ice_id) {
+        row = game->special_feedback.force + 1;
+        visible = true;
+    } else if (
+        game->special_feedback.kind ==
+            CHUM_SPECIAL_FEEDBACK_COOLDOWN &&
+        game->special_feedback.outcome == CHUM_SPECIAL_APPLIED &&
+        game->special_feedback.ticks > 0) {
+        feedback_program = game_content_program(
+            game->special_feedback.source_id);
+        if (feedback_program &&
+            (feedback_program->effect == CHUM_EFFECT_SPIKE ||
+             feedback_program->effect == CHUM_EFFECT_SHRED ||
+             feedback_program->effect == CHUM_EFFECT_PURGE)) {
+            row = game->matrix_ice_hp > 0 ?
+                (int)CHUM_MATRIX_VISUAL_DAMAGE + 1 :
+                (int)CHUM_MATRIX_VISUAL_DEFEATED + 1;
+            visible = true;
+        }
+    } else if (game->matrix_blocked != 0) {
+        row = (int)CHUM_MATRIX_VISUAL_BLOCK + 1;
+    }
+    if (!visible) return;
+    bob = game->cinematic_reduced_motion != 0 ||
+          row != (int)CHUM_MATRIX_VISUAL_IDLE + 1 ?
         0.0f : (float)((game->tick / UINT32_C(6)) % UINT32_C(3)) - 1.0f;
     y = 69.0f + bob;
     ki_td_soft_fill_ellipse(
@@ -4904,13 +4972,15 @@ static void draw_matrix_ice_actor(
         column = 0;
         break;
     }
-    if (matrix_art_cell(column, 1, &actor))
+    if (matrix_art_cell(column, row, &actor))
         ki_td_soft_rgba_pixel_art(
             renderer, view, x - 24.0f, y, &actor, 1.0f);
-    maximum = ice->integrity > 0 ? ice->integrity : 1;
-    draw_compact_meter(
-        renderer, view, x - 18.0f, 137.0f, 36.0f,
-        game->matrix_ice_hp, maximum, UINT32_C(0xff6075));
+    if (game->matrix_ice_hp > 0) {
+        maximum = ice->integrity > 0 ? ice->integrity : 1;
+        draw_compact_meter(
+            renderer, view, x - 18.0f, 137.0f, 36.0f,
+            game->matrix_ice_hp, maximum, UINT32_C(0xff6075));
+    }
 }
 
 static void draw_matrix_persona(
@@ -4918,20 +4988,79 @@ static void draw_matrix_persona(
     const game_state *game, const chum_program_record *program)
 {
     ki_td_rgba8 actor;
-    float bob = game->cinematic_reduced_motion != 0 ?
-        0.0f : (float)((game->tick / UINT32_C(8)) % UINT32_C(2));
+    float bob;
     float x = 107.0f;
-    float sprite_y = 79.0f - bob;
-    float center_y = 119.0f - bob;
+    float sprite_y;
+    float center_y;
+    float shadow_y;
     uint32_t program_color = matrix_program_color(program);
     bool active = program &&
         (game->crew[game->matrix_operator].active_program_mask &
          (UINT32_C(1) << (unsigned int)game->matrix_program)) != 0u;
     bool action =
         game->special_feedback.kind == CHUM_SPECIAL_FEEDBACK_COOLDOWN &&
+        game->special_feedback.outcome == CHUM_SPECIAL_APPLIED &&
         game->special_feedback.ticks > 0;
+    bool travel =
+        game->special_feedback.kind ==
+            CHUM_SPECIAL_FEEDBACK_MATRIX_TRAVEL &&
+        game->special_feedback.ticks > 0;
+    bool ice_attack =
+        game->special_feedback.kind ==
+            CHUM_SPECIAL_FEEDBACK_MATRIX_ICE &&
+        game->special_feedback.force == CHUM_MATRIX_VISUAL_ATTACK &&
+        game->special_feedback.ticks > 0;
+    int art_column = 5;
+    int art_row = 1;
+    bob = game->cinematic_reduced_motion != 0 ||
+          action || travel || ice_attack ?
+        0.0f : (float)((game->tick / UINT32_C(8)) % UINT32_C(2));
+    sprite_y = 79.0f - bob;
+    if (travel) {
+        static const float start_x[4] = {
+            128.0f, 31.0f, 128.0f, 225.0f
+        };
+        static const float start_y[4] = {
+            112.0f, 70.0f, 31.0f, 70.0f
+        };
+        int direction = game->special_feedback.source_id;
+        int elapsed =
+            CHUM_SPECIAL_FEEDBACK_TICKS -
+            game->special_feedback.ticks;
+        float progress = game->cinematic_reduced_motion != 0 ?
+            1.0f :
+            (float)elapsed /
+            (float)(CHUM_SPECIAL_FEEDBACK_TICKS - 1);
+        if (direction < 0 || direction >= 4) direction = 0;
+        if (progress < 0.0f) progress = 0.0f;
+        if (progress > 1.0f) progress = 1.0f;
+        x = start_x[direction] +
+            (107.0f - start_x[direction]) * progress;
+        sprite_y = start_y[direction] +
+            (79.0f - start_y[direction]) * progress;
+        art_column = 7;
+        if (game->cinematic_reduced_motion == 0) {
+            ki_td_soft_line(
+                renderer, view, start_x[direction],
+                start_y[direction] + 44.0f,
+                x, sprite_y + 44.0f, 3.0f,
+                UINT32_C(0x1f6572), 0.52f);
+            ki_td_soft_line(
+                renderer, view, start_x[direction],
+                start_y[direction] + 44.0f,
+                x, sprite_y + 44.0f, 1.0f,
+                UINT32_C(0x8ed9d4), 0.88f);
+        }
+    } else if (ice_attack) {
+        art_column = game->matrix_shield > 0 ? 6 : 5;
+        art_row = 2;
+    } else if (action) {
+        art_column = 6;
+    }
+    center_y = sprite_y + 40.0f;
+    shadow_y = sprite_y + 65.0f;
     ki_td_soft_fill_ellipse(
-        renderer, view, x, 144.0f, 18.0f, 4.0f,
+        renderer, view, x, shadow_y, 18.0f, 4.0f,
         UINT32_C(0x020507), 0.88f);
     if (game->matrix_shield > 0) {
         ki_td_soft_fill_circle(
@@ -4941,7 +5070,7 @@ static void draw_matrix_persona(
             renderer, view, x, center_y, 20.0f,
             UINT32_C(0x071722), 0.30f);
     }
-    if (matrix_art_cell(action ? 6 : 5, 1, &actor))
+    if (matrix_art_cell(art_column, art_row, &actor))
         ki_td_soft_rgba_pixel_art(
             renderer, view, x - 24.0f, sprite_y, &actor, 1.0f);
     else {
@@ -5518,7 +5647,9 @@ static void draw_matrix(ki_td_soft_renderer *renderer,
         game_content_matrix_objective(game->matrix_objective_id);
     const chum_matrix_system *system =
         game_content_matrix_system(game->matrix_system_id);
-    const chum_matrix_ice *ice = game->matrix_ice_hp > 0 ?
+    const chum_matrix_ice *ice =
+        game->matrix_ice_id >= 0 &&
+        game->matrix_ice_id < CHUM_MATRIX_ICE_COUNT ?
         game_content_matrix_ice(game->matrix_ice_id) : NULL;
     char label[176];
     char links[5];

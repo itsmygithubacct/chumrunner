@@ -15,10 +15,12 @@ chroma pass occurs between that source program and the runtime atlas. `make
 native-environment` reproduces it, and `make test-graphics` rejects byte drift.
 
 `atlases/matrix-native.png` follows the same final-resolution rule. The
-project-owned `tools/generate_native_matrix.py` draws a transparent 384×128
-sheet containing eight 48×64 node monuments and eight actor cells: five ICE
-families, idle and action persona poses, and an ICE defeat pose. The sheet
-uses no more than sixteen colors including transparency and reaches the
+project-owned `tools/generate_native_matrix.py` draws a transparent 384×448
+sheet containing 56 48×64 cells. Eight cells are node monuments, 30 give all
+five ICE families distinct idle, entrance, attack, block, damage, and
+defeated states, and 18 provide persona and stage effects including action,
+portal travel, hit, shield, trace, barrier, objective, and collapse art. The
+sheet uses no more than sixteen colors including transparency and reaches the
 runtime without a resize or chroma pass. `make native-matrix` reproduces it.
 
 The game loads the PNG backdrops, native eight-district atlas, character

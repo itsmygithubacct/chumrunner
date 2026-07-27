@@ -142,6 +142,17 @@ class SpecialFeedbackPolicyTests(unittest.TestCase):
         ):
             self.validate(render_source=source)
 
+    def test_rejects_missing_matrix_feedback_kind(self) -> None:
+        source = self.sources["header"].replace(
+            "CHUM_SPECIAL_FEEDBACK_MATRIX_TRAVEL = 7",
+            "CHUM_SPECIAL_FEEDBACK_UNUSED_TRAVEL = 7",
+            1,
+        )
+        with self.assertRaisesRegex(
+            ValueError, "public special feedback contract"
+        ):
+            self.validate(header=source)
+
     def test_rejects_replay_after_graphics_initialization(self) -> None:
         source = self.sources["main_source"]
         branch = (

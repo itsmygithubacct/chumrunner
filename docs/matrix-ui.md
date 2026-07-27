@@ -9,10 +9,13 @@ visible; the lower rows preserve exact costs and state.
 
 ## Embodied stage
 
-The stage owns a transparent 384x128 native atlas divided into sixteen 48x64
-final-resolution cells. Its first row contains eight node monuments; its
-second row contains five ICE families, idle and executing persona poses, and
-an ICE defeat pose. The checked-in atlas is produced byte-for-byte by
+The stage owns a transparent 384x448 native atlas divided into 56 48x64
+final-resolution cells. Its first row contains eight node monuments. Six
+additional rows give every one of the five ICE families distinct idle,
+entrance, attack, block, damage, and defeated silhouettes; the remaining
+cells hold idle, action, portal-travel, hit, and shield persona poses plus
+route, program, trace, barrier, objective, and collapse effects. The
+checked-in atlas is produced byte-for-byte by
 `tools/generate_native_matrix.py`, uses at most sixteen colors including
 transparency, and is drawn without an intermediate resize. Perspective
 planes, stepped towers, floor clusters, portals, meters, and trace lines are
@@ -21,7 +24,9 @@ then composed around those hard pixel silhouettes.
 The persona occupies the foreground as a complete authored silhouette with a
 head, torso, arms, legs, shadow, shield field, and selected-program implement.
 Execution selects a separate action pose. Idle motion is deterministic and
-becomes a stable pose in reduced-motion mode. An executing program travels
+becomes a stable pose in reduced-motion mode. Routing interpolates the travel
+pose from the chosen directional portal into the foreground; reduced-motion
+mode snaps to the same arrival state without optional travel. An executing program travels
 from the persona toward active ICE or the linked node instead of appearing
 only as text.
 
@@ -44,10 +49,13 @@ unknown destination uses a cut-square silhouette. Blocking ICE projects a
 crossed barrier over the route.
 
 Every active ICE family has distinct embodied geometry: probe orb, blocker
-tower, attack construct, suppressor knot, or black-ICE wraith. Active ICE has
-scale, a floor relationship, an integrity meter, and visible blocking or
-attack presence. Trace is reinforced by a stage scan and progress strip, but
-reduced-motion mode freezes the scan.
+tower, attack construct, suppressor knot, or black-ICE wraith. Each family
+keeps that identity through entrance fragmentation, an attack pose, a raised
+block, visible damage, and a collapsed defeated pose. Active ICE has scale, a
+floor relationship, an integrity meter, and visible blocking or attack
+presence. The color-independent `! ICE` label names entrance, attack, and
+block phases, while `> ROUTE` names portal travel. Trace is reinforced by a
+stage scan and progress strip, but reduced-motion mode freezes the scan.
 
 ## Optional topology instrument
 
@@ -99,11 +107,15 @@ Run `make test-matrix-ui` to generate and verify:
   directional portals, objective, resources, and all costs;
 - the same 640x400 stage with controller state and prompts;
 - a 960x540 controller capture of the optional topology overlay after the
-  hot-load and execution workflow.
+  hot-load and execution workflow;
+- normal and reduced-motion 960x540 portal-travel captures;
+- six 960x540 captures covering ICE idle, entrance, attack, block, damage,
+  and defeated phases.
 
 The native replay verifies both input paths, device-specific prompts, all nine
 required UI field groups, seven semantic cues, the active-program list, the
-three action-cost labels, a zero-cost map toggle, and three render fixtures.
-The policy also locks all sixteen native art cells, their grid, generator,
-palette ceiling, manifest digest, and renderer wiring. The release gate
+three action-cost labels, a zero-cost map toggle, four travel directions, 30
+family-specific ICE state cells, and eleven render fixtures. The policy also
+locks all 56 native art cells, their grid, generator, palette ceiling,
+manifest digest, state wiring, and reduced-motion behavior. The release gate
 repeats the replay from the packaged executable.

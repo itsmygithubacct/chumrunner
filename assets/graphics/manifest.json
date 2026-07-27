@@ -73,12 +73,12 @@
       "id": "matrix-native",
       "path": "assets/graphics/atlases/matrix-native.png",
       "source": "tools/generate_native_matrix.py",
-      "sha256": "b73c9decefb44215e2eab871ddbdaa9241d84ea8d74bae86435723472404df19",
+      "sha256": "8558d0894dfb7bfa5f6b5baca088d233aeb36c67d449cd95f957fdd9fea59b84",
       "alpha_required": true,
-      "grid": {"columns": 8, "rows": 2, "width": 384, "height": 128, "cell_width": 48, "cell_height": 64},
-      "row_labels": ["node-architecture", "matrix-actors"],
-      "column_labels": ["transit/probe", "entry/blocker", "control/attack", "data/suppressor", "exit/black", "gate/persona-idle", "utility/persona-action", "objective/ice-defeated"],
-      "prompt_brief": "Sixteen original final-resolution Matrix monuments, ICE families, persona states, and defeat cells."
+      "grid": {"columns": 8, "rows": 7, "width": 384, "height": 448, "cell_width": 48, "cell_height": 64},
+      "row_labels": ["node-architecture", "ice-idle", "ice-entrance", "ice-attack", "ice-block", "ice-damage", "ice-defeated"],
+      "column_labels": ["transit/probe", "entry/blocker", "control/attack", "data/suppressor", "exit/black", "gate/persona-and-effects-a", "utility/persona-and-effects-b", "objective/persona-and-effects-c"],
+      "prompt_brief": "Fifty-six original final-resolution Matrix cells: eight node monuments, thirty family-specific ICE action states, and eighteen persona, portal, program, trace, barrier, damage, objective, and collapse cells."
     },
     {
       "id": "interface",

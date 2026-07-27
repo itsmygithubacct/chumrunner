@@ -64,8 +64,14 @@ class NativeMatrixTests(unittest.TestCase):
                         )
                     )
                 )
-        self.assertEqual(len(cells), 16)
+        self.assertEqual(len(cells), 56)
         self.assertEqual(len(cells), len(set(cells)))
+        self.assertTrue(
+            all(
+                any(cell[index] != 0 for index in range(3, len(cell), 4))
+                for cell in cells
+            )
+        )
 
     def test_manifest_locks_native_source_geometry_and_hash(self) -> None:
         manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
@@ -81,9 +87,9 @@ class NativeMatrixTests(unittest.TestCase):
             atlas["grid"],
             {
                 "columns": 8,
-                "rows": 2,
+                "rows": 7,
                 "width": 384,
-                "height": 128,
+                "height": 448,
                 "cell_width": 48,
                 "cell_height": 64,
             },
@@ -91,6 +97,29 @@ class NativeMatrixTests(unittest.TestCase):
         self.assertEqual(
             atlas["sha256"],
             hashlib.sha256(ATLAS_PATH.read_bytes()).hexdigest(),
+        )
+
+    def test_every_ice_family_has_the_complete_motion_vocabulary(self) -> None:
+        self.assertEqual(
+            GENERATOR.ICE_STATE_LABELS,
+            (
+                "idle",
+                "entrance",
+                "attack",
+                "block",
+                "damage",
+                "defeated",
+            ),
+        )
+        self.assertEqual(len(GENERATOR.ICE_LABELS), 5)
+        self.assertEqual(
+            len(GENERATOR.ICE_LABELS) *
+            len(GENERATOR.ICE_STATE_LABELS),
+            30,
+        )
+        self.assertEqual(len(GENERATOR.SUPPORT_LABELS), 6)
+        self.assertTrue(
+            all(len(row) == 3 for row in GENERATOR.SUPPORT_LABELS)
         )
 
     def test_check_mode_rejects_byte_drift(self) -> None:

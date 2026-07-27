@@ -14,11 +14,19 @@ import zlib
 CELL_WIDTH = 48
 CELL_HEIGHT = 64
 COLUMNS = 8
-ROWS = 2
+ROWS = 7
 WIDTH = CELL_WIDTH * COLUMNS
 HEIGHT = CELL_HEIGHT * ROWS
 
-ROW_LABELS = ("node-architecture", "matrix-actors")
+ROW_LABELS = (
+    "node-architecture",
+    "ice-idle",
+    "ice-entrance",
+    "ice-attack",
+    "ice-block",
+    "ice-damage",
+    "ice-defeated",
+)
 NODE_LABELS = (
     "transit",
     "entry",
@@ -29,15 +37,17 @@ NODE_LABELS = (
     "utility",
     "objective",
 )
-ACTOR_LABELS = (
-    "probe-ice",
-    "blocker-ice",
-    "attack-ice",
-    "suppressor-ice",
-    "black-ice",
-    "persona-idle",
-    "persona-action",
-    "ice-defeated",
+ICE_LABELS = ("probe", "blocker", "attack", "suppressor", "black")
+ICE_STATE_LABELS = (
+    "idle", "entrance", "attack", "block", "damage", "defeated"
+)
+SUPPORT_LABELS = (
+    ("persona-idle", "persona-action", "persona-travel"),
+    ("persona-hit", "persona-shield", "portal-arrival"),
+    ("program-bolt", "program-field", "trace-scan"),
+    ("barrier", "block-sparks", "route-lock"),
+    ("integrity-burst", "shard-field", "persona-damage"),
+    ("disconnect", "objective-clear", "system-collapse"),
 )
 
 TRANSPARENT = (0, 0, 0, 0)
@@ -379,6 +389,245 @@ def draw_defeated(cell: Cell) -> None:
     cell.rect(22, 53, 4, 3, CYAN_DARK)
 
 
+def draw_ice_entrance(cell: Cell, family: int) -> None:
+    """Break the family silhouette into scan-built horizontal fragments."""
+    accent = (CYAN, PURPLE, RED, PURPLE, RED)[family]
+    for y in range(9 + family % 2, 53, 7):
+        cell.rect(3, y, 42, 2, TRANSPARENT)
+        cell.rect(5 + (y + family * 3) % 35, y, 7, 2, accent)
+    cell.rect(2 + family, 8, 2, 46, accent)
+    cell.rect(42 - family, 13, 2, 39, CYAN_DARK)
+    for offset in range(5):
+        x = 5 + (family * 7 + offset * 9) % 37
+        y = 7 + (family * 11 + offset * 13) % 45
+        cell.rect(x, y, 2, 2, CYAN_LIGHT if offset == 0 else accent)
+
+
+def draw_ice_attack(cell: Cell, family: int) -> None:
+    """Add a family-specific committed attack pose and travel direction."""
+    if family == 0:
+        cell.thick_line(22, 27, 2, 9, 4, RED)
+        cell.thick_line(27, 27, 46, 9, 4, RED)
+        cell.rect(0, 7, 8, 4, CYAN_LIGHT)
+        cell.rect(40, 7, 8, 4, CYAN_LIGHT)
+    elif family == 1:
+        cell.rect(1, 23, 10, 20, RED_DARK)
+        cell.rect(3, 26, 8, 14, RED)
+        cell.thick_line(11, 33, 0, 33, 5, AMBER)
+    elif family == 2:
+        cell.thick_line(31, 18, 46, 44, 6, RED)
+        cell.thick_line(36, 28, 46, 44, 2, CYAN_LIGHT)
+        cell.rect(40, 42, 8, 5, AMBER)
+    elif family == 3:
+        cell.thick_line(24, 28, 2, 14, 5, PURPLE)
+        cell.thick_line(24, 28, 46, 14, 5, RED)
+        cell.rect(0, 11, 7, 7, CYAN_LIGHT)
+        cell.rect(41, 11, 7, 7, CYAN_LIGHT)
+    else:
+        cell.thick_line(15, 35, 1, 19, 7, PURPLE)
+        cell.thick_line(34, 35, 47, 19, 7, RED)
+        cell.rect(0, 16, 8, 6, CYAN_LIGHT)
+        cell.rect(40, 16, 8, 6, AMBER)
+
+
+def draw_ice_block(cell: Cell, family: int) -> None:
+    """Place a differently keyed barrier in front of each ICE family."""
+    accent = (CYAN, PURPLE, RED, AMBER, RED)[family]
+    inset = 2 + family
+    cell.rect(inset, 13 + family, 3, 38 - family * 2, INK)
+    cell.rect(43 - family, 13 + family, 3, 38 - family * 2, INK)
+    cell.rect(inset + 2, 15 + family, 2, 34 - family * 2, accent)
+    cell.rect(42 - family, 15 + family, 2, 34 - family * 2, accent)
+    if family == 0:
+        cell.thick_line(5, 18, 43, 47, 2, accent)
+    elif family == 1:
+        cell.rect(2, 24, 44, 9, RED_DARK)
+        cell.rect(4, 26, 40, 3, accent)
+    elif family == 2:
+        cell.thick_line(5, 47, 43, 18, 3, accent)
+    elif family == 3:
+        cell.thick_line(5, 18, 43, 47, 2, accent)
+        cell.thick_line(43, 18, 5, 47, 2, PURPLE)
+    else:
+        frame(cell, 3, 11, 42, 43, RED, SHADOW)
+        cell.rect(7, 15, 34, 2, PURPLE)
+
+
+def draw_ice_damage(cell: Cell, family: int) -> None:
+    """Carve family-specific integrity holes and retain impact debris."""
+    accent = (CYAN, PURPLE, AMBER, RED, CYAN_LIGHT)[family]
+    holes = (
+        ((12, 19, 7, 8), (29, 35, 8, 6)),
+        ((7, 11, 10, 12), (31, 35, 9, 11)),
+        ((18, 14, 9, 9), (8, 39, 8, 9)),
+        ((10, 22, 11, 8), (29, 12, 8, 13)),
+        ((17, 18, 8, 14), (31, 38, 10, 9)),
+    )[family]
+    for x, y, width, height in holes:
+        cell.rect(x, y, width, height, TRANSPARENT)
+        cell.rect(x - 2, y + height // 2, 3, 2, accent)
+        cell.rect(x + width, y + 1, 3, 2, RED)
+    impact_x = (40, 7, 39, 8, 39)[family]
+    impact_y = (18, 31, 25, 15, 23)[family]
+    cell.rect(impact_x, impact_y, 6, 6, CYAN_LIGHT)
+    cell.rect(impact_x - 3, impact_y + 2, 3, 2, RED)
+    cell.rect(impact_x + 2, impact_y - 3, 2, 3, accent)
+
+
+def draw_ice_defeated(cell: Cell, family: int) -> None:
+    """Draw five recognizable collapsed bodies rather than one shared pile."""
+    actor_shadow(cell, 42)
+    if family == 0:
+        cell.rect(5, 43, 38, 8, RED_DARK)
+        cell.rect(16, 37, 17, 9, DARK)
+        cell.rect(21, 39, 7, 5, CYAN_LIGHT)
+        cell.rect(4, 35, 11, 3, STEEL)
+        cell.rect(35, 50, 9, 3, RED)
+    elif family == 1:
+        cell.rect(3, 31, 13, 23, RED_DARK)
+        cell.rect(7, 35, 7, 15, RED)
+        cell.rect(15, 45, 29, 8, DARK)
+        cell.rect(24, 42, 17, 3, PURPLE)
+        cell.rect(38, 39, 6, 6, AMBER)
+    elif family == 2:
+        cell.rect(10, 43, 28, 9, DARK)
+        cell.rect(15, 38, 18, 8, RED_DARK)
+        cell.thick_line(14, 44, 2, 54, 4, STEEL)
+        cell.thick_line(34, 44, 46, 35, 4, STEEL)
+        cell.rect(40, 32, 7, 4, AMBER)
+    elif family == 3:
+        cell.rect(7, 42, 34, 10, PURPLE)
+        cell.rect(13, 38, 22, 11, DARK)
+        cell.thick_line(8, 39, 20, 53, 3, RED)
+        cell.thick_line(40, 37, 29, 53, 3, PURPLE)
+        cell.rect(22, 40, 5, 4, CYAN_LIGHT)
+    else:
+        cell.rect(4, 43, 40, 11, INK)
+        cell.rect(11, 38, 27, 12, SHADOW)
+        cell.rect(19, 34, 12, 11, DARK)
+        cell.rect(22, 36, 7, 4, RED)
+        cell.thick_line(9, 46, 1, 55, 4, PURPLE)
+        cell.thick_line(38, 46, 46, 55, 4, RED)
+
+
+def draw_ice_state(cell: Cell, family: int, state: int) -> None:
+    if state == 5:
+        draw_ice_defeated(cell, family)
+        return
+    ICE_BASE_DRAWERS[family](cell)
+    if state == 1:
+        draw_ice_entrance(cell, family)
+    elif state == 2:
+        draw_ice_attack(cell, family)
+    elif state == 3:
+        draw_ice_block(cell, family)
+    elif state == 4:
+        draw_ice_damage(cell, family)
+
+
+def draw_persona_hit(cell: Cell) -> None:
+    draw_persona(cell, True)
+    cell.rect(7, 16, 8, 8, RED)
+    cell.rect(4, 19, 5, 3, AMBER)
+    cell.rect(11, 12, 3, 5, CYAN_LIGHT)
+
+
+def draw_persona_shield(cell: Cell) -> None:
+    draw_persona(cell, False)
+    cell.rect(4, 8, 3, 45, PURPLE)
+    cell.rect(41, 8, 3, 45, PURPLE)
+    cell.rect(7, 6, 34, 3, BLUE)
+    cell.rect(7, 52, 34, 3, BLUE)
+
+
+def draw_persona_travel(cell: Cell) -> None:
+    draw_persona(cell, True)
+    for x, width in ((2, 12), (5, 16), (8, 19)):
+        cell.rect(x, 44 + (x % 3), width, 2, CYAN_DARK)
+    cell.rect(1, 50, 22, 2, BLUE)
+
+
+def draw_support_symbol(cell: Cell, row: int, column: int) -> None:
+    """Fill the remaining cells with reusable state-specific pixel effects."""
+    accent = (
+        (RED, PURPLE, CYAN),
+        (AMBER, GREEN, RED),
+        (PURPLE, AMBER, RED),
+        (RED, CYAN, PURPLE),
+        (CYAN, GREEN, RED),
+    )[row - 2][column]
+    actor_shadow(cell, 34 + column * 4)
+    if row == 2:
+        if column == 0:
+            draw_persona_hit(cell)
+        elif column == 1:
+            draw_persona_shield(cell)
+        else:
+            for inset in (4, 9, 14):
+                frame(
+                    cell, inset, 8 + inset // 2,
+                    48 - inset * 2, 50 - inset,
+                    accent, TRANSPARENT,
+                )
+            cell.rect(21, 24, 6, 14, CYAN_LIGHT)
+    elif row == 3:
+        if column == 0:
+            cell.thick_line(4, 45, 43, 12, 5, accent)
+            cell.rect(39, 8, 9, 9, CYAN_LIGHT)
+        elif column == 1:
+            frame(cell, 7, 12, 34, 39, accent, SHADOW)
+            cell.rect(13, 18, 22, 27, TRANSPARENT)
+            cell.rect(22, 25, 5, 13, CYAN_LIGHT)
+        else:
+            for y in range(9, 54, 7):
+                cell.rect(3, y, 42, 2, accent)
+            cell.rect(21, 6, 6, 51, RED_DARK)
+    elif row == 4:
+        if column == 0:
+            frame(cell, 5, 8, 38, 48, accent, DARK)
+            frame(cell, 11, 14, 26, 36, CYAN, TRANSPARENT)
+        elif column == 1:
+            for x, y in ((7, 13), (35, 11), (12, 45), (38, 39)):
+                cell.rect(x, y, 6, 6, accent)
+                cell.rect(x + 2, y - 3, 2, 12, CYAN_LIGHT)
+        else:
+            cell.thick_line(6, 13, 42, 50, 5, accent)
+            cell.thick_line(42, 13, 6, 50, 5, RED)
+            cell.rect(19, 25, 10, 14, INK)
+    elif row == 5:
+        if column == 0:
+            for size in (25, 17, 9):
+                frame(
+                    cell, 24 - size // 2, 31 - size // 2,
+                    size, size, accent, TRANSPARENT,
+                )
+        elif column == 1:
+            for index in range(9):
+                x = 4 + (index * 13) % 39
+                y = 8 + (index * 17) % 44
+                cell.rect(x, y, 3 + index % 3, 2, accent)
+        else:
+            cell.thick_line(7, 50, 40, 11, 6, RED)
+            cell.thick_line(40, 50, 7, 11, 3, accent)
+            cell.rect(20, 25, 8, 12, CYAN_LIGHT)
+    else:
+        if column == 0:
+            cell.thick_line(5, 9, 43, 54, 5, accent)
+            cell.thick_line(43, 9, 5, 54, 3, DARK)
+            cell.rect(20, 25, 8, 13, TRANSPARENT)
+        elif column == 1:
+            cell.thick_line(24, 5, 43, 31, 4, AMBER)
+            cell.thick_line(43, 31, 24, 56, 4, AMBER)
+            cell.thick_line(24, 56, 5, 31, 4, CYAN)
+            cell.thick_line(5, 31, 24, 5, 4, CYAN)
+            cell.rect(19, 25, 11, 13, GREEN)
+        else:
+            for y in range(8, 55, 6):
+                width = 42 - ((y // 6) % 4) * 6
+                cell.rect((48 - width) // 2, y, width, 3, accent)
+            cell.rect(22, 5, 4, 53, INK)
+
+
 NODE_DRAWERS = (
     draw_transit,
     draw_entry,
@@ -389,15 +638,12 @@ NODE_DRAWERS = (
     draw_utility,
     draw_objective,
 )
-ACTOR_DRAWERS = (
+ICE_BASE_DRAWERS = (
     draw_probe,
     draw_blocker,
     draw_attack,
     draw_suppressor,
     draw_black,
-    lambda cell: draw_persona(cell, False),
-    lambda cell: draw_persona(cell, True),
-    draw_defeated,
 )
 
 
@@ -405,8 +651,17 @@ def render() -> bytes:
     canvas = Canvas()
     for column, draw in enumerate(NODE_DRAWERS):
         draw(Cell(canvas, column, 0))
-    for column, draw in enumerate(ACTOR_DRAWERS):
-        draw(Cell(canvas, column, 1))
+    for state in range(len(ICE_STATE_LABELS)):
+        row = state + 1
+        for family in range(len(ICE_LABELS)):
+            draw_ice_state(Cell(canvas, family, row), family, state)
+        if row == 1:
+            draw_persona(Cell(canvas, 5, row), False)
+            draw_persona(Cell(canvas, 6, row), True)
+            draw_persona_travel(Cell(canvas, 7, row))
+        else:
+            for column in range(3):
+                draw_support_symbol(Cell(canvas, column + 5, row), row, column)
     return bytes(canvas.pixels)
 
 

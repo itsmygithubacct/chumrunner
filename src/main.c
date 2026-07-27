@@ -603,7 +603,7 @@ static int matrix_test(void)
     }
     (void)printf(
         "PASS matrix decks=3 programs=12 roles=5 ice=5 objectives=8 "
-        "generated=10000 save=v17\n");
+        "ice-states=30 travel=4 generated=10000 save=v17\n");
     return EXIT_SUCCESS;
 }
 
@@ -4296,10 +4296,105 @@ static bool matrix_ui_prepare_display(game_state *game)
     return true;
 }
 
+static bool matrix_ui_prepare_animation(
+    game_state *game, chum_matrix_ice_family family,
+    chum_matrix_visual_state state)
+{
+    const chum_matrix_ice *ice;
+    chum_crew_member *operator;
+    if (!matrix_ui_prepare_display(game) ||
+        family < CHUM_ICE_PROBE || family > CHUM_ICE_BLACK ||
+        state < CHUM_MATRIX_VISUAL_IDLE ||
+        state > CHUM_MATRIX_VISUAL_DEFEATED)
+        return false;
+    ice = game_content_matrix_ice((int)family);
+    if (!ice || ice->family != family)
+        return false;
+    operator = &game->crew[game->matrix_operator];
+    game->matrix_ice_id = (int)family;
+    game->matrix_ice_hp = ice->integrity;
+    game->matrix_blocked = 0;
+    game->matrix_shield = state == CHUM_MATRIX_VISUAL_ATTACK ? 0 : 7;
+    game->special_feedback = (chum_special_feedback){
+        CHUM_SPECIAL_FEEDBACK_NONE,
+        CHUM_SPECIAL_APPLIED,
+        0, -1, -1, -1, 0, 0, 0, 0
+    };
+    if (state == CHUM_MATRIX_VISUAL_ENTRANCE ||
+        state == CHUM_MATRIX_VISUAL_ATTACK ||
+        state == CHUM_MATRIX_VISUAL_BLOCK) {
+        game->special_feedback = (chum_special_feedback){
+            CHUM_SPECIAL_FEEDBACK_MATRIX_ICE,
+            CHUM_SPECIAL_APPLIED,
+            CHUM_SPECIAL_FEEDBACK_TICKS - 6,
+            game->matrix_operator,
+            -1,
+            (int)family,
+            (int)state,
+            0, 0, 0
+        };
+    } else if (state == CHUM_MATRIX_VISUAL_DAMAGE ||
+               state == CHUM_MATRIX_VISUAL_DEFEATED) {
+        game->matrix_program = CHUM_PROGRAM_SPIKE;
+        operator->program_cooldown[CHUM_PROGRAM_SPIKE] = 2;
+        game->matrix_ice_hp =
+            state == CHUM_MATRIX_VISUAL_DAMAGE ?
+            (ice->integrity / 2 > 0 ? ice->integrity / 2 : 1) : 0;
+        game->special_feedback = (chum_special_feedback){
+            CHUM_SPECIAL_FEEDBACK_COOLDOWN,
+            CHUM_SPECIAL_APPLIED,
+            CHUM_SPECIAL_FEEDBACK_TICKS - 6,
+            game->matrix_operator,
+            -1,
+            CHUM_PROGRAM_SPIKE,
+            4,
+            0, 0, 2
+        };
+    }
+    (void)snprintf(
+        game->message, sizeof game->message,
+        "%s // %s animation fixture.",
+        ice->name,
+        state == CHUM_MATRIX_VISUAL_IDLE ? "idle" :
+        state == CHUM_MATRIX_VISUAL_ENTRANCE ? "entrance" :
+        state == CHUM_MATRIX_VISUAL_ATTACK ? "attack" :
+        state == CHUM_MATRIX_VISUAL_BLOCK ? "block" :
+        state == CHUM_MATRIX_VISUAL_DAMAGE ? "damage" : "defeated");
+    return true;
+}
+
+static bool matrix_ui_prepare_travel(
+    game_state *game, bool reduced_motion)
+{
+    if (!matrix_ui_prepare_display(game))
+        return false;
+    game->matrix_ice_id = -1;
+    game->matrix_ice_hp = 0;
+    game->matrix_blocked = 0;
+    game->matrix_shield = 0;
+    game->cinematic_reduced_motion = reduced_motion ? 1 : 0;
+    game->special_feedback = (chum_special_feedback){
+        CHUM_SPECIAL_FEEDBACK_MATRIX_TRAVEL,
+        CHUM_SPECIAL_APPLIED,
+        CHUM_SPECIAL_FEEDBACK_TICKS - 8,
+        game->matrix_operator,
+        -1,
+        1,
+        0, 0, 0, 0
+    };
+    (void)snprintf(
+        game->message, sizeof game->message,
+        reduced_motion ?
+        "Persona route RIGHT; stable reduced-motion arrival." :
+        "Persona route RIGHT; portal travel in progress.");
+    return true;
+}
+
 static int matrix_ui_test(const char *path)
 {
     game_state display;
     game_state controller_display;
+    game_state animation;
     game_state keyboard;
     game_state workflow;
     game_state disconnect;
@@ -4309,6 +4404,14 @@ static int matrix_ui_test(const char *path)
     uint32_t keyboard_hash;
     uint32_t controller_hash;
     uint32_t workflow_hash;
+    uint32_t travel_hash;
+    uint32_t travel_reduced_hash;
+    uint32_t ice_idle_hash;
+    uint32_t ice_entrance_hash;
+    uint32_t ice_attack_hash;
+    uint32_t ice_block_hash;
+    uint32_t ice_damage_hash;
+    uint32_t ice_defeated_hash;
     int keyboard_presses = 0;
     int controller_presses = 0;
     int before_ap;
@@ -4330,6 +4433,54 @@ static int matrix_ui_test(const char *path)
             &controller_display, path, "matrix-small-controller",
             640, 400, &controller_hash)) {
         (void)fprintf(stderr, "FAIL matrix UI small-window captures\n");
+        return EXIT_FAILURE;
+    }
+
+    if (!matrix_ui_prepare_travel(&animation, false) ||
+        !accessibility_capture(
+            &animation, path, "matrix-travel",
+            960, 540, &travel_hash) ||
+        !matrix_ui_prepare_travel(&animation, true) ||
+        !accessibility_capture(
+            &animation, path, "matrix-travel-reduced",
+            960, 540, &travel_reduced_hash) ||
+        !matrix_ui_prepare_animation(
+            &animation, CHUM_ICE_PROBE,
+            CHUM_MATRIX_VISUAL_IDLE) ||
+        !accessibility_capture(
+            &animation, path, "matrix-ice-idle",
+            960, 540, &ice_idle_hash) ||
+        !matrix_ui_prepare_animation(
+            &animation, CHUM_ICE_BLOCKER,
+            CHUM_MATRIX_VISUAL_ENTRANCE) ||
+        !accessibility_capture(
+            &animation, path, "matrix-ice-entrance",
+            960, 540, &ice_entrance_hash) ||
+        !matrix_ui_prepare_animation(
+            &animation, CHUM_ICE_ATTACK,
+            CHUM_MATRIX_VISUAL_ATTACK) ||
+        !accessibility_capture(
+            &animation, path, "matrix-ice-attack",
+            960, 540, &ice_attack_hash) ||
+        !matrix_ui_prepare_animation(
+            &animation, CHUM_ICE_BLOCKER,
+            CHUM_MATRIX_VISUAL_BLOCK) ||
+        !accessibility_capture(
+            &animation, path, "matrix-ice-block",
+            960, 540, &ice_block_hash) ||
+        !matrix_ui_prepare_animation(
+            &animation, CHUM_ICE_SUPPRESSOR,
+            CHUM_MATRIX_VISUAL_DAMAGE) ||
+        !accessibility_capture(
+            &animation, path, "matrix-ice-damage",
+            960, 540, &ice_damage_hash) ||
+        !matrix_ui_prepare_animation(
+            &animation, CHUM_ICE_BLACK,
+            CHUM_MATRIX_VISUAL_DEFEATED) ||
+        !accessibility_capture(
+            &animation, path, "matrix-ice-defeated",
+            960, 540, &ice_defeated_hash)) {
+        (void)fprintf(stderr, "FAIL matrix animation captures\n");
         return EXIT_FAILURE;
     }
 
@@ -4479,14 +4630,38 @@ static int matrix_ui_test(const char *path)
 
     if (keyboard_hash != GAME_EXPECTED_MATRIX_UI_KEYBOARD_CRC ||
         controller_hash != GAME_EXPECTED_MATRIX_UI_CONTROLLER_CRC ||
-        workflow_hash != GAME_EXPECTED_MATRIX_UI_WORKFLOW_CRC) {
+        workflow_hash != GAME_EXPECTED_MATRIX_UI_WORKFLOW_CRC ||
+        travel_hash != GAME_EXPECTED_MATRIX_TRAVEL_CRC ||
+        travel_reduced_hash !=
+            GAME_EXPECTED_MATRIX_TRAVEL_REDUCED_CRC ||
+        ice_idle_hash != GAME_EXPECTED_MATRIX_ICE_IDLE_CRC ||
+        ice_entrance_hash != GAME_EXPECTED_MATRIX_ICE_ENTRANCE_CRC ||
+        ice_attack_hash != GAME_EXPECTED_MATRIX_ICE_ATTACK_CRC ||
+        ice_block_hash != GAME_EXPECTED_MATRIX_ICE_BLOCK_CRC ||
+        ice_damage_hash != GAME_EXPECTED_MATRIX_ICE_DAMAGE_CRC ||
+        ice_defeated_hash != GAME_EXPECTED_MATRIX_ICE_DEFEATED_CRC) {
         (void)fprintf(
             stderr,
             "FAIL matrix UI hashes keyboard=%08x/%08x "
-            "controller=%08x/%08x workflow=%08x/%08x\n",
+            "controller=%08x/%08x workflow=%08x/%08x "
+            "travel=%08x/%08x travel-reduced=%08x/%08x "
+            "idle=%08x/%08x entrance=%08x/%08x "
+            "attack=%08x/%08x block=%08x/%08x "
+            "damage=%08x/%08x defeated=%08x/%08x\n",
             GAME_EXPECTED_MATRIX_UI_KEYBOARD_CRC, keyboard_hash,
             GAME_EXPECTED_MATRIX_UI_CONTROLLER_CRC, controller_hash,
-            GAME_EXPECTED_MATRIX_UI_WORKFLOW_CRC, workflow_hash);
+            GAME_EXPECTED_MATRIX_UI_WORKFLOW_CRC, workflow_hash,
+            GAME_EXPECTED_MATRIX_TRAVEL_CRC, travel_hash,
+            GAME_EXPECTED_MATRIX_TRAVEL_REDUCED_CRC,
+            travel_reduced_hash,
+            GAME_EXPECTED_MATRIX_ICE_IDLE_CRC, ice_idle_hash,
+            GAME_EXPECTED_MATRIX_ICE_ENTRANCE_CRC,
+            ice_entrance_hash,
+            GAME_EXPECTED_MATRIX_ICE_ATTACK_CRC, ice_attack_hash,
+            GAME_EXPECTED_MATRIX_ICE_BLOCK_CRC, ice_block_hash,
+            GAME_EXPECTED_MATRIX_ICE_DAMAGE_CRC, ice_damage_hash,
+            GAME_EXPECTED_MATRIX_ICE_DEFEATED_CRC,
+            ice_defeated_hash);
         return EXIT_FAILURE;
     }
     if (keyboard_presses != 4 || controller_presses != 21) {
@@ -4495,9 +4670,14 @@ static int matrix_ui_test(const char *path)
     }
     (void)printf(
         "PASS matrix-ui fields=9 cues=7 active=5+1 costs=3 "
-        "keyboard=4 controller=21 viewports=2 renders=3 "
-        "hashes=%08x/%08x/%08x\n",
-        keyboard_hash, controller_hash, workflow_hash);
+        "keyboard=4 controller=21 viewports=2 renders=11 "
+        "ice-states=30 travel=4 "
+        "hashes=%08x/%08x/%08x/%08x/%08x/%08x/%08x/"
+        "%08x/%08x/%08x/%08x\n",
+        keyboard_hash, controller_hash, workflow_hash,
+        travel_hash, travel_reduced_hash, ice_idle_hash,
+        ice_entrance_hash, ice_attack_hash, ice_block_hash,
+        ice_damage_hash, ice_defeated_hash);
     return EXIT_SUCCESS;
 }
 

@@ -27,6 +27,36 @@
     "map_toggle_cost_ap": 0,
     "program_icons_are_role_coded": true
   },
+  "animation_contract": {
+    "ice_families": 5,
+    "ice_states": [
+      "idle",
+      "entrance",
+      "attack",
+      "block",
+      "damage",
+      "defeated"
+    ],
+    "ice_state_cells": 30,
+    "persona_states": [
+      "idle",
+      "action",
+      "travel",
+      "hit",
+      "shield"
+    ],
+    "travel_directions": [
+      "up",
+      "right",
+      "down",
+      "left"
+    ],
+    "semantic_labels": [
+      "> ROUTE",
+      "! ICE"
+    ],
+    "reduced_motion_preserves_state": true
+  },
   "topology_contract": {
     "columns": 7,
     "rows": 5,
@@ -101,15 +131,17 @@
     "atlas_id": "matrix-native",
     "path": "assets/graphics/atlases/matrix-native.png",
     "generator": "tools/generate_native_matrix.py",
-    "sha256": "b73c9decefb44215e2eab871ddbdaa9241d84ea8d74bae86435723472404df19",
+    "sha256": "8558d0894dfb7bfa5f6b5baca088d233aeb36c67d449cd95f957fdd9fea59b84",
     "columns": 8,
-    "rows": 2,
+    "rows": 7,
     "width": 384,
-    "height": 128,
+    "height": 448,
     "cell_width": 48,
     "cell_height": 64,
     "node_cells": 8,
-    "actor_cells": 8,
+    "ice_state_cells": 30,
+    "support_cells": 18,
+    "total_cells": 56,
     "max_colors": 16,
     "final_resolution": true
   },
@@ -121,14 +153,14 @@
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "240195c1"
+        "crc32": "611524fe"
       },
       {
         "id": "matrix-small-controller",
         "width": 640,
         "height": 400,
         "device": "controller",
-        "crc32": "94077f20"
+        "crc32": "d113ce1f"
       },
       {
         "id": "matrix-workflow-controller",
@@ -136,6 +168,62 @@
         "height": 540,
         "device": "controller",
         "crc32": "319144a7"
+      },
+      {
+        "id": "matrix-travel",
+        "width": 960,
+        "height": 540,
+        "device": "keyboard",
+        "crc32": "76b0c7ec"
+      },
+      {
+        "id": "matrix-travel-reduced",
+        "width": 960,
+        "height": 540,
+        "device": "keyboard",
+        "crc32": "5d8c6279"
+      },
+      {
+        "id": "matrix-ice-idle",
+        "width": 960,
+        "height": 540,
+        "device": "keyboard",
+        "crc32": "801caf48"
+      },
+      {
+        "id": "matrix-ice-entrance",
+        "width": 960,
+        "height": 540,
+        "device": "keyboard",
+        "crc32": "e095417b"
+      },
+      {
+        "id": "matrix-ice-attack",
+        "width": 960,
+        "height": 540,
+        "device": "keyboard",
+        "crc32": "e3dc1a28"
+      },
+      {
+        "id": "matrix-ice-block",
+        "width": 960,
+        "height": 540,
+        "device": "keyboard",
+        "crc32": "1379ce68"
+      },
+      {
+        "id": "matrix-ice-damage",
+        "width": 960,
+        "height": 540,
+        "device": "keyboard",
+        "crc32": "04434831"
+      },
+      {
+        "id": "matrix-ice-defeated",
+        "width": 960,
+        "height": 540,
+        "device": "keyboard",
+        "crc32": "76277f1b"
       }
     ]
   },
@@ -151,6 +239,8 @@
     "keyboard_presses": 4,
     "controller_presses": 21,
     "unique_viewports": 2,
-    "render_fixtures": 3
+    "render_fixtures": 11,
+    "ice_state_cells": 30,
+    "travel_directions": 4
   }
 }

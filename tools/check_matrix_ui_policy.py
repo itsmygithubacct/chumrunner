@@ -20,6 +20,7 @@ ROOT_KEYS = {
     "requirement_id",
     "visible_fields",
     "presentation_contract",
+    "animation_contract",
     "topology_contract",
     "program_contract",
     "resource_contract",
@@ -48,6 +49,22 @@ PRESENTATION = {
     "topology_map": "optional-overlay",
     "map_toggle_cost_ap": 0,
     "program_icons_are_role_coded": True,
+}
+ANIMATION = {
+    "ice_families": 5,
+    "ice_states": [
+        "idle",
+        "entrance",
+        "attack",
+        "block",
+        "damage",
+        "defeated",
+    ],
+    "ice_state_cells": 30,
+    "persona_states": ["idle", "action", "travel", "hit", "shield"],
+    "travel_directions": ["up", "right", "down", "left"],
+    "semantic_labels": ["> ROUTE", "! ICE"],
+    "reduced_motion_preserves_state": True,
 }
 TOPOLOGY = {
     "columns": 7,
@@ -107,15 +124,17 @@ NATIVE_ART = {
     "path": "assets/graphics/atlases/matrix-native.png",
     "generator": "tools/generate_native_matrix.py",
     "sha256":
-        "b73c9decefb44215e2eab871ddbdaa9241d84ea8d74bae86435723472404df19",
+        "8558d0894dfb7bfa5f6b5baca088d233aeb36c67d449cd95f957fdd9fea59b84",
     "columns": 8,
-    "rows": 2,
+    "rows": 7,
     "width": 384,
-    "height": 128,
+    "height": 448,
     "cell_width": 48,
     "cell_height": 64,
     "node_cells": 8,
-    "actor_cells": 8,
+    "ice_state_cells": 30,
+    "support_cells": 18,
+    "total_cells": 56,
     "max_colors": 16,
     "final_resolution": True,
 }
@@ -125,14 +144,14 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "240195c1",
+        "crc32": "611524fe",
     },
     {
         "id": "matrix-small-controller",
         "width": 640,
         "height": 400,
         "device": "controller",
-        "crc32": "94077f20",
+        "crc32": "d113ce1f",
     },
     {
         "id": "matrix-workflow-controller",
@@ -140,6 +159,62 @@ RENDERS = [
         "height": 540,
         "device": "controller",
         "crc32": "319144a7",
+    },
+    {
+        "id": "matrix-travel",
+        "width": 960,
+        "height": 540,
+        "device": "keyboard",
+        "crc32": "76b0c7ec",
+    },
+    {
+        "id": "matrix-travel-reduced",
+        "width": 960,
+        "height": 540,
+        "device": "keyboard",
+        "crc32": "5d8c6279",
+    },
+    {
+        "id": "matrix-ice-idle",
+        "width": 960,
+        "height": 540,
+        "device": "keyboard",
+        "crc32": "801caf48",
+    },
+    {
+        "id": "matrix-ice-entrance",
+        "width": 960,
+        "height": 540,
+        "device": "keyboard",
+        "crc32": "e095417b",
+    },
+    {
+        "id": "matrix-ice-attack",
+        "width": 960,
+        "height": 540,
+        "device": "keyboard",
+        "crc32": "e3dc1a28",
+    },
+    {
+        "id": "matrix-ice-block",
+        "width": 960,
+        "height": 540,
+        "device": "keyboard",
+        "crc32": "1379ce68",
+    },
+    {
+        "id": "matrix-ice-damage",
+        "width": 960,
+        "height": 540,
+        "device": "keyboard",
+        "crc32": "04434831",
+    },
+    {
+        "id": "matrix-ice-defeated",
+        "width": 960,
+        "height": 540,
+        "device": "keyboard",
+        "crc32": "76277f1b",
     },
 ]
 NATIVE = {
@@ -154,17 +229,29 @@ NATIVE = {
     "keyboard_presses": 4,
     "controller_presses": 21,
     "unique_viewports": 2,
-    "render_fixtures": 3,
+    "render_fixtures": 11,
+    "ice_state_cells": 30,
+    "travel_directions": 4,
 }
 EXPECTED_OUTPUT = (
     "PASS matrix-ui fields=9 cues=7 active=5+1 costs=3 "
-    "keyboard=4 controller=21 viewports=2 renders=3 "
-    "hashes=240195c1/94077f20/319144a7\n"
+    "keyboard=4 controller=21 viewports=2 renders=11 "
+    "ice-states=30 travel=4 "
+    "hashes=611524fe/d113ce1f/319144a7/76b0c7ec/5d8c6279/"
+    "801caf48/e095417b/e3dc1a28/1379ce68/04434831/76277f1b\n"
 )
 HASH_MACROS = {
-    "GAME_EXPECTED_MATRIX_UI_KEYBOARD_CRC": "240195c1",
-    "GAME_EXPECTED_MATRIX_UI_CONTROLLER_CRC": "94077f20",
+    "GAME_EXPECTED_MATRIX_UI_KEYBOARD_CRC": "611524fe",
+    "GAME_EXPECTED_MATRIX_UI_CONTROLLER_CRC": "d113ce1f",
     "GAME_EXPECTED_MATRIX_UI_WORKFLOW_CRC": "319144a7",
+    "GAME_EXPECTED_MATRIX_TRAVEL_CRC": "76b0c7ec",
+    "GAME_EXPECTED_MATRIX_TRAVEL_REDUCED_CRC": "5d8c6279",
+    "GAME_EXPECTED_MATRIX_ICE_IDLE_CRC": "801caf48",
+    "GAME_EXPECTED_MATRIX_ICE_ENTRANCE_CRC": "e095417b",
+    "GAME_EXPECTED_MATRIX_ICE_ATTACK_CRC": "e3dc1a28",
+    "GAME_EXPECTED_MATRIX_ICE_BLOCK_CRC": "1379ce68",
+    "GAME_EXPECTED_MATRIX_ICE_DAMAGE_CRC": "04434831",
+    "GAME_EXPECTED_MATRIX_ICE_DEFEATED_CRC": "76277f1b",
 }
 SUPPORT_PATHS = (
     "docs/matrix-ui.md",
@@ -252,6 +339,14 @@ def run_replay(binary: Path, marker: str) -> None:
             prefix.with_suffix(".matrix-small-keyboard.ppm"),
             prefix.with_suffix(".matrix-small-controller.ppm"),
             prefix.with_suffix(".matrix-workflow-controller.ppm"),
+            prefix.with_suffix(".matrix-travel.ppm"),
+            prefix.with_suffix(".matrix-travel-reduced.ppm"),
+            prefix.with_suffix(".matrix-ice-idle.ppm"),
+            prefix.with_suffix(".matrix-ice-entrance.ppm"),
+            prefix.with_suffix(".matrix-ice-attack.ppm"),
+            prefix.with_suffix(".matrix-ice-block.ppm"),
+            prefix.with_suffix(".matrix-ice-damage.ppm"),
+            prefix.with_suffix(".matrix-ice-defeated.ppm"),
         }
         if not all(path.is_file() and path.stat().st_size > 0
                    for path in expected_captures):
@@ -289,6 +384,12 @@ def validate(
         "presentation contract",
     ) != PRESENTATION:
         fail("presentation contract differs")
+    if exact_object(
+        checked["animation_contract"],
+        set(ANIMATION),
+        "animation contract",
+    ) != ANIMATION:
+        fail("animation contract differs")
     if exact_object(
         checked["topology_contract"], set(TOPOLOGY), "topology contract"
     ) != TOPOLOGY:
@@ -340,7 +441,12 @@ def validate(
         }
         or matrix_entry.get("row_labels") != [
             "node-architecture",
-            "matrix-actors",
+            "ice-idle",
+            "ice-entrance",
+            "ice-attack",
+            "ice-block",
+            "ice-damage",
+            "ice-defeated",
         ]
         or not isinstance(matrix_entry.get("column_labels"), list)
         or len(matrix_entry["column_labels"]) != 8
@@ -354,9 +460,11 @@ def validate(
             "CELL_WIDTH = 48",
             "CELL_HEIGHT = 64",
             "COLUMNS = 8",
-            "ROWS = 2",
+            "ROWS = 7",
             "NODE_DRAWERS = (",
-            "ACTOR_DRAWERS = (",
+            "ICE_BASE_DRAWERS = (",
+            "ICE_STATE_LABELS = (",
+            "draw_ice_state(",
             '"--check"',
             "colors<=16",
         ),
@@ -388,6 +496,10 @@ def validate(
             "game_event game_matrix_load_program(",
             "game_event game_matrix_toggle_map(",
             "int matrix_map_visible;",
+            "CHUM_SPECIAL_FEEDBACK_MATRIX_TRAVEL = 7",
+            "CHUM_SPECIAL_FEEDBACK_MATRIX_ICE = 8",
+            "CHUM_MATRIX_VISUAL_IDLE = 0",
+            "CHUM_MATRIX_VISUAL_DEFEATED = 5",
         ),
         "public Matrix UI contract",
     )
@@ -458,25 +570,35 @@ def validate(
     require_tokens(
         persona_body,
         (
-            "matrix_art_cell(action ? 6 : 5, 1, &actor)",
+            "matrix_art_cell(art_column, art_row, &actor)",
             "ki_td_soft_rgba_pixel_art(",
             "draw_matrix_program_icon(",
             "game->matrix_shield > 0",
-            "game->special_feedback.kind ==",
             "CHUM_SPECIAL_FEEDBACK_COOLDOWN",
+            "CHUM_SPECIAL_FEEDBACK_MATRIX_TRAVEL",
+            "CHUM_SPECIAL_FEEDBACK_MATRIX_ICE",
+            "CHUM_MATRIX_VISUAL_ATTACK",
+            "game->cinematic_reduced_motion",
+            "start_x[4]",
         ),
         "embodied Matrix persona",
     )
     require_tokens(
         ice_body,
         (
-            "matrix_art_cell(column, 1, &actor)",
+            "matrix_art_cell(column, row, &actor)",
             "ki_td_soft_rgba_pixel_art(",
             "CHUM_ICE_PROBE",
             "CHUM_ICE_BLOCKER",
             "CHUM_ICE_ATTACK",
             "CHUM_ICE_SUPPRESSOR",
             "CHUM_ICE_BLACK",
+            "CHUM_SPECIAL_FEEDBACK_MATRIX_TRAVEL",
+            "CHUM_SPECIAL_FEEDBACK_MATRIX_ICE",
+            "CHUM_MATRIX_VISUAL_ENTRANCE",
+            "CHUM_MATRIX_VISUAL_BLOCK",
+            "CHUM_MATRIX_VISUAL_DAMAGE",
+            "CHUM_MATRIX_VISUAL_DEFEATED",
         ),
         "embodied Matrix ICE families",
     )
@@ -553,8 +675,36 @@ def validate(
     )
     require_tokens(
         move_body,
-        ("game->matrix_ap--;", "matrix_open(game, next_x, next_y)"),
+        (
+            "game->matrix_ap--;",
+            "matrix_open(game, next_x, next_y)",
+            "start_matrix_travel_feedback(game, dx, dy);",
+        ),
         "Matrix movement cost",
+    )
+    spawn_body = function_body(
+        game_source, "static void matrix_spawn_ice("
+    )
+    turn_body = function_body(
+        game_source, "static void matrix_turn("
+    )
+    require_tokens(
+        spawn_body,
+        (
+            "CHUM_SPECIAL_FEEDBACK_MATRIX_TRAVEL",
+            "game->special_feedback.target = game->matrix_ice_id;",
+            "CHUM_MATRIX_VISUAL_ENTRANCE",
+        ),
+        "Matrix ICE entrance animation",
+    )
+    require_tokens(
+        turn_body,
+        (
+            "start_matrix_ice_feedback(",
+            "CHUM_MATRIX_VISUAL_BLOCK",
+            "CHUM_MATRIX_VISUAL_ATTACK",
+        ),
+        "Matrix ICE response animation",
     )
     require_tokens(
         load_body,
@@ -611,8 +761,19 @@ def validate(
             '"matrix-small-keyboard"',
             '"matrix-small-controller"',
             '"matrix-workflow-controller"',
+            '"matrix-travel"',
+            '"matrix-travel-reduced"',
+            '"matrix-ice-idle"',
+            '"matrix-ice-entrance"',
+            '"matrix-ice-attack"',
+            '"matrix-ice-block"',
+            '"matrix-ice-damage"',
+            '"matrix-ice-defeated"',
             "640, 400",
             "960, 540",
+            "matrix_ui_prepare_travel(",
+            "matrix_ui_prepare_animation(",
+            "CHUM_MATRIX_VISUAL_DEFEATED",
             "matrix_ui_keyboard_press(",
             "matrix_ui_controller_right(",
             "matrix_ui_controller_button(",
@@ -622,6 +783,7 @@ def validate(
             "workflow.matrix_map_visible",
             "controller_presses != 21",
             "PASS matrix-ui fields=9 cues=7 active=5+1 costs=3 ",
+            "ice-states=30 travel=4 ",
         ),
         "native Matrix UI replay",
     )
@@ -712,8 +874,9 @@ def validate(
         "controller": int(INPUT["controller_presses"]),
         "viewports": int(render_contract["unique_viewports"]),
         "renders": len(RENDERS),
-        "art_cells": int(NATIVE_ART["node_cells"]) +
-                     int(NATIVE_ART["actor_cells"]),
+        "art_cells": int(NATIVE_ART["total_cells"]),
+        "ice_states": int(ANIMATION["ice_state_cells"]),
+        "travel": len(ANIMATION["travel_directions"]),
         "archive_support": len(SUPPORT_PATHS),
     }
 
@@ -837,6 +1000,8 @@ def main() -> int:
         f"viewports={result['viewports']} "
         f"renders={result['renders']} "
         f"art-cells={result['art_cells']} "
+        f"ice-states={result['ice_states']} "
+        f"travel={result['travel']} "
         f"archive-support={result['archive_support']}"
     )
     return 0

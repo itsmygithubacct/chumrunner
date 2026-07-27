@@ -179,16 +179,20 @@ does not own game data or runtime logic.
 - The Matrix interface defaults to a forward-perspective stage with an
   embodied persona, directional link portals, node-specific architecture,
   role-coded program implements, five visibly distinct ICE forms, blocking
-  barriers, and trace scans. Eight node monuments, five ICE forms, idle/action
-  persona poses, and an ICE defeat pose occupy a reproducible sixteen-cell
-  final-resolution atlas with a sixteen-color ceiling. The shape-coded 7x5
+  barriers, and trace scans. Every ICE family has distinct idle, entrance,
+  attack, block, damage, and defeated art; the persona has idle, action,
+  portal-travel, hit, and shield states. Eight node monuments and those
+  state-specific silhouettes occupy a reproducible 56-cell final-resolution
+  atlas with a sixteen-color ceiling. The shape-coded 7x5
   topology is an optional, zero-AP map overlay opened with `M` or the
   controller command strip.
   Explicit link and exit coordinates accompany a complete active program rail
   with per-program cooldowns. Turn rows expose persona, shield, deck
   condition, trace, memory, storage, objective requirements, ICE integrity
   and blocking, plus the exact `MOVE 1AP`, run, and load costs. Keyboard and
-  controller workflows are locked at the 640x400 small-window size; run
+  controller workflows are locked at the 640x400 small-window size. Normal
+  and reduced-motion portal travel plus all six ICE phases have dedicated
+  960x540 render fixtures; run
   `make test-matrix-ui` for the source and packaged replay documented in
   `docs/matrix-ui.md`.
 - Street Enforcers assault, Watch Drones preserve range, Kestrel Guards seek

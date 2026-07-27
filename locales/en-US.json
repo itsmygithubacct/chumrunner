@@ -6802,6 +6802,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.an-ice-family-did-not-expose-its-action.3959a79aba",
+      "kind": "text",
+      "source": "an ICE family did not expose its action animation state",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.an-ice-family-did-not-expose-its-distinct.108716aefa",
       "kind": "text",
       "source": "an ICE family did not expose its distinct behavior",
@@ -7495,6 +7501,12 @@
       "id": "source.blind-sensors-admit-the-crew-the-objective-leaves.a0e4c1bb86",
       "kind": "text",
       "source": "Blind sensors admit the crew; the objective leaves no alarm trail.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.block.38a42c0b64",
+      "kind": "text",
+      "source": "BLOCK",
       "context": "runtime-presentation"
     },
     {
@@ -10294,6 +10306,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.entrance.68b1312106",
+      "kind": "text",
+      "source": "ENTRANCE",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.entry-d-d-route-indexed-and-save-persistent.7195b9388a",
       "kind": "format",
       "source": "ENTRY %d,%d // ROUTE INDEXED AND SAVE-PERSISTENT",
@@ -11200,9 +11218,27 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.ice-entrance-animation-fixture-failed.b4083eacec",
+      "kind": "text",
+      "source": "ICE entrance animation fixture failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.ice-entrance-did-not-expose-a-valid-animation.725120f67f",
+      "kind": "text",
+      "source": "ICE entrance did not expose a valid animation state",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.ice-fixture-failed.02bfda5c36",
       "kind": "text",
       "source": "ICE fixture failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.ice-s.b2d3ec2b90",
+      "kind": "format",
+      "source": "! ICE %s",
       "context": "runtime-presentation"
     },
     {
@@ -11215,6 +11251,12 @@
       "id": "source.idle-combat-did-not-advance-on-the-fixed.2957b6e677",
       "kind": "text",
       "source": "idle combat did not advance on the fixed deadline",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.idle.01a3981a17",
+      "kind": "text",
+      "source": "IDLE",
       "context": "runtime-presentation"
     },
     {
@@ -12346,6 +12388,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.matrix-ice.e01e34c33f",
+      "kind": "text",
+      "source": "MATRIX_ICE",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.matrix-native.0e5a7ee718",
       "kind": "text",
       "source": "matrix-native",
@@ -12427,6 +12475,24 @@
       "id": "source.matrix-trace-stage.6e77296bc0",
       "kind": "text",
       "source": "Matrix trace stage",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.matrix-travel-animation-fixture-failed.62a30cdb81",
+      "kind": "text",
+      "source": "Matrix travel animation fixture failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.matrix-travel-fixture-has-no-open-adjacent-portal.a8da4604f7",
+      "kind": "text",
+      "source": "Matrix travel fixture has no open adjacent portal",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.matrix-travel.8a8fef1535",
+      "kind": "text",
+      "source": "MATRIX_TRAVEL",
       "context": "runtime-presentation"
     },
     {
@@ -13405,6 +13471,12 @@
       "id": "source.persona-deck-and-stun-damage-were-not-distinct.a9c730fe5d",
       "kind": "text",
       "source": "persona, deck, and Stun damage were not distinct",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.persona-portal-travel-did-not-expose-a-valid.0968c1e6ba",
+      "kind": "text",
+      "source": "persona portal travel did not expose a valid state",
       "context": "runtime-presentation"
     },
     {
@@ -14587,6 +14659,12 @@
       "id": "source.route-dh-f-d-costs-apply-only-after.b77f2e3839",
       "kind": "format",
       "source": "ROUTE %dH F%d // COSTS APPLY ONLY AFTER A VALID BUY.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.route-s.f4b5e9a42d",
+      "kind": "format",
+      "source": "> ROUTE %s",
       "context": "runtime-presentation"
     },
     {

@@ -469,10 +469,10 @@ const char *game_special_feedback_kind_name(
 {
     static const char *const names[] = {
         "NONE", "SPELL", "CYBERWARE", "COOLDOWN",
-        "IMPACT", "RELOAD", "SUPPORT"
+        "IMPACT", "RELOAD", "SUPPORT", "MATRIX_TRAVEL", "MATRIX_ICE"
     };
     return kind >= CHUM_SPECIAL_FEEDBACK_NONE &&
-           kind <= CHUM_SPECIAL_FEEDBACK_SUPPORT ?
+           kind <= CHUM_SPECIAL_FEEDBACK_MATRIX_ICE ?
            names[(int)kind] : "?";
 }
 
@@ -582,7 +582,7 @@ static bool special_feedback_valid(const game_state *game)
                feedback->resistance == 0 && feedback->drain == 0 &&
                feedback->cooldown == 0;
     if (feedback->kind < CHUM_SPECIAL_FEEDBACK_SPELL ||
-        feedback->kind > CHUM_SPECIAL_FEEDBACK_SUPPORT ||
+        feedback->kind > CHUM_SPECIAL_FEEDBACK_MATRIX_ICE ||
         feedback->outcome < CHUM_SPECIAL_APPLIED ||
         feedback->outcome > CHUM_SPECIAL_BLOCKED ||
         feedback->actor < 0 ||
@@ -648,6 +648,28 @@ static bool special_feedback_valid(const game_state *game)
                feedback->drain == 0 && feedback->cooldown == 0 &&
                feedback->outcome == CHUM_SPECIAL_APPLIED;
     }
+    if (feedback->kind == CHUM_SPECIAL_FEEDBACK_MATRIX_TRAVEL)
+        return game->mode == GAME_MODE_MATRIX &&
+               feedback->actor == game->matrix_operator &&
+               feedback->actor < CHUM_CREW_COUNT &&
+               feedback->target >= -1 &&
+               feedback->target < CHUM_MATRIX_ICE_COUNT &&
+               feedback->source_id >= 0 && feedback->source_id < 4 &&
+               feedback->force == 0 && feedback->resistance == 0 &&
+               feedback->drain == 0 && feedback->cooldown == 0 &&
+               feedback->outcome == CHUM_SPECIAL_APPLIED;
+    if (feedback->kind == CHUM_SPECIAL_FEEDBACK_MATRIX_ICE)
+        return game->mode == GAME_MODE_MATRIX &&
+               feedback->actor == game->matrix_operator &&
+               feedback->actor < CHUM_CREW_COUNT &&
+               feedback->target == -1 &&
+               feedback->source_id >= 0 &&
+               feedback->source_id < CHUM_MATRIX_ICE_COUNT &&
+               feedback->force >= CHUM_MATRIX_VISUAL_ENTRANCE &&
+               feedback->force <= CHUM_MATRIX_VISUAL_BLOCK &&
+               feedback->resistance == 0 && feedback->drain == 0 &&
+               feedback->cooldown == 0 &&
+               feedback->outcome == CHUM_SPECIAL_APPLIED;
     return game->mode == GAME_MODE_ENCOUNTER &&
            feedback->actor >= CHUM_CREW_COUNT &&
            feedback->actor - CHUM_CREW_COUNT < game->enemy_count &&
@@ -9203,6 +9225,12 @@ static void matrix_change_trace(game_state *game, int amount)
 
 static void leave_matrix(game_state *game, const char *message)
 {
+    if (game &&
+        (game->special_feedback.kind ==
+             CHUM_SPECIAL_FEEDBACK_MATRIX_TRAVEL ||
+         game->special_feedback.kind ==
+             CHUM_SPECIAL_FEEDBACK_MATRIX_ICE))
+        clear_special_feedback(game);
     game->mode = game->matrix_return_mode == GAME_MODE_ENCOUNTER ?
                  GAME_MODE_ENCOUNTER : GAME_MODE_WORLD;
     game->matrix_ap = matrix_ap_max(game);
@@ -9316,6 +9344,47 @@ static int best_matrix_operator(
     return best;
 }
 
+static int matrix_travel_direction(int dx, int dy)
+{
+    if (dy < 0) return 0;
+    if (dx > 0) return 1;
+    if (dy > 0) return 2;
+    return 3;
+}
+
+static void start_matrix_travel_feedback(
+    game_state *game, int dx, int dy)
+{
+    if (!game) return;
+    game->special_feedback = (chum_special_feedback){
+        CHUM_SPECIAL_FEEDBACK_MATRIX_TRAVEL,
+        CHUM_SPECIAL_APPLIED,
+        CHUM_SPECIAL_FEEDBACK_TICKS,
+        game->matrix_operator,
+        -1,
+        matrix_travel_direction(dx, dy),
+        0, 0, 0, 0
+    };
+}
+
+static void start_matrix_ice_feedback(
+    game_state *game, chum_matrix_visual_state state)
+{
+    if (!game || game->matrix_ice_id < 0 ||
+        game->matrix_ice_id >= CHUM_MATRIX_ICE_COUNT)
+        return;
+    game->special_feedback = (chum_special_feedback){
+        CHUM_SPECIAL_FEEDBACK_MATRIX_ICE,
+        CHUM_SPECIAL_APPLIED,
+        CHUM_SPECIAL_FEEDBACK_TICKS,
+        game->matrix_operator,
+        -1,
+        game->matrix_ice_id,
+        (int)state,
+        0, 0, 0
+    };
+}
+
 static void matrix_spawn_ice(game_state *game)
 {
     const chum_matrix_ice *ice;
@@ -9332,6 +9401,13 @@ static void matrix_spawn_ice(game_state *game)
     if (!ice) return;
     game->matrix_ice_hp = ice->integrity + game->matrix_tier * 2;
     game->matrix_blocked = ice->blocking ? 1 : 0;
+    if (game->special_feedback.kind ==
+            CHUM_SPECIAL_FEEDBACK_MATRIX_TRAVEL &&
+        game->special_feedback.ticks > 0)
+        game->special_feedback.target = game->matrix_ice_id;
+    else
+        start_matrix_ice_feedback(
+            game, CHUM_MATRIX_VISUAL_ENTRANCE);
     matrix_change_trace(game, ice->trace);
     (void)snprintf(
         game->message, sizeof game->message,
@@ -9394,6 +9470,12 @@ static void matrix_turn(game_state *game)
         (void)game_matrix_disconnect(game, true);
         return;
     }
+    if (ice)
+        start_matrix_ice_feedback(
+            game,
+            ice->family == CHUM_ICE_BLOCKER ?
+            CHUM_MATRIX_VISUAL_BLOCK :
+            CHUM_MATRIX_VISUAL_ATTACK);
     game->matrix_ap = matrix_ap_max(game);
 }
 
@@ -9541,6 +9623,7 @@ static game_event move_matrix(game_state *game, int dx, int dy)
     game->matrix_x = next_x;
     game->matrix_y = next_y;
     game->matrix_ap--;
+    start_matrix_travel_feedback(game, dx, dy);
     matrix_change_trace(game, 2 + game->matrix_tier / 2);
     node = game_matrix_node(game, next_x, next_y);
     matrix_mark_node(game, next_x, next_y);
@@ -20122,6 +20205,51 @@ bool game_matrix_selftest(char *error, size_t error_size)
                 "mid-run program load did not cost AP and trace");
     }
 
+    if (!matrix_test_enter(&game))
+        return fail_test(
+            error, error_size, "Matrix travel animation fixture failed");
+    {
+        static const int directions[4][2] = {
+            {0, -1}, {1, 0}, {0, 1}, {-1, 0}
+        };
+        bool moved = false;
+        for (index = 0; index < 4 && !moved; ++index) {
+            int dx = directions[index][0];
+            int dy = directions[index][1];
+            if (!matrix_open(
+                    &game, game.matrix_x + dx, game.matrix_y + dy))
+                continue;
+            if (move_matrix(&game, dx, dy) == GAME_EVENT_NONE ||
+                game.special_feedback.kind !=
+                    CHUM_SPECIAL_FEEDBACK_MATRIX_TRAVEL ||
+                game.special_feedback.source_id !=
+                    matrix_travel_direction(dx, dy) ||
+                !special_feedback_valid(&game))
+                return fail_test(
+                    error, error_size,
+                    "persona portal travel did not expose a valid state");
+            moved = true;
+        }
+        if (!moved)
+            return fail_test(
+                error, error_size,
+                "Matrix travel fixture has no open adjacent portal");
+    }
+
+    if (!matrix_test_enter(&game) ||
+        !matrix_find_node(&game, 'I', &game.matrix_x, &game.matrix_y))
+        return fail_test(
+            error, error_size, "ICE entrance animation fixture failed");
+    matrix_spawn_ice(&game);
+    if (game.special_feedback.kind !=
+            CHUM_SPECIAL_FEEDBACK_MATRIX_ICE ||
+        game.special_feedback.source_id != game.matrix_ice_id ||
+        game.special_feedback.force != CHUM_MATRIX_VISUAL_ENTRANCE ||
+        !special_feedback_valid(&game))
+        return fail_test(
+            error, error_size,
+            "ICE entrance did not expose a valid animation state");
+
     for (index = 0; index < CHUM_MATRIX_SYSTEM_COUNT; ++index) {
         const chum_matrix_system *system =
             game_content_matrix_system(index);
@@ -20245,6 +20373,17 @@ bool game_matrix_selftest(char *error, size_t error_size)
             return fail_test(
                 error, error_size,
                 "an ICE family did not expose its distinct behavior");
+        if (game.special_feedback.kind !=
+                CHUM_SPECIAL_FEEDBACK_MATRIX_ICE ||
+            game.special_feedback.source_id != index ||
+            game.special_feedback.force !=
+                (ice->family == CHUM_ICE_BLOCKER ?
+                 CHUM_MATRIX_VISUAL_BLOCK :
+                 CHUM_MATRIX_VISUAL_ATTACK) ||
+            !special_feedback_valid(&game))
+            return fail_test(
+                error, error_size,
+                "an ICE family did not expose its action animation state");
     }
 
     if (!matrix_test_enter(&game))
