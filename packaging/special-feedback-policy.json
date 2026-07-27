@@ -114,7 +114,7 @@
         "id": "cooldown",
         "width": 960,
         "height": 540,
-        "crc32": "eba344b6"
+        "crc32": "c8d55cc9"
       }
     ]
   },
@@ -159,7 +159,7 @@
     "save_version": 15,
     "save_bytes": 4096,
     "new_wire_fields": 0,
-    "save_boundary_transients": 32
+    "save_boundary_transients": 33
   },
   "native_test": {
     "function": "game_special_feedback_selftest",

@@ -436,7 +436,7 @@ def validate(
         ),
         "controller input CLI",
     )
-    if render_source.count("controller_prompts(game)") != 14:
+    if render_source.count("controller_prompts(game)") != 15:
         fail("controller prompt branches do not cover all 13 modes")
     require_tokens(
         render_source,
@@ -447,6 +447,8 @@ def validate(
             "D-PAD RUNNER/SERVICE A CONFIRM B CLOSE",
             '"PAD A ACT"',
             '"KEY ENTER"',
+            '"PAD X CMD"',
+            '"KEY M MAP"',
             "game_input_command_label(game)",
         ),
         "controller prompt rendering",

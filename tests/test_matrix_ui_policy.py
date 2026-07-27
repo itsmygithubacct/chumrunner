@@ -46,12 +46,12 @@ class MatrixUiPolicyTests(unittest.TestCase):
             self.validate(),
             {
                 "fields": 9,
-                "cues": 5,
+                "cues": 7,
                 "active": 5,
                 "hot_load": 1,
                 "costs": 3,
-                "keyboard": 2,
-                "controller": 15,
+                "keyboard": 4,
+                "controller": 21,
                 "viewports": 2,
                 "renders": 3,
                 "archive_support": 2,
@@ -70,6 +70,18 @@ class MatrixUiPolicyTests(unittest.TestCase):
             "current_node_is_color_independent"
         ] = False
         with self.assertRaisesRegex(ValueError, "topology contract"):
+            self.validate(changed)
+
+    def test_rejects_flat_default_view(self) -> None:
+        changed = copy.deepcopy(self.policy)
+        changed["presentation_contract"]["default_view"] = "flat-graph"
+        with self.assertRaisesRegex(ValueError, "presentation contract"):
+            self.validate(changed)
+
+    def test_rejects_mandatory_topology_map(self) -> None:
+        changed = copy.deepcopy(self.policy)
+        changed["presentation_contract"]["topology_map"] = "always-visible"
+        with self.assertRaisesRegex(ValueError, "presentation contract"):
             self.validate(changed)
 
     def test_rejects_render_hash_drift(self) -> None:
@@ -96,7 +108,7 @@ class MatrixUiPolicyTests(unittest.TestCase):
             1,
         )
         with self.assertRaisesRegex(
-            ValueError, "complete color-independent Matrix renderer"
+            ValueError, "complete embodied Matrix renderer"
         ):
             self.validate(render_source=source)
 
@@ -113,7 +125,7 @@ class MatrixUiPolicyTests(unittest.TestCase):
 
     def test_rejects_controller_workflow_count_drift(self) -> None:
         changed = copy.deepcopy(self.policy)
-        changed["input_contract"]["controller_presses"] = 14
+        changed["input_contract"]["controller_presses"] = 20
         with self.assertRaisesRegex(ValueError, "input contract"):
             self.validate(changed)
 

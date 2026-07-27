@@ -95,7 +95,7 @@
 #define GAME_EXPECTED_SPELL_RESIST_RENDER_CRC UINT32_C(0xe2d51775)
 #define GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC UINT32_C(0x280d69e5)
 #define GAME_EXPECTED_CYBERWARE_RENDER_CRC UINT32_C(0xd7e20a14)
-#define GAME_EXPECTED_COOLDOWN_RENDER_CRC UINT32_C(0xeba344b6)
+#define GAME_EXPECTED_COOLDOWN_RENDER_CRC UINT32_C(0xc8d55cc9)
 #define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0xc4e5b843)
 #define GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0x94c636f9)
 #define GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0x99fec6e9)
@@ -103,10 +103,10 @@
 #define GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0x4c1c00e7)
 #define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0xb5ca94dc)
 #define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0xcfeec69d)
-#define GAME_EXPECTED_MATRIX_RENDER_CRC UINT32_C(0x9ab2b0bf)
-#define GAME_EXPECTED_MATRIX_UI_KEYBOARD_CRC UINT32_C(0xaa44bbd1)
-#define GAME_EXPECTED_MATRIX_UI_CONTROLLER_CRC UINT32_C(0x4b18418d)
-#define GAME_EXPECTED_MATRIX_UI_WORKFLOW_CRC UINT32_C(0x4cd634cc)
+#define GAME_EXPECTED_MATRIX_RENDER_CRC UINT32_C(0x60116630)
+#define GAME_EXPECTED_MATRIX_UI_KEYBOARD_CRC UINT32_C(0x05226e8f)
+#define GAME_EXPECTED_MATRIX_UI_CONTROLLER_CRC UINT32_C(0xb524846e)
+#define GAME_EXPECTED_MATRIX_UI_WORKFLOW_CRC UINT32_C(0x0ef74916)
 #define GAME_EXPECTED_EQUIPMENT_PREVIEW_WEAPON_CRC UINT32_C(0xa1628f0b)
 #define GAME_EXPECTED_EQUIPMENT_PREVIEW_ARMOR_CRC UINT32_C(0x61082ef6)
 #define GAME_EXPECTED_EQUIPMENT_PREVIEW_CYBERWARE_CRC UINT32_C(0xdc8705ea)
@@ -1869,6 +1869,7 @@ typedef struct game_state {
     uint32_t accessibility_text_ticks;
     game_prompt_device input_prompt_device;
     int input_command_cursor;
+    int matrix_map_visible;
     bool quit;
     char message[96];
 } game_state;
@@ -2009,6 +2010,7 @@ game_event game_matrix_action(game_state *game, chum_program program);
 game_event game_enter_matrix(game_state *game);
 game_event game_matrix_program_select(game_state *game, int direction);
 game_event game_matrix_load_program(game_state *game, chum_program program);
+game_event game_matrix_toggle_map(game_state *game);
 game_event game_matrix_disconnect(game_state *game, bool forced);
 int game_program_memory_used(const chum_crew_member *member);
 int game_matrix_storage_used(const chum_crew_member *member);

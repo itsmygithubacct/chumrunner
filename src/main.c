@@ -2459,6 +2459,9 @@ static void handle_key(const kittykb_event *event, game_state *game,
     else if (!repeat && game->mode == GAME_MODE_MATRIX &&
              event_letter(event, 'l'))
         result = game_matrix_load_program(game, game->matrix_program);
+    else if (!repeat && game->mode == GAME_MODE_MATRIX &&
+             event_letter(event, 'm'))
+        result = game_matrix_toggle_map(game);
     else if (!repeat && kittykb_event_matches_key(event, '1'))
         result = game_tactical_action(game, CHUM_ACTION_AIM);
     else if (!repeat && kittykb_event_matches_key(event, '2'))
@@ -3469,6 +3472,14 @@ static int matrix_ui_test(const char *path)
     before_ap = keyboard.matrix_ap;
     before_x = keyboard.matrix_x;
     if (!matrix_ui_keyboard_press(
+            &keyboard_input, &keyboard, 'm', &keyboard_presses) ||
+        keyboard.matrix_map_visible == 0 ||
+        keyboard.matrix_ap != before_ap ||
+        !matrix_ui_keyboard_press(
+            &keyboard_input, &keyboard, 'm', &keyboard_presses) ||
+        keyboard.matrix_map_visible != 0 ||
+        keyboard.matrix_ap != before_ap ||
+        !matrix_ui_keyboard_press(
             &keyboard_input, &keyboard, 'd', &keyboard_presses) ||
         keyboard.matrix_x != before_x + 1 || keyboard.matrix_y != 0 ||
         keyboard.matrix_ap != before_ap - 1 ||
@@ -3547,6 +3558,26 @@ static int matrix_ui_test(const char *path)
         (void)fprintf(stderr, "FAIL matrix UI controller execution\n");
         return EXIT_FAILURE;
     }
+    for (index = 0; index < 4; ++index)
+        if (!matrix_ui_controller_button(
+                &controller_input, &workflow, 5u,
+                &controller_presses)) {
+            game_input_shutdown(&controller_input);
+            (void)fprintf(
+                stderr, "FAIL matrix UI controller map selection\n");
+            return EXIT_FAILURE;
+        }
+    if (strcmp(
+            game_input_command_label(&workflow),
+            "MAP OVERLAY") != 0 ||
+        !matrix_ui_controller_button(
+            &controller_input, &workflow, 2u,
+            &controller_presses) ||
+        workflow.matrix_map_visible == 0) {
+        game_input_shutdown(&controller_input);
+        (void)fprintf(stderr, "FAIL matrix UI controller map open\n");
+        return EXIT_FAILURE;
+    }
     workflow.matrix_mapped_low = UINT32_MAX;
     workflow.matrix_mapped_high = UINT32_C(7);
     if (!accessibility_capture(
@@ -3554,6 +3585,14 @@ static int matrix_ui_test(const char *path)
             960, 540, &workflow_hash)) {
         game_input_shutdown(&controller_input);
         (void)fprintf(stderr, "FAIL matrix UI workflow capture\n");
+        return EXIT_FAILURE;
+    }
+    if (!matrix_ui_controller_button(
+            &controller_input, &workflow, 2u,
+            &controller_presses) ||
+        workflow.matrix_map_visible != 0) {
+        game_input_shutdown(&controller_input);
+        (void)fprintf(stderr, "FAIL matrix UI controller map close\n");
         return EXIT_FAILURE;
     }
     disconnect = workflow;
@@ -3580,13 +3619,13 @@ static int matrix_ui_test(const char *path)
             GAME_EXPECTED_MATRIX_UI_WORKFLOW_CRC, workflow_hash);
         return EXIT_FAILURE;
     }
-    if (keyboard_presses != 2 || controller_presses != 15) {
+    if (keyboard_presses != 4 || controller_presses != 21) {
         (void)fprintf(stderr, "FAIL matrix UI input coverage\n");
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS matrix-ui fields=9 cues=5 active=5+1 costs=3 "
-        "keyboard=2 controller=15 viewports=2 renders=3 "
+        "PASS matrix-ui fields=9 cues=7 active=5+1 costs=3 "
+        "keyboard=4 controller=21 viewports=2 renders=3 "
         "hashes=%08x/%08x/%08x\n",
         keyboard_hash, controller_hash, workflow_hash);
     return EXIT_SUCCESS;

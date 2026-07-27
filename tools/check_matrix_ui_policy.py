@@ -18,6 +18,7 @@ ROOT_KEYS = {
     "schema_version",
     "requirement_id",
     "visible_fields",
+    "presentation_contract",
     "topology_contract",
     "program_contract",
     "resource_contract",
@@ -36,6 +37,16 @@ VISIBLE_FIELDS = [
     "objective",
     "action-costs",
 ]
+PRESENTATION = {
+    "default_view": "forward-perspective-stage",
+    "embodied_persona": True,
+    "directional_portals": ["up", "right", "down", "left"],
+    "ice_is_embodied_when_active": True,
+    "node_architecture_is_type_specific": True,
+    "topology_map": "optional-overlay",
+    "map_toggle_cost_ap": 0,
+    "program_icons_are_role_coded": True,
+}
 TOPOLOGY = {
     "columns": 7,
     "rows": 5,
@@ -45,6 +56,8 @@ TOPOLOGY = {
         "objective-ring",
         "ice-cross",
         "unmapped-cut-square",
+        "embodied-persona",
+        "perspective-link-portals",
     ],
     "link_labels": ["U", "R", "D", "L"],
     "current_node_is_color_independent": True,
@@ -73,17 +86,18 @@ RESOURCES = {
     "objective_includes_required_program": True,
 }
 INPUT = {
-    "keyboard_actions": ["route", "run"],
+    "keyboard_actions": ["route", "toggle-map", "run"],
     "controller_actions": [
         "route",
         "cycle-command",
         "cycle-program",
         "hot-load",
         "run",
+        "toggle-map",
         "disconnect",
     ],
-    "keyboard_presses": 2,
-    "controller_presses": 15,
+    "keyboard_presses": 4,
+    "controller_presses": 21,
     "device_specific_prompts": True,
 }
 RENDERS = [
@@ -92,21 +106,21 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "aa44bbd1",
+        "crc32": "05226e8f",
     },
     {
         "id": "matrix-small-controller",
         "width": 640,
         "height": 400,
         "device": "controller",
-        "crc32": "4b18418d",
+        "crc32": "b524846e",
     },
     {
         "id": "matrix-workflow-controller",
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "4cd634cc",
+        "crc32": "0ef74916",
     },
 ]
 NATIVE = {
@@ -114,24 +128,24 @@ NATIVE = {
     "command": "--matrix-ui-test",
     "make_target": "test-matrix-ui",
     "visible_fields": 9,
-    "semantic_cues": 5,
+    "semantic_cues": 7,
     "baseline_active_programs": 5,
     "hot_load_delta": 1,
     "cost_labels": 3,
-    "keyboard_presses": 2,
-    "controller_presses": 15,
+    "keyboard_presses": 4,
+    "controller_presses": 21,
     "unique_viewports": 2,
     "render_fixtures": 3,
 }
 EXPECTED_OUTPUT = (
-    "PASS matrix-ui fields=9 cues=5 active=5+1 costs=3 "
-    "keyboard=2 controller=15 viewports=2 renders=3 "
-    "hashes=aa44bbd1/4b18418d/4cd634cc\n"
+    "PASS matrix-ui fields=9 cues=7 active=5+1 costs=3 "
+    "keyboard=4 controller=21 viewports=2 renders=3 "
+    "hashes=05226e8f/b524846e/0ef74916\n"
 )
 HASH_MACROS = {
-    "GAME_EXPECTED_MATRIX_UI_KEYBOARD_CRC": "aa44bbd1",
-    "GAME_EXPECTED_MATRIX_UI_CONTROLLER_CRC": "4b18418d",
-    "GAME_EXPECTED_MATRIX_UI_WORKFLOW_CRC": "4cd634cc",
+    "GAME_EXPECTED_MATRIX_UI_KEYBOARD_CRC": "05226e8f",
+    "GAME_EXPECTED_MATRIX_UI_CONTROLLER_CRC": "b524846e",
+    "GAME_EXPECTED_MATRIX_UI_WORKFLOW_CRC": "0ef74916",
 }
 SUPPORT_PATHS = (
     "docs/matrix-ui.md",
@@ -248,6 +262,12 @@ def validate(
     if checked["visible_fields"] != VISIBLE_FIELDS:
         fail("visible field contract differs")
     if exact_object(
+        checked["presentation_contract"],
+        set(PRESENTATION),
+        "presentation contract",
+    ) != PRESENTATION:
+        fail("presentation contract differs")
+    if exact_object(
         checked["topology_contract"], set(TOPOLOGY), "topology contract"
     ) != TOPOLOGY:
         fail("topology contract differs")
@@ -287,6 +307,8 @@ def validate(
             "bool game_matrix_node_mapped(",
             "game_event game_matrix_program_select(",
             "game_event game_matrix_load_program(",
+            "game_event game_matrix_toggle_map(",
+            "int matrix_map_visible;",
         ),
         "public Matrix UI contract",
     )
@@ -304,12 +326,27 @@ def validate(
     rail_body = function_body(
         render_source, "static void draw_matrix_rail("
     )
+    stage_body = function_body(
+        render_source, "static void draw_matrix_perspective_stage("
+    )
+    persona_body = function_body(
+        render_source, "static void draw_matrix_persona("
+    )
+    ice_body = function_body(
+        render_source, "static void draw_matrix_ice_actor("
+    )
+    overlay_body = function_body(
+        render_source, "static void draw_matrix_topology_overlay("
+    )
+    program_icon_body = function_body(
+        render_source, "static void draw_matrix_program_icon("
+    )
     require_tokens(
         draw_body,
         (
-            "draw_matrix_node_shape(",
-            "matrix_node_center_x(",
-            "matrix_node_center_y(",
+            "draw_matrix_perspective_stage(",
+            "draw_matrix_topology_overlay(",
+            "game->matrix_map_visible != 0",
             '"NODE %.9s %d,%d LINKS %s EXIT %d,%d"',
             '"AP%d/%d P%d/%d+%d D%d/%d"',
             '"TRACE %.9s %d%% MOVE 1AP"',
@@ -317,9 +354,67 @@ def validate(
             '"RUN1AP LOAD%dAP MEM%d/%d STORE%d/%d"',
             '"OBJ %.8s>%.6s ICE %.6s:%d B%d"',
             "operator->active_program_mask",
+        ),
+        "complete embodied Matrix renderer",
+    )
+    require_tokens(
+        stage_body,
+        (
+            "matrix_fill_quad(",
+            "draw_matrix_node_architecture(",
+            "draw_matrix_ice_actor(",
+            "draw_matrix_persona(",
+            "draw_matrix_portal_glyph(",
+            '"^ U"',
+            '"R >"',
+            '"v D"',
+            '"< L"',
+            "game->matrix_blocked != 0",
+        ),
+        "forward-perspective Matrix stage",
+    )
+    require_tokens(
+        persona_body,
+        (
+            "draw_matrix_program_icon(",
+            "game->matrix_shield > 0",
+            "game->special_feedback.kind ==",
+            "CHUM_SPECIAL_FEEDBACK_COOLDOWN",
+        ),
+        "embodied Matrix persona",
+    )
+    require_tokens(
+        ice_body,
+        (
+            "CHUM_ICE_PROBE",
+            "CHUM_ICE_BLOCKER",
+            "CHUM_ICE_ATTACK",
+            "CHUM_ICE_SUPPRESSOR",
+            "CHUM_ICE_BLACK",
+        ),
+        "embodied Matrix ICE families",
+    )
+    require_tokens(
+        overlay_body,
+        (
+            '"TOPOLOGY 7x5 // M CLOSE"',
+            "draw_matrix_node_shape(",
+            "matrix_node_center_x(",
+            "matrix_node_center_y(",
             "game_matrix_node_mapped(game, x, y)",
         ),
-        "complete color-independent Matrix renderer",
+        "optional shape-coded topology overlay",
+    )
+    require_tokens(
+        program_icon_body,
+        (
+            "CHUM_PROGRAM_ATTACK",
+            "CHUM_PROGRAM_DEFENSE",
+            "CHUM_PROGRAM_MASKING",
+            "CHUM_PROGRAM_SENSING",
+            "CHUM_PROGRAM_UTILITY",
+        ),
+        "role-coded Matrix program icons",
     )
     require_tokens(
         node_body,
@@ -337,10 +432,13 @@ def validate(
         rail_body,
         (
             '"PROGRAMS"',
-            '"%c%.5s C%d"',
+            '"%.5s C%d"',
+            "draw_matrix_program_icon(",
             "operator->active_program_mask",
             '"MEM %02d/%02d"',
             '"STORE%02d/%02d"',
+            '"VIEW MAP"',
+            '"VIEW STAGE"',
         ),
         "complete active-program rail",
     )
@@ -354,6 +452,9 @@ def validate(
     )
     action_body = function_body(
         game_source, "game_event game_matrix_action("
+    )
+    toggle_body = function_body(
+        game_source, "game_event game_matrix_toggle_map("
     )
     require_tokens(
         move_body,
@@ -378,6 +479,17 @@ def validate(
         ),
         "Matrix execution cost",
     )
+    require_tokens(
+        toggle_body,
+        (
+            "game->matrix_map_visible =",
+            '"Topology overlay opened;',
+            '"Topology overlay closed;',
+        ),
+        "zero-cost Matrix map toggle",
+    )
+    if "matrix_ap" in toggle_body:
+        fail("Matrix map toggle must not consume action points")
 
     require_tokens(
         input_source,
@@ -386,6 +498,7 @@ def validate(
             '"PREVIOUS PROGRAM"',
             '"NEXT PROGRAM"',
             '"LOAD PROGRAM"',
+            '"MAP OVERLAY"',
             "bind_axis(map, GAME_INPUT_RIGHT, 0u, 1)",
             "bind_axis(map, GAME_INPUT_RIGHT, 6u, 1)",
             "bind_button(map, GAME_INPUT_CONFIRM, 0u)",
@@ -410,8 +523,10 @@ def validate(
             "matrix_ui_controller_button(",
             "CHUM_PROGRAM_SIPHON",
             '"LOAD PROGRAM"',
-            "controller_presses != 15",
-            "PASS matrix-ui fields=9 cues=5 active=5+1 costs=3 ",
+            '"MAP OVERLAY"',
+            "workflow.matrix_map_visible",
+            "controller_presses != 21",
+            "PASS matrix-ui fields=9 cues=7 active=5+1 costs=3 ",
         ),
         "native Matrix UI replay",
     )
@@ -427,7 +542,9 @@ def validate(
         render_source,
         (
             "D-PAD MOVE/SELECT A ACT B BACK LB/RB CMD X %.24s",
-            "WASD ROUTE Q/E SELECT ENTER RUN L LOAD 1/2/3 QUICK ESC JACK OUT",
+            "WASD ROUTE M MAP Q/E SELECT ENTER RUN L LOAD 1/2/3 QUICK ESC OUT",
+            '"PAD X CMD"',
+            '"KEY M MAP"',
         ),
         "device-specific Matrix prompts",
     )
@@ -457,7 +574,9 @@ def validate(
     require_tokens(
         document,
         (
-            "7x5 node graph",
+            "forward-perspective stage",
+            "optional 7x5 topology overlay",
+            "embodied persona",
             "persona chevron",
             "`MOVE 1AP`",
             "lists every active program",

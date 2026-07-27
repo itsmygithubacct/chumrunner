@@ -67,7 +67,8 @@ static const game_input_command MATRIX_COMMANDS[] = {
     {'l', 0u, "LOAD PROGRAM"},
     {'1', 0u, "SPOOF"},
     {'2', 0u, "SLEAZE"},
-    {'3', 0u, "SPIKE"}
+    {'3', 0u, "SPIKE"},
+    {'m', 0u, "MAP OVERLAY"}
 };
 
 static const game_input_command DIALOGUE_COMMANDS[] = {

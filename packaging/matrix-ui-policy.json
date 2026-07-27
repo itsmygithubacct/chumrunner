@@ -12,6 +12,21 @@
     "objective",
     "action-costs"
   ],
+  "presentation_contract": {
+    "default_view": "forward-perspective-stage",
+    "embodied_persona": true,
+    "directional_portals": [
+      "up",
+      "right",
+      "down",
+      "left"
+    ],
+    "ice_is_embodied_when_active": true,
+    "node_architecture_is_type_specific": true,
+    "topology_map": "optional-overlay",
+    "map_toggle_cost_ap": 0,
+    "program_icons_are_role_coded": true
+  },
   "topology_contract": {
     "columns": 7,
     "rows": 5,
@@ -20,7 +35,9 @@
       "exit-arrow",
       "objective-ring",
       "ice-cross",
-      "unmapped-cut-square"
+      "unmapped-cut-square",
+      "embodied-persona",
+      "perspective-link-portals"
     ],
     "link_labels": [
       "U",
@@ -64,6 +81,7 @@
   "input_contract": {
     "keyboard_actions": [
       "route",
+      "toggle-map",
       "run"
     ],
     "controller_actions": [
@@ -72,10 +90,11 @@
       "cycle-program",
       "hot-load",
       "run",
+      "toggle-map",
       "disconnect"
     ],
-    "keyboard_presses": 2,
-    "controller_presses": 15,
+    "keyboard_presses": 4,
+    "controller_presses": 21,
     "device_specific_prompts": true
   },
   "render_contract": {
@@ -86,21 +105,21 @@
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "aa44bbd1"
+        "crc32": "05226e8f"
       },
       {
         "id": "matrix-small-controller",
         "width": 640,
         "height": 400,
         "device": "controller",
-        "crc32": "4b18418d"
+        "crc32": "b524846e"
       },
       {
         "id": "matrix-workflow-controller",
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "4cd634cc"
+        "crc32": "0ef74916"
       }
     ]
   },
@@ -109,12 +128,12 @@
     "command": "--matrix-ui-test",
     "make_target": "test-matrix-ui",
     "visible_fields": 9,
-    "semantic_cues": 5,
+    "semantic_cues": 7,
     "baseline_active_programs": 5,
     "hot_load_delta": 1,
     "cost_labels": 3,
-    "keyboard_presses": 2,
-    "controller_presses": 15,
+    "keyboard_presses": 4,
+    "controller_presses": 21,
     "unique_viewports": 2,
     "render_fixtures": 3
   }

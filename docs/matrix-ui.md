@@ -1,35 +1,73 @@
 # Matrix interface acceptance
 
-The Matrix interface keeps every decision needed for a turn inside the main
-320x240 logical view. The left playfield presents the hostile network as a
-connected spatial environment, while the fixed right rail keeps the operator,
-programs, and resources visible. Color distinguishes node families, but
-silhouette, interior marks, selection geometry, and text keep topology and
-state readable without color.
+The Matrix is an alternate place, not a network diagram. Its default
+presentation is a forward-perspective stage inside the main 320x240 logical
+view. The 256x148 action region shows a vanishing-point floor, enclosing
+architecture, directional link portals, an embodied persona, and embodied ICE.
+The fixed right rail keeps the operator, active programs, and resources
+visible; the lower rows preserve exact costs and state.
 
-## Topology and position
+## Embodied stage
 
-The 7x5 node graph draws every discovered route as a physical link. Entry,
-control, data, gate, and utility nodes each have distinct geometry. A warm
-persona core and white persona chevron identify the current node; a right
-arrow identifies the exit; a ring and diamond identify the objective; a
+The persona occupies the foreground as a complete silhouette with a head,
+torso, arms, legs, shadow, shield field, and selected-program implement. Its
+idle motion is deterministic and becomes a stable pose in reduced-motion mode.
+An executing program travels from the persona toward active ICE or the linked
+node instead of appearing only as text.
+
+Each current-node family changes the stage architecture:
+
+- entry nodes use nested signal rings;
+- control nodes use a lit console stack;
+- data nodes use layered storage solids;
+- gates use a large diamond frame;
+- utility nodes use a cross-shaped machine;
+- objectives use a luminous monument;
+- exits use an outward arrow structure;
+- ICE and black-ICE nodes use crossed warning architecture.
+
+Available links appear as large spatial destinations. Up is the portal at the
+vanishing point, left and right are wall openings, and down is a foreground
+floor hatch. Each carries both directional geometry and a compact `U`, `R`,
+`D`, or `L` label. A mapped destination shows its node-family glyph; an
+unknown destination uses a cut-square silhouette. Blocking ICE projects a
+crossed barrier over the route.
+
+Every active ICE family has distinct embodied geometry: probe orb, blocker
+tower, attack construct, suppressor knot, or black-ICE wraith. Active ICE has
+scale, a floor relationship, an integrity meter, and visible blocking or
+attack presence. Trace is reinforced by a stage scan and progress strip, but
+reduced-motion mode freezes the scan.
+
+## Optional topology instrument
+
+Press `M` on a keyboard, or select `MAP OVERLAY` and execute it on a
+controller, to open the optional 7x5 topology overlay. Opening or closing it
+costs zero AP and does not stop route or program input.
+
+The overlay draws every discovered route as a physical link. Entry, control,
+data, gate, utility, objective, exit, ICE, and black-ICE nodes retain distinct
+geometry. A warm core and white persona chevron identify the current node; a
+right arrow identifies the exit; a ring and diamond identify the objective; a
 crossed square identifies ICE; and a cut-square silhouette identifies
-unmapped architecture. These five semantic cue families do not depend on
-single-letter placeholders.
+unmapped architecture. The map is secondary to the embodied default view and
+is never required to remain open during play.
 
-The current-state rows repeat the underlying node name and coordinates,
-available links as `U`, `R`, `D`, and `L`, the exit coordinates, and the
-`MOVE 1AP` cost. The current node and exit therefore remain identifiable even
-when two node colors appear alike.
+The current-state rows repeat the node name and coordinates, available links,
+exit coordinates, and the `MOVE 1AP` cost. Current node, destinations, and
+exit therefore remain identifiable when colors appear alike.
 
 ## Programs, opposition, and resources
 
 The right rail anchors the operator portrait above persona, shield, and deck
-condition meters. It lists every active program, marks the selected one with
-`>`, and shows each cooldown. The selected-program rows include role, rating,
-active or stored state, cooldown, `RUN1AP`, the actual mid-run load cost,
-memory use, and storage use. A successful hot-load appears in the rail
-immediately.
+condition meters. It lists every active program, uses a role-coded icon for
+attack, defense, masking, sensing, or utility, marks the selected row with a
+leading bar, and shows each cooldown. `VIEW STAGE` or `VIEW MAP` reports which
+presentation is active.
+
+The selected-program rows include role, rating, active or stored state,
+cooldown, `RUN1AP`, the actual mid-run load cost, memory use, and storage use.
+A successful hot-load appears in the rail immediately.
 
 The remaining rows expose action points, persona, shield, deck condition,
 trace stage and percentage, objective type and required program, ICE name and
@@ -38,20 +76,22 @@ available only through animation, color, or a transient message.
 
 ## Keyboard and controller audit
 
-Keyboard prompts cover routing, program selection, execution, loading, quick
-programs, and disconnect. Controller prompts cover D-pad or stick routing,
-confirm, cancel, command cycling, and command execution. The locked controller
-workflow routes to an adjacent node, selects SIPHON through the command strip,
-hot-loads it, runs it, and disconnects.
+Keyboard prompts cover routing, map toggle, program selection, execution,
+loading, quick programs, and disconnect. Controller prompts cover D-pad or
+stick routing, confirm, cancel, command cycling, command execution, and the
+map toggle. The locked controller workflow routes to an adjacent node, selects
+SIPHON through the command strip, hot-loads it, runs it, opens the map,
+captures the overlay, closes it, and disconnects.
 
 Run `make test-matrix-ui` to generate and verify:
 
-- a 640x400 keyboard capture with mapped topology, active ICE, trace, objective,
-  resources, and all costs;
-- the same 640x400 state with controller prompts;
-- a 960x540 controller capture after the hot-load and execution workflow.
+- a 640x400 keyboard capture of the perspective stage with active ICE, trace,
+  directional portals, objective, resources, and all costs;
+- the same 640x400 stage with controller state and prompts;
+- a 960x540 controller capture of the optional topology overlay after the
+  hot-load and execution workflow.
 
 The native replay verifies both input paths, device-specific prompts, all nine
-required UI field groups, five semantic cues, the active-program list, and
-the three action-cost labels. The release gate repeats the replay from the
-packaged executable.
+required UI field groups, seven semantic cues, the active-program list, the
+three action-cost labels, a zero-cost map toggle, and three render fixtures.
+The release gate repeats the replay from the packaged executable.

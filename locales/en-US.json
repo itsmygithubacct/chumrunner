@@ -6136,6 +6136,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.12s-8s-t-d-5s.811ae00e0a",
+      "kind": "format",
+      "source": "%.12s %.8s T%d %.5s",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.12s-d-active.924cd6364b",
       "kind": "format",
       "source": "# %.12s +%d ACTIVE",
@@ -6145,12 +6151,6 @@
       "id": "source.12s-d-d.a9bb2db1c0",
       "kind": "format",
       "source": "%.12s // %d/%d",
-      "context": "runtime-presentation"
-    },
-    {
-      "id": "source.16s-8s-t-d-10s.fd4a83dd97",
-      "kind": "format",
-      "source": "%.16s %.8s T%d %.10s",
       "context": "runtime-presentation"
     },
     {
@@ -6205,6 +6205,12 @@
       "id": "source.46s.c765d28d36",
       "kind": "format",
       "source": "%.46s",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.5s-c-d.20785537a9",
+      "kind": "format",
+      "source": "%.5s C%d",
       "context": "runtime-presentation"
     },
     {
@@ -7354,12 +7360,6 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.authored-system.83a7351549",
-      "kind": "text",
-      "source": "AUTHORED SYSTEM",
-      "context": "runtime-presentation"
-    },
-    {
       "id": "source.authored-three-route-dialogue-fixture-is-missing.f88864083f",
       "kind": "text",
       "source": "authored three-route dialogue fixture is missing",
@@ -7573,12 +7573,6 @@
       "id": "source.c-24s-s-s-d.985f0c86bc",
       "kind": "format",
       "source": "%c %-24s %s%s%d",
-      "context": "runtime-presentation"
-    },
-    {
-      "id": "source.c-5s-c-d.e49341bfb7",
-      "kind": "format",
-      "source": "%c%.5s C%d",
       "context": "runtime-presentation"
     },
     {
@@ -10654,9 +10648,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.generated-system.df73be327b",
+      "id": "source.generated.4dc3e64fde",
       "kind": "text",
-      "source": "GENERATED SYSTEM",
+      "source": "GENERATED",
       "context": "runtime-presentation"
     },
     {
@@ -11266,6 +11260,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.key-m-map.7c15b14ccc",
+      "kind": "text",
+      "source": "KEY M MAP",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.key-m.289c642a85",
       "kind": "text",
       "source": "key-m",
@@ -11365,6 +11365,12 @@
       "id": "source.known-prepare.dcb43a2270",
       "kind": "text",
       "source": "KNOWN/PREPARE",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.l.4d78f38e39",
+      "kind": "text",
+      "source": "< L",
       "context": "runtime-presentation"
     },
     {
@@ -11815,6 +11821,12 @@
       "id": "source.manipulation.731eefc7c4",
       "kind": "text",
       "source": "MANIPULATION",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.map-overlay.c5d78db697",
+      "kind": "text",
+      "source": "MAP OVERLAY",
       "context": "runtime-presentation"
     },
     {
@@ -12844,6 +12856,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.pad-x-cmd.d2b82bd52e",
+      "kind": "text",
+      "source": "PAD X CMD",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.paid-recovery-lead-did-not-return-the-runner.44a87a924a",
       "kind": "text",
       "source": "paid recovery lead did not return the runner",
@@ -13489,6 +13507,12 @@
       "id": "source.r.454349e422",
       "kind": "text",
       "source": "r",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.r.6bd6e33c29",
+      "kind": "text",
+      "source": "R >",
       "context": "runtime-presentation"
     },
     {
@@ -16540,6 +16564,24 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.topology-7x5-m-close.3b27a86bd6",
+      "kind": "text",
+      "source": "TOPOLOGY 7x5 // M CLOSE",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.topology-overlay-closed-perspective-link-view-restored.1303e64c6d",
+      "kind": "text",
+      "source": "Topology overlay closed; perspective link view restored.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.topology-overlay-opened-movement-and-programs-remain-liv.983d199450",
+      "kind": "text",
+      "source": "Topology overlay opened; movement and programs remain live.",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.trace-03d.e9e4d395a2",
       "kind": "format",
       "source": "TRACE %03d",
@@ -16687,6 +16729,12 @@
       "id": "source.two-way-matrix-fixture-failed.6bf3ff2953",
       "kind": "text",
       "source": "two-way Matrix fixture failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.u.7388fd0d17",
+      "kind": "text",
+      "source": "^ U",
       "context": "runtime-presentation"
     },
     {
@@ -16885,6 +16933,12 @@
       "id": "source.utility.a53167d37c",
       "kind": "text",
       "source": "UTILITY",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.v-d.41fbbc01b2",
+      "kind": "text",
+      "source": "v D",
       "context": "runtime-presentation"
     },
     {
@@ -17194,6 +17248,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.view-map.3139681682",
+      "kind": "text",
+      "source": "VIEW MAP",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.view-stage.e7bcd971f0",
+      "kind": "text",
+      "source": "VIEW STAGE",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.voice-id-verified.3152fcda08",
       "kind": "text",
       "source": "VOICE ID VERIFIED",
@@ -17218,9 +17284,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.wasd-route-q-e-select-enter-run-l.bd9a318d07",
+      "id": "source.wasd-route-m-map-q-e-select-enter.781186daaa",
       "kind": "text",
-      "source": "WASD ROUTE Q/E SELECT ENTER RUN L LOAD 1/2/3 QUICK ESC JACK OUT",
+      "source": "WASD ROUTE M MAP Q/E SELECT ENTER RUN L LOAD 1/2/3 QUICK ESC OUT",
       "context": "runtime-presentation"
     },
     {

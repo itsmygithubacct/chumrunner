@@ -170,15 +170,18 @@ does not own game data or runtime logic.
   animation and shake while retaining the numbers, labels, message log, and
   semantic audio route. Run `make test-special-feedback` to replay the locked
   presentation contract documented in `docs/special-feedback.md`.
-- The Matrix interface presents a shape-coded 7x5 node graph with physical
-  links, a persona chevron, exit arrow, objective ring, ICE cross, and
-  cut-square unknown nodes. Explicit link and exit coordinates accompany a
-  complete active program rail with per-program cooldowns. Turn rows expose
-  persona, shield, deck condition, trace, memory, storage, objective
-  requirements, ICE integrity and blocking, plus the exact `MOVE 1AP`, run,
-  and load costs. Keyboard and controller workflows are locked at the 640x400
-  small-window size; run `make test-matrix-ui` for the source and packaged
-  replay documented in `docs/matrix-ui.md`.
+- The Matrix interface defaults to a forward-perspective stage with an
+  embodied persona, directional link portals, node-specific architecture,
+  role-coded program implements, five visibly distinct ICE forms, blocking
+  barriers, and trace scans. The shape-coded 7x5 topology is now an optional,
+  zero-AP map overlay opened with `M` or the controller command strip.
+  Explicit link and exit coordinates accompany a complete active program rail
+  with per-program cooldowns. Turn rows expose persona, shield, deck
+  condition, trace, memory, storage, objective requirements, ICE integrity
+  and blocking, plus the exact `MOVE 1AP`, run, and load costs. Keyboard and
+  controller workflows are locked at the 640x400 small-window size; run
+  `make test-matrix-ui` for the source and packaged replay documented in
+  `docs/matrix-ui.md`.
 - Street Enforcers assault, Watch Drones preserve range, Kestrel Guards seek
   cover, ICE Hounds prioritize Cipher, Signal Sentries detect intruders, and
   Field Medics support wounded allies. The full hostile catalog has 36 records
@@ -456,7 +459,8 @@ active runner's hold/follow/aggressive posture. `C` cycles learned spells,
 `M` opens a combat-linked
 Matrix run. In the Matrix, use WASD/arrows to route, Q/E to select a licensed
 program, Enter to run it, and `L` to hot-load a stored program at its displayed
-AP and trace cost. `1` runs Spoof, `2` Sleaze, and `3` Spike as shortcuts.
+AP and trace cost. `M` toggles the zero-cost topology overlay. `1` runs Spoof,
+`2` Sleaze, and `3` Spike as shortcuts.
 Escape backs out of dialogue
 or matrix mode and withdraws from combat with the current objective and alarm
 state. F5 saves, F9 loads, and Ctrl+C quits.
@@ -505,7 +509,7 @@ migration dispatcher; direct golden fixtures cover all thirteen prior versions.
 `make test-save-boundaries` validates and canonically round-trips every one of
 the 13 game modes, all five mission phases, nine contract states, four alarm
 levels, and five Matrix trace stages. Its machine-readable policy classifies
-all 142 top-level state fields as 110 durable fields or 32 explicitly reset
+all 145 state leaves as 112 durable fields or 33 explicitly reset
 presentation/input fields, and requires complete encode/decode coverage for
 all 72 nested runner, hostile, and contract fields.
 
@@ -820,8 +824,10 @@ silhouettes, a fixed 64-pixel party rail, and all three active runners visible
 in formation. The camera follows and clamps inside each map. Encounters retain
 that composition and district palette, replacing the detached battle frame
 with material cover, doors, hazards, terminals, objectives, full actor
-sprites, and a compact forecast strip. Matrix runs use an embodied circuit
-graph with linked, shape-coded nodes and a persistent operator/program rail.
+sprites, and a compact forecast strip. Matrix runs use an embodied,
+forward-perspective linkspace with large directional portals, visible ICE,
+node-family architecture, an optional topology overlay, and a persistent
+operator/program rail.
 Dialogue owns the complete 320×240 frame with a portrait-led identity block,
 prompt panel, response rows, and compact footer. Character and economy modes
 use the same full-frame visual language with purpose-built runner, loadout,

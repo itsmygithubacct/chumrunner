@@ -221,6 +221,10 @@
       "reason": "controller command-strip selection is reset when a payload is restored"
     },
     {
+      "field": "matrix_map_visible",
+      "reason": "the optional topology overlay is session presentation state and closes on restore"
+    },
+    {
       "field": "quit",
       "reason": "process exit intent is never carried into a restored session"
     },

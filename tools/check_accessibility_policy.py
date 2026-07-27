@@ -343,7 +343,7 @@ def validate(
             "GAME_BATTLE_SPEED_FAST",
             "game_accessibility_reset_text(game)",
             "GAME_TACTICAL_ASSIST_QUICK",
-            "result.transient_fields = 32",
+            "result.transient_fields = 33",
         ),
         "accessibility game behavior",
     )

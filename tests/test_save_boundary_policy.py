@@ -51,9 +51,9 @@ class SaveBoundaryPolicyTests(unittest.TestCase):
             self.validate(),
             {
                 "format_version": 15,
-                "state_fields": 144,
+                "state_fields": 145,
                 "persistent_state_fields": 112,
-                "transient_state_fields": 32,
+                "transient_state_fields": 33,
                 "state_categories": 8,
                 "nested_fields": 72,
                 "mode_boundaries": 13,
@@ -73,7 +73,7 @@ class SaveBoundaryPolicyTests(unittest.TestCase):
         self.assertEqual(len(persistent), len(set(persistent)))
         self.assertEqual(len(transient), len(set(transient)))
         self.assertFalse(set(persistent) & set(transient))
-        self.assertEqual(len(persistent) + len(transient), 135)
+        self.assertEqual(len(persistent) + len(transient), 136)
 
     def test_rejects_an_unclassified_game_state_field(self) -> None:
         changed = self.header.replace(
@@ -113,6 +113,19 @@ class SaveBoundaryPolicyTests(unittest.TestCase):
             ValueError, "game_state field is not encoded: player_facing"
         ):
             self.validate(policy)
+
+    def test_rejects_missing_matrix_map_reset(self) -> None:
+        changed = self.game_source.replace(
+            "    game->input_command_cursor = 0;\n"
+            "    game->matrix_map_visible = 0;\n",
+            "    game->input_command_cursor = 0;\n",
+            1,
+        )
+        self.assertNotEqual(changed, self.game_source)
+        with self.assertRaisesRegex(
+            ValueError, "Matrix topology overlay is not reset"
+        ):
+            self.validate(game_source=changed)
 
 
 if __name__ == "__main__":

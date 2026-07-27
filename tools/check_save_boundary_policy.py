@@ -337,6 +337,8 @@ def validate(
     )
     if "clear_special_feedback(game);" not in normalizer:
         fail("special feedback is not reset at the save boundary")
+    if "game->matrix_map_visible = 0;" not in normalizer:
+        fail("Matrix topology overlay is not reset at the save boundary")
 
     nested_policy = require_exact_keys(
         root["nested_structs"], set(NESTED_STRUCTS), "nested_structs"

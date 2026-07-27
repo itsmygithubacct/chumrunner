@@ -8221,6 +8221,7 @@ static void leave_matrix(game_state *game, const char *message)
                  GAME_MODE_ENCOUNTER : GAME_MODE_WORLD;
     game->matrix_ap = matrix_ap_max(game);
     game->matrix_blocked = 0;
+    game->matrix_map_visible = 0;
     game->matrix_shield = 0;
     set_message(game, message);
 }
@@ -8506,6 +8507,7 @@ game_event game_enter_matrix(game_state *game)
     game->matrix_ice_hp = 0;
     game->matrix_ice_id = -1;
     game->matrix_blocked = 0;
+    game->matrix_map_visible = 0;
     game->matrix_shield = 0;
     game->matrix_mapped_low = 0u;
     game->matrix_mapped_high = 0u;
@@ -8609,6 +8611,19 @@ game_event game_matrix_program_select(game_state *game, int direction)
         return GAME_EVENT_CONFIRM;
     }
     return GAME_EVENT_NONE;
+}
+
+game_event game_matrix_toggle_map(game_state *game)
+{
+    if (!game || game->mode != GAME_MODE_MATRIX)
+        return GAME_EVENT_NONE;
+    game->matrix_map_visible = game->matrix_map_visible == 0 ? 1 : 0;
+    set_message(
+        game,
+        game->matrix_map_visible != 0 ?
+        "Topology overlay opened; movement and programs remain live." :
+        "Topology overlay closed; perspective link view restored.");
+    return GAME_EVENT_CONFIRM;
 }
 
 game_event game_matrix_load_program(game_state *game, chum_program program_id)
@@ -9328,7 +9343,9 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
         (game->input_prompt_device < GAME_PROMPT_KEYBOARD ||
          game->input_prompt_device > GAME_PROMPT_CONTROLLER ||
          game->input_command_cursor < 0 ||
-         game->input_command_cursor > 63))
+         game->input_command_cursor > 63 ||
+         game->matrix_map_visible < 0 ||
+         game->matrix_map_visible > 1))
         message = "transient input state is invalid";
     if (!message && !game_content_validate(NULL, 0u))
         message = "compiled content is invalid";
@@ -19410,6 +19427,7 @@ static void normalize_save_boundary_transients(game_state *game)
     game->accessibility_text_ticks = 0u;
     game->input_prompt_device = GAME_PROMPT_KEYBOARD;
     game->input_command_cursor = 0;
+    game->matrix_map_visible = 0;
     game->quit = false;
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
         int runner_id = game->crew_runner_ids[index];
@@ -19825,6 +19843,8 @@ bool game_save_boundary_selftest(char *error, size_t error_size,
         } else if (mode == GAME_MODE_CINEMATIC) {
             game.cinematic_skip_held = 1;
             game.cinematic_skip_ticks = 3;
+        } else if (mode == GAME_MODE_MATRIX) {
+            game.matrix_map_visible = 1;
         }
         if (!save_boundary_round_trip(
                 &game, mode, "mode", boundary,
@@ -19901,7 +19921,7 @@ bool game_save_boundary_selftest(char *error, size_t error_size,
         result.matrix_trace_stages++;
     }
 
-    result.transient_fields = 32;
+    result.transient_fields = 33;
     if (report) *report = result;
     if (error && error_size) error[0] = '\0';
     return true;

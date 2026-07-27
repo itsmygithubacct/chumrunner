@@ -93,7 +93,7 @@ RENDERS = [
         "id": "cooldown",
         "width": 960,
         "height": 540,
-        "crc32": "eba344b6",
+        "crc32": "c8d55cc9",
     },
 ]
 AUDIO_CUES = [
@@ -133,7 +133,7 @@ TRANSIENT = {
     "save_version": 15,
     "save_bytes": 4096,
     "new_wire_fields": 0,
-    "save_boundary_transients": 32,
+    "save_boundary_transients": 33,
 }
 NATIVE = {
     "function": "game_special_feedback_selftest",
@@ -164,7 +164,7 @@ HASH_MACROS = {
     "GAME_EXPECTED_SPELL_RESIST_RENDER_CRC": "e2d51775",
     "GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC": "280d69e5",
     "GAME_EXPECTED_CYBERWARE_RENDER_CRC": "d7e20a14",
-    "GAME_EXPECTED_COOLDOWN_RENDER_CRC": "eba344b6",
+    "GAME_EXPECTED_COOLDOWN_RENDER_CRC": "c8d55cc9",
 }
 
 
@@ -394,7 +394,7 @@ def validate(
         (
             "game->special_feedback.ticks - presentation_step",
             "special_feedback_valid(game)",
-            "result.transient_fields = 32;",
+            "result.transient_fields = 33;",
             "result.render_fixtures = 5;",
         ),
         "special feedback lifecycle",
