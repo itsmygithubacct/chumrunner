@@ -27,9 +27,9 @@
     "camera_and_party_use_subcell_position": true
   },
   "restore": {
-    "current_save_version": 16,
-    "previous_save_version": 15,
-    "previous_position": "cell-center-facing-down",
+    "current_save_version": 17,
+    "previous_save_version": 16,
+    "previous_position": "continuous-position-preserved",
     "held_input": "transient-reset-zero"
   },
   "replay": {

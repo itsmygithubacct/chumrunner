@@ -55,8 +55,8 @@ private directory. It checks exact directory/file permissions, bounded-log
 grammar, loading a valid save beside an incomplete atomic-write temporary,
 SIGTERM followed by an exact durable reload, invariants after every update,
 four canonical codec round trips, and two atomic disk round trips. The locked
-result is 3,784 world updates, 32,216 encounter updates, 68 mode transitions,
-and CRC `37425a27`.
+result is 5,079 world updates, 30,921 encounter updates, 167 mode transitions,
+and CRC `d7e1e13f`.
 
 `make test-package` additionally:
 

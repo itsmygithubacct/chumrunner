@@ -342,7 +342,8 @@ def validate(
         "supplier cadence runtime",
     )
     pressure_body = function_body(
-        game_source, "static game_event escape_encounter("
+        game_source,
+        "static game_event escape_encounter(game_state *game)\n{",
     )
     require_tokens(
         pressure_body,

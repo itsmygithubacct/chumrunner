@@ -27,13 +27,13 @@ ROOT_KEYS = {
     "archive_support",
 }
 PAYLOAD = {
-    "current_version": 16,
+    "current_version": 17,
     "payload_bytes": 4096,
     "state_bytes": 3872,
     "mutation_seed": "4352554d",
     "mutations": 65536,
-    "accepted": 21472,
-    "rejected": 44064,
+    "accepted": 21488,
+    "rejected": 44048,
     "length_cases": 4098,
     "length_accepted": 1,
 }
@@ -51,8 +51,8 @@ DURABLE_RECORD = {
     "filename": "save-corruption.save",
     "file_mode": "0600",
     "save_sha256": (
-        "46924e4beaff7296789680129b35fe282"
-        "70c7fe515ba1de1ea796bb32c3382dd"
+        "d9d2146884360c71b3aafb09bbdcd9b7"
+        "acc6f36d74392df17b9a7ab387e0f284"
     ),
 }
 TRANSACTIONALITY = {
@@ -66,7 +66,7 @@ TRANSACTIONALITY = {
 DETERMINISM = {
     "native_replays": 2,
     "archive_replays": 1,
-    "crc32": "14d5ef80",
+    "crc32": "c2014a66",
     "package_prefix": "chumrunner-0.65.0",
 }
 ARCHIVE_SUPPORT = [
@@ -230,8 +230,8 @@ def validate(
     require_tokens(
         game_source,
         (
-            "#define GAME_SAVE_VERSION UINT32_C(16)",
-            "#define GAME_V16_STATE_BYTES 3872u",
+            "#define GAME_SAVE_VERSION UINT32_C(17)",
+            "#define GAME_V17_STATE_BYTES 3872u",
             "game_state restored;",
             "*game = restored;",
         ),
@@ -286,11 +286,11 @@ def validate(
         (
             "# Corrupted-save recovery",
             "65,536",
-            "21,472",
-            "44,064",
+            "21,488",
+            "44,048",
             "32,896",
             "4,112 truncated",
-            "`14d5ef80`",
+            "`c2014a66`",
             DURABLE_RECORD["save_sha256"],
         ),
         "save-corruption guide",

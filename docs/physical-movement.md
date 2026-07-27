@@ -23,12 +23,14 @@ travel, facility-awareness, prompt, encounter, and campaign-time rules once.
 The renderer, party formation, occlusion tests, and scrolling camera consume
 the same subcell position. The actor and camera therefore move together
 between cell centers while depth ordering remains tied to the actors' feet.
-Physical encounters intentionally retain their action-point movement model;
-this contract governs real-time world traversal.
+Live physical encounters reuse this fixed-point clock and spend one action
+point whenever the active runner crosses an authored cell. Their additional
+rules are documented in `docs/same-world-encounters.md`.
 
 ## Save and restore
 
-Version-16 saves preserve the logical cell, subcell offsets, and facing.
+Version-17 and version-16 saves preserve the logical cell, subcell offsets,
+and facing.
 Keyboard or controller intent is session input and is cleared at the save
 boundary. Version-15 and earlier saves have no subcell record, so migration
 places the party at the stored cell center facing down. Re-encoding either

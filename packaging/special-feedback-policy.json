@@ -90,25 +90,25 @@
         "id": "spell",
         "width": 960,
         "height": 540,
-        "crc32": "1d17031b"
+        "crc32": "3ecd6fcd"
       },
       {
         "id": "spell-resisted",
         "width": 960,
         "height": 540,
-        "crc32": "efb1394b"
+        "crc32": "bbda30c3"
       },
       {
         "id": "spell-reduced",
         "width": 960,
         "height": 540,
-        "crc32": "3fdd9c40"
+        "crc32": "71232c66"
       },
       {
         "id": "cyberware",
         "width": 960,
         "height": 540,
-        "crc32": "da86242a"
+        "crc32": "f1008da9"
       },
       {
         "id": "cooldown",
@@ -156,7 +156,7 @@
   },
   "transient_contract": {
     "ticks": 18,
-    "save_version": 16,
+    "save_version": 17,
     "save_bytes": 4096,
     "new_wire_fields": 0,
     "save_boundary_transients": 33

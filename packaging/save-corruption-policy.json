@@ -3,13 +3,13 @@
   "gate_id": "full-parity-save-corruption",
   "contract": "chumrunner-save-corruption-v1",
   "payload": {
-    "current_version": 16,
+    "current_version": 17,
     "payload_bytes": 4096,
     "state_bytes": 3872,
     "mutation_seed": "4352554d",
     "mutations": 65536,
-    "accepted": 21472,
-    "rejected": 44064,
+    "accepted": 21488,
+    "rejected": 44048,
     "length_cases": 4098,
     "length_accepted": 1
   },
@@ -26,7 +26,7 @@
     "application_directory_mode": "0700",
     "filename": "save-corruption.save",
     "file_mode": "0600",
-    "save_sha256": "46924e4beaff7296789680129b35fe28270c7fe515ba1de1ea796bb32c3382dd"
+    "save_sha256": "d9d2146884360c71b3aafb09bbdcd9b7acc6f36d74392df17b9a7ab387e0f284"
   },
   "transactionality": {
     "rejected_payload_preserves_destination": true,
@@ -39,7 +39,7 @@
   "determinism": {
     "native_replays": 2,
     "archive_replays": 1,
-    "crc32": "14d5ef80",
+    "crc32": "c2014a66",
     "package_prefix": "chumrunner-0.65.0"
   },
   "archive_support": [

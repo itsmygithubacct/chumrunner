@@ -161,7 +161,7 @@ ACCESS_LOCKS = (
     "lost-inventory",
 )
 SAVE_CONTRACT = {
-    "version": 16,
+    "version": 17,
     "bytes": 4096,
     "runner_state_encoding": "existing-int32",
     "configuration_encoding": "consequence-flags-bit-31",
@@ -317,7 +317,7 @@ def validate(
         root["save_contract"], set(SAVE_CONTRACT), "save_contract"
     )
     if save_contract != SAVE_CONTRACT:
-        fail("save_contract differs from the locked v16 encoding")
+        fail("save_contract differs from the locked v17 encoding")
     native = exact_object(
         root["native_test"], set(NATIVE_TEST), "native_test"
     )
@@ -387,7 +387,8 @@ def validate(
             fail(f"runner recovery quote is missing: {token}")
 
     escape = function_body(
-        game_source, "static game_event escape_encounter("
+        game_source,
+        "static game_event escape_encounter(game_state *game)\n{",
     )
     for token in (
         "CHUM_RUNNER_INCAPACITATED",
@@ -467,11 +468,11 @@ def validate(
     for token in (
         "game->consequence_flags",
         "(int)member->runner_state",
-        "GAME_SAVE_VERSION UINT32_C(16)",
+        "GAME_SAVE_VERSION UINT32_C(17)",
     ):
-        if token == "GAME_SAVE_VERSION UINT32_C(16)":
-            if "#define GAME_SAVE_VERSION UINT32_C(16)" not in game_source:
-                fail("v16 save version changed")
+        if token == "GAME_SAVE_VERSION UINT32_C(17)":
+            if "#define GAME_SAVE_VERSION UINT32_C(17)" not in game_source:
+                fail("v17 save version changed")
         elif token not in encode:
             fail(f"roster save encoding is missing: {token}")
 

@@ -344,7 +344,7 @@ def validate(
         "game_settle_runner_payroll(",
         "game_deck_upgrade(",
         "GAME_EXPECTED_ECONOMY_CRC UINT32_C(0x0c9af8d4)",
-        "GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x9694067b)",
+        "GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0xfc97577e)",
     ):
         if token not in header:
             fail(f"campaign economy header contract is missing: {token}")

@@ -66,15 +66,15 @@
       "updates": 36000,
       "simulated_seconds": 1200,
       "checks": "0000003f",
-      "world_updates": 3784,
-      "encounter_updates": 32216,
+      "world_updates": 5079,
+      "encounter_updates": 30921,
       "matrix_updates": 0,
       "other_updates": 0,
-      "mode_transitions": 68,
+      "mode_transitions": 167,
       "save_roundtrips": 4,
       "durable_saves": 2,
       "log_records": 4,
-      "crc32": "37425a27"
+      "crc32": "d7e1e13f"
     },
     "clean_install_commands": [
       {
@@ -91,7 +91,7 @@
         ],
         "required_output": [
           "PASS selftest",
-          "hash=caedafb4"
+          "hash=da90be1e"
         ]
       },
       {
@@ -118,7 +118,7 @@
         ],
         "required_output": [
           "PASS campaign-routes",
-          "aggregate=b4b1bbfa"
+          "aggregate=970e8ad5"
         ]
       },
       {
@@ -131,7 +131,7 @@
           "checks=0000003f",
           "updates=36000",
           "seconds=1200",
-          "hash=37425a27"
+          "hash=d7e1e13f"
         ]
       }
     ],

@@ -436,7 +436,7 @@ def validate(
         ),
         "controller input CLI",
     )
-    if render_source.count("controller_prompts(game)") != 15:
+    if render_source.count("controller_prompts(game)") != 16:
         fail("controller prompt branches do not cover all 13 modes")
     require_tokens(
         render_source,

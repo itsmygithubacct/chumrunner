@@ -59,7 +59,7 @@ make test-campaign-cadence
 The native replay checks eight phase boundaries, every supplier while open,
 all three bounded suppliers while closed, day-versus-night withdrawal cost,
 eight phase/direction fare quotes, an actual night transit purchase, an atomic
-closed-supplier rejection, and four canonical version-16 save round trips.
+closed-supplier rejection, and four canonical version-17 save round trips.
 It runs before graphics initialization and is repeated under distinct process
 markers by `packaging/campaign-cadence-policy.json`.
 

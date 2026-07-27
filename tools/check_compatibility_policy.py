@@ -41,7 +41,7 @@ EXPECTED_GROUPS = (
     "cinematics",
 )
 EXPECTED_POLICY_FINGERPRINT = (
-    "48ff6dce8c58756991408c850e6b256d263d7d9dfbe680bfd9ab44b3b2bd933d"
+    "da19409dc885dd2f145e030da4614811befe8e12c8a1d32bac776aabe9788ac7"
 )
 CONTENT_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 

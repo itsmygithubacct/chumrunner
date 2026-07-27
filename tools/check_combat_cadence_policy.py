@@ -349,7 +349,7 @@ def validate(
         (
             '"PAUSE R%d AP%d ALERT %s NOISE %d"',
             '"LIVE R%d %02u AP%d ALERT %s NOISE %d"',
-            '"MOVE WASD FIRE ENTER T PAUSE 6 TARGET"',
+            '"WASD MOVE TO EXIT  ENTER FIRE  T PAUSE"',
             "game->combat_cadence_ticks /",
             "CHUM_COMBAT_CADENCE_TICKS",
         ),

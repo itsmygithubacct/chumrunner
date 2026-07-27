@@ -70,24 +70,24 @@ REDUCED = {
     "modes": 2,
 }
 RENDERS = [
-    {"id": "spell", "width": 960, "height": 540, "crc32": "1d17031b"},
+    {"id": "spell", "width": 960, "height": 540, "crc32": "3ecd6fcd"},
     {
         "id": "spell-resisted",
         "width": 960,
         "height": 540,
-        "crc32": "efb1394b",
+        "crc32": "bbda30c3",
     },
     {
         "id": "spell-reduced",
         "width": 960,
         "height": 540,
-        "crc32": "3fdd9c40",
+        "crc32": "71232c66",
     },
     {
         "id": "cyberware",
         "width": 960,
         "height": 540,
-        "crc32": "da86242a",
+        "crc32": "f1008da9",
     },
     {
         "id": "cooldown",
@@ -130,7 +130,7 @@ AUDIO_CUES = [
 ]
 TRANSIENT = {
     "ticks": 18,
-    "save_version": 16,
+    "save_version": 17,
     "save_bytes": 4096,
     "new_wire_fields": 0,
     "save_boundary_transients": 33,
@@ -160,10 +160,10 @@ SUPPORT_PATHS = (
     "packaging/special-feedback-policy.json",
 )
 HASH_MACROS = {
-    "GAME_EXPECTED_SPELL_RENDER_CRC": "1d17031b",
-    "GAME_EXPECTED_SPELL_RESIST_RENDER_CRC": "efb1394b",
-    "GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC": "3fdd9c40",
-    "GAME_EXPECTED_CYBERWARE_RENDER_CRC": "da86242a",
+    "GAME_EXPECTED_SPELL_RENDER_CRC": "3ecd6fcd",
+    "GAME_EXPECTED_SPELL_RESIST_RENDER_CRC": "bbda30c3",
+    "GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC": "71232c66",
+    "GAME_EXPECTED_CYBERWARE_RENDER_CRC": "f1008da9",
     "GAME_EXPECTED_COOLDOWN_RENDER_CRC": "c8d55cc9",
 }
 
@@ -414,11 +414,11 @@ def validate(
             '"APPLY"',
             '"WAIT"',
             '"ARMED"',
-            'text_at(canvas, ui_view, source_x - 2.0f, source_y - 4.0f,\n'
+            'text_at(canvas, world_view, source_x - 2.0f, source_y - 4.0f,\n'
             '                    "*",',
-            'text_at(canvas, ui_view, source_x - 2.0f, source_y - 4.0f,\n'
+            'text_at(canvas, world_view, source_x - 2.0f, source_y - 4.0f,\n'
             '                    "#",',
-            'text_at(canvas, ui_view, source_x - 2.0f, source_y - 4.0f,\n'
+            'text_at(canvas, world_view, source_x - 2.0f, source_y - 4.0f,\n'
             '                    "@",',
             "if (!reduced && have_source)",
             "if (!reduced)",

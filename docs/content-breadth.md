@@ -59,7 +59,7 @@ behavior.
 
 All nineteen district-discovery paths are replayed before every contact is
 checked at and immediately below their willingness threshold, for 62
-availability routes. A canonical v16 round trip preserves all 31 reputation
+availability routes. A canonical v17 round trip preserves all 31 reputation
 entries and the complete ten-runner roster, while golden v13 and v14 fixtures
 prove that released layouts migrate without shifting and appended records
 begin in their authored default state.

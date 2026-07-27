@@ -17,6 +17,8 @@
 static kittyts_session terminal_session;
 static bool physical_movement_input_selftest(
     int *keyboard_routes, int *controller_routes);
+static bool same_world_encounter_input_selftest(
+    int *keyboard_routes, int *controller_routes);
 
 static bool event_letter(const kittykb_event *event, char lower)
 {
@@ -242,6 +244,39 @@ static int physical_movement_test(void)
     return EXIT_SUCCESS;
 }
 
+static int same_world_encounter_test(void)
+{
+    char error[192];
+    chum_same_world_encounter_report report = {0};
+    if (!game_same_world_encounter_selftest(
+            error, sizeof error, &report)) {
+        (void)fprintf(
+            stderr, "FAIL same-world encounter: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (!same_world_encounter_input_selftest(
+            &report.keyboard_routes,
+            &report.controller_routes)) {
+        (void)fprintf(
+            stderr,
+            "FAIL same-world encounter: semantic keyboard/controller route\n");
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS same-world-encounter hz=%d grid=%dx%d "
+        "origin=%d held=%d footprint=%d semantics=%d "
+        "interpolation=%d retreats=%d continuity=%d migrations=%d "
+        "deterministic=%d roundtrips=%d keyboard=%d controller=%d\n",
+        report.update_hz, report.columns, report.rows,
+        report.origin_checks, report.held_input_checks,
+        report.footprint_checks, report.world_semantic_checks,
+        report.interpolation_checks, report.retreat_checks,
+        report.continuity_checks, report.migration_checks,
+        report.deterministic_pairs, report.canonical_roundtrips,
+        report.keyboard_routes, report.controller_routes);
+    return EXIT_SUCCESS;
+}
+
 static int run_resolution_test(void)
 {
     char error[192];
@@ -424,7 +459,7 @@ static int infiltration_test(void)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS infiltration routes=5 origins=4 enemy-turns=1000 save=v16\n");
+        "PASS infiltration routes=5 origins=4 enemy-turns=1000 save=v17\n");
     return EXIT_SUCCESS;
 }
 
@@ -479,7 +514,7 @@ static int special_test(void)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS special cyber-capacity=6 spell-roles=6 shared-routes=4 save=v16\n");
+        "PASS special cyber-capacity=6 spell-roles=6 shared-routes=4 save=v17\n");
     return EXIT_SUCCESS;
 }
 
@@ -566,7 +601,7 @@ static int matrix_test(void)
     }
     (void)printf(
         "PASS matrix decks=3 programs=12 roles=5 ice=5 objectives=8 "
-        "generated=10000 save=v16\n");
+        "generated=10000 save=v17\n");
     return EXIT_SUCCESS;
 }
 
@@ -579,8 +614,8 @@ static int dialogue_test(void)
     }
     (void)printf(
         "PASS dialogue story-routes=12 finale-routes=4 conditions=4 "
-        "callbacks=v11-v16 districts=revisited+unlocked+vault "
-        "knowledge=contact+map save=v16\n");
+        "callbacks=v11-v17 districts=revisited+unlocked+vault "
+        "knowledge=contact+map save=v17\n");
     return EXIT_SUCCESS;
 }
 
@@ -596,7 +631,7 @@ static int save_boundary_test(void)
     (void)printf(
         "PASS save-boundaries modes=%d mission-phases=%d "
         "contract-states=%d alerts=%d trace-stages=%d "
-        "transient=%d save=v16\n",
+        "transient=%d save=v17\n",
         report.modes, report.mission_phases, report.contract_states,
         report.alert_levels, report.matrix_trace_stages,
         report.transient_fields);
@@ -750,7 +785,7 @@ static int inventory_ownership_test(void)
     (void)printf(
         "PASS inventory-ownership runners=%d families=%d "
         "capacity-rejections=%d transfers=%d equip-checks=%d "
-        "roundtrips=%d save=v16\n",
+        "roundtrips=%d save=v17\n",
         report.runners, report.ownership_families,
         report.capacity_rejections, report.transfer_checks,
         report.equip_checks, report.roundtrips);
@@ -770,7 +805,7 @@ static int stash_lifecycle_test(void)
     (void)printf(
         "PASS stash-lifecycle domains=%d states=%d preserved=%d "
         "accessible=%d locked=%d transfers=%d protected=%d "
-        "migrations=%d roundtrips=%d save=v16\n",
+        "migrations=%d roundtrips=%d save=v17\n",
         report.storage_domains, report.lifecycle_states,
         report.ownership_preservations, report.accessible_states,
         report.locked_states, report.transfer_checks,
@@ -1278,16 +1313,21 @@ static int render_test(const char *path)
     game.target_enemy = 0;
     game.active_crew = 0;
     game.action_points = 1;
-    game.crew[0].battle_x = 1;
-    game.crew[0].battle_y = 3;
-    game.crew[1].battle_x = 1;
+    game.player_x = 10;
+    game.player_y = 5;
+    game.player_offset_x = 0;
+    game.player_offset_y = 0;
+    game.crew[0].battle_x = 10;
+    game.crew[0].battle_y = 5;
+    game.crew[1].battle_x = 8;
     game.crew[1].battle_y = 5;
-    game.crew[2].battle_x = 1;
-    game.crew[2].battle_y = 6;
+    game.crew[2].battle_x = 7;
+    game.crew[2].battle_y = 5;
     game.crew_posture[1] = CHUM_POSTURE_HOLD;
     game.crew_posture[2] = CHUM_POSTURE_HOLD;
-    game.enemies[0].x = 7;
-    game.enemies[0].y = 3;
+    game.enemies[0].archetype = 0;
+    game.enemies[0].x = 14;
+    game.enemies[0].y = 5;
     if (game_tactical_action(&game, CHUM_ACTION_COVER) == GAME_EVENT_NONE ||
         game.enemy_attack_ticks != CHUM_ENEMY_ATTACK_TICKS ||
         !game_render(&renderer, &game)) {
@@ -1331,10 +1371,14 @@ static int render_test(const char *path)
     game.target_enemy = 0;
     game.active_crew = 0;
     game.action_points = 2;
-    game.crew[0].battle_x = 1;
-    game.crew[0].battle_y = 3;
-    game.enemies[0].x = 2;
-    game.enemies[0].y = 3;
+    game.player_x = 10;
+    game.player_y = 5;
+    game.player_offset_x = 0;
+    game.player_offset_y = 0;
+    game.crew[0].battle_x = 10;
+    game.crew[0].battle_y = 5;
+    game.enemies[0].x = 11;
+    game.enemies[0].y = 5;
     game.enemies[0].hp = 200;
     game.enemies[0].max_hp = 200;
     if (game_tactical_action(&game, CHUM_ACTION_MELEE) !=
@@ -1363,10 +1407,14 @@ static int render_test(const char *path)
     game.enemy_count = 1;
     game.target_enemy = 0;
     game.active_crew = 0;
-    game.crew[0].battle_x = 1;
-    game.crew[0].battle_y = 3;
-    game.enemies[0].x = 4;
-    game.enemies[0].y = 3;
+    game.player_x = 10;
+    game.player_y = 5;
+    game.player_offset_x = 0;
+    game.player_offset_y = 0;
+    game.crew[0].battle_x = 10;
+    game.crew[0].battle_y = 5;
+    game.enemies[0].x = 13;
+    game.enemies[0].y = 5;
     game.special_feedback = (chum_special_feedback){
         CHUM_SPECIAL_FEEDBACK_SPELL,
         CHUM_SPECIAL_APPLIED,
@@ -1902,7 +1950,7 @@ static int fixture_test(const char *directory)
         "save-v1.hex", "save-v2.hex", "save-v3.hex", "save-v4.hex",
         "save-v5.hex", "save-v6.hex", "save-v7.hex", "save-v8.hex",
         "save-v9.hex", "save-v10.hex", "save-v11.hex", "save-v12.hex",
-        "save-v13.hex", "save-v14.hex", "save-v15.hex"
+        "save-v13.hex", "save-v14.hex", "save-v15.hex", "save-v16.hex"
     };
     uint8_t bytes[GAME_SAVE_BYTES];
     char path[512];
@@ -2003,15 +2051,22 @@ static int fixture_test(const char *directory)
                               game.reputation != 4 ||
                               game.player_offset_x != 0 ||
                               game.player_offset_y != 0 ||
-                              game.player_facing != GAME_PLAYER_DOWN))) {
+                              game.player_facing != GAME_PLAYER_DOWN)) ||
+            (index == 15u && (size != GAME_SAVE_BYTES ||
+                              game.credits != 207 ||
+                              game.reputation != 4 ||
+                              game.encounter_crew_offset_x[0] != 0 ||
+                              game.encounter_crew_offset_y[0] != 0 ||
+                              game.encounter_enemy_offset_x[0] != 0 ||
+                              game.encounter_enemy_offset_y[0] != 0))) {
             (void)fprintf(stderr, "FAIL fixture values: %s\n", path);
             return EXIT_FAILURE;
         }
     }
     (void)printf(
         "PASS fixtures game=%s "
-        "versions=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 "
-        "migrate-to=16\n",
+        "versions=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16 "
+        "migrate-to=17\n",
                  GAME_PROFILE.id);
     return EXIT_SUCCESS;
 }
@@ -2726,7 +2781,9 @@ static void handle_input_action(
                 GAME_PROMPT_CONTROLLER : GAME_PROMPT_KEYBOARD);
         if (release)
             (void)game_set_movement_input(game, dx, dy, false);
-        if (game->mode == GAME_MODE_WORLD) {
+        if (game->mode == GAME_MODE_WORLD ||
+            (game->mode == GAME_MODE_ENCOUNTER &&
+             !game->combat_paused)) {
             if (!release)
                 (void)game_set_movement_input(game, dx, dy, true);
             return;
@@ -2836,6 +2893,128 @@ static bool physical_movement_input_selftest(
         stopped_x - start_x != CHUM_WORLD_MOVE_SPEED * 3 ||
         game_player_world_position_x(&game) != stopped_x ||
         game.movement_held != 0)
+        goto failure;
+    controller++;
+
+    gamepad.value = 12000;
+    count = kittyin_action_map_gamepad(
+        &input.actions, &gamepad,
+        actions, GAME_INPUT_EVENT_CAPACITY);
+    handle_input_actions(
+        &input, actions, count, &game, NULL, NULL, false);
+    count = game_input_release_all(
+        &input, actions, GAME_INPUT_EVENT_CAPACITY);
+    handle_input_actions(
+        &input, actions, count, &game, NULL, NULL, false);
+    if (game.movement_held != 0) goto failure;
+    controller++;
+
+    game_input_shutdown(&input);
+    if (keyboard_routes) *keyboard_routes = keyboard;
+    if (controller_routes) *controller_routes = controller;
+    return keyboard == 1 && controller == 2;
+
+failure:
+    game_input_shutdown(&input);
+    return false;
+}
+
+static bool setup_input_encounter(game_state *game)
+{
+    if (!game) return false;
+    game_init(game);
+    game->area_id = 0;
+    game->player_x = 10;
+    game->player_y = 5;
+    game->player_offset_x = 0;
+    game->player_offset_y = 0;
+    game->player_facing = GAME_PLAYER_RIGHT;
+    return game_begin_encounter(game) == GAME_EVENT_ENCOUNTER;
+}
+
+static bool same_world_encounter_input_selftest(
+    int *keyboard_routes, int *controller_routes)
+{
+    game_input input;
+    game_state game;
+    kittyin_action_event actions[GAME_INPUT_EVENT_CAPACITY];
+    kittykb_event key = {0};
+    kittyin_gamepad_event gamepad = {0};
+    size_t count;
+    int active;
+    int start_x;
+    int stopped_x;
+    int keyboard = 0;
+    int controller = 0;
+
+    if (!game_input_init(&input)) return false;
+    if (!setup_input_encounter(&game)) goto failure;
+    active = game.active_crew;
+    start_x = game_crew_encounter_position_x(&game, active);
+    key.key = 'd';
+    key.shifted_key = 'd';
+    key.base_layout_key = 'd';
+    key.action = KITTYKB_ACTION_PRESS;
+    count = game_input_key(
+        &input, &key, actions, GAME_INPUT_EVENT_CAPACITY);
+    handle_input_actions(
+        &input, actions, count, &game, NULL, NULL, false);
+    if (count != 1u || game.movement_held == 0 ||
+        game.input_prompt_device != GAME_PROMPT_KEYBOARD)
+        goto failure;
+    game_update(&game);
+    game_update(&game);
+    game_update(&game);
+    key.action = KITTYKB_ACTION_RELEASE;
+    count = game_input_key(
+        &input, &key, actions, GAME_INPUT_EVENT_CAPACITY);
+    handle_input_actions(
+        &input, actions, count, &game, NULL, NULL, false);
+    stopped_x = game_crew_encounter_position_x(&game, active);
+    game_update(&game);
+    if (count != 1u ||
+        stopped_x - start_x != CHUM_WORLD_MOVE_SPEED * 3 ||
+        game_crew_encounter_position_x(&game, active) != stopped_x ||
+        game.movement_held != 0 ||
+        game.mode != GAME_MODE_ENCOUNTER)
+        goto failure;
+    keyboard++;
+
+    if (!setup_input_encounter(&game)) goto failure;
+    active = game.active_crew;
+    start_x = game_crew_encounter_position_x(&game, active);
+    gamepad.kind = KITTYIN_GAMEPAD_CONNECTED;
+    gamepad.gamepad = 0u;
+    (void)kittyin_action_map_gamepad(
+        &input.actions, &gamepad,
+        actions, GAME_INPUT_EVENT_CAPACITY);
+    gamepad.kind = KITTYIN_GAMEPAD_AXIS;
+    gamepad.control = 0u;
+    gamepad.value = 12000;
+    count = kittyin_action_map_gamepad(
+        &input.actions, &gamepad,
+        actions, GAME_INPUT_EVENT_CAPACITY);
+    handle_input_actions(
+        &input, actions, count, &game, NULL, NULL, false);
+    if (count != 1u || game.movement_held == 0 ||
+        game.input_prompt_device != GAME_PROMPT_CONTROLLER)
+        goto failure;
+    game_update(&game);
+    game_update(&game);
+    game_update(&game);
+    gamepad.value = 0;
+    count = kittyin_action_map_gamepad(
+        &input.actions, &gamepad,
+        actions, GAME_INPUT_EVENT_CAPACITY);
+    handle_input_actions(
+        &input, actions, count, &game, NULL, NULL, false);
+    stopped_x = game_crew_encounter_position_x(&game, active);
+    game_update(&game);
+    if (count != 1u ||
+        stopped_x - start_x != CHUM_WORLD_MOVE_SPEED * 3 ||
+        game_crew_encounter_position_x(&game, active) != stopped_x ||
+        game.movement_held != 0 ||
+        game.mode != GAME_MODE_ENCOUNTER)
         goto failure;
     controller++;
 
@@ -5334,6 +5513,7 @@ static void usage(const char *program)
         "--campaign-cadence-test | "
         "--combat-cadence-test | "
         "--physical-movement-test | "
+        "--same-world-encounter-test | "
         "--run-resolution-test | "
         "--runner-ai-test | "
         "--character-sheet-test | "
@@ -5392,6 +5572,9 @@ int main(int argc, char **argv)
     if (argc == 2 &&
         strcmp(argv[1], "--physical-movement-test") == 0)
         return physical_movement_test();
+    if (argc == 2 &&
+        strcmp(argv[1], "--same-world-encounter-test") == 0)
+        return same_world_encounter_test();
     if (argc == 2 &&
         strcmp(argv[1], "--run-resolution-test") == 0)
         return run_resolution_test();

@@ -11,7 +11,7 @@ seeded generated recruits.
 | Support | Follow | 90 | 6 | Withdraw when over tolerance and isolated |
 
 `P` still cycles the active runner's posture. That explicit player order is
-stored in the version-16 `crew_posture` fields. Profile defaults are
+stored in the version-17 `crew_posture` fields. Profile defaults are
 applied at initialization and when a facility resets crew orders; the other
 profile fields continue to guide any autonomous turn.
 
@@ -35,5 +35,5 @@ Run `./chumrunner --runner-ai-test` to execute the native replay. It compares
 authored, repeated, and generated decisions in the same battlefield state,
 expects Overwatch, Regroup, and Withdraw as three distinct specialty results,
 checks all risk and retreat policies, and canonically round-trips the existing
-4096-byte version-16 save. `make test-runner-ai` also audits the locked policy
+4096-byte version-17 save. `make test-runner-ai` also audits the locked policy
 in `packaging/runner-ai-policy.json`.

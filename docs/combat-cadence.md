@@ -50,7 +50,7 @@ make test-combat-cadence
 The native replay proves the 30 Hz runtime and 24-update deadline, an idle
 hostile phase, byte-identical simulations, pause and partial-window resume,
 both live and paused AP bridges, all three presentation-speed profiles, and a
-canonical version-16 save round trip. It runs before graphics initialization
+canonical version-17 save round trip. It runs before graphics initialization
 and is repeated under two distinct process environments.
 
 `packaging/combat-cadence-policy.json` locks the runtime, UI, input, save,

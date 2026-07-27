@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "format": {
-    "current_version": 16,
+    "current_version": 17,
     "payload_bytes": 4096,
     "state_bytes": 3872
   },
@@ -234,6 +234,22 @@
     {
       "field": "matrix_map_visible",
       "reason": "the optional topology overlay is session presentation state and closes on restore"
+    },
+    {
+      "field": "encounter_crew_offset_x",
+      "reason": "active-runner interpolation is derived from durable world position while companion interpolation settles on restore"
+    },
+    {
+      "field": "encounter_crew_offset_y",
+      "reason": "active-runner interpolation is derived from durable world position while companion interpolation settles on restore"
+    },
+    {
+      "field": "encounter_enemy_offset_x",
+      "reason": "hostile cell interpolation is presentation state and settles on restore"
+    },
+    {
+      "field": "encounter_enemy_offset_y",
+      "reason": "hostile cell interpolation is presentation state and settles on restore"
     },
     {
       "field": "quit",

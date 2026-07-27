@@ -128,7 +128,7 @@ EXPECTED_PROTECTED = [
     },
 ]
 EXPECTED_SAVE = {
-    "current_version": 16,
+    "current_version": 17,
     "payload_bytes": 4096,
     "legacy_version": 6,
     "legacy_shared_consumables": "preserved",
@@ -486,7 +486,7 @@ def validate(
             "failure_down_member(",
             "setup_infiltration_fixture(",
             "CHUM_PERMANENT_LOSS_FLAG",
-            "game_back(",
+            "escape_encounter(",
         ),
         "normal-action lifecycle transitions",
     )

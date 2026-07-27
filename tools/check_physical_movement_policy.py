@@ -82,9 +82,9 @@ EXPECTED_FOOTPRINT = {
 }
 EXPECTED_RULES = {key: True for key in RULE_KEYS}
 EXPECTED_RESTORE = {
-    "current_save_version": 16,
-    "previous_save_version": 15,
-    "previous_position": "cell-center-facing-down",
+    "current_save_version": 17,
+    "previous_save_version": 16,
+    "previous_position": "continuous-position-preserved",
     "held_input": "transient-reset-zero",
 }
 EXPECTED_REPLAY = {
@@ -370,7 +370,7 @@ def validate(
             "4,096 fixed units",
             "one map cell every eight updates",
             "feet-centered rectangular footprint",
-            "Version-16 saves",
+            "Version-17 and version-16 saves",
             "make test-physical-movement",
             "./chumrunner --physical-movement-test",
             "runs the replay directly",
@@ -386,7 +386,7 @@ def validate(
     transient = save_policy.get("transient_state")
     if (
         not isinstance(format_policy, dict)
-        or format_policy.get("current_version") != 16
+        or format_policy.get("current_version") != 17
     ):
         fail("save boundary policy omits movement save version")
     persistent_fields: set[object] = set()

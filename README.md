@@ -385,7 +385,7 @@ profiles finish all twelve story missions with 0, 7, and 21 optional contracts;
 the latter two cover all seven generated-run families through real world,
 physical, Matrix, extraction, and settlement paths, while the high profile
 plays all 21 templates. Each profile is replayed twice, compared byte for
-byte, and canonically round-tripped through v16 saves.
+byte, and canonically round-tripped through v17 saves.
 The exact route contract is documented in
 `docs/campaign-route-replays.md`.
 
@@ -394,7 +394,7 @@ day, dusk, and night. Supplier schedules can close or cross midnight, dusk and
 night raise transit fares, and withdrawing from an optional street encounter
 at night costs four additional credits. Story and generated contract balance
 is unchanged. `./chumrunner --campaign-cadence-test` checks every boundary,
-supplier window, fare profile, atomic purchase rejection, and version-16 save
+supplier window, fare profile, atomic purchase rejection, and version-17 save
 round trip before graphics initialization. The exact behavior and acceptance
 contract are in `docs/campaign-cadence.md`.
 
@@ -412,14 +412,14 @@ initialization. `make test-run-resolutions` also audits the contract in
 authored, repeated, and seeded-generated Vanguard, Operator, and Support
 profiles before graphics initialization. The replay expects three distinct
 decisions, exercises every risk and retreat policy, and canonically
-round-trips the version-16 posture fields. `make test-runner-ai`
+round-trips the version-17 posture fields. `make test-runner-ai`
 audits `packaging/runner-ai-policy.json`; the decision rules are documented in
 `docs/runner-ai.md`.
 
 `./chumrunner --character-sheet-test` checks all ten derived-stat
 explanations, all twelve attribute and skill previews against completed
 purchases, cap and prerequisite locks, affordability, the three-page cycle,
-and three canonical version-16 save round trips before graphics
+and three canonical version-17 save round trips before graphics
 initialization. `make test-character-sheet` also audits the frozen contract in
 `packaging/character-sheet-policy.json`; player-facing formulas and controls
 are in `docs/character-sheet.md`.
@@ -442,13 +442,16 @@ On a fresh save, left/right selects a starter archetype and Enter advances the
 stat explanations. The common drill accepts `1` for Combat, `2` for Matrix,
 or `3` for Magic; a score of 15 passes that route and begins the opening scene.
 
-During encounters, WASD/arrows move the active operative for one AP. `1`
-enters Fire targeting and raises the visible sight. The preview shows hit
+During encounters, held WASD/arrows or the controller stick move the active
+operative through the same authored district at actor scale; crossing a world
+cell spends one AP. `1` enters Fire targeting and raises the visible sight.
+The preview shows hit
 chance, final damage range, armor, cover, range, and line of sight. `6` cycles
 targets, Enter/Space or `Z` confirms the displayed shot, and Escape cancels
-targeting before it withdraws from combat. `8` reloads the current weapon for
-one AP from its compatible personal reserve; an empty weapon cannot fire or
-arm overwatch.
+targeting. Away from a marked district or interior exit, Escape explains the
+physical retreat route instead of teleporting the party. `8` reloads the
+current weapon for one AP from its compatible personal reserve; an empty
+weapon cannot fire or arm overwatch.
 Combat is live by default: the upper rail counts down a 24-update action
 window, then companions follow their postures and hostiles act. Spending the
 last AP advances that shared phase immediately. `T` or the controller command
@@ -464,6 +467,12 @@ normalized. A feet-centered collision footprint slides along open edges while
 preserving authored step, travel, prompt, and encounter behavior. The party
 formation and scrolling camera use the same subcell position. The exact
 contract is documented in `docs/physical-movement.md`.
+Encounters retain that world, camera, collision, and fixed-point position
+instead of switching to a separate tactical board. Authored cover, hazards,
+doors, terminals, objectives, exits, props, and foreground occlusion remain
+spatially authoritative; companion and hostile cell decisions interpolate at
+actor scale. The exact contract is documented in
+`docs/same-world-encounters.md`.
 Confirmed crew attacks show a short muzzle trace and direction-aware recoil;
 hostile attacks expose their source, target, projectile path, hit response,
 and damage message.
@@ -565,7 +574,7 @@ unmodified sentinel, including supplier coverage and live tactical, stealth,
 capacity, clinic, and save behavior.
 It also hires all nine non-player runners through the normal service path,
 enforces the cap of three active runners, and proves every recruited roster is
-canonical after a v16 save round trip.
+canonical after a v17 save round trip.
 It also replays all five approaches through all 12 site kits for 60 playable
 routes and 60 canonical save round trips across four security tiers.
 The special-capability replay installs, rejects, removes, and reloads
@@ -575,7 +584,7 @@ social, and magical builds can complete one shared facility.
 The Matrix replay compares all three decks, runs twelve programs and five ICE
 families, completes all eight authored and generated objective families,
 checks file and trace lifecycles plus two-way facility links, routes every
-damage channel, round-trips v16 state, and validates 10,000 generated systems.
+damage channel, round-trips v17 state, and validates 10,000 generated systems.
 The dialogue replay executes all three Pale Quarter routes, the
 Conductors-gated Azure restoration route, and Brine Ward's allied manual
 controller route, plus Glassbank's Field Order-gated Kestrel access; it checks
@@ -592,7 +601,7 @@ Together these routes check
 payment and key-item conditions, item exchange,
 faction/contact/loyalty consequences, contract settlement, unavailable-route
 immutability, clue-driven contact/map unlocks, district revisits, and later
-callbacks across v11 migration and a v16 round trip.
+callbacks across v11 migration and a v17 round trip.
 `make release-gate` adds all shared-library suites, strict Clang warnings,
 ASan/UBSan, sound-provider auditing, a clean rebuild, and a deterministic
 self-contained archive in `dist/` with its SHA-256 file.
@@ -638,14 +647,14 @@ advancement-policy` checks that contract statically; `make test-advancement`
 also replays every purchase and canonical save path.
 
 `packaging/loyalty-policy.json` locks all six trust sources, 0-10 clamps,
-STRAINED, PROFESSIONAL, and TRUSTED thresholds, contract-fee effects, and v16
+STRAINED, PROFESSIONAL, and TRUSTED thresholds, contract-fee effects, and v17
 persistence. `make loyalty-policy` checks the runtime wiring; `make
 test-loyalty` also runs positive, negative, clamped, threshold, integration,
 and canonical save cases.
 
 `packaging/roster-consequence-policy.json` locks all six runner states,
 recovery and permanent loss modes, unambiguous zero-HP invariants, withdrawal
-capture, the paid-or-debt recovery lead, absent-runner access locks, and v16
+capture, the paid-or-debt recovery lead, absent-runner access locks, and v17
 persistence. `make roster-consequence-policy` checks the runtime wiring;
 `make test-roster-consequences` replays twelve lifecycle transitions, both
 recovery paths, permanent companion loss, player-character protection, and
@@ -653,7 +662,7 @@ canonical CAPTURED and LOST saves.
 
 `packaging/runner-loadout-policy.json` locks eight personal ownership families,
 the four transfer/equip boundaries, learned-spell and licensed-program
-isolation, eight semantic quick actions, their controller keys, and v16
+isolation, eight semantic quick actions, their controller keys, and v17
 persistence. `make runner-loadout-policy` checks the runtime and input wiring;
 `make test-runner-loadouts` also replays runner-to-runner trade, nine loadout
 paths, invalid ownership attempts, all eight controller shortcuts, and a
@@ -677,15 +686,26 @@ from the packaged binary.
 
 `packaging/physical-movement-policy.json` locks continuous world position,
 held input, facing, normalized diagonals, feet-based collision and sliding,
-cell-entry behavior, rendering, version-16 persistence, version-15 migration,
-and release inventory. `make physical-movement-policy` audits the contract;
+cell-entry behavior, rendering, version-17 persistence, preserved version-16
+positions, version-15 migration, and release inventory.
+`make physical-movement-policy` audits the contract;
 `make test-physical-movement` and
 `./chumrunner --physical-movement-test` replay it twice before graphics
 initialization, while `make test-package` repeats it from the packaged binary.
 
+`packaging/same-world-encounter-policy.json` locks the full 20-by-12 authored
+encounter space, origin and resolution continuity, held movement, AP cell
+crossings, world tile semantics, actor interpolation, scrolling render,
+physical exit retreat, version-17 persistence, version-16 migration, semantic
+keyboard/controller routes, and release inventory.
+`make same-world-encounter-policy` audits the contract;
+`make test-same-world-encounters` and
+`./chumrunner --same-world-encounter-test` replay it twice before graphics
+initialization, while `make test-package` repeats it from the packaged binary.
+
 `packaging/recovery-economy-policy.json` locks finite medpatches, a
 Stun-draining healing spell, 20-credit/eight-hour group rest, 45-credit
-single-runner clinic care, victory stabilization, and persistent v16 wounds.
+single-runner clinic care, victory stabilization, and persistent v17 wounds.
 Equipped armor is static rather than degradable; condition, consumables,
 credits, and campaign time carry the recovery cost. A 768-cycle soak proves
 that every crew wipe spends twelve hours while 256 zero-credit cases still
@@ -727,7 +747,7 @@ test-area-actions` also executes one fixture for every verb.
 carries adjusted by equipped armor, the 96-slot safehouse stash, authored
 ammunition bundles, six-point cyberware capacity, and the seven per-runner
 ownership families. `make
-inventory-ownership-policy` checks the runtime and v16 save contract;
+inventory-ownership-policy` checks the runtime and v17 save contract;
 `make test-inventory-ownership` also fills every runner exactly to capacity,
 proves overflow and equipped-gear transfers reject atomically, exercises all
 loadout families, and canonically round-trips the result.
@@ -735,7 +755,7 @@ loadout families, and canonically round-trips the result.
 `packaging/stash-lifecycle-policy.json` locks the separation between shared
 consumables, ammunition, and equipment; personal loadouts; campaign key items;
 and runner-deck files. `make stash-lifecycle-policy` checks all six roster-state
-access rules and the v16 wire layout; `make test-stash-lifecycle`
+access rules and the v17 wire layout; `make test-stash-lifecycle`
 replays dismissal, incapacitation, capture, recovery, and permanent loss,
 proves six normal or atomic-rejection transfers, protects mission-bound data,
 migrates the v6 ownership boundary, and canonically saves every state.

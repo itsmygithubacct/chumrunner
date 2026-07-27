@@ -7342,6 +7342,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.authored-battlefield-hazard-fixture-was-unreachable.fcd6bff0a2",
+      "kind": "text",
+      "source": "authored battlefield hazard fixture was unreachable",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.authored-battlefield-hazard-is-unreachable.73d8cc155c",
+      "kind": "text",
+      "source": "authored battlefield hazard is unreachable",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.authored-dialogue-did-not-use-the-loyalty-policy.e5e8c5a2ff",
       "kind": "text",
       "source": "authored dialogue did not use the loyalty policy",
@@ -7372,15 +7384,33 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.authored-restricted-door-lost-encounter-collision.1eb47ddc7a",
+      "kind": "text",
+      "source": "authored restricted door lost encounter collision",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.authored-runner-ai-roster-binding-differs.55c1159ef9",
       "kind": "text",
       "source": "authored runner AI roster binding differs",
       "context": "runtime-presentation"
     },
     {
+      "id": "source.authored-tactical-terminal-fixture-was-unreachable.fc4d256a27",
+      "kind": "text",
+      "source": "authored tactical-terminal fixture was unreachable",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.authored-three-route-dialogue-fixture-is-missing.f88864083f",
       "kind": "text",
       "source": "authored three-route dialogue fixture is missing",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.authored-world-encounter-fixture-did-not-start.2fe45da784",
+      "kind": "text",
+      "source": "authored-world encounter fixture did not start",
       "context": "runtime-presentation"
     },
     {
@@ -8398,6 +8428,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.companion-cell-move-did-not-interpolate-at-actor.fc1bf03934",
+      "kind": "text",
+      "source": "companion cell move did not interpolate at actor scale",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.companion-interpolation-found-no-adjacent-authored-cell.e5152d5699",
+      "kind": "text",
+      "source": "companion interpolation found no adjacent authored cell",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.compatible.c17d3a7950",
       "kind": "text",
       "source": "COMPATIBLE",
@@ -9196,6 +9238,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.crew-subcell-encounter-position-is-invalid.bd3d97e118",
+      "kind": "text",
+      "source": "crew subcell encounter position is invalid",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.crew-tactical-state-is-invalid.705c30756b",
       "kind": "text",
       "source": "crew tactical state is invalid",
@@ -9217,6 +9265,12 @@
       "id": "source.ctrl.bb69fc1cad",
       "kind": "text",
       "source": "CTRL",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.current-encounter-position-did-not-round-trip-canonicall.922ea795b0",
+      "kind": "text",
+      "source": "current encounter position did not round-trip canonically",
       "context": "runtime-presentation"
     },
     {
@@ -9832,6 +9886,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.dpad-move-to-exit-a-fire-y-pause.a3b100164e",
+      "kind": "text",
+      "source": "DPAD MOVE TO EXIT  A FIRE  Y PAUSE",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.drain-fixture-failed.de37baef1e",
       "kind": "text",
       "source": "drain fixture failed",
@@ -9982,6 +10042,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.electrified-floodwater-deals-8-damage-and-ignites-the.f426799557",
+      "kind": "text",
+      "source": "Electrified floodwater deals 8 damage and ignites the runner.",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.ember-seer-combat-setup-failed.1774e2c793",
       "kind": "text",
       "source": "Ember Seer combat setup failed",
@@ -10021,6 +10087,54 @@
       "id": "source.encounter-did-not-start.465fb09830",
       "kind": "text",
       "source": "encounter did not start",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.encounter-footprint-crossed-authored-solid-terrain.7a1aa2829d",
+      "kind": "text",
+      "source": "encounter footprint crossed authored solid terrain",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.encounter-footprint-fixture-did-not-start.84c9eb6ed1",
+      "kind": "text",
+      "source": "encounter footprint fixture did not start",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.encounter-interpolation-fixture-did-not-start.c059609ce6",
+      "kind": "text",
+      "source": "encounter interpolation fixture did not start",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.encounter-origin-did-not-preserve-the-world-space.d7e04bef0e",
+      "kind": "text",
+      "source": "encounter origin did not preserve the world-space actor",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.encounter-resolution-teleported-the-active-runner.2d27ca2279",
+      "kind": "text",
+      "source": "encounter resolution teleported the active runner",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.encounter-semantic-replay-found-no-authored-door.4b0aa45915",
+      "kind": "text",
+      "source": "encounter semantic replay found no authored door",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.encounter-semantics-did-not-derive-from-authored-world.eeaed5e841",
+      "kind": "text",
+      "source": "encounter semantics did not derive from authored world tiles",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.encounter-victory-continuity-fixture-did-not-start.683e9cd7e6",
+      "kind": "text",
+      "source": "encounter victory-continuity fixture did not start",
       "context": "runtime-presentation"
     },
     {
@@ -10249,6 +10363,12 @@
       "id": "source.escalated.3d8e2a932b",
       "kind": "text",
       "source": "ESCALATED",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.escape-bypassed-physical-retreat-away-from-an-exit.23d1dd34e8",
+      "kind": "text",
+      "source": "Escape bypassed physical retreat away from an exit",
       "context": "runtime-presentation"
     },
     {
@@ -10900,6 +11020,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.held-encounter-movement-did-not-cross-one-authored.7c61331e80",
+      "kind": "text",
+      "source": "held encounter movement did not cross one authored cell",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.held-movement-did-not-update-facing-on-the.6cb5a4a753",
       "kind": "text",
       "source": "held movement did not update facing on the input edge",
@@ -10954,9 +11080,21 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.hostile-cell-move-did-not-interpolate-at-actor.695e4ef4d3",
+      "kind": "text",
+      "source": "hostile cell move did not interpolate at actor scale",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.hostile-damage-did-not-expose-its-attack-pose.0eed4bfcc6",
       "kind": "text",
       "source": "hostile damage did not expose its attack pose",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.hostile-interpolation-found-no-adjacent-authored-cell.2638467b56",
+      "kind": "text",
+      "source": "hostile interpolation found no adjacent authored cell",
       "context": "runtime-presentation"
     },
     {
@@ -10981,6 +11119,12 @@
       "id": "source.hostile-phase-fired-before-the-fixed-deadline.84c470c8b8",
       "kind": "text",
       "source": "hostile phase fired before the fixed deadline",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.hostile-subcell-encounter-position-is-invalid.c03ebdc12a",
+      "kind": "text",
+      "source": "hostile subcell encounter position is invalid",
       "context": "runtime-presentation"
     },
     {
@@ -11233,6 +11377,18 @@
       "id": "source.iron-jackal-did-not-drive-the-tactical-story.da74eaad3f",
       "kind": "text",
       "source": "Iron Jackal did not drive the tactical story route",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.iron-jackal-did-not-finish-the-tactical-story.9d7292753c",
+      "kind": "text",
+      "source": "Iron Jackal did not finish the tactical story route",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.iron-jackal-signature-action-did-not-drive-the.3957481f73",
+      "kind": "text",
+      "source": "Iron Jackal signature action did not drive the tactical route",
       "context": "runtime-presentation"
     },
     {
@@ -11665,6 +11821,12 @@
       "id": "source.live-conduit-hazard-deals-8-damage-and-ignites.8886807b21",
       "kind": "text",
       "source": "Live conduit hazard deals 8 damage and ignites the runner.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.live-encounter-did-not-accept-held-movement.f565d2930e",
+      "kind": "text",
+      "source": "live encounter did not accept held movement",
       "context": "runtime-presentation"
     },
     {
@@ -12424,12 +12586,6 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.move-wasd-fire-enter-t-pause-6-target.a2d02e9450",
-      "kind": "text",
-      "source": "MOVE WASD FIRE ENTER T PAUSE 6 TARGET",
-      "context": "runtime-presentation"
-    },
-    {
       "id": "source.negotiate.07663e8a89",
       "kind": "text",
       "source": "NEGOTIATE",
@@ -12808,6 +12964,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.opened-authored-door-stayed-blocked-in-encounter.27fdc5502b",
+      "kind": "text",
+      "source": "opened authored door stayed blocked in encounter",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.operate.3979e29159",
       "kind": "text",
       "source": "OPERATE",
@@ -13072,9 +13234,21 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.paired-encounter-replay-fixtures-did-not-start.ce576b5439",
+      "kind": "text",
+      "source": "paired encounter replay fixtures did not start",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.paired-held-movement-replay-diverged.cecc487be0",
       "kind": "text",
       "source": "paired held-movement replay diverged",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.paired-same-world-encounter-replay-diverged.dbb3171971",
+      "kind": "text",
+      "source": "paired same-world encounter replay diverged",
       "context": "runtime-presentation"
     },
     {
@@ -13267,6 +13441,12 @@
       "id": "source.physical-recovery.590c8c9892",
       "kind": "text",
       "source": "physical recovery",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.physical-retreat-did-not-accept-held-exit-movement.a4f5a9e274",
+      "kind": "text",
+      "source": "physical retreat did not accept held exit movement",
       "context": "runtime-presentation"
     },
     {
@@ -13774,6 +13954,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.reaching-a-visible-authored-exit-did-not-retreat.57e48e2ca4",
+      "kind": "text",
+      "source": "reaching a visible authored exit did not retreat physically",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.ready.1bc6f552c0",
       "kind": "text",
       "source": "  READY",
@@ -14188,6 +14374,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.retreat-is-physical-move-to-a-visible-district.c52b9a6bba",
+      "kind": "text",
+      "source": "Retreat is physical: move to a visible district or interior exit.",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.retrieve.44551bee54",
       "kind": "text",
       "source": "RETRIEVE",
@@ -14581,6 +14773,12 @@
       "id": "source.s-42s-s-r-d-d-d-req.f3ff393f15",
       "kind": "format",
       "source": "%s %.42s // %s R%d D%d // REQ %02x/%02x // OPT %s",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.s-advances-through-s-s.2b00b9f5e7",
+      "kind": "format",
+      "source": "%s advances through %s%s.",
       "context": "runtime-presentation"
     },
     {
@@ -15277,6 +15475,12 @@
       "id": "source.safehouse-stash-was-unreachable-for-lifecycle-replay.01cb8fd537",
       "kind": "text",
       "source": "safehouse stash was unreachable for lifecycle replay",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.same-world-encounter-acceptance-coverage-is-incomplete.36cbb9793e",
+      "kind": "text",
+      "source": "same-world encounter acceptance coverage is incomplete",
       "context": "runtime-presentation"
     },
     {
@@ -17074,6 +17278,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.under-cover.8b420531b6",
+      "kind": "text",
+      "source": " under cover",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.unequipped-weapon-ownership-transfer-failed.8b001e6005",
       "kind": "text",
       "source": "unequipped weapon ownership transfer failed",
@@ -17476,9 +17686,33 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.version-16-continuous-position-and-facing-restored.88cf8d64b8",
+      "id": "source.version-16-continuous-position-and-facing-migrated.fc04a6edf1",
       "kind": "text",
-      "source": "Version-16 continuous position and facing restored.",
+      "source": "Version-16 continuous position and facing migrated.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.version-16-encounter-migration-fixture-did-not-encode.564c5c6f3d",
+      "kind": "text",
+      "source": "version-16 encounter migration fixture did not encode",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.version-16-encounter-migration-fixture-did-not-start.be8684ea3e",
+      "kind": "text",
+      "source": "version-16 encounter migration fixture did not start",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.version-16-local-encounter-positions-did-not-migrate.70fd8038c9",
+      "kind": "text",
+      "source": "version-16 local encounter positions did not migrate canonically",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.version-17-authored-world-encounter-positions-restored.0077cbc6c9",
+      "kind": "text",
+      "source": "Version-17 authored-world encounter positions restored.",
       "context": "runtime-presentation"
     },
     {
@@ -17587,6 +17821,12 @@
       "id": "source.wait.4f618185f2",
       "kind": "text",
       "source": "WAIT",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.wasd-move-to-exit-enter-fire-t-pause.9e56201c2b",
+      "kind": "text",
+      "source": "WASD MOVE TO EXIT  ENTER FIRE  T PAUSE",
       "context": "runtime-presentation"
     },
     {

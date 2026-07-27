@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-FEEL-002",
+  "command": "--same-world-encounter-test",
+  "document": "docs/same-world-encounters.md",
+  "space": {
+    "columns": 20,
+    "rows": 12,
+    "tile_pixels": 32,
+    "position_scale": 4096,
+    "update_hz": 30
+  },
+  "rules": {
+    "authored_world_is_spatial_authority": true,
+    "origin_position_continuous": true,
+    "live_held_movement": true,
+    "action_point_cell_crossings": true,
+    "feet_based_collision": true,
+    "authored_tile_semantics": true,
+    "actor_scale_interpolation": true,
+    "camera_uses_active_actor_position": true,
+    "foreground_occlusion_preserved": true,
+    "retreat_requires_authored_exit": true,
+    "resolution_position_continuous": true
+  },
+  "restore": {
+    "current_save_version": 17,
+    "previous_save_version": 16,
+    "current_positions": "absolute-authored-world-cells",
+    "previous_positions": "local-tactical-cells",
+    "active_subcell": "durable-derived-interpolation",
+    "other_interpolation": "transient-settle"
+  },
+  "replay": {
+    "origin_checks": 2,
+    "held_input_checks": 2,
+    "footprint_checks": 1,
+    "world_semantic_checks": 8,
+    "interpolation_checks": 2,
+    "retreat_checks": 2,
+    "continuity_checks": 2,
+    "migration_checks": 1,
+    "deterministic_pairs": 1,
+    "canonical_roundtrips": 2,
+    "keyboard_routes": 1,
+    "controller_routes": 2
+  },
+  "acceptance": {
+    "make_target": "test-same-world-encounters",
+    "headless_before_graphics": true,
+    "deterministic_process_pairs": 2,
+    "archive_replay": true,
+    "archive_support_files": 2
+  }
+}

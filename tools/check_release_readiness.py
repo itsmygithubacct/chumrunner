@@ -38,7 +38,7 @@ EXPECTED_PLATFORM = {
 
 EXPECTED_COMMANDS = [
     (["--version"], ["chumrunner 0.65.0"]),
-    (["--selftest"], ["PASS selftest", "hash=caedafb4"]),
+    (["--selftest"], ["PASS selftest", "hash=da90be1e"]),
     (
         ["--graphics-check"],
         ["PASS graphics-runtime", "assets=loaded"],
@@ -46,7 +46,7 @@ EXPECTED_COMMANDS = [
     (["--audio-test"], ["PASS audio", "assets=40"]),
     (
         ["--campaign-routes-test"],
-        ["PASS campaign-routes", "aggregate=b4b1bbfa"],
+        ["PASS campaign-routes", "aggregate=970e8ad5"],
     ),
     (
         ["--release-readiness-test", "{state}"],
@@ -55,7 +55,7 @@ EXPECTED_COMMANDS = [
             "checks=0000003f",
             "updates=36000",
             "seconds=1200",
-            "hash=37425a27",
+            "hash=d7e1e13f",
         ],
     ),
 ]
@@ -65,15 +65,15 @@ EXPECTED_READINESS = {
     "updates": 36000,
     "simulated_seconds": 1200,
     "checks": "0000003f",
-    "world_updates": 3784,
-    "encounter_updates": 32216,
+    "world_updates": 5079,
+    "encounter_updates": 30921,
     "matrix_updates": 0,
     "other_updates": 0,
-    "mode_transitions": 68,
+    "mode_transitions": 167,
     "save_roundtrips": 4,
     "durable_saves": 2,
     "log_records": 4,
-    "crc32": "37425a27",
+    "crc32": "d7e1e13f",
 }
 
 LOG_PATTERN = re.compile(
@@ -215,9 +215,9 @@ def validate(
             "#define CHUM_RUNTIME_LOG_MAX_BYTES (16u * 1024u)",
             "#define CHUM_RELEASE_UPDATE_HZ UINT32_C(30)",
             "#define CHUM_RELEASE_QUICK_UPDATES UINT32_C(36000)",
-            "#define CHUM_RELEASE_SAVE_VERSION UINT32_C(16)",
+            "#define CHUM_RELEASE_SAVE_VERSION UINT32_C(17)",
             "#define CHUM_RELEASE_QUICK_EXPECTED_CRC "
-            "UINT32_C(0x37425a27)",
+            "UINT32_C(0xd7e1e13f)",
             "typedef struct chum_runtime_log",
             "typedef struct chum_release_readiness_report",
         ],
@@ -273,7 +273,7 @@ def validate(
     )
     require_tokens(
         game_source,
-        ["#define GAME_SAVE_VERSION UINT32_C(16)"],
+        ["#define GAME_SAVE_VERSION UINT32_C(17)"],
         "save version",
     )
     require_tokens(
@@ -344,7 +344,7 @@ def validate(
             "uninstall",
             "SIGTERM",
             "36,000",
-            "`37425a27`",
+            "`d7e1e13f`",
         ],
         "release checklist",
     )
@@ -455,9 +455,9 @@ def validate_runtime_state(
         fail("runtime log sequence is not contiguous")
     if len(matches) < runtime["readiness"]["log_records"]:
         fail("runtime log record count is too small")
-    if any(match.group(5) != b"9694067b" for match in matches):
+    if any(match.group(5) != b"fc97577e" for match in matches):
         fail("runtime log campaign identity differs")
-    if any(match.group(6) != b"16" for match in matches):
+    if any(match.group(6) != b"17" for match in matches):
         fail("runtime log save identity differs")
     return snapshots
 

@@ -20,6 +20,8 @@
 #define CHUM_WORLD_DIAGONAL_SPEED 362
 #define CHUM_WORLD_FOOTPRINT_HALF_WIDTH 640
 #define CHUM_WORLD_FOOTPRINT_HALF_HEIGHT 384
+#define CHUM_ENCOUNTER_COLUMNS GAME_WORLD_COLUMNS
+#define CHUM_ENCOUNTER_ROWS GAME_WORLD_ROWS
 #define GAME_SAVE_BYTES 4096u
 #define GAME_AUDIO_CUE_COUNT 40u
 #define GAME_AUDIO_EVENT_MASK_BITS 32u
@@ -91,23 +93,23 @@
 #define CHUM_CINEMATIC_CAPTION_LINES 2
 
 /* Updated only after deterministic release-gate output is reviewed. */
-#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0xcaedafb4)
+#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0xda90be1e)
 #define GAME_EXPECTED_ECONOMY_CRC UINT32_C(0x0c9af8d4)
 #define GAME_EXPECTED_CONTRACT_CRC UINT32_C(0x1098c00a)
-#define GAME_EXPECTED_RENDER_CRC UINT32_C(0xf4e12458)
-#define GAME_EXPECTED_RECOIL_RENDER_CRC UINT32_C(0x86fbcf3c)
-#define GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC UINT32_C(0x16908f70)
-#define GAME_EXPECTED_MELEE_RENDER_CRC UINT32_C(0x23f1fb91)
-#define GAME_EXPECTED_SPELL_RENDER_CRC UINT32_C(0x1d17031b)
-#define GAME_EXPECTED_SPELL_RESIST_RENDER_CRC UINT32_C(0xefb1394b)
-#define GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC UINT32_C(0x3fdd9c40)
-#define GAME_EXPECTED_CYBERWARE_RENDER_CRC UINT32_C(0xda86242a)
+#define GAME_EXPECTED_RENDER_CRC UINT32_C(0xb5333c2d)
+#define GAME_EXPECTED_RECOIL_RENDER_CRC UINT32_C(0xe3250f55)
+#define GAME_EXPECTED_ENEMY_ATTACK_RENDER_CRC UINT32_C(0xc80b699a)
+#define GAME_EXPECTED_MELEE_RENDER_CRC UINT32_C(0x8368d81b)
+#define GAME_EXPECTED_SPELL_RENDER_CRC UINT32_C(0x3ecd6fcd)
+#define GAME_EXPECTED_SPELL_RESIST_RENDER_CRC UINT32_C(0xbbda30c3)
+#define GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC UINT32_C(0x71232c66)
+#define GAME_EXPECTED_CYBERWARE_RENDER_CRC UINT32_C(0xf1008da9)
 #define GAME_EXPECTED_COOLDOWN_RENDER_CRC UINT32_C(0xc8d55cc9)
-#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x9694067b)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0xc6b788c1)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0xcb8f78d1)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC UINT32_C(0x64de5bf6)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0xb4b1bbfa)
+#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0xfc97577e)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0xacb4d9c4)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0xdd1db4c9)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC UINT32_C(0xf8ea5349)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0x970e8ad5)
 #define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0xba62fa47)
 #define GAME_EXPECTED_WORLD_AMBIENT_RENDER_CRC UINT32_C(0x568d5064)
 #define GAME_EXPECTED_WORLD_OCCLUSION_RENDER_CRC UINT32_C(0xb287b042)
@@ -152,8 +154,8 @@
 #define GAME_EXPECTED_ACCESSIBILITY_SMALL_CRC UINT32_C(0x80f3b05f)
 #define GAME_EXPECTED_ACCESSIBILITY_MEDIUM_CRC UINT32_C(0xba62fa47)
 #define GAME_EXPECTED_ACCESSIBILITY_LARGE_CRC UINT32_C(0x45939903)
-#define GAME_EXPECTED_ACCESSIBILITY_TACTICAL_CRC UINT32_C(0xe3b49e6e)
-#define GAME_EXPECTED_ACCESSIBILITY_REDUCED_CRC UINT32_C(0xeff636b5)
+#define GAME_EXPECTED_ACCESSIBILITY_TACTICAL_CRC UINT32_C(0xdd43928a)
+#define GAME_EXPECTED_ACCESSIBILITY_REDUCED_CRC UINT32_C(0x5fb8484f)
 #define GAME_MIXED_SOAK_UPDATE_HZ UINT32_C(30)
 #define GAME_MIXED_SOAK_QUARTER_UPDATES UINT32_C(27000)
 #define GAME_MIXED_SOAK_QUARTERS UINT32_C(96)
@@ -1619,6 +1621,24 @@ typedef struct chum_physical_movement_report {
     int controller_routes;
 } chum_physical_movement_report;
 
+typedef struct chum_same_world_encounter_report {
+    int update_hz;
+    int columns;
+    int rows;
+    int origin_checks;
+    int held_input_checks;
+    int footprint_checks;
+    int world_semantic_checks;
+    int interpolation_checks;
+    int retreat_checks;
+    int continuity_checks;
+    int migration_checks;
+    int deterministic_pairs;
+    int canonical_roundtrips;
+    int keyboard_routes;
+    int controller_routes;
+} chum_same_world_encounter_report;
+
 typedef struct chum_content_breadth_report {
     uint32_t hash;
     int spell_records;
@@ -1809,6 +1829,10 @@ typedef struct game_state {
     int enemy_disabled_turns;
     uint32_t combat_cadence_ticks;
     int combat_paused;
+    int encounter_crew_offset_x[CHUM_CREW_COUNT];
+    int encounter_crew_offset_y[CHUM_CREW_COUNT];
+    int encounter_enemy_offset_x[CHUM_ENEMY_MAX];
+    int encounter_enemy_offset_y[CHUM_ENEMY_MAX];
     int flash_ticks;
     int standard_attack_ticks;
     int standard_attack_actor;
@@ -2027,6 +2051,14 @@ bool game_set_movement_input(
     game_state *game, int dx, int dy, bool held);
 int game_player_world_position_x(const game_state *game);
 int game_player_world_position_y(const game_state *game);
+int game_crew_encounter_position_x(
+    const game_state *game, int crew_index);
+int game_crew_encounter_position_y(
+    const game_state *game, int crew_index);
+int game_enemy_encounter_position_x(
+    const game_state *game, int enemy_index);
+int game_enemy_encounter_position_y(
+    const game_state *game, int enemy_index);
 game_event game_move(game_state *game, int dx, int dy);
 game_event game_action(game_state *game);
 game_event game_dialogue_choice(game_state *game, bool supportive);
@@ -2221,6 +2253,9 @@ bool game_combat_cadence_selftest(
 bool game_physical_movement_selftest(
     char *error, size_t error_size,
     chum_physical_movement_report *report);
+bool game_same_world_encounter_selftest(
+    char *error, size_t error_size,
+    chum_same_world_encounter_report *report);
 bool game_recovery_economy_selftest(
     char *error, size_t error_size,
     chum_recovery_economy_report *report);
