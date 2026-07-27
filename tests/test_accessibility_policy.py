@@ -228,15 +228,35 @@ class AccessibilityPolicyTests(unittest.TestCase):
         ):
             self.validate(render_source=changed)
 
-    def test_rejects_non_native_null_market_atlas(self) -> None:
+    def test_rejects_non_native_district_atlas(self) -> None:
         changed = self.render_source.replace(
-            '"null-market-native"',
+            '"district-native"',
             '"environment"',
         )
         with self.assertRaisesRegex(
             ValueError, "accessible rendering evidence is missing"
         ):
             self.validate(render_source=changed)
+
+    def test_rejects_geometry_based_actor_identity_removal(self) -> None:
+        changed = self.render_source.replace(
+            "draw_enemy_role_overlay(",
+            "missing_enemy_role_overlay(",
+        )
+        with self.assertRaisesRegex(
+            ValueError, "accessible rendering evidence is missing"
+        ):
+            self.validate(render_source=changed)
+
+    def test_rejects_semantic_interior_capture_removal(self) -> None:
+        changed = self.main_source.replace(
+            '"clinic-interior"',
+            '"generic-interior"',
+        )
+        with self.assertRaisesRegex(
+            ValueError, "accessibility CLI acceptance evidence is missing"
+        ):
+            self.validate(main_source=changed)
 
     def test_rejects_all_mode_render_walk_removal(self) -> None:
         changed = self.main_source.replace(

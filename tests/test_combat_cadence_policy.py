@@ -170,9 +170,8 @@ class CombatCadencePolicyTests(unittest.TestCase):
 
     def test_rejects_nonsemantic_pause_display(self) -> None:
         changed = self.render_source.replace(
-            '"PAUSE R%d AP%d ALERT %s NOISE %d"',
-            '"R%d AP%d ALERT %s NOISE %d"',
-            1,
+            'game->combat_paused ? "PAUSE" : "LIVE"',
+            'game->combat_paused ? "HOLD" : "RUN"',
         )
         with self.assertRaisesRegex(
             ValueError, "presentation evidence is missing"

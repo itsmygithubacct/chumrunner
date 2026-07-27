@@ -864,10 +864,10 @@ physical review.
 
 ## Graphics pack
 
-`assets/graphics/` contains eight clean-room pixel-art sheets: crew, enemies,
-high-resolution environment concepts, final-resolution Null Market tiles,
-inventory/effects, dialogue portraits, interface components, and four
-encounter backdrops. Generated masters remain under `source/`;
+`assets/graphics/` contains original pixel-art sheets for crew, enemies,
+high-resolution environment concepts, a final-resolution eight-district
+material atlas, inventory/effects, dialogue portraits, interface components,
+and four encounter backdrops. Generated masters remain under `source/`;
 chroma-cleaned, grid-exact runtime sheets live under `atlases/`. Each backdrop
 is also exported as a 320x180 PNG and load-ready P6 PPM. Eighteen illustrated
 1280x720 story plates and their stable scene index live under `cinematics/`.
@@ -876,22 +876,27 @@ The runtime resolves the versioned graphics manifest with `kilix-assets`, then
 loads and caches the four PNG backdrops, crew, enemy, environment, and
 portrait atlases, and the story plates. World exploration uses an opaque,
 scrolling 256x224 playfield with district-specific material palettes,
-recognizable prop
-silhouettes, a fixed 64-pixel party rail, and all three active runners visible
-in formation. Null Market resolves a project-generated final-resolution atlas
-onto the native 32-pixel grid: pavement, market frontage, utilities, water,
-crates, safehouse markings, and the fixer sprite form separate scene layers.
-Steam, sign, and water motion freeze under reduced motion, while a foreground
-crate pass provides actor occlusion without changing collision or simulation.
-The camera follows and clamps inside each map. Encounters retain
-that composition and district palette, replacing the detached battle frame
-with material cover, doors, hazards, terminals, objectives, full actor
-sprites, and a compact forecast strip. Matrix runs use an embodied,
+recognizable prop silhouettes, a fixed 64-pixel party rail, and all three
+active runners visible in formation. Every district resolves its own row of a
+project-generated 32-pixel material atlas, with distinct floors, frontage,
+terminals, cover, hazards, walls, and doors. District decals, weather, service
+badges, vendor fixtures, contact silhouettes, restricted-floor markings, and
+foreground occlusion add scene depth without changing collision or simulation.
+Ambient motion freezes under reduced motion. The camera follows and clamps
+inside each map. Encounters retain that composition and district palette,
+replacing the detached battle frame with material cover, doors, hazards,
+terminals, objectives, full actor sprites, actor-local condition bars, twelve
+hostile-role silhouettes, and a compact 34-pixel forecast strip. All ten
+recruitable runners receive stable geometry-based identity details in the
+world and party interfaces. Matrix runs use an embodied,
 forward-perspective linkspace with large directional portals, visible ICE,
 node-family architecture, an optional topology overlay, and a persistent
 operator/program rail.
-Dialogue owns the complete 320×240 frame with a portrait-led identity block,
-prompt panel, response rows, and compact footer. Character and economy modes
+Dialogue owns the complete 320×240 frame with a portrait-led identity block;
+speakers without an authored portrait receive a deterministic
+speaker-specific dossier likeness rather than a generic placeholder. Its
+prompt panel, response rows, and compact footer preserve the same choice
+layout. Character and economy modes
 use the same full-frame visual language with purpose-built runner, loadout,
 store, service, and terminal identities. Brine Ward, Sump Gardens, Cinder
 Steps, and the Pale Quarter reuse their authored story plates for cinematic

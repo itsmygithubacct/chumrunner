@@ -116,8 +116,8 @@ class ConversationUiPolicyTests(unittest.TestCase):
 
     def test_rejects_missing_portrait_rendering(self) -> None:
         source = self.sources["render_source"].replace(
-            "palette, selected_portrait);",
-            "palette, NULL);",
+            "selected_portrait, localized_speaker);",
+            "NULL, localized_speaker);",
             1,
         )
         with self.assertRaisesRegex(

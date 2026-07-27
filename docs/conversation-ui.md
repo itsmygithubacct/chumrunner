@@ -3,9 +3,9 @@
 Chumrunner conversations keep authored choice consequences and presentation
 under the `CR-DIALOG-005` acceptance contract. Every conversation identifies
 its speaker in text. Four conversations also use the shipped portrait atlas;
-the other eight pair the speaker label with a deliberate voice-ID silhouette,
-so missing or inapplicable art never leaves an empty portrait reservation or
-hides identity.
+the other eight pair the speaker label with a deterministic, speaker-specific
+dossier likeness. Distinct hair, clothing, face, and equipment geometry keeps
+those speakers recognizable without leaving an empty portrait reservation.
 
 ## Identity and full-screen layout
 
@@ -22,8 +22,8 @@ so exploration art, the party rail, and routine log text cannot compete with
 the decision. Its fixed hierarchy is:
 
 - a 24-pixel mode/name header;
-- an 80×80 portrait well, using reviewed art or a deliberate voice-ID
-  silhouette rather than an empty reservation;
+- an 80×80 portrait well, using reviewed art or a speaker-specific dossier
+  likeness rather than an empty reservation;
 - an identity and location field;
 - a two-line prompt panel;
 - four full-width response rows; and
@@ -39,8 +39,8 @@ The dialogue screen shows, without depending on color:
   conversations.
 
 The screen is locked at the 320×240 logical layout and is captured at both
-640×400 and 960×540. Portrait-bearing and voice-ID layouts use the same choice
-area, so neither changes choice semantics.
+640×400 and 960×540. Portrait-bearing and dossier-likeness layouts use the
+same choice area, so neither changes choice semantics.
 
 ## Advance, shortcuts, and interruption
 
@@ -78,9 +78,9 @@ controller interruption, durable history, and three deterministic captures:
 
 | Capture | Size | Device | CRC-32 |
 |---|---:|---|---|
-| `conversation-reveal-keyboard` | 640×400 | keyboard | `d09ccf59` |
-| `conversation-ready-controller` | 960×540 | controller | `90412d7a` |
-| `conversation-fallback-keyboard` | 640×400 | keyboard | `688737b7` |
+| `conversation-reveal-keyboard` | 640×400 | keyboard | `5df170a5` |
+| `conversation-ready-controller` | 960×540 | controller | `e1432790` |
+| `conversation-fallback-keyboard` | 640×400 | keyboard | `9cc0b2a9` |
 
 The policy in `packaging/conversation-ui-policy.json` locks these counts,
 mappings, controls, dimensions, and hashes. The checker also replays the

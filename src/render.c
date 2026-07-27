@@ -153,7 +153,7 @@ static bool environment_cell(int column, int row, ki_td_rgba8 *image)
     kilix_asset_region region;
     if (image) *image = (ki_td_rgba8){0};
     if (!image || column < 0 || column >= 8 ||
-        row < 0 || row >= 1)
+        row < 0 || row >= CHUM_DISTRICT_COUNT)
         return false;
     region = kilix_asset_atlas_cell(
         &game_environment_atlas, (uint32_t)column, (uint32_t)row);
@@ -465,10 +465,12 @@ bool game_graphics_init(void)
         }
     }
     environment = kilix_asset_manifest_find_atlas(
-        &game_graphics_manifest, "null-market-native");
+        &game_graphics_manifest, "district-native");
     if (!environment || environment->columns != 8u ||
-        environment->rows != 1u || environment->width != 256u ||
-        environment->height != 32u ||
+        environment->rows != CHUM_DISTRICT_COUNT ||
+        environment->width != 256u ||
+        environment->height !=
+            (uint32_t)(CHUM_DISTRICT_COUNT * WORLD_TILE_SIZE) ||
         environment->cell_width != WORLD_TILE_SIZE ||
         environment->cell_height != WORLD_TILE_SIZE ||
         kilix_asset_resolve(&locator, environment->path, path,
@@ -477,7 +479,8 @@ bool game_graphics_init(void)
             &game_graphics_cache, path, &limits,
             &game_environment) != KILIX_ASSET_OK ||
         !kilix_asset_atlas_init_grid(
-            &game_environment_atlas, game_environment, 8u, 1u)) {
+            &game_environment_atlas, game_environment, 8u,
+            CHUM_DISTRICT_COUNT)) {
         game_graphics_shutdown();
         return false;
     }
@@ -968,21 +971,164 @@ static uint32_t world_visual_noise(int x, int y, int district)
     return value;
 }
 
+static uint32_t text_visual_seed(const char *text)
+{
+    uint32_t value = UINT32_C(2166136261);
+    if (!text) return value;
+    while (*text) {
+        value ^= (uint32_t)(unsigned char)*text++;
+        value *= UINT32_C(16777619);
+    }
+    return value;
+}
+
+static int area_actor_identity(
+    const chum_area *area, int x, int y)
+{
+    size_t index;
+    if (!area) return 0;
+    for (index = 0u; index < area->action_count; ++index) {
+        const chum_area_action *action = &area->actions[index];
+        if (action->x != x || action->y != y) continue;
+        if (action->effect == CHUM_AREA_EFFECT_DIALOGUE)
+            return 64 + action->target_id;
+        if (action->effect == CHUM_AREA_EFFECT_CONTACT)
+            return area->host_contact_id >= 0 ?
+                   area->host_contact_id : (int)index;
+    }
+    if (area->host_contact_id >= 0) return area->host_contact_id;
+    return (int)(text_visual_seed(area->id) & UINT32_C(63));
+}
+
+static void draw_contact_actor(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    const world_palette *palette, float cx, float cy, int identity)
+{
+    static const uint32_t skin_tones[] = {
+        UINT32_C(0xe2b18c), UINT32_C(0xb98368),
+        UINT32_C(0x8c5d4c), UINT32_C(0x68463f),
+        UINT32_C(0xd09a72)
+    };
+    uint32_t seed =
+        world_visual_noise(identity + 11, identity * 3 + 5,
+                           identity & 7);
+    uint32_t skin =
+        skin_tones[seed %
+                   (sizeof skin_tones / sizeof skin_tones[0])];
+    uint32_t coat =
+        (seed & UINT32_C(1)) != 0u ?
+        palette->accent : palette->warm;
+    int hair = (int)((seed >> 3) % UINT32_C(6));
+    int gear = (int)((seed >> 7) % UINT32_C(7));
+    float foot = cy + 14.0f;
+
+    ki_td_soft_fill_ellipse(
+        renderer, view, cx, foot, 8.0f, 2.5f,
+        UINT32_C(0x030609), 0.62f);
+    ki_td_soft_fill_rect(
+        renderer, view, cx - 5.0f, cy - 7.0f,
+        10.0f, 15.0f, coat, 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, cx - 6.0f, cy - 4.0f,
+        2.0f, 9.0f, palette->wall_shadow, 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, cx + 4.0f, cy - 4.0f,
+        2.0f, 9.0f, palette->wall_shadow, 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, cx - 4.5f, cy + 8.0f,
+        3.0f, 6.0f, palette->wall_shadow, 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, cx + 1.5f, cy + 8.0f,
+        3.0f, 6.0f, palette->wall_shadow, 1.0f);
+    ki_td_soft_fill_circle(
+        renderer, view, cx, cy - 11.0f, 5.0f, skin, 1.0f);
+
+    if (hair == 0) {
+        ki_td_soft_fill_rect(
+            renderer, view, cx - 5.0f, cy - 16.0f,
+            10.0f, 3.0f, palette->wall_shadow, 1.0f);
+    } else if (hair == 1) {
+        ki_td_soft_fill_rect(
+            renderer, view, cx - 6.0f, cy - 16.0f,
+            5.0f, 8.0f, palette->wall_shadow, 1.0f);
+    } else if (hair == 2) {
+        ki_td_soft_line(
+            renderer, view, cx - 6.0f, cy - 15.0f,
+            cx + 5.0f, cy - 13.0f, 3.0f,
+            palette->wall_shadow, 1.0f);
+    } else if (hair == 3) {
+        ki_td_soft_fill_rect(
+            renderer, view, cx - 6.0f, cy - 17.0f,
+            12.0f, 3.0f, palette->wall_shadow, 1.0f);
+        ki_td_soft_fill_rect(
+            renderer, view, cx - 3.0f, cy - 19.0f,
+            6.0f, 3.0f, palette->wall_shadow, 1.0f);
+    } else if (hair == 4) {
+        ki_td_soft_fill_rect(
+            renderer, view, cx - 5.0f, cy - 16.0f,
+            3.0f, 10.0f, palette->wall_shadow, 1.0f);
+        ki_td_soft_fill_rect(
+            renderer, view, cx + 2.0f, cy - 16.0f,
+            3.0f, 10.0f, palette->wall_shadow, 1.0f);
+    } else {
+        ki_td_soft_line(
+            renderer, view, cx, cy - 18.0f,
+            cx + 5.0f, cy - 14.0f, 3.0f,
+            palette->wall_shadow, 1.0f);
+    }
+
+    if (gear == 0) {
+        ki_td_soft_fill_rect(
+            renderer, view, cx - 5.0f, cy - 12.0f,
+            10.0f, 2.0f, palette->accent, 1.0f);
+    } else if (gear == 1) {
+        ki_td_soft_line(
+            renderer, view, cx + 4.0f, cy - 8.0f,
+            cx + 10.0f, cy + 6.0f, 2.0f,
+            palette->warm, 1.0f);
+    } else if (gear == 2) {
+        ki_td_soft_fill_rect(
+            renderer, view, cx - 8.0f, cy - 5.0f,
+            4.0f, 10.0f, palette->wall_light, 1.0f);
+    } else if (gear == 3) {
+        ki_td_soft_line(
+            renderer, view, cx - 5.0f, cy - 6.0f,
+            cx + 5.0f, cy + 5.0f, 2.0f,
+            palette->wall_light, 1.0f);
+    } else if (gear == 4) {
+        ki_td_soft_fill_rect(
+            renderer, view, cx + 5.0f, cy - 4.0f,
+            5.0f, 8.0f, palette->wall_light, 1.0f);
+    } else if (gear == 5) {
+        ki_td_soft_line(
+            renderer, view, cx - 7.0f, cy - 4.0f,
+            cx - 10.0f, cy + 7.0f, 2.0f,
+            palette->accent, 1.0f);
+    } else {
+        ki_td_soft_fill_rect(
+            renderer, view, cx - 7.0f, cy - 8.0f,
+            14.0f, 3.0f, palette->wall_light, 1.0f);
+    }
+}
+
 static bool null_market_visual_area(const chum_area *area)
 {
     return area && area->id &&
            strcmp(area->id, "null-market") == 0;
 }
 
-static int null_market_environment_column(
+static int district_environment_column(
     const chum_area *area, int x, int y, char tile)
 {
-    uint32_t noise = world_visual_noise(x, y, 0);
+    int district = area ? area->district_id : 0;
+    uint32_t noise;
+    if (district < 0 || district >= CHUM_DISTRICT_COUNT) district = 0;
+    noise = world_visual_noise(x, y, district);
     if (tile == '#') {
-        if (y == 0 && x == 3) return 2;
-        if (y == 0 && x == 4) return 3;
-        return !visual_wall_at(area, x, y + 1) &&
-               ((x + y) % 4 == 0) ? 7 : 6;
+        if (!visual_wall_at(area, x, y + 1) &&
+            (noise % UINT32_C(5)) == 0u)
+            return 2;
+        return 6;
     }
     if (tile == 'D' || tile == 'I' || tile == '<' ||
         tile == '>' || tile == 'E')
@@ -995,15 +1141,18 @@ static int null_market_environment_column(
     return (noise & UINT32_C(3)) == 0u ? 1 : 0;
 }
 
-static bool draw_null_market_environment_tile(
+static bool draw_district_environment_tile(
     ki_td_soft_renderer *renderer, const ki_td_view *view,
     const chum_area *area, int x, int y, char tile)
 {
     ki_td_rgba8 image;
+    int district;
     int column;
-    if (!null_market_visual_area(area)) return false;
-    column = null_market_environment_column(area, x, y, tile);
-    if (!environment_cell(column, 0, &image)) return false;
+    if (!area) return false;
+    district = area->district_id;
+    if (district < 0 || district >= CHUM_DISTRICT_COUNT) district = 0;
+    column = district_environment_column(area, x, y, tile);
+    if (!environment_cell(column, district, &image)) return false;
     ki_td_soft_rgba_resized(
         renderer, view,
         (float)(x * WORLD_TILE_SIZE),
@@ -1012,36 +1161,43 @@ static bool draw_null_market_environment_tile(
     return true;
 }
 
-static uint32_t null_market_ambient_phase(const game_state *game)
+static uint32_t district_ambient_phase(const game_state *game)
 {
     if (!game || game->cinematic_reduced_motion) return 0u;
     return (game->tick / UINT32_C(4)) % UINT32_C(12);
 }
 
-static void draw_null_market_ambient_layer(
+static void draw_district_ambient_layer(
     ki_td_soft_renderer *renderer, const ki_td_view *view,
     const chum_area *area, const game_state *game)
 {
+    const world_palette *palette;
+    int district;
     uint32_t phase;
     int x;
     int y;
-    if (!null_market_visual_area(area) || !game) return;
-    phase = null_market_ambient_phase(game);
+    if (!area || !game) return;
+    district = area->district_id;
+    if (district < 0 || district >= CHUM_DISTRICT_COUNT) district = 0;
+    palette = palette_for_area(area);
+    phase = district_ambient_phase(game);
 
-    ki_td_soft_line(
-        renderer, view, 34.0f, 17.0f, 218.0f, 12.0f,
-        1.0f, UINT32_C(0x090d12), 0.96f);
-    ki_td_soft_line(
-        renderer, view, 68.0f, 7.0f, 68.0f, 22.0f,
-        1.0f, UINT32_C(0x171d22), 1.0f);
-    ki_td_soft_fill_rect(
-        renderer, view, 99.0f, 6.0f, 21.0f, 6.0f,
-        UINT32_C(0x071317), 1.0f);
-    ki_td_soft_fill_rect(
-        renderer, view, 102.0f, 8.0f, 15.0f, 2.0f,
-        (phase & UINT32_C(1)) != 0u ?
-            UINT32_C(0x3aaea8) : UINT32_C(0xd49a43),
-        0.92f);
+    if (null_market_visual_area(area)) {
+        ki_td_soft_line(
+            renderer, view, 34.0f, 17.0f, 218.0f, 12.0f,
+            1.0f, UINT32_C(0x090d12), 0.96f);
+        ki_td_soft_line(
+            renderer, view, 68.0f, 7.0f, 68.0f, 22.0f,
+            1.0f, UINT32_C(0x171d22), 1.0f);
+        ki_td_soft_fill_rect(
+            renderer, view, 99.0f, 6.0f, 21.0f, 6.0f,
+            UINT32_C(0x071317), 1.0f);
+        ki_td_soft_fill_rect(
+            renderer, view, 102.0f, 8.0f, 15.0f, 2.0f,
+            (phase & UINT32_C(1)) != 0u ?
+                UINT32_C(0x3aaea8) : UINT32_C(0xd49a43),
+            0.92f);
+    }
 
     for (y = 0; y < GAME_WORLD_ROWS; ++y) {
         for (x = 0; x < GAME_WORLD_COLUMNS; ++x) {
@@ -1055,42 +1211,93 @@ static void draw_null_market_ambient_layer(
                 renderer, view,
                 px + 4.0f + (float)(phase % UINT32_C(7)),
                 py + 10.0f, 9.0f, 1.0f,
-                UINT32_C(0x53c8c3), 0.66f);
+                palette->accent, 0.66f);
             ki_td_soft_fill_rect(
                 renderer, view,
                 px + 18.0f - (float)(phase % UINT32_C(5)),
                 py + 23.0f, 7.0f, 1.0f,
-                UINT32_C(0xb7d9ce), 0.42f);
+                palette->wall_light, 0.42f);
         }
     }
 
-    for (y = 0; y < 3; ++y) {
-        float rise = (float)((phase + (uint32_t)(y * 4)) %
-                             UINT32_C(12));
-        float drift = (float)y * 2.0f -
-                      (float)(phase % UINT32_C(3));
+    if (area->kind == CHUM_AREA_EXTERIOR) {
+        for (x = 0; x < 16; ++x) {
+            uint32_t noise = world_visual_noise(
+                x, district + 17, district);
+            float rain_x =
+                (float)((noise + phase * UINT32_C(7)) %
+                        (uint32_t)(
+                            GAME_WORLD_COLUMNS * WORLD_TILE_SIZE));
+            float rain_y =
+                (float)(((noise >> 9) + phase * UINT32_C(13)) %
+                        (uint32_t)(
+                            GAME_WORLD_ROWS * WORLD_TILE_SIZE));
+            ki_td_soft_line(
+                renderer, view,
+                rain_x, rain_y, rain_x - 3.0f, rain_y + 7.0f,
+                1.0f, palette->wall_light, 0.18f);
+        }
+    }
+
+    if (district == 1) {
+        float pulse = (float)(phase % UINT32_C(6));
+        ki_td_soft_fill_rect(
+            renderer, view, 50.0f + pulse, 30.0f,
+            52.0f, 2.0f, palette->warm, 0.74f);
+        ki_td_soft_fill_rect(
+            renderer, view, 214.0f - pulse, 254.0f,
+            42.0f, 2.0f, palette->accent, 0.62f);
+    } else if (district == 2) {
         ki_td_soft_fill_ellipse(
-            renderer, view,
-            235.0f + drift, 72.0f - rise,
-            2.0f + (float)y, 1.0f + (float)y * 0.4f,
-            UINT32_C(0x82938e), 0.18f + 0.09f * (float)y);
+            renderer, view, 319.0f, 143.0f,
+            34.0f + (float)(phase % UINT32_C(4)), 13.0f,
+            palette->accent, 0.08f);
+    } else if (district == 3) {
+        for (y = 0; y < 3; ++y) {
+            float rise = (float)((phase + (uint32_t)(y * 4)) %
+                                 UINT32_C(12));
+            ki_td_soft_fill_ellipse(
+                renderer, view,
+                235.0f + (float)y * 2.0f, 72.0f - rise,
+                2.0f + (float)y, 1.0f + (float)y * 0.4f,
+                palette->wall_light, 0.18f + 0.09f * (float)y);
+        }
+    } else if (district == 4) {
+        for (y = 0; y < 4; ++y)
+            ki_td_soft_fill_circle(
+                renderer, view,
+                83.0f + (float)(y * 11),
+                91.0f + (float)((phase + (uint32_t)y) %
+                                UINT32_C(3)),
+                2.0f, palette->accent, 0.35f);
+    } else if (district == 5) {
+        ki_td_soft_fill_ellipse(
+            renderer, view, 225.0f, 118.0f,
+            18.0f + (float)(phase % UINT32_C(5)), 6.0f,
+            palette->warm, 0.11f);
+    } else if (district == 6) {
+        ki_td_soft_line(
+            renderer, view, 72.0f, 54.0f,
+            72.0f, 66.0f + (float)(phase % UINT32_C(4)),
+            1.0f, palette->accent, 0.62f);
+    } else if (district == 7) {
+        float sweep = (float)(phase * UINT32_C(3));
+        ki_td_soft_line(
+            renderer, view, 278.0f + sweep, 32.0f,
+            236.0f + sweep, 186.0f,
+            1.0f, palette->accent, 0.16f);
     }
 }
 
 static void draw_null_market_semantic_prop(
     ki_td_soft_renderer *renderer, const ki_td_view *view,
-    const world_palette *palette, char tile, float cx, float cy)
+    const chum_area *area, const world_palette *palette,
+    char tile, int x, int y, float cx, float cy)
 {
     if (tile == 'N') {
-        ki_td_rgba8 fixer;
-        ki_td_soft_fill_ellipse(
-            renderer, view, cx, cy + 13.0f, 8.0f, 3.0f,
-            UINT32_C(0x030609), 0.66f);
-        if (character_cell(0, 3, &fixer))
-            (void)draw_foot_anchored(
-                renderer, view, &fixer,
-                cx, cy + 13.0f,
-                WORLD_ACTOR_WIDTH, WORLD_ACTOR_HEIGHT, 1.0f);
+        draw_contact_actor(
+            renderer, view, palette, cx, cy,
+            area_actor_identity(area, x, y));
         return;
     }
     if (tile == 'P') {
@@ -1247,27 +1454,168 @@ static void draw_world_door(
         palette->accent, 1.0f);
 }
 
+static void draw_service_badge(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    const chum_area *area, const world_palette *palette,
+    float cx, float cy)
+{
+    uint32_t services = area ? area->service_mask : 0u;
+    if ((services & (UINT32_C(1) << CHUM_SERVICE_CLINIC)) != 0u) {
+        ki_td_soft_fill_rect(
+            renderer, view, cx - 5.0f, cy - 7.0f,
+            10.0f, 3.0f, palette->accent, 1.0f);
+        ki_td_soft_fill_rect(
+            renderer, view, cx - 1.5f, cy - 10.5f,
+            3.0f, 10.0f, palette->accent, 1.0f);
+    } else if ((services &
+                ((UINT32_C(1) << CHUM_SERVICE_TRANSIT_FORWARD) |
+                 (UINT32_C(1) << CHUM_SERVICE_TRANSIT_BACK))) != 0u) {
+        ki_td_soft_line(
+            renderer, view, cx - 7.0f, cy - 9.0f,
+            cx - 1.0f, cy - 5.0f, 2.0f,
+            palette->accent, 1.0f);
+        ki_td_soft_line(
+            renderer, view, cx - 1.0f, cy - 5.0f,
+            cx - 7.0f, cy - 1.0f, 2.0f,
+            palette->accent, 1.0f);
+        ki_td_soft_line(
+            renderer, view, cx + 1.0f, cy - 9.0f,
+            cx + 7.0f, cy - 5.0f, 2.0f,
+            palette->accent, 1.0f);
+        ki_td_soft_line(
+            renderer, view, cx + 7.0f, cy - 5.0f,
+            cx + 1.0f, cy - 1.0f, 2.0f,
+            palette->accent, 1.0f);
+    } else if ((services &
+                (UINT32_C(1) << CHUM_SERVICE_CYBERWARE_INSTALL)) != 0u) {
+        ki_td_soft_fill_circle(
+            renderer, view, cx, cy - 5.0f, 5.5f,
+            palette->accent, 1.0f);
+        ki_td_soft_fill_circle(
+            renderer, view, cx, cy - 5.0f, 2.5f,
+            palette->wall_shadow, 1.0f);
+        ki_td_soft_line(
+            renderer, view, cx + 5.0f, cy - 5.0f,
+            cx + 9.0f, cy - 9.0f, 2.0f,
+            palette->accent, 1.0f);
+    } else if ((services &
+                (UINT32_C(1) << CHUM_SERVICE_SPELL_TRAINING)) != 0u) {
+        ki_td_soft_line(
+            renderer, view, cx, cy - 11.0f,
+            cx + 6.0f, cy - 5.0f, 2.0f,
+            palette->accent, 1.0f);
+        ki_td_soft_line(
+            renderer, view, cx + 6.0f, cy - 5.0f,
+            cx, cy + 1.0f, 2.0f,
+            palette->accent, 1.0f);
+        ki_td_soft_line(
+            renderer, view, cx, cy + 1.0f,
+            cx - 6.0f, cy - 5.0f, 2.0f,
+            palette->accent, 1.0f);
+        ki_td_soft_line(
+            renderer, view, cx - 6.0f, cy - 5.0f,
+            cx, cy - 11.0f, 2.0f,
+            palette->accent, 1.0f);
+    } else if ((services &
+                ((UINT32_C(1) << CHUM_SERVICE_DECK_REPAIR) |
+                 (UINT32_C(1) << CHUM_SERVICE_PROGRAM_LOADOUT) |
+                 (UINT32_C(1) << CHUM_SERVICE_DECK_UPGRADE))) != 0u) {
+        ki_td_soft_line(
+            renderer, view, cx - 7.0f, cy - 8.0f,
+            cx, cy - 8.0f, 2.0f, palette->accent, 1.0f);
+        ki_td_soft_line(
+            renderer, view, cx, cy - 8.0f,
+            cx, cy - 2.0f, 2.0f, palette->accent, 1.0f);
+        ki_td_soft_fill_circle(
+            renderer, view, cx - 7.0f, cy - 8.0f,
+            2.0f, palette->accent, 1.0f);
+        ki_td_soft_fill_circle(
+            renderer, view, cx, cy - 2.0f,
+            2.0f, palette->accent, 1.0f);
+        ki_td_soft_fill_circle(
+            renderer, view, cx + 7.0f, cy - 8.0f,
+            2.0f, palette->accent, 1.0f);
+    } else {
+        ki_td_soft_line(
+            renderer, view, cx - 5.0f, cy - 8.0f,
+            cx, cy - 3.0f, 2.0f, palette->accent, 1.0f);
+        ki_td_soft_line(
+            renderer, view, cx, cy - 3.0f,
+            cx + 5.0f, cy - 8.0f, 2.0f,
+            palette->accent, 1.0f);
+    }
+}
+
+static void draw_vendor_badge(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    const chum_area *area, const world_palette *palette,
+    float cx, float cy)
+{
+    const chum_vendor *vendor =
+        area && area->vendor_id >= 0 ?
+        game_content_vendor(area->vendor_id) : NULL;
+    chum_vendor_policy policy =
+        vendor ? vendor->policy : CHUM_VENDOR_GENERAL;
+    if (policy == CHUM_VENDOR_WEAPONS ||
+        policy == CHUM_VENDOR_RESTRICTED) {
+        ki_td_soft_line(
+            renderer, view, cx - 6.0f, cy - 7.0f,
+            cx + 7.0f, cy - 7.0f, 2.0f,
+            palette->accent, 1.0f);
+        ki_td_soft_line(
+            renderer, view, cx + 2.0f, cy - 7.0f,
+            cx + 6.0f, cy - 3.0f, 2.0f,
+            palette->accent, 1.0f);
+        ki_td_soft_fill_rect(
+            renderer, view, cx - 8.0f, cy - 9.0f,
+            4.0f, 4.0f, palette->accent, 1.0f);
+    } else if (policy == CHUM_VENDOR_TECHNICAL) {
+        ki_td_soft_fill_rect(
+            renderer, view, cx - 6.0f, cy - 10.0f,
+            12.0f, 7.0f, palette->accent, 1.0f);
+        ki_td_soft_fill_rect(
+            renderer, view, cx - 3.0f, cy - 8.0f,
+            6.0f, 3.0f, palette->wall_shadow, 1.0f);
+        ki_td_soft_line(
+            renderer, view, cx, cy - 10.0f,
+            cx + 5.0f, cy - 14.0f, 1.5f,
+            palette->accent, 1.0f);
+    } else if (policy == CHUM_VENDOR_MAGICAL) {
+        ki_td_soft_line(
+            renderer, view, cx, cy - 13.0f,
+            cx + 6.0f, cy - 6.0f, 2.0f,
+            palette->accent, 1.0f);
+        ki_td_soft_line(
+            renderer, view, cx + 6.0f, cy - 6.0f,
+            cx, cy, 2.0f, palette->accent, 1.0f);
+        ki_td_soft_line(
+            renderer, view, cx, cy,
+            cx - 6.0f, cy - 6.0f, 2.0f,
+            palette->accent, 1.0f);
+        ki_td_soft_line(
+            renderer, view, cx - 6.0f, cy - 6.0f,
+            cx, cy - 13.0f, 2.0f,
+            palette->accent, 1.0f);
+    } else {
+        ki_td_soft_fill_circle(
+            renderer, view, cx, cy - 7.0f, 5.0f,
+            palette->accent, 1.0f);
+        ki_td_soft_fill_circle(
+            renderer, view, cx, cy - 7.0f, 2.0f,
+            palette->wall_shadow, 1.0f);
+    }
+}
+
 static void draw_world_prop(
     ki_td_soft_renderer *renderer, const ki_td_view *view,
-    const world_palette *palette, char tile, float cx, float cy)
+    const chum_area *area, const world_palette *palette,
+    char tile, int x, int y, float cx, float cy)
 {
     switch (tile) {
     case 'N':
-        ki_td_soft_fill_ellipse(
-            renderer, view, cx, cy + 10.0f, 7.0f, 2.5f,
-            UINT32_C(0x05080a), 0.56f);
-        ki_td_soft_fill_rect(
-            renderer, view, cx - 5.0f, cy - 7.0f, 10.0f, 14.0f,
-            palette->accent, 1.0f);
-        ki_td_soft_fill_rect(
-            renderer, view, cx - 5.0f, cy + 7.0f, 3.0f, 7.0f,
-            palette->wall_shadow, 1.0f);
-        ki_td_soft_fill_rect(
-            renderer, view, cx + 2.0f, cy + 7.0f, 3.0f, 7.0f,
-            palette->wall_shadow, 1.0f);
-        ki_td_soft_fill_circle(
-            renderer, view, cx, cy - 11.0f, 5.0f,
-            UINT32_C(0xb98368), 1.0f);
+        draw_contact_actor(
+            renderer, view, palette, cx, cy,
+            area_actor_identity(area, x, y));
         break;
     case 'T':
         ki_td_soft_fill_rect(
@@ -1293,6 +1641,8 @@ static void draw_world_prop(
         ki_td_soft_fill_rect(
             renderer, view, cx - 3.0f, cy - 6.0f, 6.0f, 2.0f,
             palette->accent, 1.0f);
+        draw_service_badge(
+            renderer, view, area, palette, cx, cy);
         break;
     case 'V':
         ki_td_soft_fill_rect(
@@ -1310,6 +1660,8 @@ static void draw_world_prop(
         ki_td_soft_fill_rect(
             renderer, view, cx - 11.0f, cy + 4.0f, 22.0f, 8.0f,
             palette->wall, 1.0f);
+        draw_vendor_badge(
+            renderer, view, area, palette, cx, cy);
         break;
     case 'J':
         ki_td_soft_fill_ellipse(
@@ -1377,6 +1729,177 @@ static void draw_world_prop(
     }
 }
 
+static int crew_runner_identity(
+    const game_state *game, int crew_index)
+{
+    int runner_id;
+    if (!game || crew_index < 0 || crew_index >= CHUM_CREW_COUNT)
+        return 0;
+    runner_id = game->crew_runner_ids[crew_index];
+    if (runner_id < 0 || runner_id >= CHUM_RECRUITABLE_RUNNER_COUNT)
+        return crew_index;
+    return runner_id;
+}
+
+static int runner_visual_row(int runner_id)
+{
+    static const uint8_t rows[CHUM_RECRUITABLE_RUNNER_COUNT] = {
+        0u, 1u, 2u, 2u, 1u, 2u, 0u, 1u, 2u, 0u
+    };
+    if (runner_id < 0 || runner_id >= CHUM_RECRUITABLE_RUNNER_COUNT)
+        return 0;
+    return (int)rows[runner_id];
+}
+
+static uint32_t runner_identity_color(int runner_id)
+{
+    static const uint32_t colors[CHUM_RECRUITABLE_RUNNER_COUNT] = {
+        UINT32_C(0xe56b4f), UINT32_C(0x58d7e8),
+        UINT32_C(0xf0b44d), UINT32_C(0xa786ef),
+        UINT32_C(0x61d0a5), UINT32_C(0xe8e2cc),
+        UINT32_C(0xd65d44), UINT32_C(0xe58ac8),
+        UINT32_C(0x8fb8ff), UINT32_C(0xd7c663)
+    };
+    if (runner_id < 0 || runner_id >= CHUM_RECRUITABLE_RUNNER_COUNT)
+        return GAME_PROFILE.accent;
+    return colors[runner_id];
+}
+
+static void draw_runner_identity_overlay(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    int runner_id, float foot_x, float foot_y, float alpha)
+{
+    uint32_t color = runner_identity_color(runner_id);
+    int identity =
+        runner_id >= 0 && runner_id < CHUM_RECRUITABLE_RUNNER_COUNT ?
+        runner_id : 0;
+    if (identity == 0) {
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x - 8.0f, foot_y - 18.0f,
+            5.0f, 3.0f, color, alpha);
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x + 3.0f, foot_y - 18.0f,
+            5.0f, 3.0f, color, alpha);
+        ki_td_soft_line(
+            renderer, view, foot_x - 2.0f, foot_y - 15.0f,
+            foot_x + 3.0f, foot_y - 10.0f,
+            1.5f, color, alpha);
+    } else if (identity == 1) {
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x - 5.0f, foot_y - 22.0f,
+            10.0f, 2.0f, color, alpha);
+        ki_td_soft_line(
+            renderer, view, foot_x + 5.0f, foot_y - 21.0f,
+            foot_x + 9.0f, foot_y - 11.0f,
+            1.5f, color, alpha);
+        ki_td_soft_fill_circle(
+            renderer, view, foot_x + 9.0f, foot_y - 10.0f,
+            1.5f, color, alpha);
+    } else if (identity == 2) {
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x + 5.0f, foot_y - 17.0f,
+            5.0f, 10.0f, color, alpha);
+        ki_td_soft_line(
+            renderer, view, foot_x + 7.0f, foot_y - 17.0f,
+            foot_x + 9.0f, foot_y - 23.0f,
+            1.5f, color, alpha);
+        ki_td_soft_line(
+            renderer, view, foot_x - 6.0f, foot_y - 13.0f,
+            foot_x + 4.0f, foot_y - 9.0f,
+            2.0f, color, alpha);
+    } else if (identity == 3) {
+        ki_td_soft_line(
+            renderer, view, foot_x, foot_y - 27.0f,
+            foot_x - 7.0f, foot_y - 18.0f,
+            2.0f, color, alpha);
+        ki_td_soft_line(
+            renderer, view, foot_x, foot_y - 27.0f,
+            foot_x + 7.0f, foot_y - 18.0f,
+            2.0f, color, alpha);
+        ki_td_soft_line(
+            renderer, view, foot_x - 7.0f, foot_y - 10.0f,
+            foot_x - 9.0f, foot_y - 3.0f,
+            2.0f, color, alpha);
+        ki_td_soft_line(
+            renderer, view, foot_x + 7.0f, foot_y - 10.0f,
+            foot_x + 9.0f, foot_y - 3.0f,
+            2.0f, color, alpha);
+    } else if (identity == 4) {
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x - 5.0f, foot_y - 22.0f,
+            7.0f, 2.0f, color, alpha);
+        ki_td_soft_line(
+            renderer, view, foot_x + 5.0f, foot_y - 14.0f,
+            foot_x + 10.0f, foot_y - 7.0f,
+            2.0f, color, alpha);
+        ki_td_soft_line(
+            renderer, view, foot_x + 8.0f, foot_y - 8.0f,
+            foot_x + 10.0f, foot_y - 12.0f,
+            1.0f, color, alpha);
+    } else if (identity == 5) {
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x - 5.0f, foot_y - 15.0f,
+            10.0f, 3.0f, color, alpha);
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x - 1.5f, foot_y - 18.5f,
+            3.0f, 10.0f, color, alpha);
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x + 6.0f, foot_y - 12.0f,
+            4.0f, 7.0f, color, alpha);
+    } else if (identity == 6) {
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x - 10.0f, foot_y - 19.0f,
+            7.0f, 6.0f, color, alpha);
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x + 3.0f, foot_y - 19.0f,
+            7.0f, 6.0f, color, alpha);
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x - 8.0f, foot_y - 10.0f,
+            16.0f, 3.0f, color, alpha);
+    } else if (identity == 7) {
+        ki_td_soft_line(
+            renderer, view, foot_x - 6.0f, foot_y - 21.0f,
+            foot_x, foot_y - 14.0f,
+            2.0f, color, alpha);
+        ki_td_soft_line(
+            renderer, view, foot_x + 6.0f, foot_y - 21.0f,
+            foot_x, foot_y - 14.0f,
+            2.0f, color, alpha);
+        ki_td_soft_line(
+            renderer, view, foot_x, foot_y - 14.0f,
+            foot_x + 7.0f, foot_y - 7.0f,
+            2.0f, color, alpha);
+    } else if (identity == 8) {
+        ki_td_soft_fill_circle(
+            renderer, view, foot_x, foot_y - 13.0f,
+            8.5f, color, alpha * 0.42f);
+        ki_td_soft_fill_circle(
+            renderer, view, foot_x, foot_y - 13.0f,
+            6.0f, UINT32_C(0x081016), alpha);
+        ki_td_soft_fill_circle(
+            renderer, view, foot_x, foot_y - 13.0f,
+            2.0f, color, alpha);
+        ki_td_soft_line(
+            renderer, view, foot_x - 5.0f, foot_y - 23.0f,
+            foot_x + 5.0f, foot_y - 23.0f,
+            1.5f, color, alpha);
+    } else {
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x - 10.0f, foot_y - 18.0f,
+            6.0f, 15.0f, color, alpha);
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x - 8.0f, foot_y - 15.0f,
+            2.0f, 9.0f, UINT32_C(0x081016), alpha);
+        ki_td_soft_line(
+            renderer, view, foot_x + 5.0f, foot_y - 17.0f,
+            foot_x + 9.0f, foot_y - 4.0f,
+            2.0f, color, alpha);
+        ki_td_soft_fill_circle(
+            renderer, view, foot_x + 9.0f, foot_y - 3.0f,
+            2.0f, color, alpha);
+    }
+}
+
 static bool crew_world_cell(
     const game_state *game, int crew_index, ki_td_rgba8 *image)
 {
@@ -1384,8 +1907,12 @@ static bool crew_world_cell(
     bool moving =
         game->walk_ticks > 0u && !game->cinematic_reduced_motion;
     int column = 0;
+    int runner_id;
+    int visual_row;
     if (crew_index < 0 || crew_index >= CHUM_CREW_COUNT) return false;
-    if (crew_index == CHUM_ROLE_STREET_SAMURAI)
+    runner_id = crew_runner_identity(game, crew_index);
+    visual_row = runner_visual_row(runner_id);
+    if (runner_id == 0)
         return rook_motion_cell(game, image);
     if (game->player_facing == GAME_PLAYER_DOWN)
         column = moving && (phase & 1) != 0 ? (phase == 1 ? 1 : 2) : 0;
@@ -1395,7 +1922,7 @@ static bool crew_world_cell(
         column = moving ? 5 : 4;
     else
         column = 6;
-    return character_cell(column, crew_index, image);
+    return character_cell(column, visual_row, image);
 }
 
 typedef struct world_actor_draw {
@@ -1412,8 +1939,8 @@ static int collect_scrolling_party(
         game_player_world_position_x(game));
     float base_y = encounter_position_pixel(
         game_player_world_position_y(game)) + 11.0f;
-    float follower_dx[2] = {-11.0f, 11.0f};
-    float follower_dy[2] = {-13.0f, -13.0f};
+    float follower_dx[2] = {-17.0f, 17.0f};
+    float follower_dy[2] = {-14.0f, -14.0f};
     int follower = 0;
     int count = 0;
     int index;
@@ -1430,15 +1957,15 @@ static int collect_scrolling_party(
             follower_dy[0] = 15.0f;
             follower_dy[1] = 15.0f;
         } else if (game->player_facing == GAME_PLAYER_LEFT) {
-            follower_dx[0] = 15.0f;
-            follower_dx[1] = 15.0f;
-            follower_dy[0] = -9.0f;
-            follower_dy[1] = 10.0f;
+            follower_dx[0] = 20.0f;
+            follower_dx[1] = 20.0f;
+            follower_dy[0] = -11.0f;
+            follower_dy[1] = 12.0f;
         } else if (game->player_facing == GAME_PLAYER_RIGHT) {
-            follower_dx[0] = -15.0f;
-            follower_dx[1] = -15.0f;
-            follower_dy[0] = -9.0f;
-            follower_dy[1] = 10.0f;
+            follower_dx[0] = -20.0f;
+            follower_dx[1] = -20.0f;
+            follower_dy[0] = -11.0f;
+            follower_dy[1] = 12.0f;
         }
         actors[count++] = (world_actor_draw){
             game->active_crew, base_x, base_y
@@ -1473,8 +2000,11 @@ static void draw_scrolling_party(
     int count = collect_scrolling_party(game, actors);
     int index;
     for (index = 0; index < count; ++index) {
+        int crew_index = actors[index].crew_index;
+        int runner_id = crew_runner_identity(game, crew_index);
+        int visual_row = runner_visual_row(runner_id);
         const chum_crew_member *member =
-            &game->crew[actors[index].crew_index];
+            &game->crew[crew_index];
         bool down =
             member->hp <= 0 || member->stun >= member->max_stun ||
             member->runner_state == CHUM_RUNNER_INCAPACITATED;
@@ -1483,26 +2013,34 @@ static void draw_scrolling_party(
             renderer, view, actors[index].foot_x,
             actors[index].foot_y + 1.0f, 8.0f, 3.0f,
             UINT32_C(0x030609), 0.66f);
-        if (actors[index].crew_index == game->active_crew)
+        if (crew_index == game->active_crew)
             ki_td_soft_fill_ellipse(
                 renderer, view, actors[index].foot_x,
                 actors[index].foot_y, 10.0f, 4.0f,
                 GAME_PROFILE.player, 0.34f);
-        if (down ? character_cell(7, actors[index].crew_index, &sprite) :
+        if (down ? character_cell(7, visual_row, &sprite) :
                    crew_world_cell(
-                       game, actors[index].crew_index, &sprite)) {
+                       game, crew_index, &sprite)) {
             (void)draw_foot_anchored(
                 renderer, view, &sprite,
                 actors[index].foot_x, actors[index].foot_y,
                 WORLD_ACTOR_WIDTH, WORLD_ACTOR_HEIGHT,
                 down ? 0.64f : 1.0f);
+            draw_runner_identity_overlay(
+                renderer, view, runner_id,
+                actors[index].foot_x, actors[index].foot_y,
+                down ? 0.48f : 1.0f);
         } else {
             ki_td_soft_fill_rect(
                 renderer, view, actors[index].foot_x - 5.0f,
                 actors[index].foot_y - 17.0f, 10.0f, 17.0f,
-                actors[index].crew_index == game->active_crew ?
+                crew_index == game->active_crew ?
                     GAME_PROFILE.player : GAME_PROFILE.accent,
                 down ? 0.64f : 1.0f);
+            draw_runner_identity_overlay(
+                renderer, view, runner_id,
+                actors[index].foot_x, actors[index].foot_y,
+                down ? 0.48f : 1.0f);
         }
     }
 }
@@ -1575,6 +2113,187 @@ static void draw_null_market_foreground_layer(
     }
 }
 
+static bool visual_open_floor(char tile)
+{
+    return tile != '#' && tile != 'D' && tile != '~';
+}
+
+static void draw_area_identity_layer(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    const chum_area *area, const world_palette *palette)
+{
+    uint32_t area_seed;
+    int district;
+    int x;
+    int y;
+    if (!area) return;
+    area_seed = text_visual_seed(area->id);
+    district = area->district_id;
+    if (district < 0 || district >= CHUM_DISTRICT_COUNT) district = 0;
+
+    for (y = 0; y < GAME_WORLD_ROWS; ++y) {
+        for (x = 0; x < GAME_WORLD_COLUMNS; ++x) {
+            char tile = visual_world_tile(area, x, y);
+            uint32_t noise;
+            float px;
+            float py;
+            if (!visual_open_floor(tile)) continue;
+            noise = world_visual_noise(
+                x + (int)(area_seed & UINT32_C(31)),
+                y + (int)((area_seed >> 5) & UINT32_C(31)),
+                district);
+            px = (float)(x * WORLD_TILE_SIZE);
+            py = (float)(y * WORLD_TILE_SIZE);
+
+            if (district == 0 &&
+                noise % UINT32_C(9) == 0u) {
+                ki_td_soft_fill_rect(
+                    renderer, view, px + 6.0f, py + 8.0f,
+                    9.0f, 4.0f, palette->warm, 0.42f);
+                ki_td_soft_line(
+                    renderer, view, px + 7.0f, py + 10.0f,
+                    px + 13.0f, py + 10.0f, 1.0f,
+                    palette->wall_shadow, 0.76f);
+            } else if (district == 1 &&
+                       noise % UINT32_C(6) == 0u) {
+                ki_td_soft_line(
+                    renderer, view, px + 2.0f, py + 24.0f,
+                    px + 30.0f, py + 24.0f, 2.0f,
+                    palette->accent, 0.42f);
+                ki_td_soft_fill_rect(
+                    renderer, view, px + 7.0f, py + 20.0f,
+                    2.0f, 8.0f, palette->warm, 0.52f);
+            } else if (district == 2 &&
+                       noise % UINT32_C(7) == 0u) {
+                ki_td_soft_fill_rect(
+                    renderer, view, px + 5.0f, py + 5.0f,
+                    8.0f, 8.0f, palette->wall_light, 0.32f);
+                ki_td_soft_fill_rect(
+                    renderer, view, px + 7.0f, py + 7.0f,
+                    4.0f, 4.0f, palette->accent, 0.68f);
+            } else if (district == 3 &&
+                       noise % UINT32_C(6) == 0u) {
+                ki_td_soft_fill_rect(
+                    renderer, view, px + 7.0f, py + 9.0f,
+                    18.0f, 10.0f, palette->wall_shadow, 0.82f);
+                for (int slot = 0; slot < 4; ++slot)
+                    ki_td_soft_line(
+                        renderer, view,
+                        px + 10.0f + (float)(slot * 4), py + 11.0f,
+                        px + 10.0f + (float)(slot * 4), py + 17.0f,
+                        1.0f, palette->wall_light, 0.62f);
+            } else if (district == 4 &&
+                       noise % UINT32_C(8) == 0u) {
+                ki_td_soft_line(
+                    renderer, view, px + 10.0f, py + 20.0f,
+                    px + 16.0f, py + 12.0f, 2.0f,
+                    palette->accent, 0.56f);
+                ki_td_soft_line(
+                    renderer, view, px + 16.0f, py + 12.0f,
+                    px + 22.0f, py + 20.0f, 2.0f,
+                    palette->accent, 0.56f);
+            } else if (district == 5 &&
+                       noise % UINT32_C(7) == 0u) {
+                ki_td_soft_line(
+                    renderer, view, px + 5.0f, py + 7.0f,
+                    px + 14.0f, py + 14.0f, 1.0f,
+                    palette->wall_shadow, 0.9f);
+                ki_td_soft_line(
+                    renderer, view, px + 14.0f, py + 14.0f,
+                    px + 10.0f, py + 24.0f, 1.0f,
+                    palette->wall_shadow, 0.9f);
+                ki_td_soft_line(
+                    renderer, view, px + 14.0f, py + 14.0f,
+                    px + 23.0f, py + 17.0f, 1.0f,
+                    palette->wall_shadow, 0.9f);
+            } else if (district == 6 &&
+                       noise % UINT32_C(8) == 0u) {
+                ki_td_soft_line(
+                    renderer, view, px + 7.0f, py + 8.0f,
+                    px + 24.0f, py + 8.0f, 2.0f,
+                    palette->warm, 0.48f);
+                ki_td_soft_line(
+                    renderer, view, px + 7.0f, py + 8.0f,
+                    px + 7.0f, py + 15.0f, 2.0f,
+                    palette->warm, 0.48f);
+            } else if (district == 7 &&
+                       noise % UINT32_C(5) == 0u) {
+                ki_td_soft_line(
+                    renderer, view, px + 5.0f, py + 25.0f,
+                    px + 24.0f, py + 6.0f, 1.0f,
+                    palette->accent, 0.34f);
+                ki_td_soft_line(
+                    renderer, view, px + 11.0f, py + 27.0f,
+                    px + 28.0f, py + 10.0f, 1.0f,
+                    palette->wall_light, 0.24f);
+            }
+
+            if (area->kind != CHUM_AREA_EXTERIOR) {
+                if (visual_wall_at(area, x, y - 1)) {
+                    ki_td_soft_fill_rect(
+                        renderer, view, px + 3.0f, py + 2.0f,
+                        26.0f, 2.0f, palette->wall_light, 0.5f);
+                    ki_td_soft_fill_rect(
+                        renderer, view,
+                        px + 5.0f +
+                            (float)((noise >> 12) % UINT32_C(18)),
+                        py + 2.0f, 4.0f, 2.0f,
+                        palette->accent, 0.86f);
+                }
+                if ((noise & UINT32_C(15)) == 0u) {
+                    ki_td_soft_fill_circle(
+                        renderer, view,
+                        px + 6.0f +
+                            (float)((noise >> 8) % UINT32_C(20)),
+                        py + 7.0f +
+                            (float)((noise >> 16) % UINT32_C(18)),
+                        1.5f, palette->warm, 0.72f);
+                }
+            }
+        }
+    }
+
+    if (area->entry_x >= 0 &&
+        area->entry_x < GAME_WORLD_COLUMNS &&
+        area->entry_y >= 0 &&
+        area->entry_y < GAME_WORLD_ROWS) {
+        float cx = world_cell_center(area->entry_x);
+        float cy = world_cell_center(area->entry_y);
+        ki_td_soft_line(
+            renderer, view, cx - 8.0f, cy + 8.0f,
+            cx, cy + 2.0f, 2.0f, palette->accent, 0.72f);
+        ki_td_soft_line(
+            renderer, view, cx, cy + 2.0f,
+            cx + 8.0f, cy + 8.0f, 2.0f,
+            palette->accent, 0.72f);
+    }
+
+    if (area->kind == CHUM_AREA_RESTRICTED_INTERIOR ||
+        area->kind == CHUM_AREA_MISSION_INSTANCE) {
+        for (y = 0; y < GAME_WORLD_ROWS; ++y)
+            for (x = 0; x < GAME_WORLD_COLUMNS; ++x) {
+                char tile = visual_world_tile(area, x, y);
+                float px;
+                float py;
+                int stripe;
+                if (tile != 'I' && tile != 'E' && tile != 'D')
+                    continue;
+                px = (float)(x * WORLD_TILE_SIZE);
+                py = (float)(y * WORLD_TILE_SIZE);
+                for (stripe = 0; stripe < 4; ++stripe)
+                    ki_td_soft_line(
+                        renderer, view,
+                        px + 4.0f + (float)(stripe * 7),
+                        py + 28.0f,
+                        px + 9.0f + (float)(stripe * 7),
+                        py + 23.0f, 2.0f,
+                        stripe % 2 == 0 ?
+                            palette->warm : palette->wall_shadow,
+                        0.92f);
+            }
+    }
+}
+
 static void configure_scrolling_world_view(
     ki_td_view *view, const game_state *game, int shake_x, int shake_y)
 {
@@ -1621,7 +2340,7 @@ static void draw_scrolling_world_environment(
     for (y = 0; y < GAME_WORLD_ROWS; ++y) {
         for (x = 0; x < GAME_WORLD_COLUMNS; ++x) {
             char tile = visual_world_tile(area, x, y);
-            if (!draw_null_market_environment_tile(
+            if (!draw_district_environment_tile(
                     renderer, view, area, x, y, tile)) {
                 draw_world_ground_cell(
                     renderer, view, palette, district, x, y);
@@ -1637,7 +2356,9 @@ static void draw_scrolling_world_environment(
             }
         }
     }
-    draw_null_market_ambient_layer(
+    draw_area_identity_layer(
+        renderer, view, area, palette);
+    draw_district_ambient_layer(
         renderer, view, area, game);
     for (y = 0; y < GAME_WORLD_ROWS; ++y) {
         for (x = 0; x < GAME_WORLD_COLUMNS; ++x) {
@@ -1652,10 +2373,12 @@ static void draw_scrolling_world_environment(
                 (float)WORLD_TILE_SIZE * 0.5f;
             if (null_market_visual_area(area))
                 draw_null_market_semantic_prop(
-                    renderer, view, palette, tile, cx, cy);
+                    renderer, view, area, palette,
+                    tile, x, y, cx, cy);
             else
                 draw_world_prop(
-                    renderer, view, palette, tile, cx, cy);
+                    renderer, view, area, palette,
+                    tile, x, y, cx, cy);
             if (opportunity) {
                 if (game_contract_optional_complete(
                         &game->generated_contract)) {
@@ -1767,6 +2490,7 @@ static void draw_world_party_rail(
         GAME_PROFILE.accent, 1.0f);
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
         const chum_crew_member *member = &game->crew[index];
+        int runner_id = crew_runner_identity(game, index);
         const chum_equipment *weapon =
             game_content_equipment(member->weapon_id);
         float top = (float)(index * 70);
@@ -1804,12 +2528,19 @@ static void draw_world_party_rail(
             canvas, view, 260.0f, top + 5.0f,
             name, index == game->active_crew ?
             GAME_PROFILE.player : GAME_PROFILE.text, 1);
-        if (portrait_cell(index, 0, &portrait))
+        if (portrait_cell(runner_visual_row(runner_id), 0, &portrait)) {
             ki_td_soft_rgba_resized(
                 renderer, view, 260.0f, top + 16.0f,
                 &portrait, 24, 24,
                 member->runner_state == CHUM_RUNNER_INCAPACITATED ?
                     0.52f : 1.0f);
+            if (runner_id >= 3)
+                draw_runner_identity_overlay(
+                    renderer, view, runner_id,
+                    272.0f, top + 40.0f,
+                    member->runner_state == CHUM_RUNNER_INCAPACITATED ?
+                        0.42f : 0.84f);
+        }
         text_at(
             canvas, view, 286.0f, top + 15.0f,
             "H", GAME_PROFILE.text, 1);
@@ -2333,6 +3064,210 @@ static void draw_encounter_retreat_routes(
         }
 }
 
+static void draw_actor_vital_bar(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    float center_x, float top_y, int current, int maximum,
+    uint32_t color)
+{
+    float fill;
+    if (maximum <= 0) return;
+    if (current < 0) current = 0;
+    if (current > maximum) current = maximum;
+    fill = 16.0f * (float)current / (float)maximum;
+    ki_td_soft_fill_rect(
+        renderer, view, center_x - 9.0f, top_y - 1.0f,
+        18.0f, 4.0f, UINT32_C(0x05080b), 0.9f);
+    ki_td_soft_fill_rect(
+        renderer, view, center_x - 8.0f, top_y,
+        16.0f, 2.0f, UINT32_C(0x263039), 1.0f);
+    if (fill > 0.0f)
+        ki_td_soft_fill_rect(
+            renderer, view, center_x - 8.0f, top_y,
+            fill, 2.0f, color, 1.0f);
+}
+
+static int encounter_crew_pose(
+    const game_state *game, int crew_index)
+{
+    int offset_x = game->encounter_crew_offset_x[crew_index];
+    int offset_y = game->encounter_crew_offset_y[crew_index];
+    bool step =
+        ((game->tick / UINT32_C(3)) & UINT32_C(1)) != 0u;
+    if (abs(offset_x) > abs(offset_y))
+        return offset_x > 0 ? (step ? 5 : 4) : 6;
+    if (offset_y > 0) return 3;
+    if (offset_y < 0) return step ? 1 : 2;
+    return 0;
+}
+
+static int encounter_enemy_pose(
+    const game_state *game, int enemy_index)
+{
+    int offset_x = game->encounter_enemy_offset_x[enemy_index];
+    int offset_y = game->encounter_enemy_offset_y[enemy_index];
+    bool step =
+        ((game->tick / UINT32_C(3)) & UINT32_C(1)) != 0u;
+    if (abs(offset_x) > abs(offset_y))
+        return offset_x > 0 ? (step ? 2 : 1) : 3;
+    if (offset_y != 0) return step ? 2 : 1;
+    return 0;
+}
+
+static void draw_enemy_role_overlay(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    chum_enemy_ai ai, const world_palette *palette,
+    float foot_x, float foot_y, float alpha)
+{
+    uint32_t color =
+        ai == CHUM_AI_ADEPT ? UINT32_C(0xbd84ff) :
+        (ai == CHUM_AI_MATRIX_LINKED ?
+         UINT32_C(0x55d8e6) : GAME_PROFILE.enemy);
+    switch (ai) {
+    case CHUM_AI_ASSAULT:
+        ki_td_soft_line(
+            renderer, view, foot_x - 8.0f, foot_y - 18.0f,
+            foot_x - 2.0f, foot_y - 13.0f,
+            2.0f, color, alpha);
+        ki_td_soft_line(
+            renderer, view, foot_x + 8.0f, foot_y - 18.0f,
+            foot_x + 2.0f, foot_y - 13.0f,
+            2.0f, color, alpha);
+        break;
+    case CHUM_AI_RANGED:
+        ki_td_soft_line(
+            renderer, view, foot_x - 5.0f, foot_y - 13.0f,
+            foot_x + 12.0f, foot_y - 17.0f,
+            2.0f, color, alpha);
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x + 9.0f, foot_y - 19.0f,
+            5.0f, 3.0f, color, alpha);
+        break;
+    case CHUM_AI_COVER:
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x - 11.0f, foot_y - 19.0f,
+            7.0f, 16.0f, color, alpha);
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x - 9.0f, foot_y - 16.0f,
+            3.0f, 10.0f, palette->wall_shadow, alpha);
+        break;
+    case CHUM_AI_HUNTER:
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x - 6.0f, foot_y - 23.0f,
+            12.0f, 2.0f, color, alpha);
+        ki_td_soft_line(
+            renderer, view, foot_x - 5.0f, foot_y - 24.0f,
+            foot_x - 8.0f, foot_y - 28.0f,
+            1.5f, color, alpha);
+        ki_td_soft_line(
+            renderer, view, foot_x + 5.0f, foot_y - 24.0f,
+            foot_x + 8.0f, foot_y - 28.0f,
+            1.5f, color, alpha);
+        break;
+    case CHUM_AI_SENTRY:
+        ki_td_soft_line(
+            renderer, view, foot_x, foot_y - 24.0f,
+            foot_x, foot_y - 31.0f,
+            1.5f, color, alpha);
+        ki_td_soft_fill_circle(
+            renderer, view, foot_x, foot_y - 32.0f,
+            2.0f, color, alpha);
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x - 7.0f, foot_y - 12.0f,
+            14.0f, 2.0f, color, alpha);
+        break;
+    case CHUM_AI_SUPPORT:
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x - 5.0f, foot_y - 16.0f,
+            10.0f, 3.0f, color, alpha);
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x - 1.5f, foot_y - 19.5f,
+            3.0f, 10.0f, color, alpha);
+        break;
+    case CHUM_AI_BREACHER:
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x - 11.0f, foot_y - 21.0f,
+            8.0f, 7.0f, color, alpha);
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x + 3.0f, foot_y - 21.0f,
+            8.0f, 7.0f, color, alpha);
+        ki_td_soft_line(
+            renderer, view, foot_x + 6.0f, foot_y - 12.0f,
+            foot_x + 11.0f, foot_y - 3.0f,
+            3.0f, color, alpha);
+        break;
+    case CHUM_AI_SUPPRESSOR:
+        ki_td_soft_line(
+            renderer, view, foot_x - 6.0f, foot_y - 14.0f,
+            foot_x + 14.0f, foot_y - 14.0f,
+            3.0f, color, alpha);
+        ki_td_soft_fill_circle(
+            renderer, view, foot_x + 14.0f, foot_y - 14.0f,
+            2.5f, color, alpha);
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x - 7.0f, foot_y - 9.0f,
+            14.0f, 2.0f, color, alpha);
+        break;
+    case CHUM_AI_CONTROLLER:
+        ki_td_soft_fill_circle(
+            renderer, view, foot_x, foot_y - 24.0f,
+            8.0f, color, alpha * 0.36f);
+        ki_td_soft_line(
+            renderer, view, foot_x - 5.0f, foot_y - 25.0f,
+            foot_x - 8.0f, foot_y - 31.0f,
+            1.5f, color, alpha);
+        ki_td_soft_line(
+            renderer, view, foot_x + 5.0f, foot_y - 25.0f,
+            foot_x + 8.0f, foot_y - 31.0f,
+            1.5f, color, alpha);
+        break;
+    case CHUM_AI_SABOTEUR:
+        ki_td_soft_fill_rect(
+            renderer, view, foot_x + 4.0f, foot_y - 15.0f,
+            7.0f, 9.0f, color, alpha);
+        ki_td_soft_line(
+            renderer, view, foot_x + 7.0f, foot_y - 7.0f,
+            foot_x + 12.0f, foot_y - 2.0f,
+            1.5f, color, alpha);
+        ki_td_soft_fill_circle(
+            renderer, view, foot_x + 13.0f, foot_y - 1.0f,
+            2.0f, color, alpha);
+        break;
+    case CHUM_AI_ADEPT:
+        ki_td_soft_fill_ellipse(
+            renderer, view, foot_x, foot_y - 13.0f,
+            10.0f, 16.0f, color, alpha * 0.22f);
+        ki_td_soft_fill_circle(
+            renderer, view, foot_x - 9.0f, foot_y - 11.0f,
+            2.0f, color, alpha);
+        ki_td_soft_fill_circle(
+            renderer, view, foot_x + 9.0f, foot_y - 11.0f,
+            2.0f, color, alpha);
+        break;
+    case CHUM_AI_MATRIX_LINKED:
+        ki_td_soft_line(
+            renderer, view, foot_x, foot_y - 29.0f,
+            foot_x + 5.0f, foot_y - 24.0f,
+            2.0f, color, alpha);
+        ki_td_soft_line(
+            renderer, view, foot_x + 5.0f, foot_y - 24.0f,
+            foot_x, foot_y - 19.0f,
+            2.0f, color, alpha);
+        ki_td_soft_line(
+            renderer, view, foot_x, foot_y - 19.0f,
+            foot_x - 5.0f, foot_y - 24.0f,
+            2.0f, color, alpha);
+        ki_td_soft_line(
+            renderer, view, foot_x - 5.0f, foot_y - 24.0f,
+            foot_x, foot_y - 29.0f,
+            2.0f, color, alpha);
+        ki_td_soft_line(
+            renderer, view, foot_x, foot_y - 19.0f,
+            foot_x, foot_y - 8.0f,
+            1.5f, color, alpha);
+        break;
+    }
+}
+
 static void draw_tactical(ki_td_soft_renderer *renderer,
                           const ki_td_view *world_view,
                           const ki_td_view *ui_view,
@@ -2460,6 +3395,9 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
     }
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
         const chum_crew_member *member = &game->crew[index];
+        int runner_id = crew_runner_identity(game, index);
+        int visual_row = runner_visual_row(runner_id);
+        int pose = encounter_crew_pose(game, index);
         float px;
         float py;
         float recoil_x;
@@ -2491,10 +3429,14 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
                 GAME_PROFILE.text, 1.0f);
         }
         if (down) {
-            if (character_cell(7, index, &operative))
+            if (character_cell(7, visual_row, &operative)) {
                 (void)draw_foot_anchored(
                     renderer, world_view, &operative,
                     px, py + 3.0f, 22, 26, 0.72f);
+                draw_runner_identity_overlay(
+                    renderer, world_view, runner_id,
+                    px, py + 3.0f, 0.52f);
+            }
             continue;
         }
         if (member->sustained_spell >= 0)
@@ -2502,19 +3444,22 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
                 renderer, world_view, px, py - 7.0f,
                 8.5f, 13.0f, UINT32_C(0x8f6cff), 0.24f);
         if (hurt)
-            (void)character_cell(7, index, &operative);
+            (void)character_cell(7, visual_row, &operative);
         else if ((game->standard_attack_ticks > 0 &&
                   game->standard_attack_actor == index) ||
                  game->standard_aim_actor == index)
-            (void)character_cell(6, index, &operative);
+            (void)character_cell(6, visual_row, &operative);
         else
-            (void)character_cell(0, index, &operative);
-        if (ki_td_rgba8_is_valid(&operative))
+            (void)character_cell(pose, visual_row, &operative);
+        if (ki_td_rgba8_is_valid(&operative)) {
             (void)draw_foot_anchored(
                 renderer, world_view, &operative,
                 px + recoil_x, py + recoil_y,
                 22, 26, 1.0f);
-        else
+            draw_runner_identity_overlay(
+                renderer, world_view, runner_id,
+                px + recoil_x, py + recoil_y, 1.0f);
+        } else {
             ki_td_soft_fill_rect(
                 renderer, world_view,
                 px - 5.0f + recoil_x, py - 18.0f + recoil_y,
@@ -2522,6 +3467,16 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
                 index == game->active_crew ?
                 GAME_PROFILE.player : GAME_PROFILE.accent,
                 1.0f);
+            draw_runner_identity_overlay(
+                renderer, world_view, runner_id,
+                px + recoil_x, py + recoil_y, 1.0f);
+        }
+        if (index == game->active_crew || hurt ||
+            member->hp < member->max_hp)
+            draw_actor_vital_bar(
+                renderer, world_view, px, py - 31.0f,
+                member->hp, member->max_hp,
+                runner_identity_color(runner_id));
     }
     for (index = 0; index < game->enemy_count; ++index) {
         const chum_enemy *enemy = &game->enemies[index];
@@ -2536,7 +3491,8 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
                game->enemy_attack_ticks > 0 &&
                game->enemy_attack_actor == index ? 4 :
                (enemy->surrendered ? 7 :
-                (enemy->status == CHUM_STATUS_JAMMED ? 6 : 0));
+                (enemy->status == CHUM_STATUS_JAMMED ? 6 :
+                 encounter_enemy_pose(game, index)));
         ki_td_soft_fill_ellipse(
             renderer, world_view, px, py + 1.0f,
             7.5f, 2.5f, UINT32_C(0x030609), 0.62f);
@@ -2568,6 +3524,11 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
                     renderer, world_view, &hostile,
                     px, py, 22, 26,
                     enemy->surrendered ? 0.58f : 1.0f);
+                if (archetype)
+                    draw_enemy_role_overlay(
+                        renderer, world_view, archetype->ai,
+                        palette, px, py,
+                        enemy->surrendered ? 0.48f : 1.0f);
             } else {
                 ki_td_soft_fill_rect(
                     renderer, world_view, px - 4.0f, py - 18.0f,
@@ -2576,98 +3537,89 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
                     index == game->target_enemy ? GAME_PROFILE.enemy :
                                                   UINT32_C(0xa82d5b), 1.0f);
             }
+            if (index == game->target_enemy ||
+                enemy->hp < enemy->max_hp)
+                draw_actor_vital_bar(
+                    renderer, world_view, px, py - 31.0f,
+                    enemy->hp, enemy->max_hp,
+                    GAME_PROFILE.enemy);
         }
     }
     draw_null_market_foreground_layer(
         renderer, world_view, area, palette, game);
     draw_enemy_attack(renderer, world_view, game);
     ki_td_soft_fill_rect(
-        renderer, ui_view, 0.0f, 172.0f,
-        256.0f, 52.0f, UINT32_C(0x080d11), 0.96f);
+        renderer, ui_view, 0.0f, 190.0f,
+        256.0f, 34.0f, UINT32_C(0x080d11), 0.96f);
     ki_td_soft_fill_rect(
-        renderer, ui_view, 0.0f, 172.0f,
+        renderer, ui_view, 0.0f, 190.0f,
         256.0f, 2.0f, palette->wall_shadow, 1.0f);
     if (game->combat_paused) {
         ki_td_soft_fill_rect(
-            renderer, ui_view, 0.0f, 172.0f,
+            renderer, ui_view, 0.0f, 190.0f,
             256.0f, 2.0f, palette->warm, 1.0f);
     } else {
         ki_td_soft_fill_rect(
-            renderer, ui_view, 0.0f, 172.0f,
+            renderer, ui_view, 0.0f, 190.0f,
             256.0f *
                 (float)game->combat_cadence_ticks /
                 (float)CHUM_COMBAT_CADENCE_TICKS,
             2.0f, palette->accent, 1.0f);
     }
-    if (game->combat_paused) {
-        (void)snprintf(
-            label, sizeof label, "PAUSE R%d AP%d ALERT %s NOISE %d",
-            game->combat_round, game->action_points,
-            game_alert_name(game->facility_alert),
-            game->facility_noise);
-    } else {
-        (void)snprintf(
-            label, sizeof label, "LIVE R%d %02u AP%d ALERT %s NOISE %d",
-            game->combat_round,
-            (unsigned int)(
-                CHUM_COMBAT_CADENCE_TICKS -
-                game->combat_cadence_ticks),
-            game->action_points,
-            game_alert_name(game->facility_alert),
-            game->facility_noise);
-    }
-    text_at(canvas, ui_view, 4.0f, 177.0f,
-            label, GAME_PROFILE.accent, 1);
     if (game->target_enemy >= 0 &&
         game->target_enemy < game->enemy_count) {
         const chum_enemy *enemy = &game->enemies[game->target_enemy];
         (void)snprintf(
-            label, sizeof label, "TARGET %d %s HP%d/%d M%d HOSTILES %d",
+            label, sizeof label,
+            "%s R%d AP%d  T%d %s HP%d/%d  H%d",
+            game->combat_paused ? "PAUSE" : "LIVE",
+            game->combat_round, game->action_points,
             game->target_enemy + 1,
-            enemy->surrendered ? "CAPTURED" :
+            enemy->surrendered ? "CAP" :
             game_status_name(enemy->status),
-            enemy->hp, enemy->max_hp, enemy->morale,
-            game->enemy_count);
-        text_at(canvas, ui_view, 4.0f, 188.0f,
-                label, GAME_PROFILE.enemy, 1);
+            enemy->hp, enemy->max_hp, game->enemy_count);
+    } else {
+        (void)snprintf(
+            label, sizeof label, "%s R%d AP%d  ALERT %s N%d H%d",
+            game->combat_paused ? "PAUSE" : "LIVE",
+            game->combat_round, game->action_points,
+            game_alert_name(game->facility_alert),
+            game->facility_noise, game->enemy_count);
     }
+    text_at(canvas, ui_view, 4.0f, 194.0f,
+            label, game->combat_paused ?
+            palette->warm : GAME_PROFILE.accent, 1);
     if (has_aim_preview) {
         uint32_t preview_color = aim_preview.can_fire ?
             UINT32_C(0x69f7b2) :
             (aim_preview.line_of_sight ?
              UINT32_C(0xffc85b) : UINT32_C(0xff6f6f));
         (void)snprintf(
-            label, sizeof label, "T%d HIT %d%% DMG %d-%d AP%d",
-                       game->standard_aim_target + 1,
-                       aim_preview.hit_chance,
+            label, sizeof label,
+            "HIT %d%% DMG %d-%d RNG %d/%d AP%d N%d",
+            aim_preview.hit_chance,
             aim_preview.damage_min, aim_preview.damage_max,
-            aim_preview.action_cost);
-        text_at(canvas, ui_view, 4.0f, 199.0f,
-                label, preview_color, 1);
-        (void)snprintf(label, sizeof label, "RNG %d/%d OPT%d %+d ARM%d N%d",
-                       aim_preview.distance, aim_preview.weapon_range,
-                       aim_preview.optimal_range,
-                       aim_preview.range_modifier,
-                       aim_preview.armor,
-                       aim_preview.noise);
-        text_at(canvas, ui_view, 4.0f, 210.0f,
+            aim_preview.distance, aim_preview.weapon_range,
+            aim_preview.action_cost, aim_preview.noise);
+        text_at(canvas, ui_view, 4.0f, 205.0f,
                 label, preview_color, 1);
     } else {
         (void)snprintf(
-            label, sizeof label, "COVER %d POSTURE %s",
+            label, sizeof label, "COVER %d %s  ALERT %s N%d",
             game->cover,
-            game_posture_name(game->crew_posture[game->active_crew]));
-        text_at(canvas, ui_view, 4.0f, 199.0f,
+            game_posture_name(game->crew_posture[game->active_crew]),
+            game_alert_name(game->facility_alert),
+            game->facility_noise);
+        text_at(canvas, ui_view, 4.0f, 205.0f,
                 label, GAME_PROFILE.accent, 1);
-        (void)snprintf(
-            label, sizeof label,
-            "%s",
-            controller_prompts(game) ?
-            "DPAD MOVE TO EXIT  A FIRE  Y PAUSE" :
-            "WASD MOVE TO EXIT  ENTER FIRE  T PAUSE");
-        text_at(canvas, ui_view, 4.0f, 210.0f,
-                label, GAME_PROFILE.text, 1);
     }
+    (void)snprintf(
+        label, sizeof label, "%s",
+        controller_prompts(game) ?
+        "DPAD MOVE/EXIT  A FIRE  Y PAUSE" :
+        "WASD MOVE/EXIT  ENTER FIRE  T PAUSE");
+    text_at(canvas, ui_view, 4.0f, 216.0f,
+            label, GAME_PROFILE.text, 1);
 }
 
 static const char *matrix_node_name(char node)
@@ -3444,10 +4396,19 @@ static void draw_matrix_rail(
         game_crew_member_name(game, game->matrix_operator));
     text_at(canvas, view, 260.0f, 14.0f,
             label, GAME_PROFILE.text, 1);
-    if (portrait_cell(game->matrix_operator, 0, &portrait))
+    if (portrait_cell(
+            runner_visual_row(crew_runner_identity(
+                game, game->matrix_operator)),
+            0, &portrait)) {
         ki_td_soft_rgba_resized(
             renderer, view, 260.0f, 25.0f,
             &portrait, 24, 24, 1.0f);
+        if (crew_runner_identity(game, game->matrix_operator) >= 3)
+            draw_runner_identity_overlay(
+                renderer, view,
+                crew_runner_identity(game, game->matrix_operator),
+                272.0f, 49.0f, 0.84f);
+    }
     text_at(canvas, view, 286.0f, 25.0f,
             "P", GAME_PROFILE.text, 1);
     draw_compact_meter(
@@ -3969,8 +4930,24 @@ static const char *dialogue_text_speed_label(game_text_speed speed)
 
 static void draw_dialogue_identity_card(
     ki_td_soft_renderer *renderer, const ki_td_view *view,
-    const world_palette *palette, const ki_td_rgba8 *portrait)
+    const world_palette *palette, const ki_td_rgba8 *portrait,
+    const char *identity)
 {
+    static const uint32_t skin_tones[] = {
+        UINT32_C(0xe4b791), UINT32_C(0xc88e70),
+        UINT32_C(0x9b6858), UINT32_C(0x704940),
+        UINT32_C(0xd6a37d), UINT32_C(0x8a5949)
+    };
+    uint32_t seed = text_visual_seed(identity);
+    uint32_t skin =
+        skin_tones[seed %
+                   (sizeof skin_tones / sizeof skin_tones[0])];
+    uint32_t coat =
+        (seed & UINT32_C(1)) != 0u ?
+        palette->accent : palette->warm;
+    int hair = (int)((seed >> 5) % UINT32_C(7));
+    int gear = (int)((seed >> 11) % UINT32_C(8));
+    int scan;
     ki_td_soft_fill_rect(
         renderer, view, 8.0f, 26.0f, 88.0f, 88.0f,
         palette->accent, 1.0f);
@@ -3983,27 +4960,176 @@ static void draw_dialogue_identity_card(
             portrait, 80, 80, 1.0f);
         return;
     }
-    ki_td_soft_fill_circle(
-        renderer, view, 52.0f, 57.0f, 16.0f,
-        palette->wall_light, 0.94f);
+
+    for (scan = 0; scan < 6; ++scan)
+        ki_td_soft_line(
+            renderer, view, 13.0f, 34.0f + (float)(scan * 13),
+            91.0f, 34.0f + (float)(scan * 13),
+            1.0f, palette->wall_shadow, 0.38f);
     ki_td_soft_fill_ellipse(
-        renderer, view, 52.0f, 96.0f, 31.0f, 22.0f,
-        palette->wall, 1.0f);
+        renderer, view, 52.0f, 100.0f, 34.0f, 24.0f,
+        coat, 1.0f);
     ki_td_soft_fill_rect(
-        renderer, view, 45.0f, 72.0f, 14.0f, 17.0f,
-        palette->wall_light, 0.86f);
+        renderer, view, 45.0f, 70.0f, 14.0f, 18.0f,
+        skin, 1.0f);
+    ki_td_soft_fill_ellipse(
+        renderer, view, 52.0f, 58.0f, 18.0f, 22.0f,
+        skin, 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 32.0f, 55.0f, 4.0f, 9.0f,
+        skin, 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 68.0f, 55.0f, 4.0f, 9.0f,
+        skin, 1.0f);
+
+    if (hair == 0) {
+        ki_td_soft_fill_rect(
+            renderer, view, 34.0f, 38.0f, 36.0f, 9.0f,
+            palette->wall_shadow, 1.0f);
+        ki_td_soft_fill_rect(
+            renderer, view, 34.0f, 45.0f, 7.0f, 18.0f,
+            palette->wall_shadow, 1.0f);
+    } else if (hair == 1) {
+        ki_td_soft_fill_rect(
+            renderer, view, 34.0f, 38.0f, 36.0f, 7.0f,
+            palette->wall_shadow, 1.0f);
+        ki_td_soft_line(
+            renderer, view, 38.0f, 42.0f,
+            31.0f, 70.0f, 6.0f,
+            palette->wall_shadow, 1.0f);
+    } else if (hair == 2) {
+        ki_td_soft_line(
+            renderer, view, 35.0f, 46.0f,
+            47.0f, 34.0f, 8.0f,
+            palette->wall_shadow, 1.0f);
+        ki_td_soft_line(
+            renderer, view, 47.0f, 34.0f,
+            70.0f, 45.0f, 8.0f,
+            palette->wall_shadow, 1.0f);
+    } else if (hair == 3) {
+        ki_td_soft_fill_rect(
+            renderer, view, 31.0f, 39.0f, 42.0f, 7.0f,
+            palette->wall_shadow, 1.0f);
+        ki_td_soft_fill_rect(
+            renderer, view, 39.0f, 33.0f, 26.0f, 7.0f,
+            palette->wall_shadow, 1.0f);
+        ki_td_soft_fill_rect(
+            renderer, view, 32.0f, 46.0f, 5.0f, 18.0f,
+            palette->wall_shadow, 1.0f);
+    } else if (hair == 4) {
+        ki_td_soft_fill_rect(
+            renderer, view, 33.0f, 39.0f, 8.0f, 31.0f,
+            palette->wall_shadow, 1.0f);
+        ki_td_soft_fill_rect(
+            renderer, view, 63.0f, 39.0f, 8.0f, 31.0f,
+            palette->wall_shadow, 1.0f);
+        ki_td_soft_fill_rect(
+            renderer, view, 38.0f, 35.0f, 28.0f, 8.0f,
+            palette->wall_shadow, 1.0f);
+    } else if (hair == 5) {
+        ki_td_soft_line(
+            renderer, view, 36.0f, 44.0f,
+            49.0f, 32.0f, 7.0f,
+            palette->wall_shadow, 1.0f);
+        ki_td_soft_line(
+            renderer, view, 49.0f, 32.0f,
+            55.0f, 43.0f, 7.0f,
+            palette->wall_shadow, 1.0f);
+        ki_td_soft_fill_rect(
+            renderer, view, 56.0f, 38.0f, 14.0f, 7.0f,
+            palette->wall_shadow, 1.0f);
+    } else {
+        ki_td_soft_fill_rect(
+            renderer, view, 36.0f, 39.0f, 32.0f, 5.0f,
+            palette->wall_shadow, 1.0f);
+        ki_td_soft_fill_rect(
+            renderer, view, 42.0f, 35.0f, 20.0f, 4.0f,
+            palette->wall_shadow, 1.0f);
+    }
+
+    ki_td_soft_fill_rect(
+        renderer, view, 39.0f, 53.0f, 9.0f, 3.0f,
+        palette->wall_shadow, 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 56.0f, 53.0f, 9.0f, 3.0f,
+        palette->wall_shadow, 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 43.0f, 54.0f, 3.0f, 2.0f,
+        palette->accent, 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 58.0f, 54.0f, 3.0f, 2.0f,
+        palette->accent, 1.0f);
     ki_td_soft_line(
-        renderer, view, 34.0f, 55.0f, 42.0f, 55.0f,
-        2.0f, palette->warm, 0.92f);
-    ki_td_soft_line(
-        renderer, view, 62.0f, 55.0f, 70.0f, 55.0f,
-        2.0f, palette->warm, 0.92f);
-    ki_td_soft_line(
-        renderer, view, 19.0f, 105.0f, 31.0f, 105.0f,
-        1.0f, palette->accent, 0.72f);
-    ki_td_soft_line(
-        renderer, view, 73.0f, 105.0f, 85.0f, 105.0f,
-        1.0f, palette->accent, 0.72f);
+        renderer, view, 47.0f, 68.0f,
+        57.0f, 68.0f, 2.0f,
+        palette->wall_shadow, 0.9f);
+
+    if (gear == 0) {
+        ki_td_soft_fill_rect(
+            renderer, view, 37.0f, 51.0f, 30.0f, 7.0f,
+            palette->accent, 0.82f);
+        ki_td_soft_fill_rect(
+            renderer, view, 42.0f, 53.0f, 20.0f, 3.0f,
+            UINT32_C(0x091018), 1.0f);
+    } else if (gear == 1) {
+        ki_td_soft_line(
+            renderer, view, 65.0f, 58.0f,
+            78.0f, 74.0f, 3.0f,
+            palette->accent, 1.0f);
+        ki_td_soft_fill_circle(
+            renderer, view, 79.0f, 75.0f,
+            3.0f, palette->accent, 1.0f);
+    } else if (gear == 2) {
+        ki_td_soft_fill_rect(
+            renderer, view, 30.0f, 77.0f, 15.0f, 22.0f,
+            palette->wall_light, 0.9f);
+        ki_td_soft_line(
+            renderer, view, 33.0f, 81.0f,
+            42.0f, 96.0f, 2.0f,
+            palette->accent, 1.0f);
+    } else if (gear == 3) {
+        ki_td_soft_line(
+            renderer, view, 38.0f, 79.0f,
+            65.0f, 104.0f, 5.0f,
+            palette->accent, 0.88f);
+    } else if (gear == 4) {
+        ki_td_soft_fill_rect(
+            renderer, view, 66.0f, 48.0f, 8.0f, 24.0f,
+            palette->wall_light, 0.92f);
+        ki_td_soft_fill_rect(
+            renderer, view, 68.0f, 53.0f, 4.0f, 4.0f,
+            palette->accent, 1.0f);
+    } else if (gear == 5) {
+        ki_td_soft_line(
+            renderer, view, 34.0f, 80.0f,
+            52.0f, 91.0f, 4.0f,
+            palette->accent, 1.0f);
+        ki_td_soft_line(
+            renderer, view, 70.0f, 80.0f,
+            52.0f, 91.0f, 4.0f,
+            palette->accent, 1.0f);
+    } else if (gear == 6) {
+        ki_td_soft_fill_rect(
+            renderer, view, 33.0f, 81.0f, 38.0f, 5.0f,
+            palette->wall_light, 1.0f);
+        ki_td_soft_fill_rect(
+            renderer, view, 43.0f, 80.0f, 18.0f, 13.0f,
+            coat, 1.0f);
+    } else {
+        ki_td_soft_fill_circle(
+            renderer, view, 52.0f, 88.0f, 10.0f,
+            palette->accent, 0.58f);
+        ki_td_soft_fill_circle(
+            renderer, view, 52.0f, 88.0f, 6.0f,
+            UINT32_C(0x091018), 1.0f);
+    }
+
+    for (scan = 0; scan < 4; ++scan)
+        if ((seed & (UINT32_C(1) << (scan + 17))) != 0u)
+            ki_td_soft_fill_rect(
+                renderer, view, 17.0f + (float)(scan * 7),
+                106.0f, 4.0f, 2.0f,
+                palette->accent, 0.84f);
 }
 
 static void draw_dialogue(ki_td_soft_renderer *renderer,
@@ -4069,14 +5195,15 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
         canvas, ui_view, 200.0f, 7.0f,
         header, GAME_PROFILE.text, 1);
     draw_dialogue_identity_card(
-        renderer, world_view, palette, selected_portrait);
+        renderer, world_view, palette,
+        selected_portrait, localized_speaker);
     text_at(
         canvas, ui_view, 104.0f, 33.0f,
         localized_speaker, palette->warm,
         strlen(localized_speaker) <= 12u ? 2 : 1);
     text_at(
         canvas, ui_view, 104.0f, 58.0f,
-        selected_portrait ? "IDENTITY VERIFIED" : "VOICE ID VERIFIED",
+        selected_portrait ? "PORTRAIT VERIFIED" : "DOSSIER LIKENESS",
         palette->accent, 1);
     (void)snprintf(
         header, sizeof header, "AREA %.20s",
@@ -4782,19 +5909,24 @@ static void draw_workstation_half_row(
 
 static void draw_workstation_portrait(
     ki_td_soft_renderer *renderer, const ki_td_view *view,
-    int crew_index, uint32_t accent)
+    const game_state *game, int crew_index, uint32_t accent)
 {
     ki_td_rgba8 portrait;
+    int runner_id = crew_runner_identity(game, crew_index);
     ki_td_soft_fill_rect(
         renderer, view, 8.0f, 30.0f, 60.0f, 58.0f,
         accent, 1.0f);
     ki_td_soft_fill_rect(
         renderer, view, 10.0f, 32.0f, 56.0f, 54.0f,
         UINT32_C(0x091116), 1.0f);
-    if (portrait_cell(crew_index, 0, &portrait)) {
+    if (portrait_cell(runner_visual_row(runner_id), 0, &portrait)) {
         ki_td_soft_rgba_resized(
             renderer, view, 11.0f, 33.0f,
             &portrait, 54, 52, 1.0f);
+        if (runner_id >= 3)
+            draw_runner_identity_overlay(
+                renderer, view, runner_id,
+                38.0f, 84.0f, 0.92f);
         return;
     }
     ki_td_soft_fill_circle(
@@ -4903,7 +6035,7 @@ static void draw_character_sheet(ki_td_soft_renderer *renderer,
     draw_workstation_shell(
         renderer, view, "RUNNER RECORD", status, accent);
     draw_workstation_portrait(
-        renderer, view, game->character_crew, accent);
+        renderer, view, game, game->character_crew, accent);
     text_at(
         canvas, view, 8.0f, 92.0f,
         game_crew_member_name(game, game->character_crew),

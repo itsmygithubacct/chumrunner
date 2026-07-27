@@ -59,15 +59,15 @@
       "prompt_brief": "Thirty-two opaque top-down floor, wall, fixture, and prop tiles."
     },
     {
-      "id": "null-market-native",
+      "id": "district-native",
       "path": "assets/graphics/atlases/null-market-native.png",
       "source": "tools/generate_native_environment.py",
-      "sha256": "99376a31d34b37b35cfd1035629fbf61a79d898ff789f52d2fda53eccef108ff",
+      "sha256": "e3d172266ffbfdbdc271dfd9207a9b1351431de7ff92dea21a433bd2f4d40f1c",
       "alpha_required": false,
-      "grid": {"columns": 8, "rows": 1, "width": 256, "height": 32, "cell_width": 32, "cell_height": 32},
-      "row_labels": ["null-market-runtime"],
-      "column_labels": ["floor-cracked", "floor-patched", "market-front", "terminal", "crate-stack", "water", "utility-wall", "door-wall"],
-      "prompt_brief": "Eight original final-resolution Null Market floor, frontage, fixture, prop, water, and wall cells."
+      "grid": {"columns": 8, "rows": 8, "width": 256, "height": 256, "cell_width": 32, "cell_height": 32},
+      "row_labels": ["null-market", "azure-transit", "kestrel-lab", "brine-ward", "sump-gardens", "cinder-steps", "pale-quarter", "glassbank"],
+      "column_labels": ["floor-primary", "floor-feature", "frontage", "terminal", "cover", "hazard", "wall", "door"],
+      "prompt_brief": "Sixty-four original final-resolution district floor, frontage, fixture, cover, hazard, wall, and door cells."
     },
     {
       "id": "interface",

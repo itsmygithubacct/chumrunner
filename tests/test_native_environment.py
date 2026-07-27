@@ -1,4 +1,4 @@
-"""Contracts for the final-resolution Null Market environment atlas."""
+"""Contracts for the final-resolution eight-district environment atlas."""
 
 from __future__ import annotations
 
@@ -34,19 +34,48 @@ class NativeEnvironmentTests(unittest.TestCase):
             len(pixels),
             GENERATOR.WIDTH * GENERATOR.HEIGHT * 3,
         )
-        colors = set(zip(pixels[0::3], pixels[1::3], pixels[2::3]))
-        self.assertEqual(len(colors), 20)
-        cells = [
-            b"".join(
+        cells = []
+        for row in range(GENERATOR.ROWS):
+            row_pixels = b"".join(
                 pixels[
-                    (y * GENERATOR.WIDTH + column * GENERATOR.CELL) * 3 :
-                    (y * GENERATOR.WIDTH +
-                     (column + 1) * GENERATOR.CELL) * 3
+                    y * GENERATOR.WIDTH * 3 :
+                    (y + 1) * GENERATOR.WIDTH * 3
                 ]
-                for y in range(GENERATOR.HEIGHT)
+                for y in range(
+                    row * GENERATOR.CELL,
+                    (row + 1) * GENERATOR.CELL,
+                )
             )
-            for column in range(GENERATOR.COLUMNS)
-        ]
+            colors = set(
+                zip(
+                    row_pixels[0::3],
+                    row_pixels[1::3],
+                    row_pixels[2::3],
+                )
+            )
+            self.assertLessEqual(len(colors), 14)
+            for column in range(GENERATOR.COLUMNS):
+                cells.append(
+                    b"".join(
+                        pixels[
+                            (
+                                y * GENERATOR.WIDTH
+                                + column * GENERATOR.CELL
+                            ) * 3 :
+                            (
+                                y * GENERATOR.WIDTH
+                                + (column + 1) * GENERATOR.CELL
+                            ) * 3
+                        ]
+                        for y in range(
+                            row * GENERATOR.CELL,
+                            (row + 1) * GENERATOR.CELL,
+                        )
+                    )
+                )
+        self.assertEqual(
+            len(cells), GENERATOR.COLUMNS * GENERATOR.ROWS
+        )
         self.assertEqual(len(cells), len(set(cells)))
 
     def test_manifest_locks_native_geometry_source_and_hash(self) -> None:
@@ -54,7 +83,7 @@ class NativeEnvironmentTests(unittest.TestCase):
         atlas = next(
             item
             for item in manifest["atlases"]
-            if item["id"] == "null-market-native"
+            if item["id"] == "district-native"
         )
         self.assertEqual(
             atlas["source"], "tools/generate_native_environment.py"
@@ -63,9 +92,9 @@ class NativeEnvironmentTests(unittest.TestCase):
             atlas["grid"],
             {
                 "columns": 8,
-                "rows": 1,
+                "rows": 8,
                 "width": 256,
-                "height": 32,
+                "height": 256,
                 "cell_width": 32,
                 "cell_height": 32,
             },

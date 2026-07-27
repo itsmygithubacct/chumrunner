@@ -347,9 +347,11 @@ def validate(
     require_tokens(
         render_source,
         (
-            '"PAUSE R%d AP%d ALERT %s NOISE %d"',
-            '"LIVE R%d %02u AP%d ALERT %s NOISE %d"',
-            '"WASD MOVE TO EXIT  ENTER FIRE  T PAUSE"',
+            'game->combat_paused ? "PAUSE" : "LIVE"',
+            '"%s R%d AP%d  T%d %s HP%d/%d  H%d"',
+            '"%s R%d AP%d  ALERT %s N%d H%d"',
+            '"WASD MOVE/EXIT  ENTER FIRE  T PAUSE"',
+            "draw_actor_vital_bar(",
             "game->combat_cadence_ticks /",
             "CHUM_COMBAT_CADENCE_TICKS",
         ),

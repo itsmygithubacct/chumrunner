@@ -108,7 +108,7 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "d09ccf59",
+        "crc32": "5df170a5",
     },
     {
         "id": "conversation-ready-controller",
@@ -116,7 +116,7 @@ RENDERS = [
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "90412d7a",
+        "crc32": "e1432790",
     },
     {
         "id": "conversation-fallback-keyboard",
@@ -124,7 +124,7 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "688737b7",
+        "crc32": "9cc0b2a9",
     },
 ]
 NATIVE = {
@@ -148,12 +148,12 @@ EXPECTED_OUTPUT = (
     "PASS conversation-ui layout=full dialogues=12 portraits=4 fallbacks=8 "
     "history=12 text-speeds=4 reveal-gates=8 interrupts=2 "
     "keyboard=7 controller=5 viewports=2 renders=3 "
-    "hashes=d09ccf59/90412d7a/688737b7\n"
+    "hashes=5df170a5/e1432790/9cc0b2a9\n"
 )
 HASH_MACROS = {
-    "GAME_EXPECTED_CONVERSATION_REVEAL_CRC": "d09ccf59",
-    "GAME_EXPECTED_CONVERSATION_READY_CRC": "90412d7a",
-    "GAME_EXPECTED_CONVERSATION_FALLBACK_CRC": "688737b7",
+    "GAME_EXPECTED_CONVERSATION_REVEAL_CRC": "5df170a5",
+    "GAME_EXPECTED_CONVERSATION_READY_CRC": "e1432790",
+    "GAME_EXPECTED_CONVERSATION_FALLBACK_CRC": "9cc0b2a9",
 }
 SUPPORT_PATHS = (
     "docs/conversation-ui.md",
@@ -397,12 +397,12 @@ def validate(
             "portrait_cell(",
             "game_dialogue_portrait_cell(",
             "draw_dialogue_identity_card(",
-            "renderer, world_view, palette, selected_portrait",
+            "selected_portrait, localized_speaker",
             "game_dialogue_history_count(game)",
             '"CONVERSATION"',
             '"DECISION %02d/%02d"',
-            '"IDENTITY VERIFIED"',
-            '"VOICE ID VERIFIED"',
+            '"PORTRAIT VERIFIED"',
+            '"DOSSIER LIKENESS"',
             '"CHOOSE A RESPONSE"',
             '"A %s  B BACK  %s  H%d/%d"',
             '"ENTER %s  ESC BACK  %s  H%d/%d"',
@@ -502,9 +502,9 @@ def validate(
             "Escape",
             "controller cancel",
             "stable two-bit choice record",
-            "d09ccf59",
-            "90412d7a",
-            "688737b7",
+            "5df170a5",
+            "e1432790",
+            "9cc0b2a9",
         ),
         "conversation documentation",
     )

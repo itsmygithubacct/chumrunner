@@ -878,6 +878,8 @@ static int render_test(const char *path)
     uint32_t cinder_hash;
     uint32_t pale_hash;
     uint32_t glassbank_hash;
+    uint32_t clinic_hash;
+    uint32_t identity_hash;
     uint32_t interlude_hash;
     uint32_t act2_interlude_hash;
     uint32_t new_game_hash;
@@ -1211,6 +1213,75 @@ static int render_test(const char *path)
     rgba = ki_td_soft_pack_rgba(&renderer);
     glassbank_hash = kilixstate_crc32(rgba, renderer.rgba_size);
     if (!write_scenario_render(&renderer, path, "glassbank")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    game_init(&game);
+    game.area_id = 16;
+    game.player_x = 10;
+    game.player_y = 6;
+    game.mission_stage = 6;
+    (void)snprintf(
+        game.message, sizeof game.message,
+        "Pale Clinic keeps a staffed clean room behind the night window.");
+    if (!game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    clinic_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(&renderer, path, "clinic-interior")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    game_init(&game);
+    if (game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    {
+        static const int runner_ids[CHUM_CREW_COUNT] = {6, 8, 4};
+        static const int archetypes[3] = {18, 30, 33};
+        int actor;
+        for (actor = 0; actor < CHUM_CREW_COUNT; ++actor) {
+            game.crew_runner_ids[actor] = runner_ids[actor];
+            game.crew[actor] = game.runner_roster[runner_ids[actor]];
+            game.crew[actor].runner_state = CHUM_RUNNER_ACTIVE;
+            game.crew[actor].hp = game.crew[actor].max_hp;
+            game.crew[actor].battle_x = 8 + actor;
+            game.crew[actor].battle_y = 4 + actor;
+        }
+        game.enemy_count = 3;
+        for (actor = 0; actor < game.enemy_count; ++actor) {
+            const chum_enemy_archetype *archetype =
+                game_content_enemy(archetypes[actor]);
+            game.enemies[actor].archetype = archetypes[actor];
+            game.enemies[actor].hp = archetype ? archetype->hp : 40;
+            game.enemies[actor].max_hp = game.enemies[actor].hp;
+            game.enemies[actor].status = CHUM_STATUS_CLEAR;
+            game.enemies[actor].surrendered = 0;
+            game.enemies[actor].x = 13 + actor;
+            game.enemies[actor].y = 4 + actor;
+        }
+    }
+    game.active_crew = 0;
+    game.target_enemy = 1;
+    game.player_x = game.crew[0].battle_x;
+    game.player_y = game.crew[0].battle_y;
+    game.encounter_crew_offset_x[1] = 96;
+    game.encounter_enemy_offset_y[2] = -96;
+    (void)snprintf(
+        game.message, sizeof game.message,
+        "Runner and hostile silhouettes remain readable in motion.");
+    if (!game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    identity_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(&renderer, path, "identity-families")) {
         ki_td_soft_renderer_destroy(&renderer);
         return EXIT_FAILURE;
     }
@@ -1587,6 +1658,8 @@ static int render_test(const char *path)
         cinder_hash != GAME_EXPECTED_CINDER_RENDER_CRC ||
         pale_hash != GAME_EXPECTED_PALE_RENDER_CRC ||
         glassbank_hash != GAME_EXPECTED_GLASSBANK_RENDER_CRC ||
+        clinic_hash != GAME_EXPECTED_CLINIC_RENDER_CRC ||
+        identity_hash != GAME_EXPECTED_IDENTITY_RENDER_CRC ||
         interlude_hash != GAME_EXPECTED_INTERLUDE_RENDER_CRC ||
         act2_interlude_hash != GAME_EXPECTED_ACT2_INTERLUDE_RENDER_CRC ||
         new_game_hash != GAME_EXPECTED_NEW_GAME_RENDER_CRC ||
@@ -1611,6 +1684,7 @@ static int render_test(const char *path)
                       "dialogue=%08x/%08x matrix=%08x/%08x "
                       "brine=%08x/%08x sump=%08x/%08x cinder=%08x/%08x "
                       "pale=%08x/%08x glassbank=%08x/%08x "
+                      "clinic=%08x/%08x identity=%08x/%08x "
                       "interlude=%08x/%08x act2=%08x/%08x "
                       "new-game=%08x/%08x onboarding=%08x/%08x "
                       "character=%08x/%08x derived=%08x/%08x "
@@ -1643,6 +1717,8 @@ static int render_test(const char *path)
                       GAME_EXPECTED_CINDER_RENDER_CRC, cinder_hash,
                       GAME_EXPECTED_PALE_RENDER_CRC, pale_hash,
                       GAME_EXPECTED_GLASSBANK_RENDER_CRC, glassbank_hash,
+                      GAME_EXPECTED_CLINIC_RENDER_CRC, clinic_hash,
+                      GAME_EXPECTED_IDENTITY_RENDER_CRC, identity_hash,
                       GAME_EXPECTED_INTERLUDE_RENDER_CRC, interlude_hash,
                       GAME_EXPECTED_ACT2_INTERLUDE_RENDER_CRC,
                       act2_interlude_hash,
@@ -1667,6 +1743,7 @@ static int render_test(const char *path)
                  "dialogue=%08x matrix=%08x "
                  "brine=%08x sump=%08x cinder=%08x pale=%08x "
                  "glassbank=%08x "
+                 "clinic=%08x identity=%08x "
                  "interlude=%08x act2=%08x new-game=%08x "
                  "onboarding=%08x character=%08x derived=%08x "
                  "inventory=%08x "
@@ -1680,6 +1757,7 @@ static int render_test(const char *path)
                  dialogue_hash, matrix_hash,
                  brine_hash,
                  sump_hash, cinder_hash, pale_hash, glassbank_hash,
+                 clinic_hash, identity_hash,
                  interlude_hash,
                  act2_interlude_hash, new_game_hash,
                  onboarding_hash, character_hash,

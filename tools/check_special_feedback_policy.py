@@ -70,24 +70,24 @@ REDUCED = {
     "modes": 2,
 }
 RENDERS = [
-    {"id": "spell", "width": 960, "height": 540, "crc32": "3ecd6fcd"},
+    {"id": "spell", "width": 960, "height": 540, "crc32": "b526a453"},
     {
         "id": "spell-resisted",
         "width": 960,
         "height": 540,
-        "crc32": "bbda30c3",
+        "crc32": "80bf9c38",
     },
     {
         "id": "spell-reduced",
         "width": 960,
         "height": 540,
-        "crc32": "71232c66",
+        "crc32": "676ec189",
     },
     {
         "id": "cyberware",
         "width": 960,
         "height": 540,
-        "crc32": "f1008da9",
+        "crc32": "371be24a",
     },
     {
         "id": "cooldown",
@@ -160,10 +160,10 @@ SUPPORT_PATHS = (
     "packaging/special-feedback-policy.json",
 )
 HASH_MACROS = {
-    "GAME_EXPECTED_SPELL_RENDER_CRC": "3ecd6fcd",
-    "GAME_EXPECTED_SPELL_RESIST_RENDER_CRC": "bbda30c3",
-    "GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC": "71232c66",
-    "GAME_EXPECTED_CYBERWARE_RENDER_CRC": "f1008da9",
+    "GAME_EXPECTED_SPELL_RENDER_CRC": "b526a453",
+    "GAME_EXPECTED_SPELL_RESIST_RENDER_CRC": "80bf9c38",
+    "GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC": "676ec189",
+    "GAME_EXPECTED_CYBERWARE_RENDER_CRC": "371be24a",
     "GAME_EXPECTED_COOLDOWN_RENDER_CRC": "c8d55cc9",
 }
 

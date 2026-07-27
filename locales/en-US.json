@@ -7816,6 +7816,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.cap.117a6af19f",
+      "kind": "text",
+      "source": "CAP",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.capacity-rejected-d-d-exceeds-the-d-point.b91509e249",
       "kind": "format",
       "source": "Capacity rejected: %d + %d exceeds the %d-point limit.",
@@ -9124,9 +9130,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.cover-d-posture-s.55e79776dd",
+      "id": "source.cover-d-s-alert-s-n-d.de1c30206f",
       "kind": "format",
-      "source": "COVER %d POSTURE %s",
+      "source": "COVER %d %s  ALERT %s N%d",
       "context": "runtime-presentation"
     },
     {
@@ -9862,6 +9868,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.district-native.587ad0903b",
+      "kind": "text",
+      "source": "district-native",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.districts-did-not-expose-three-distinct-security-profile.49fe45cc10",
       "kind": "text",
       "source": "districts did not expose three distinct security profiles",
@@ -9871,6 +9883,12 @@
       "id": "source.done.283e91eb85",
       "kind": "text",
       "source": "DONE",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.dossier-likeness.fe87125532",
+      "kind": "text",
+      "source": "DOSSIER LIKENESS",
       "context": "runtime-presentation"
     },
     {
@@ -9886,9 +9904,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.dpad-move-to-exit-a-fire-y-pause.a3b100164e",
+      "id": "source.dpad-move-exit-a-fire-y-pause.d3430cdf99",
       "kind": "text",
-      "source": "DPAD MOVE TO EXIT  A FIRE  Y PAUSE",
+      "source": "DPAD MOVE/EXIT  A FIRE  Y PAUSE",
       "context": "runtime-presentation"
     },
     {
@@ -11038,6 +11056,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.hit-d-dmg-d-d-rng-d-d.d0a229a41f",
+      "kind": "format",
+      "source": "HIT %d%% DMG %d-%d RNG %d/%d AP%d N%d",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.hold-actions.4e95560f30",
       "kind": "text",
       "source": "hold-actions",
@@ -11167,12 +11191,6 @@
       "id": "source.ice.da6ac2e606",
       "kind": "text",
       "source": "ICE",
-      "context": "runtime-presentation"
-    },
-    {
-      "id": "source.identity-verified.3221c03a90",
-      "kind": "text",
-      "source": "IDENTITY VERIFIED",
       "context": "runtime-presentation"
     },
     {
@@ -11830,9 +11848,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.live-r-d-02u-ap-d-alert-s.5c5d752466",
-      "kind": "format",
-      "source": "LIVE R%d %02u AP%d ALERT %s NOISE %d",
+      "id": "source.live.35e0d0360a",
+      "kind": "text",
+      "source": "LIVE",
       "context": "runtime-presentation"
     },
     {
@@ -12862,12 +12880,6 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.null-market-native.cba13810aa",
-      "kind": "text",
-      "source": "null-market-native",
-      "context": "runtime-presentation"
-    },
-    {
       "id": "source.null-market-safehouse.e286db5cab",
       "kind": "text",
       "source": "null-market-safehouse",
@@ -13258,9 +13270,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.pause-r-d-ap-d-alert-s-noise.199804ec5c",
-      "kind": "format",
-      "source": "PAUSE R%d AP%d ALERT %s NOISE %d",
+      "id": "source.pause.ca6456daec",
+      "kind": "text",
+      "source": "PAUSE",
       "context": "runtime-presentation"
     },
     {
@@ -13495,6 +13507,12 @@
       "id": "source.pocket-terminal-closed-records-remain-current.e051413d14",
       "kind": "text",
       "source": "Pocket terminal closed; records remain current.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.portrait-verified.3b23a73bc7",
+      "kind": "text",
+      "source": "PORTRAIT VERIFIED",
       "context": "runtime-presentation"
     },
     {
@@ -14440,12 +14458,6 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.rng-d-d-opt-d-d-arm-d.2ecba246db",
-      "kind": "format",
-      "source": "RNG %d/%d OPT%d %+d ARM%d N%d",
-      "context": "runtime-presentation"
-    },
-    {
       "id": "source.ro-ferry-office-service.b493b2a6c9",
       "kind": "text",
       "source": "ro-ferry-office-service",
@@ -15097,6 +15109,18 @@
       "id": "source.s-pwr-d-d-rng-d-d-opt.0e3c8bda0c",
       "kind": "format",
       "source": "%s // PWR %d>%d RNG %d>%d OPT %d>%d AP %d>%d",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.s-r-d-ap-d-alert-s-n.532cf3b381",
+      "kind": "format",
+      "source": "%s R%d AP%d  ALERT %s N%d H%d",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.s-r-d-ap-d-t-d-s.daca5ed561",
+      "kind": "format",
+      "source": "%s R%d AP%d  T%d %s HP%d/%d  H%d",
       "context": "runtime-presentation"
     },
     {
@@ -16438,12 +16462,6 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.t-d-hit-d-dmg-d-d-ap.5d3f485d68",
-      "kind": "format",
-      "source": "T%d HIT %d%% DMG %d-%d AP%d",
-      "context": "runtime-presentation"
-    },
-    {
       "id": "source.t-move-1-r-move-ammo-bundle-g.67089ea544",
       "kind": "text",
       "source": "T MOVE 1  R MOVE AMMO BUNDLE  G DROP  I/ESC CLOSE",
@@ -16555,12 +16573,6 @@
       "id": "source.target-cycling-failed.f560dd709f",
       "kind": "text",
       "source": "target cycling failed",
-      "context": "runtime-presentation"
-    },
-    {
-      "id": "source.target-d-s-hp-d-d-m-d.d0f8c81e23",
-      "kind": "format",
-      "source": "TARGET %d %s HP%d/%d M%d HOSTILES %d",
       "context": "runtime-presentation"
     },
     {
@@ -17800,12 +17812,6 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.voice-id-verified.3152fcda08",
-      "kind": "text",
-      "source": "VOICE ID VERIFIED",
-      "context": "runtime-presentation"
-    },
-    {
       "id": "source.voluntary-disconnect-did-not-cancel-acquisition.729b580656",
       "kind": "text",
       "source": "voluntary disconnect did not cancel acquisition",
@@ -17824,9 +17830,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.wasd-move-to-exit-enter-fire-t-pause.9e56201c2b",
+      "id": "source.wasd-move-exit-enter-fire-t-pause.9b4602d058",
       "kind": "text",
-      "source": "WASD MOVE TO EXIT  ENTER FIRE  T PAUSE",
+      "source": "WASD MOVE/EXIT  ENTER FIRE  T PAUSE",
       "context": "runtime-presentation"
     },
     {
