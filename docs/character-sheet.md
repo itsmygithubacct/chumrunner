@@ -5,6 +5,14 @@ the selected row, `X` advances through Attributes, Skills, and Derived, and
 Enter buys or explains the selected row. A conscious viewed runner also
 becomes the active field leader. Advancement purchases are final.
 
+The character sheet owns the full 320×240 frame. The left rail keeps the
+runner portrait, specialty, and three page choices visible; the work area
+shows condition, Edge, advancement, and the selectable values; and the lower
+readout is reserved for the projected effect or selected formula. Selection
+uses a filled row, leading bar, trailing mark, `>` glyph, and text label, so
+page and row state remain legible without hue. The fixed footer never shares
+space with the consequence preview.
+
 ## Derived statistics
 
 The Derived page shows every live value. Select a row to keep its formula and

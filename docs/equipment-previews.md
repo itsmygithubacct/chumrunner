@@ -5,6 +5,14 @@ purchase, field equip, clinic installation, or clinic removal. The same
 nonmutating preview model supplies the inventory, vendor, and clinic views, so
 the displayed result is calculated by the rules used by the completed action.
 
+Inventory and suppliers use the complete 320×240 frame. A left rail carries a
+loadout or storefront emblem, runner/load context, and vertical item-family
+tabs. The record list occupies the main work area, while the lower readout is
+reserved for the three-line equipment comparison. Services use the same
+frame with a site emblem and labeled condition meters. Selected rows always
+combine a filled band, leading bar, trailing mark, `>` glyph, and text; locked
+records remain explicitly labeled.
+
 ## Visible comparisons
 
 - Weapons identify their tactical role and compare power, maximum and optimal

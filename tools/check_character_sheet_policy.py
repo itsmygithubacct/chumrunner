@@ -157,8 +157,8 @@ EXPECTED_NATIVE = {
 EXPECTED_RENDER = {
     "width": 960,
     "height": 540,
-    "attribute_crc32": "6f91f38d",
-    "derived_crc32": "5bec58de",
+    "attribute_crc32": "d6f470bb",
+    "derived_crc32": "dac05129",
 }
 EXPECTED_OUTPUT = (
     "PASS character-sheet stats=10 explanations=10 attributes=6 skills=6 "
@@ -314,9 +314,9 @@ def validate(
             "game_character_upgrade_preview(",
             "game_character_sheet_selftest(",
             "#define GAME_EXPECTED_CHARACTER_RENDER_CRC "
-            "UINT32_C(0x6f91f38d)",
+            "UINT32_C(0xd6f470bb)",
             "#define GAME_EXPECTED_CHARACTER_DERIVED_RENDER_CRC "
-            "UINT32_C(0x5bec58de)",
+            "UINT32_C(0xdac05129)",
         ),
         "character-sheet API",
     )
@@ -406,6 +406,13 @@ def validate(
     require_tokens(
         render_body,
         (
+            'draw_workstation_shell(\n'
+            '        renderer, view, "RUNNER RECORD"',
+            "draw_workstation_portrait(",
+            "draw_workstation_tab(",
+            "draw_workstation_row(",
+            "draw_workstation_half_row(",
+            "draw_workstation_footer(",
             '"> ATTRIBUTES"',
             '"> SKILLS"',
             '"> DERIVED"',

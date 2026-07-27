@@ -6112,6 +6112,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.10s-8s.2922ab34d0",
+      "kind": "format",
+      "source": "%.10s // %.8s",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.10s-cd-d-s.9c73c2d245",
       "kind": "format",
       "source": "@ %.10s CD%d %s",
@@ -6136,15 +6142,21 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.12s-d-d.a9bb2db1c0",
+      "kind": "format",
+      "source": "%.12s // %d/%d",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.16s-8s-t-d-10s.fd4a83dd97",
       "kind": "format",
       "source": "%.16s %.8s T%d %.10s",
       "context": "runtime-presentation"
     },
     {
-      "id": "source.16s-s-c-d-l-d-d.d6f948a6df",
+      "id": "source.16s.71c3b318e6",
       "kind": "format",
-      "source": "%.16s // %s C%d L%d/%d",
+      "source": "%.16s",
       "context": "runtime-presentation"
     },
     {
@@ -6193,12 +6205,6 @@
       "id": "source.46s.c765d28d36",
       "kind": "format",
       "source": "%.46s",
-      "context": "runtime-presentation"
-    },
-    {
-      "id": "source.58s.012b5873dd",
-      "kind": "format",
-      "source": "%.58s",
       "context": "runtime-presentation"
     },
     {
@@ -7228,6 +7234,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.attr.0ea132be64",
+      "kind": "text",
+      "source": "ATTR",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.attribute-cap-preview-is-not-atomic.4fb85bf791",
       "kind": "text",
       "source": "attribute cap preview is not atomic",
@@ -7576,9 +7588,21 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.c-d-02d-00.42de9c6052",
+      "kind": "format",
+      "source": "C%d // %02d:00",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.c-d-22s.a9ae7d5a9d",
       "kind": "format",
       "source": "%c%d %.22s",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.c-d-d-d-02d-s.fb1dee2ec1",
+      "kind": "format",
+      "source": "C%d // D%d %02d %s",
       "context": "runtime-presentation"
     },
     {
@@ -9118,6 +9142,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.cyb-d-d.9c40e032c5",
+      "kind": "format",
+      "source": "CYB %d/%d",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.cyber-16s-c-d-s-s-load-d.477d65263e",
       "kind": "format",
       "source": "CYBER %.16s C%d %s %s // LOAD %d>%d/%d %s",
@@ -10054,6 +10084,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.equip.e7fdd49728",
+      "kind": "text",
+      "source": "EQUIP",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.equipment-ownership-trade-or-equipped-item-protection-fa.c96a1c7ea8",
       "kind": "text",
       "source": "equipment ownership, trade, or equipped-item protection failed",
@@ -10393,6 +10429,12 @@
       "id": "source.field-inventory-reached-the-safehouse-stash.21477e6287",
       "kind": "text",
       "source": "field inventory reached the safehouse stash",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.field-loadout.1c8e37bc66",
+      "kind": "text",
+      "source": "FIELD LOADOUT",
       "context": "runtime-presentation"
     },
     {
@@ -11458,6 +11500,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.load-d-d.d080f38cf5",
+      "kind": "format",
+      "source": "LOAD %d/%d",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.load-program.e5dbfc5309",
       "kind": "text",
       "source": "LOAD PROGRAM",
@@ -11476,12 +11524,6 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.loadout-s-load-d-d.7252c7b2e0",
-      "kind": "format",
-      "source": "LOADOUT // %s // LOAD %d/%d",
-      "context": "runtime-presentation"
-    },
-    {
       "id": "source.loadout-s-s-s.67bd4c2b8f",
       "kind": "format",
       "source": "LOADOUT: %s / %s / %s",
@@ -11491,6 +11533,12 @@
       "id": "source.loadout-validation-failed.59c3bc218a",
       "kind": "text",
       "source": "loadout validation failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.local-services.39c861f93f",
+      "kind": "text",
+      "source": "LOCAL SERVICES",
       "context": "runtime-presentation"
     },
     {
@@ -11659,6 +11707,12 @@
       "id": "source.loyalty-test-failed.7b8f28a940",
       "kind": "text",
       "source": "loyalty test failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.mag-d-l-d.0507dd72e4",
+      "kind": "format",
+      "source": "MAG %d  L%+d",
       "context": "runtime-presentation"
     },
     {
@@ -14200,6 +14254,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.runner-record.d6ba73bde2",
+      "kind": "text",
+      "source": "RUNNER RECORD",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.runner-selected-a-quick-spell-they-do-not.633e4351cd",
       "kind": "text",
       "source": "runner selected a quick spell they do not own",
@@ -14668,12 +14728,6 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.s-s-c-d-d-d-02d-s.e8be5cb9d3",
-      "kind": "format",
-      "source": "%s // %s C%d D%d %02d %s",
-      "context": "runtime-presentation"
-    },
-    {
       "id": "source.s-s-d-cap-d-d-d-s.4c9ae5aa3c",
       "kind": "format",
       "source": "%s %s+%d // CAP %d>%d/%d %s MAGIC %d>%d // %s C%d",
@@ -14692,9 +14746,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.s-s-h-02d-02d-n-02d-m.70f3760fa6",
+      "id": "source.s-s-h-02d-02d-m-d-d.a65bdf03b8",
       "kind": "format",
-      "source": "%s // %s // H%02d-%02d N%02d // M%d%% // %d-%d/%d",
+      "source": "%s // %s // H%02d-%02d // M%d%% // %d-%d/%d",
       "context": "runtime-presentation"
     },
     {
@@ -14716,21 +14770,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.s-s-s-s-s-s-d-d.3a76447a67",
+      "id": "source.s-s-s-s-s-s-d-d.1fd8bcb863",
       "kind": "format",
-      "source": "%s%s   %s%s   %s%s   %d-%d/%d",
-      "context": "runtime-presentation"
-    },
-    {
-      "id": "source.s-s-s.61ae2ab964",
-      "kind": "format",
-      "source": "%s // %s // %s",
-      "context": "runtime-presentation"
-    },
-    {
-      "id": "source.s-s-s.7ed2037c95",
-      "kind": "format",
-      "source": "%s%s%s",
+      "source": "%s%s  %s%s  %s%s  // %d-%d/%d",
       "context": "runtime-presentation"
     },
     {
@@ -14950,6 +14992,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.safehouse-services.6caad2ce78",
+      "kind": "text",
+      "source": "SAFEHOUSE SERVICES",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.safehouse-stash-open-transfer-preparation-is-persistent.6670fc145c",
       "kind": "text",
       "source": "Safehouse stash open; transfer preparation is persistent.",
@@ -14959,12 +15007,6 @@
       "id": "source.safehouse-stash-was-unreachable-for-lifecycle-replay.01cb8fd537",
       "kind": "text",
       "source": "safehouse stash was unreachable for lifecycle replay",
-      "context": "runtime-presentation"
-    },
-    {
-      "id": "source.safehouse.0c52a15201",
-      "kind": "text",
-      "source": "SAFEHOUSE",
       "context": "runtime-presentation"
     },
     {
@@ -15163,12 +15205,6 @@
       "id": "source.service-counter-open-only-its-authored-options-are.a5ca72566d",
       "kind": "text",
       "source": "Service counter open; only its authored options are available.",
-      "context": "runtime-presentation"
-    },
-    {
-      "id": "source.service-site.b073de878f",
-      "kind": "text",
-      "source": "SERVICE SITE",
       "context": "runtime-presentation"
     },
     {
@@ -16597,6 +16633,12 @@
       "id": "source.transit-kiosk-open-only-paid-district-routes-are.b8ddd442f0",
       "kind": "text",
       "source": "Transit kiosk open; only paid district routes are available.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.transit-services.37ac1504fd",
+      "kind": "text",
+      "source": "TRANSIT SERVICES",
       "context": "runtime-presentation"
     },
     {

@@ -146,6 +146,9 @@ does not own game data or runtime logic.
 - The three-page character sheet shows every current derived score with its
   formula and gameplay use. Attribute and skill rows preview rank, exact cost,
   affordability, and every resulting derived-value change before purchase.
+  Its full-frame runner record keeps a portrait and page rail beside the
+  selected build rows, with a separate lower readout for consequences and a
+  fixed control footer.
   Advancement uses hard caps and linked-attribute prerequisites.
   Matrix and Magic ranks are the program and spell expertise paths;
   individual spell training, program licenses, and full-price higher-tier
@@ -268,6 +271,14 @@ view also exposes ownership, price, affordability, carried load, compatibility,
 and ready or blocked state. Run `make test-equipment-preview` for the locked
 keyboard, controller, small-window, source, and packaged replay described in
 `docs/equipment-previews.md`.
+
+Character, inventory, supplier, service, and pocket-terminal modes share a
+full 320×240 industrial workstation grammar instead of floating over the
+world: a compact title strip, a mode-specific portrait or equipment/site
+emblem, a left context rail, shape-and-text selected rows, a dedicated detail
+readout, and a fixed keyboard/controller footer. Amber runner/store records,
+teal loadout screens, green service screens, and blue terminal screens remain
+distinguishable without using color as the only signal.
 
 ### Conversation presentation
 
@@ -811,10 +822,12 @@ that composition and district palette, replacing the detached battle frame
 with material cover, doors, hazards, terminals, objectives, full actor
 sprites, and a compact forecast strip. Matrix runs use an embodied circuit
 graph with linked, shape-coded nodes and a persistent operator/program rail.
-Dialogue presentation continues to use the authored backdrops while its
-dedicated rebuild is in progress. Brine Ward, Sump Gardens, Cinder Steps, and
-the Pale Quarter reuse their authored story plates for cinematic presentation,
-while both act breaks use the safehouse plate. The
+Dialogue owns the complete 320×240 frame with a portrait-led identity block,
+prompt panel, response rows, and compact footer. Character and economy modes
+use the same full-frame visual language with purpose-built runner, loadout,
+store, service, and terminal identities. Brine Ward, Sump Gardens, Cinder
+Steps, and the Pale Quarter reuse their authored story plates for cinematic
+presentation, while both act breaks use the safehouse plate. The
 native cinematic player adds authored caption pages, subtle camera motion, reduced
 motion, delayed skip, save/resume, replay from the journal, and a readable
 missing-illustration fallback. World movement keeps each runner foot-anchored;

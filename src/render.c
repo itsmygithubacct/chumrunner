@@ -3442,6 +3442,293 @@ static void format_character_preview_deltas(
         (void)snprintf(line, line_size, "EFFECT NO DERIVED CHANGE");
 }
 
+typedef enum workstation_emblem {
+    WORKSTATION_EMBLEM_LOADOUT = 0,
+    WORKSTATION_EMBLEM_VENDOR = 1,
+    WORKSTATION_EMBLEM_SERVICE = 2,
+    WORKSTATION_EMBLEM_TERMINAL = 3
+} workstation_emblem;
+
+static void draw_workstation_shell(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    const char *title, const char *status, uint32_t accent)
+{
+    sr_canvas *canvas = ki_td_soft_canvas(renderer);
+    int y;
+    ki_td_soft_fill_rect(
+        renderer, view, 0.0f, 0.0f, 320.0f, 240.0f,
+        UINT32_C(0x070b0f), 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 0.0f, 0.0f, 320.0f, 24.0f,
+        UINT32_C(0x182128), 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 0.0f, 23.0f, 320.0f, 2.0f,
+        accent, 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 0.0f, 25.0f, 76.0f, 133.0f,
+        UINT32_C(0x0c151b), 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 74.0f, 25.0f, 2.0f, 133.0f,
+        accent, 0.88f);
+    ki_td_soft_fill_rect(
+        renderer, view, 76.0f, 25.0f, 244.0f, 133.0f,
+        UINT32_C(0x091116), 1.0f);
+    for (y = 38; y < 158; y += 16)
+        ki_td_soft_fill_rect(
+            renderer, view, 78.0f, (float)y, 240.0f, 1.0f,
+            UINT32_C(0x142229), 0.42f);
+    ki_td_soft_fill_rect(
+        renderer, view, 0.0f, 158.0f, 320.0f, 60.0f,
+        UINT32_C(0x101920), 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 0.0f, 158.0f, 320.0f, 2.0f,
+        accent, 0.9f);
+    ki_td_soft_fill_rect(
+        renderer, view, 0.0f, 218.0f, 320.0f, 22.0f,
+        UINT32_C(0x182128), 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 0.0f, 218.0f, 320.0f, 1.0f,
+        accent, 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 4.0f, 4.0f, 2.0f, 2.0f,
+        accent, 0.72f);
+    ki_td_soft_fill_rect(
+        renderer, view, 314.0f, 4.0f, 2.0f, 2.0f,
+        accent, 0.72f);
+    text_at(canvas, view, 9.0f, 7.0f, title, accent, 1);
+    text_at(canvas, view, 188.0f, 7.0f, status,
+            GAME_PROFILE.text, 1);
+}
+
+static void draw_workstation_footer(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    const char *primary, const char *secondary, uint32_t accent)
+{
+    sr_canvas *canvas = ki_td_soft_canvas(renderer);
+    (void)accent;
+    text_at(canvas, view, 7.0f, 220.0f, primary,
+            GAME_PROFILE.text, 1);
+    if (secondary && secondary[0] != '\0')
+        text_at(canvas, view, 7.0f, 229.0f, secondary,
+                GAME_PROFILE.wall, 1);
+}
+
+static void draw_workstation_wrapped(
+    sr_canvas *canvas, const ki_td_view *view,
+    float x, float y, const char *source,
+    size_t maximum_characters, int maximum_lines,
+    float line_step, uint32_t color)
+{
+    const char *text = game_l10n_source(source);
+    int line_index;
+    if (!canvas || !view || !text || maximum_characters == 0u ||
+        maximum_characters > 60u || maximum_lines <= 0)
+        return;
+    for (line_index = 0;
+         line_index < maximum_lines && text[0] != '\0';
+         ++line_index) {
+        char line[64];
+        size_t remaining;
+        size_t take;
+        while (*text == ' ') text++;
+        remaining = strlen(text);
+        take = remaining < maximum_characters ?
+            remaining : maximum_characters;
+        if (take < remaining) {
+            size_t split = take;
+            while (split > 0u && text[split] != ' ') split--;
+            if (split > maximum_characters / 2u) take = split;
+        }
+        if (line_index + 1 == maximum_lines && take < remaining &&
+            take >= 3u) {
+            (void)memcpy(line, text, take - 3u);
+            line[take - 3u] = '.';
+            line[take - 2u] = '.';
+            line[take - 1u] = '.';
+            line[take] = '\0';
+        } else {
+            (void)memcpy(line, text, take);
+            line[take] = '\0';
+        }
+        text_at(
+            canvas, view, x, y + (float)line_index * line_step,
+            line, color, 1);
+        text += take;
+    }
+}
+
+static void draw_workstation_tab(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    float y, const char *label, bool selected, uint32_t accent)
+{
+    sr_canvas *canvas = ki_td_soft_canvas(renderer);
+    ki_td_soft_fill_rect(
+        renderer, view, 6.0f, y, 62.0f, 12.0f,
+        selected ? UINT32_C(0x24343a) : UINT32_C(0x0f1a20),
+        1.0f);
+    if (selected)
+        ki_td_soft_fill_rect(
+            renderer, view, 6.0f, y, 3.0f, 12.0f,
+            accent, 1.0f);
+    text_at(canvas, view, 12.0f, y + 2.0f, label,
+            selected ? accent : GAME_PROFILE.text, 1);
+}
+
+static void draw_workstation_compact_tab(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    float y, const char *label, bool selected, uint32_t accent)
+{
+    sr_canvas *canvas = ki_td_soft_canvas(renderer);
+    ki_td_soft_fill_rect(
+        renderer, view, 6.0f, y, 62.0f, 9.0f,
+        selected ? UINT32_C(0x24343a) : UINT32_C(0x0f1a20),
+        1.0f);
+    if (selected)
+        ki_td_soft_fill_rect(
+            renderer, view, 6.0f, y, 3.0f, 9.0f,
+            accent, 1.0f);
+    text_at(canvas, view, 12.0f, y + 1.0f, label,
+            selected ? accent : GAME_PROFILE.text, 1);
+}
+
+static void draw_workstation_row(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    float y, bool selected, bool available, uint32_t accent)
+{
+    ki_td_soft_fill_rect(
+        renderer, view, 80.0f, y - 2.0f, 234.0f, 12.0f,
+        selected ? UINT32_C(0x203039) : UINT32_C(0x0b1419),
+        selected ? 1.0f : 0.76f);
+    if (selected) {
+        ki_td_soft_fill_rect(
+            renderer, view, 80.0f, y - 2.0f, 3.0f, 12.0f,
+            available ? accent : GAME_PROFILE.hazard, 1.0f);
+        ki_td_soft_line(
+            renderer, view, 310.0f, y,
+            310.0f, y + 6.0f, 1.0f,
+            available ? accent : GAME_PROFILE.hazard, 1.0f);
+    }
+}
+
+static void draw_workstation_half_row(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    float x, float y, bool selected, uint32_t accent)
+{
+    ki_td_soft_fill_rect(
+        renderer, view, x, y - 2.0f, 116.0f, 12.0f,
+        selected ? UINT32_C(0x203039) : UINT32_C(0x0b1419),
+        selected ? 1.0f : 0.76f);
+    if (selected) {
+        ki_td_soft_fill_rect(
+            renderer, view, x, y - 2.0f, 3.0f, 12.0f,
+            accent, 1.0f);
+        ki_td_soft_line(
+            renderer, view, x + 112.0f, y,
+            x + 112.0f, y + 6.0f, 1.0f,
+            accent, 1.0f);
+    }
+}
+
+static void draw_workstation_portrait(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    int crew_index, uint32_t accent)
+{
+    ki_td_rgba8 portrait;
+    ki_td_soft_fill_rect(
+        renderer, view, 8.0f, 30.0f, 60.0f, 58.0f,
+        accent, 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 10.0f, 32.0f, 56.0f, 54.0f,
+        UINT32_C(0x091116), 1.0f);
+    if (portrait_cell(crew_index, 0, &portrait)) {
+        ki_td_soft_rgba_resized(
+            renderer, view, 11.0f, 33.0f,
+            &portrait, 54, 52, 1.0f);
+        return;
+    }
+    ki_td_soft_fill_circle(
+        renderer, view, 38.0f, 48.0f, 11.0f,
+        GAME_PROFILE.wall, 1.0f);
+    ki_td_soft_fill_ellipse(
+        renderer, view, 38.0f, 75.0f, 22.0f, 15.0f,
+        GAME_PROFILE.ground, 1.0f);
+}
+
+static void draw_workstation_emblem(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    workstation_emblem emblem, uint32_t accent)
+{
+    int index;
+    ki_td_soft_fill_rect(
+        renderer, view, 9.0f, 31.0f, 58.0f, 47.0f,
+        accent, 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 11.0f, 33.0f, 54.0f, 43.0f,
+        UINT32_C(0x091116), 1.0f);
+    if (emblem == WORKSTATION_EMBLEM_LOADOUT) {
+        ki_td_soft_fill_rect(
+            renderer, view, 20.0f, 45.0f, 36.0f, 23.0f,
+            UINT32_C(0x34434a), 1.0f);
+        ki_td_soft_fill_rect(
+            renderer, view, 30.0f, 40.0f, 16.0f, 6.0f,
+            UINT32_C(0x34434a), 1.0f);
+        ki_td_soft_fill_rect(
+            renderer, view, 35.0f, 53.0f, 6.0f, 7.0f,
+            accent, 1.0f);
+        ki_td_soft_fill_rect(
+            renderer, view, 22.0f, 48.0f, 32.0f, 2.0f,
+            GAME_PROFILE.wall, 1.0f);
+    } else if (emblem == WORKSTATION_EMBLEM_VENDOR) {
+        for (index = 0; index < 5; ++index)
+            ki_td_soft_fill_rect(
+                renderer, view, 17.0f + (float)index * 9.0f, 40.0f,
+                8.0f, 10.0f,
+                (index & 1) == 0 ? accent : UINT32_C(0x773e2e),
+                1.0f);
+        ki_td_soft_fill_rect(
+            renderer, view, 19.0f, 51.0f, 38.0f, 17.0f,
+            UINT32_C(0x3a302a), 1.0f);
+        ki_td_soft_fill_rect(
+            renderer, view, 15.0f, 67.0f, 46.0f, 3.0f,
+            accent, 1.0f);
+        ki_td_soft_fill_rect(
+            renderer, view, 25.0f, 55.0f, 7.0f, 7.0f,
+            GAME_PROFILE.text, 0.8f);
+    } else if (emblem == WORKSTATION_EMBLEM_SERVICE) {
+        ki_td_soft_line(
+            renderer, view, 17.0f, 53.0f,
+            38.0f, 38.0f, 4.0f, accent, 1.0f);
+        ki_td_soft_line(
+            renderer, view, 38.0f, 38.0f,
+            59.0f, 53.0f, 4.0f, accent, 1.0f);
+        ki_td_soft_fill_rect(
+            renderer, view, 20.0f, 51.0f, 36.0f, 19.0f,
+            UINT32_C(0x314047), 1.0f);
+        ki_td_soft_fill_rect(
+            renderer, view, 35.0f, 54.0f, 6.0f, 14.0f,
+            GAME_PROFILE.player, 1.0f);
+        ki_td_soft_fill_rect(
+            renderer, view, 31.0f, 58.0f, 14.0f, 6.0f,
+            GAME_PROFILE.player, 1.0f);
+    } else {
+        ki_td_soft_fill_rect(
+            renderer, view, 17.0f, 38.0f, 42.0f, 29.0f,
+            UINT32_C(0x334650), 1.0f);
+        ki_td_soft_fill_rect(
+            renderer, view, 20.0f, 41.0f, 36.0f, 21.0f,
+            UINT32_C(0x071116), 1.0f);
+        for (index = 0; index < 3; ++index)
+            ki_td_soft_fill_rect(
+                renderer, view, 23.0f,
+                45.0f + (float)index * 5.0f,
+                22.0f + (float)index * 3.0f, 1.0f,
+                accent, 0.78f);
+        ki_td_soft_fill_rect(
+            renderer, view, 29.0f, 69.0f, 18.0f, 3.0f,
+            accent, 1.0f);
+    }
+}
+
 static void draw_character_sheet(ki_td_soft_renderer *renderer,
                                  const ki_td_view *view,
                                  const game_state *game)
@@ -3452,46 +3739,62 @@ static void draw_character_sheet(ki_td_soft_renderer *renderer,
     chum_derived_stats derived;
     chum_character_section section =
         (chum_character_section)game->character_section;
-    kilix_ui_style style =
-        game_ui_style(GAME_PROFILE.panel, GAME_PROFILE.accent);
+    const uint32_t accent = UINT32_C(0xd2a451);
     sr_canvas *canvas = ki_td_soft_canvas(renderer);
     char line[160];
+    char status[64];
     int index;
     if (!game_derive_stats(member, &derived)) return;
-    kilix_ui_draw_panel(renderer, view, (ki_td_rect){8, 7, 304, 226},
-                        &style, NULL);
-    (void)snprintf(line, sizeof line, "%s // %s // %s",
-                   game_crew_member_name(game, game->character_crew),
-                   game->character_crew == 0 && archetype ?
-                   archetype->name :
-                   game_crew_member_specialty(
-                       game, game->character_crew),
-                   game_runner_state_name(member->runner_state));
-    text_at(canvas, view, 18.0f, 16.0f, line,
-            GAME_PROFILE.accent, 2);
+    (void)snprintf(
+        status, sizeof status, "%.10s // %.8s",
+        game_crew_member_name(game, game->character_crew),
+        game_runner_state_name(member->runner_state));
+    draw_workstation_shell(
+        renderer, view, "RUNNER RECORD", status, accent);
+    draw_workstation_portrait(
+        renderer, view, game->character_crew, accent);
+    text_at(
+        canvas, view, 8.0f, 92.0f,
+        game_crew_member_name(game, game->character_crew),
+        accent, 1);
+    text_at(
+        canvas, view, 8.0f, 103.0f,
+        game->character_crew == 0 && archetype ?
+        archetype->name :
+        game_crew_member_specialty(game, game->character_crew),
+        GAME_PROFILE.text, 1);
+    draw_workstation_tab(
+        renderer, view, 114.0f, "ATTR",
+        section == CHUM_CHARACTER_ATTRIBUTES, accent);
+    draw_workstation_tab(
+        renderer, view, 129.0f, "SKILLS",
+        section == CHUM_CHARACTER_SKILLS, accent);
+    draw_workstation_tab(
+        renderer, view, 144.0f, "DERIVED",
+        section == CHUM_CHARACTER_DERIVED, accent);
     (void)snprintf(line, sizeof line,
                    "ADV %d  HP %d/%d  STUN %d/%d  EDGE %d/%d",
                    member->advancement, member->hp, member->max_hp,
                    member->stun, member->max_stun,
                    member->edge, member->max_edge);
-    text_at(canvas, view, 18.0f, 42.0f, line,
+    text_at(canvas, view, 84.0f, 31.0f, line,
             GAME_PROFILE.player, 1);
     text_at(
-        canvas, view, 18.0f, 59.0f,
+        canvas, view, 84.0f, 44.0f,
         section == CHUM_CHARACTER_ATTRIBUTES ?
         "> ATTRIBUTES" : "ATTRIBUTES",
         section == CHUM_CHARACTER_ATTRIBUTES ?
-        GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+        accent : GAME_PROFILE.text, 1);
     text_at(
-        canvas, view, 118.0f, 59.0f,
+        canvas, view, 165.0f, 44.0f,
         section == CHUM_CHARACTER_SKILLS ? "> SKILLS" : "SKILLS",
         section == CHUM_CHARACTER_SKILLS ?
-        GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+        accent : GAME_PROFILE.text, 1);
     text_at(
-        canvas, view, 208.0f, 59.0f,
+        canvas, view, 231.0f, 44.0f,
         section == CHUM_CHARACTER_DERIVED ? "> DERIVED" : "DERIVED",
         section == CHUM_CHARACTER_DERIVED ?
-        GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+        accent : GAME_PROFILE.text, 1);
 
     if (section == CHUM_CHARACTER_ATTRIBUTES ||
         section == CHUM_CHARACTER_SKILLS) {
@@ -3522,11 +3825,14 @@ static void draw_character_sheet(ki_td_soft_renderer *renderer,
                     "%c %-14s RANK %d>%d  COST %d",
                     game->character_cursor == index ? '>' : ' ',
                     name, rank, rank + 1, cost);
+            draw_workstation_row(
+                renderer, view, 59.0f + (float)index * 15.0f,
+                game->character_cursor == index, cost >= 0, accent);
             text_at(
-                canvas, view, 18.0f,
-                75.0f + (float)index * 15.0f, line,
+                canvas, view, 85.0f,
+                59.0f + (float)index * 15.0f, line,
                 game->character_cursor == index ?
-                GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+                accent : GAME_PROFILE.text, 1);
         }
         if (!game_character_upgrade_preview(
                 member, section, game->character_cursor, &preview))
@@ -3543,12 +3849,12 @@ static void draw_character_sheet(ki_td_soft_renderer *renderer,
                 line, sizeof line,
                 "PREVIEW RANK %d  LOCKED BY CAP OR PREREQUISITE",
                 preview.current_rank);
-        text_at(canvas, view, 18.0f, 169.0f, line,
+        text_at(canvas, view, 9.0f, 166.0f, line,
                 preview.available ?
                 GAME_PROFILE.player : GAME_PROFILE.wall, 1);
         format_character_preview_deltas(
             &preview, line, sizeof line);
-        text_at(canvas, view, 18.0f, 183.0f, line,
+        text_at(canvas, view, 9.0f, 181.0f, line,
                 GAME_PROFILE.player, 1);
     } else {
         chum_derived_stat selected =
@@ -3557,26 +3863,31 @@ static void draw_character_sheet(ki_td_soft_renderer *renderer,
             chum_derived_stat stat = (chum_derived_stat)index;
             int column = index / 5;
             int row = index % 5;
+            float row_y = 60.0f + (float)row * 17.0f;
             (void)snprintf(
                 line, sizeof line, "%c %-13s %3d",
                 game->character_cursor == index ? '>' : ' ',
                 game_derived_stat_name(stat),
                 game_derived_stat_value(&derived, stat));
+            draw_workstation_half_row(
+                renderer, view,
+                column == 0 ? 80.0f : 198.0f,
+                row_y, game->character_cursor == index, accent);
             text_at(
-                canvas, view, column == 0 ? 18.0f : 166.0f,
-                76.0f + (float)row * 17.0f, line,
+                canvas, view, column == 0 ? 84.0f : 202.0f,
+                row_y, line,
                 game->character_cursor == index ?
-                GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+                accent : GAME_PROFILE.text, 1);
         }
         (void)snprintf(
             line, sizeof line, "FORMULA %s",
             game_derived_stat_formula(selected));
-        text_at(canvas, view, 18.0f, 169.0f, line,
+        text_at(canvas, view, 9.0f, 166.0f, line,
                 GAME_PROFILE.player, 1);
         (void)snprintf(
             line, sizeof line, "USE %s",
             game_derived_stat_purpose(selected));
-        text_at(canvas, view, 18.0f, 183.0f, line,
+        text_at(canvas, view, 9.0f, 183.0f, line,
                 GAME_PROFILE.player, 1);
     }
     if (controller_prompts(game)) {
@@ -3584,19 +3895,17 @@ static void draw_character_sheet(ki_td_soft_renderer *renderer,
             line, sizeof line,
             "D-PAD SELECT A %s B CLOSE X NEXT PAGE",
             section == CHUM_CHARACTER_DERIVED ? "EXPLAIN" : "BUY");
-        text_at(canvas, view, 18.0f, 204.0f, line,
-                GAME_PROFILE.text, 1);
     } else {
         (void)snprintf(
             line, sizeof line,
             "A/D RUNNER W/S SELECT X PAGE ENTER %s ESC CLOSE",
             section == CHUM_CHARACTER_DERIVED ? "EXPLAIN" : "BUY");
-        text_at(canvas, view, 18.0f, 204.0f, line,
-                GAME_PROFILE.text, 1);
     }
-    (void)snprintf(line, sizeof line, "%.58s", game->message);
-    text_at(canvas, view, 18.0f, 219.0f, line,
-            GAME_PROFILE.wall, 1);
+    draw_workstation_wrapped(
+        canvas, view, 9.0f, 204.0f, game->message,
+        50u, 1, 11.0f, GAME_PROFILE.wall);
+    draw_workstation_footer(
+        renderer, view, line, "", accent);
 }
 
 static const char *economy_owner_name(const game_state *game, int owner)
@@ -3792,11 +4101,13 @@ static void draw_inventory(ki_td_soft_renderer *renderer,
                            const ki_td_view *view,
                            const game_state *game)
 {
-    kilix_ui_style style =
-        game_ui_style(GAME_PROFILE.panel, GAME_PROFILE.accent);
+    const uint32_t accent = UINT32_C(0x4fc1bd);
     sr_canvas *canvas = ki_td_soft_canvas(renderer);
     const int owner = game->economy_owner;
     char line[160];
+    char status[64];
+    char controls[96];
+    char secondary[96];
     int index;
     int count = game->economy_section == CHUM_INVENTORY_ITEMS ?
         CHUM_ITEM_COUNT :
@@ -3806,16 +4117,39 @@ static void draw_inventory(ki_td_soft_renderer *renderer,
     int first_visible =
         game->economy_cursor < visible ?
         0 : game->economy_cursor - visible + 1;
-    kilix_ui_draw_panel(renderer, view, (ki_td_rect){8, 7, 304, 226},
-                        &style, NULL);
+    (void)snprintf(
+        status, sizeof status, "%.12s // %d/%d",
+        economy_owner_name(game, owner),
+        game_inventory_load(game, owner),
+        game_inventory_capacity(game, owner));
+    draw_workstation_shell(
+        renderer, view, "FIELD LOADOUT", status, accent);
+    draw_workstation_emblem(
+        renderer, view, WORKSTATION_EMBLEM_LOADOUT, accent);
+    text_at(
+        canvas, view, 9.0f, 82.0f,
+        economy_owner_name(game, owner), accent, 1);
+    (void)snprintf(
+        line, sizeof line, "LOAD %d/%d",
+        game_inventory_load(game, owner),
+        game_inventory_capacity(game, owner));
+    text_at(canvas, view, 9.0f, 94.0f, line,
+            GAME_PROFILE.text, 1);
+    draw_compact_meter(
+        renderer, view, 9.0f, 105.0f, 57.0f,
+        game_inventory_load(game, owner),
+        game_inventory_capacity(game, owner), accent);
+    draw_workstation_tab(
+        renderer, view, 113.0f, "ITEMS",
+        game->economy_section == CHUM_INVENTORY_ITEMS, accent);
+    draw_workstation_tab(
+        renderer, view, 128.0f, "AMMO",
+        game->economy_section == CHUM_INVENTORY_AMMO, accent);
+    draw_workstation_tab(
+        renderer, view, 143.0f, "EQUIP",
+        game->economy_section == CHUM_INVENTORY_EQUIPMENT, accent);
     (void)snprintf(line, sizeof line,
-                   "LOADOUT // %s // LOAD %d/%d",
-                   economy_owner_name(game, owner),
-                   game_inventory_load(game, owner),
-                   game_inventory_capacity(game, owner));
-    text_at(canvas, view, 18.0f, 16.0f, line, GAME_PROFILE.accent, 2);
-    (void)snprintf(line, sizeof line,
-                   "%s%s   %s%s   %s%s   %d-%d/%d",
+                   "%s%s  %s%s  %s%s  // %d-%d/%d",
                    game->economy_section == CHUM_INVENTORY_ITEMS ? ">" : "",
                    inventory_section_name(CHUM_INVENTORY_ITEMS),
                    game->economy_section == CHUM_INVENTORY_AMMO ? ">" : "",
@@ -3823,7 +4157,8 @@ static void draw_inventory(ki_td_soft_renderer *renderer,
                    game->economy_section == CHUM_INVENTORY_EQUIPMENT ? ">" : "",
                    inventory_section_name(CHUM_INVENTORY_EQUIPMENT),
                    first_visible + 1, first_visible + visible, count);
-    text_at(canvas, view, 18.0f, 44.0f, line, GAME_PROFILE.player, 1);
+    text_at(canvas, view, 84.0f, 31.0f, line,
+            GAME_PROFILE.player, 1);
     for (index = first_visible;
          index < first_visible + visible; ++index) {
         bool selected = index == game->economy_cursor;
@@ -3853,15 +4188,19 @@ static void draw_inventory(ki_td_soft_renderer *renderer,
                            equipped ? "EQUIPPED" :
                            (owned ? "OWNED" : "--"));
         }
+        draw_workstation_row(
+            renderer, view,
+            45.0f + (float)(index - first_visible) * 14.0f,
+            selected, true, accent);
         text_at(
-            canvas, view, 18.0f,
-            61.0f + (float)(index - first_visible) * 13.0f,
-                line, selected ? GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+            canvas, view, 85.0f,
+            45.0f + (float)(index - first_visible) * 14.0f,
+            line, selected ? accent : GAME_PROFILE.text, 1);
     }
     if (game->economy_section == CHUM_INVENTORY_EQUIPMENT) {
         draw_equipment_preview(
             canvas, view, game, owner,
-            game->economy_cursor, 165.0f);
+            game->economy_cursor, 164.0f);
     } else if (game->economy_section == CHUM_INVENTORY_AMMO) {
         const chum_ammo *ammo =
             game_content_ammo(game->economy_cursor);
@@ -3876,37 +4215,41 @@ static void draw_inventory(ki_td_soft_renderer *renderer,
                        item->power, item->price);
     }
     if (game->economy_section != CHUM_INVENTORY_EQUIPMENT)
-        text_at(canvas, view, 18.0f, 177.0f, line,
+        text_at(canvas, view, 9.0f, 176.0f, line,
                 GAME_PROFILE.player, 1);
     if (controller_prompts(game)) {
-        text_at(canvas, view, 18.0f, 202.0f,
-                "D-PAD OWNER/SELECT  A USE/EQUIP  B CLOSE",
-                GAME_PROFILE.text, 1);
         (void)snprintf(
-            line, sizeof line, "LB/RB COMMAND  X %.36s",
+            controls, sizeof controls,
+            "D-PAD OWNER/SELECT  A USE/EQUIP  B CLOSE");
+        (void)snprintf(
+            secondary, sizeof secondary, "LB/RB COMMAND  X %.36s",
             game_input_command_label(game));
-        text_at(canvas, view, 18.0f, 215.0f, line,
-                GAME_PROFILE.wall, 1);
     } else {
-        text_at(canvas, view, 18.0f, 202.0f,
-                "A/D OWNER W/S SELECT X TYPE ENTER USE/EQUIP",
-                GAME_PROFILE.text, 1);
-        text_at(canvas, view, 18.0f, 215.0f,
-                "T MOVE 1  R MOVE AMMO BUNDLE  G DROP  I/ESC CLOSE",
-                GAME_PROFILE.wall, 1);
+        (void)snprintf(
+            controls, sizeof controls,
+            "A/D OWNER W/S SELECT X TYPE ENTER USE/EQUIP");
+        (void)snprintf(
+            secondary, sizeof secondary,
+            "T MOVE 1  R MOVE AMMO BUNDLE  G DROP  I/ESC CLOSE");
     }
+    draw_workstation_wrapped(
+        canvas, view, 9.0f, 204.0f, game->message,
+        50u, 1, 11.0f, GAME_PROFILE.wall);
+    draw_workstation_footer(
+        renderer, view, controls, secondary, accent);
 }
 
 static void draw_vendor(ki_td_soft_renderer *renderer,
                         const ki_td_view *view,
                         const game_state *game)
 {
-    kilix_ui_style style =
-        game_ui_style(GAME_PROFILE.panel, GAME_PROFILE.accent);
+    const uint32_t accent = UINT32_C(0xe0a24b);
     sr_canvas *canvas = ki_td_soft_canvas(renderer);
     const chum_vendor *vendor = game_content_vendor(game->vendor_id);
     const int owner = game->economy_owner;
     char line[176];
+    char status[64];
+    char controls[96];
     int index;
     int count = game->economy_section == CHUM_INVENTORY_ITEMS ?
         CHUM_ITEM_COUNT :
@@ -3916,24 +4259,47 @@ static void draw_vendor(ki_td_soft_renderer *renderer,
     int first_visible =
         game->economy_cursor < visible ?
         0 : game->economy_cursor - visible + 1;
-    kilix_ui_draw_panel(renderer, view, (ki_td_rect){8, 7, 304, 226},
-                        &style, NULL);
     (void)snprintf(line, sizeof line,
-                   "%.16s // %s C%d L%d/%d",
-                   vendor->name, game_crew_member_name(game, owner),
-                   game->credits,
-                   game_inventory_load(game, owner),
-                   game_inventory_capacity(game, owner));
-    text_at(canvas, view, 18.0f, 16.0f, line, GAME_PROFILE.accent, 2);
+                   "%.16s", vendor->name);
+    (void)snprintf(
+        status, sizeof status, "C%d // %02d:00",
+        game->credits, game_campaign_local_hour(game));
+    draw_workstation_shell(
+        renderer, view, line, status, accent);
+    draw_workstation_emblem(
+        renderer, view, WORKSTATION_EMBLEM_VENDOR, accent);
+    text_at(
+        canvas, view, 9.0f, 82.0f,
+        game_crew_member_name(game, owner), accent, 1);
+    (void)snprintf(
+        line, sizeof line, "LOAD %d/%d",
+        game_inventory_load(game, owner),
+        game_inventory_capacity(game, owner));
+    text_at(canvas, view, 9.0f, 94.0f, line,
+            GAME_PROFILE.text, 1);
+    draw_compact_meter(
+        renderer, view, 9.0f, 105.0f, 57.0f,
+        game_inventory_load(game, owner),
+        game_inventory_capacity(game, owner), accent);
+    draw_workstation_tab(
+        renderer, view, 113.0f, "ITEMS",
+        game->economy_section == CHUM_INVENTORY_ITEMS, accent);
+    draw_workstation_tab(
+        renderer, view, 128.0f, "AMMO",
+        game->economy_section == CHUM_INVENTORY_AMMO, accent);
+    draw_workstation_tab(
+        renderer, view, 143.0f, "EQUIP",
+        game->economy_section == CHUM_INVENTORY_EQUIPMENT, accent);
     (void)snprintf(
         line, sizeof line,
-        "%s // %s // H%02d-%02d N%02d // M%d%% // %d-%d/%d",
+        "%s // %s // H%02d-%02d // M%d%% // %d-%d/%d",
                    inventory_section_name(game->economy_section),
                    game_vendor_policy_name(vendor->policy),
                    vendor->open_hour, vendor->close_hour,
-                   game_campaign_local_hour(game), vendor->markup,
+                   vendor->markup,
                    first_visible + 1, first_visible + visible, count);
-    text_at(canvas, view, 18.0f, 44.0f, line, GAME_PROFILE.player, 1);
+    text_at(canvas, view, 84.0f, 31.0f, line,
+            GAME_PROFILE.player, 1);
     for (index = first_visible;
          index < first_visible + visible; ++index) {
         uint64_t bit = UINT64_C(1) << (unsigned int)index;
@@ -3963,42 +4329,46 @@ static void draw_vendor(ki_td_soft_renderer *renderer,
                        selected ? '>' : ' ', name,
                        stocked ? "C " : "LOCK ",
                        price);
+        draw_workstation_row(
+            renderer, view,
+            45.0f + (float)(index - first_visible) * 14.0f,
+            selected, stocked, accent);
         text_at(
-            canvas, view, 18.0f,
-            61.0f + (float)(index - first_visible) * 13.0f,
-                line, selected ? GAME_PROFILE.accent :
+            canvas, view, 85.0f,
+            45.0f + (float)(index - first_visible) * 14.0f,
+                line, selected ? accent :
                 (stocked ? GAME_PROFILE.text : GAME_PROFILE.wall), 1);
     }
     if (game->economy_section == CHUM_INVENTORY_EQUIPMENT) {
         draw_equipment_preview(
             canvas, view, game, owner,
-            game->economy_cursor, 165.0f);
+            game->economy_cursor, 164.0f);
     } else {
         (void)snprintf(
             line, sizeof line,
             "SOCIAL DISCOUNT APPLIED // ROUTE %dH / F%d BEFORE BUY.",
             vendor->fulfillment_hours, vendor->faction_favor_cost);
-        text_at(canvas, view, 18.0f, 177.0f, line,
+        text_at(canvas, view, 9.0f, 176.0f, line,
                 GAME_PROFILE.player, 1);
     }
     if (controller_prompts(game)) {
         (void)snprintf(
-            line, sizeof line,
+            controls, sizeof controls,
             "D-PAD BUYER/SELECT A BUY B CLOSE LB/RB CMD X %.22s",
             game_input_command_label(game));
-        text_at(canvas, view, 18.0f, 202.0f, line,
-                GAME_PROFILE.text, 1);
     } else {
-        text_at(canvas, view, 18.0f, 202.0f,
-                "A/D BUYER W/S SELECT X TYPE ENTER/B BUY Z SELL",
-                GAME_PROFILE.text, 1);
+        (void)snprintf(
+            controls, sizeof controls,
+            "A/D BUYER W/S SELECT X TYPE ENTER/B BUY Z SELL");
     }
     (void)snprintf(
         line, sizeof line,
         "ROUTE %dH F%d // COSTS APPLY ONLY AFTER A VALID BUY.",
         vendor->fulfillment_hours, vendor->faction_favor_cost);
-    text_at(canvas, view, 18.0f, 215.0f, line,
+    text_at(canvas, view, 9.0f, 204.0f, line,
             GAME_PROFILE.wall, 1);
+    draw_workstation_footer(
+        renderer, view, controls, "", accent);
 }
 
 static void draw_services(ki_td_soft_renderer *renderer,
@@ -4014,8 +4384,7 @@ static void draw_services(ki_td_soft_renderer *renderer,
     static const int prices[CHUM_SERVICE_COUNT] =
         {0, CHUM_RECOVERY_REST_COST, CHUM_RECOVERY_CLINIC_COST,
          25, 12, 8, -1, 20, -1, -1, -1};
-    kilix_ui_style style =
-        game_ui_style(GAME_PROFILE.panel, GAME_PROFILE.accent);
+    const uint32_t accent = UINT32_C(0x72c9a1);
     sr_canvas *canvas = ki_td_soft_canvas(renderer);
     const chum_crew_member *member = &game->crew[game->economy_owner];
     const chum_area *area = game_content_area(game->area_id);
@@ -4024,21 +4393,55 @@ static void draw_services(ki_td_soft_renderer *renderer,
         game->player_y >= 0 && game->player_y < GAME_WORLD_ROWS &&
         area->world[game->player_y][game->player_x] == 'P';
     char line[176];
+    char title[48];
+    char status[64];
+    char controls[96];
+    char secondary[96];
     int index;
-    kilix_ui_draw_panel(renderer, view, (ki_td_rect){8, 7, 304, 226},
-                        &style, NULL);
-    (void)snprintf(line, sizeof line,
-                   "%s // %s C%d D%d %02d %s",
-                   safehouse ? "SAFEHOUSE" :
-                   (area && area->kind == CHUM_AREA_EXTERIOR ?
-                    "TRANSIT" : "SERVICE SITE"),
-                   game_crew_member_name(game, game->economy_owner),
-                   game->credits,
-                   game_campaign_day(game),
-                   game_campaign_local_hour(game),
-                   game_campaign_phase_name(
-                       game_campaign_phase_for(game)));
-    text_at(canvas, view, 18.0f, 16.0f, line, GAME_PROFILE.accent, 2);
+    (void)snprintf(
+        title, sizeof title, "%s",
+        safehouse ? "SAFEHOUSE SERVICES" :
+        (area && area->kind == CHUM_AREA_EXTERIOR ?
+         "TRANSIT SERVICES" : "LOCAL SERVICES"));
+    (void)snprintf(
+        status, sizeof status, "C%d // D%d %02d %s",
+        game->credits, game_campaign_day(game),
+        game_campaign_local_hour(game),
+        game_campaign_phase_name(game_campaign_phase_for(game)));
+    draw_workstation_shell(
+        renderer, view, title, status, accent);
+    draw_workstation_emblem(
+        renderer, view, WORKSTATION_EMBLEM_SERVICE, accent);
+    text_at(
+        canvas, view, 9.0f, 82.0f,
+        game_crew_member_name(game, game->economy_owner),
+        accent, 1);
+    text_at(canvas, view, 9.0f, 94.0f, "H",
+            GAME_PROFILE.text, 1);
+    draw_compact_meter(
+        renderer, view, 17.0f, 96.0f, 49.0f,
+        member->hp, member->max_hp, UINT32_C(0xc44f52));
+    text_at(canvas, view, 9.0f, 105.0f, "S",
+            GAME_PROFILE.text, 1);
+    draw_compact_meter(
+        renderer, view, 17.0f, 107.0f, 49.0f,
+        member->max_stun - member->stun, member->max_stun,
+        UINT32_C(0x4aa8c4));
+    (void)snprintf(
+        line, sizeof line, "CYB %d/%d",
+        game_cyberware_capacity_used(member),
+        CHUM_CYBERWARE_CAPACITY);
+    text_at(canvas, view, 9.0f, 116.0f, line,
+            GAME_PROFILE.text, 1);
+    (void)snprintf(
+        line, sizeof line, "MAG %d  L%+d",
+        game_magic_rating(member), member->loyalty);
+    text_at(canvas, view, 9.0f, 128.0f, line,
+            GAME_PROFILE.player, 1);
+    text_at(
+        canvas, view, 9.0f, 143.0f,
+        game_runner_state_name(member->runner_state),
+        GAME_PROFILE.wall, 1);
     (void)snprintf(line, sizeof line,
                    "HP %d/%d STUN %d/%d CYBER %d/%d MAGIC %d // %s // L%d %s",
                    member->hp, member->max_hp, member->stun,
@@ -4049,9 +4452,10 @@ static void draw_services(ki_td_soft_renderer *renderer,
                    member->loyalty,
                    game_loyalty_band_name(
                        game_loyalty_band_for(member->loyalty)));
-    text_at(canvas, view, 18.0f, 44.0f, line, GAME_PROFILE.player, 1);
     for (index = 0; index < CHUM_SERVICE_COUNT; ++index) {
         bool selected = index == game->service_cursor;
+        bool available =
+            game_service_available(game, (chum_service)index);
         int price = prices[index];
         if (index == CHUM_SERVICE_TRANSIT_FORWARD)
             price = game_transit_fare(game, 1);
@@ -4100,11 +4504,14 @@ static void draw_services(ki_td_soft_renderer *renderer,
         }
         (void)snprintf(line, sizeof line, "%c %-24s %s%s%d",
                        selected ? '>' : ' ', names[index],
-                       !game_service_available(
-                           game, (chum_service)index) ? "LOCK " : "",
+                       !available ? "LOCK " : "",
                        price > 0 ? "C " : "", price > 0 ? price : 0);
-        text_at(canvas, view, 18.0f, 61.0f + (float)index * 11.0f,
-                line, selected ? GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+        draw_workstation_row(
+            renderer, view, 31.0f + (float)index * 11.0f,
+            selected, available, accent);
+        text_at(canvas, view, 85.0f, 31.0f + (float)index * 11.0f,
+                line, selected ? accent :
+                (available ? GAME_PROFILE.text : GAME_PROFILE.wall), 1);
     }
     if (game->service_cursor == CHUM_SERVICE_RUNNER_CONTRACT) {
         int runner_id =
@@ -4130,13 +4537,13 @@ static void draw_services(ki_td_soft_renderer *renderer,
             assigned ? game_runner_state_name(member->runner_state) :
             (unlocked ? "AVAILABLE" : "LOCKED"),
             candidate ? game_recruit_contract_cost(game, runner_id) : 0);
-        text_at(canvas, view, 18.0f, 184.0f, line,
+        text_at(canvas, view, 9.0f, 165.0f, line,
                 GAME_PROFILE.player, 1);
         (void)snprintf(
             line, sizeof line, "%.118s",
             runner ? runner->preferred_tactics :
             "Select a runner with X/Z.");
-        text_at(canvas, view, 18.0f, 193.0f, line,
+        text_at(canvas, view, 9.0f, 181.0f, line,
                 GAME_PROFILE.wall, 1);
     } else if (game->service_cursor == CHUM_SERVICE_CYBERWARE_INSTALL) {
         const chum_equipment *equipment =
@@ -4163,12 +4570,12 @@ static void draw_services(ki_td_soft_renderer *renderer,
             valid ? preview.magic_after : 0,
             valid && preview.installed ? "REMOVE" : "INSTALL",
             valid && preview.installed ? 10 : 20);
-        text_at(canvas, view, 18.0f, 184.0f, line,
+        text_at(canvas, view, 9.0f, 165.0f, line,
                 GAME_PROFILE.player, 1);
         if (valid) {
             equipment_derived_change_line(
                 &preview, line, sizeof line);
-            text_at(canvas, view, 18.0f, 193.0f, line,
+            text_at(canvas, view, 9.0f, 181.0f, line,
                     GAME_PROFILE.wall, 1);
         }
     } else if (game->service_cursor == CHUM_SERVICE_SPELL_TRAINING) {
@@ -4184,7 +4591,7 @@ static void draw_services(ki_td_soft_renderer *renderer,
             spell ? spell->potency : 0, spell ? spell->drain : 0,
             spell ? spell->price : 0,
             known ? "KNOWN/PREPARE" : "TRAIN");
-        text_at(canvas, view, 18.0f, 184.0f, line,
+        text_at(canvas, view, 9.0f, 171.0f, line,
                 GAME_PROFILE.player, 1);
     } else if (game->service_cursor == CHUM_SERVICE_PROGRAM_LOADOUT) {
         const chum_program_record *program =
@@ -4206,7 +4613,7 @@ static void draw_services(ki_td_soft_renderer *renderer,
             (member->active_program_mask & bit) != 0u ? "UNLOAD" :
             (licensed ? "LOAD" : "LICENSE"),
             program && !licensed ? program->price : 0);
-        text_at(canvas, view, 18.0f, 184.0f, line,
+        text_at(canvas, view, 9.0f, 171.0f, line,
                 GAME_PROFILE.player, 1);
     } else if (game->service_cursor == CHUM_SERVICE_DECK_UPGRADE) {
         const chum_cyberdeck *current =
@@ -4224,27 +4631,26 @@ static void draw_services(ki_td_soft_renderer *renderer,
             current && candidate && candidate->tier > current->tier ?
             "UPGRADE" : "SELECT HIGHER TIER",
             candidate ? candidate->price : 0);
-        text_at(canvas, view, 18.0f, 184.0f, line,
+        text_at(canvas, view, 9.0f, 171.0f, line,
                 GAME_PROFILE.player, 1);
     }
     if (controller_prompts(game)) {
-        text_at(canvas, view, 18.0f, 201.0f,
-                "D-PAD RUNNER/SERVICE A CONFIRM B CLOSE",
-                GAME_PROFILE.text, 1);
         (void)snprintf(
-            line, sizeof line, "LB/RB COMMAND X %.34s",
+            controls, sizeof controls,
+            "D-PAD RUNNER/SERVICE A CONFIRM B CLOSE");
+        (void)snprintf(
+            secondary, sizeof secondary, "LB/RB COMMAND X %.34s",
             game_input_command_label(game));
-        text_at(canvas, view, 18.0f, 215.0f, line,
-                GAME_PROFILE.wall, 1);
     } else {
-        text_at(canvas, view, 18.0f, 201.0f,
-                "A/D RUNNER W/S SERVICE X/Z OPTION ENTER CONFIRM",
-                GAME_PROFILE.text, 1);
-        text_at(
-            canvas, view, 18.0f, 215.0f,
-            "P/ESC CLOSE // PREPARED LOADOUTS PERSIST INTO MATRIX RUNS.",
-            GAME_PROFILE.wall, 1);
+        (void)snprintf(
+            controls, sizeof controls,
+            "A/D RUNNER W/S SERVICE X/Z OPTION ENTER CONFIRM");
+        (void)snprintf(
+            secondary, sizeof secondary,
+            "P/ESC CLOSE // PREPARED LOADOUTS PERSIST INTO MATRIX RUNS.");
     }
+    draw_workstation_footer(
+        renderer, view, controls, secondary, accent);
 }
 
 static int terminal_mask_count(uint32_t mask, int limit)
@@ -4304,37 +4710,33 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
         "WORK", "DONE", "DUE", "CLUES", "CONTACTS", "MAPS", "KEY ITEMS",
         "FILES"
     };
-    kilix_ui_style style =
-        game_ui_style(GAME_PROFILE.panel, GAME_PROFILE.accent);
+    const uint32_t accent = UINT32_C(0x49bcd3);
     sr_canvas *canvas = ki_td_soft_canvas(renderer);
     char line[176];
     char detail[176] = "NO INDEXED RECORDS IN THIS CATEGORY.";
     char record_label[32];
     char record_detail[176];
+    char controls[96];
+    char secondary[96];
     int index;
     int row = 0;
-    kilix_ui_draw_panel(renderer, view, (ki_td_rect){8, 7, 304, 226},
-                        &style, NULL);
     (void)game_l10n_snprintf_id(
         line, sizeof line, "ui.terminal.header",
         "POCKET TERMINAL // D%d %02d:00 %s // REP %d",
         game_campaign_day(game), game_campaign_local_hour(game),
         game_campaign_phase_name(game_campaign_phase_for(game)),
         game->reputation);
-    text_at(canvas, view, 18.0f, 16.0f, line, GAME_PROFILE.accent, 2);
-    line[0] = '\0';
+    draw_workstation_shell(
+        renderer, view, line, "", accent);
+    draw_workstation_emblem(
+        renderer, view, WORKSTATION_EMBLEM_TERMINAL, accent);
     for (index = 0; index < (int)CHUM_TERMINAL_SECTION_COUNT; ++index) {
-        char label[24];
-        size_t used = strlen(line);
-        (void)snprintf(
-            label, sizeof label, "%s%s%s",
-            used ? " " : "",
-            game->terminal_section == (chum_terminal_section)index ? ">" : "",
-            section_names[index]);
-        if (used + strlen(label) + 1u < sizeof line)
-            (void)strcat(line, label);
+        draw_workstation_compact_tab(
+            renderer, view, 79.0f + (float)index * 10.0f,
+            section_names[index],
+            game->terminal_section == (chum_terminal_section)index,
+            accent);
     }
-    text_at(canvas, view, 18.0f, 44.0f, line, GAME_PROFILE.player, 1);
     if (game->terminal_section == CHUM_TERMINAL_ACTIVE) {
         const chum_contract *contracts[2] = {
             &game->story_contract, &game->generated_contract
@@ -4350,6 +4752,7 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
                 template ? template->name :
                 (family ? family->name : "UNKNOWN");
             bool selected = index == game->terminal_cursor;
+            float row_y = 35.0f + (float)row * 16.0f;
             (void)snprintf(
                 line, sizeof line, "%c %-6s %-12.12s %-11s C%03d",
                 selected ? '>' : ' ', sources[index],
@@ -4357,9 +4760,12 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
                 "--" : contract_name,
                 game_contract_state_name(contract->state),
                 contract->offered_reward);
-            text_at(canvas, view, 18.0f, 66.0f + (float)row++ * 16.0f,
-                    line, selected ? GAME_PROFILE.accent :
+            draw_workstation_row(
+                renderer, view, row_y, selected, true, accent);
+            text_at(canvas, view, 85.0f, row_y,
+                    line, selected ? accent :
                                      GAME_PROFILE.text, 1);
+            row++;
             if (selected) {
                 if (contract->state == CHUM_CONTRACT_EMPTY)
                     (void)snprintf(
@@ -4407,14 +4813,18 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
                 template ? template->name :
                 (family ? family->name : "UNKNOWN");
             bool selected = index == game->terminal_cursor;
+            float row_y = 35.0f + (float)row * 14.0f;
             (void)snprintf(
                 line, sizeof line, "%c %-12.12s %-10s GROSS C%03d",
                 selected ? '>' : ' ', contract_name,
                 game_contract_outcome_name(contract->outcome),
                 contract->settled_reward);
-            text_at(canvas, view, 18.0f, 66.0f + (float)row++ * 14.0f,
-                    line, selected ? GAME_PROFILE.accent :
+            draw_workstation_row(
+                renderer, view, row_y, selected, true, accent);
+            text_at(canvas, view, 85.0f, row_y,
+                    line, selected ? accent :
                                      GAME_PROFILE.text, 1);
+            row++;
             if (selected)
                 (void)snprintf(
                     detail, sizeof detail,
@@ -4441,20 +4851,25 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
                 (index == 1 &&
                  contract->state == CHUM_CONTRACT_ACCEPTED);
             bool selected;
+            float row_y;
             if (!relevant) continue;
             family = game_content_run_family((int)contract->family);
             template = game_contract_template(contract);
             contract_name = template ? template->name :
                 (family ? family->name : "UNKNOWN");
             selected = ordinal == game->terminal_cursor;
+            row_y = 35.0f + (float)row * 16.0f;
             (void)snprintf(
                 line, sizeof line, "%c %-12.12s DUE %04d  %d HOURS",
                 selected ? '>' : ' ', contract_name,
                 contract->deadline,
                 contract->deadline - game->campaign_hour);
-            text_at(canvas, view, 18.0f, 66.0f + (float)row++ * 16.0f,
-                    line, selected ? GAME_PROFILE.accent :
+            draw_workstation_row(
+                renderer, view, row_y, selected, true, accent);
+            text_at(canvas, view, 85.0f, row_y,
+                    line, selected ? accent :
                                      GAME_PROFILE.text, 1);
+            row++;
             if (selected)
                 (void)snprintf(
                     detail, sizeof detail,
@@ -4468,16 +4883,21 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
         for (index = 0; index < CHUM_CLUE_COUNT; ++index) {
             const chum_clue *clue;
             bool selected;
+            float row_y;
             if ((game->clue_mask &
                  (UINT32_C(1) << (unsigned int)index)) == 0u)
                 continue;
             clue = game_content_clue(index);
             selected = count++ == game->terminal_cursor;
+            row_y = 35.0f + (float)row * 14.0f;
             (void)snprintf(line, sizeof line, "%c %s",
                            selected ? '>' : ' ', clue->title);
-            text_at(canvas, view, 18.0f, 66.0f + (float)row++ * 14.0f,
-                    line, selected ? GAME_PROFILE.accent :
+            draw_workstation_row(
+                renderer, view, row_y, selected, true, accent);
+            text_at(canvas, view, 85.0f, row_y,
+                    line, selected ? accent :
                                      GAME_PROFILE.text, 1);
+            row++;
             if (selected)
                 (void)snprintf(detail, sizeof detail, "%.70s", clue->summary);
         }
@@ -4497,6 +4917,7 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
             const chum_faction *faction;
             bool selected;
             int ordinal;
+            float row_y;
             if ((game->contact_mask &
                  (UINT32_C(1) << (unsigned int)index)) == 0u)
                 continue;
@@ -4519,9 +4940,14 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
                 selected ? '>' : ' ', contact->name,
                 game_contact_role_name(contact->role),
                 game->contact_reputation[index]);
-            text_at(canvas, view, 18.0f, 66.0f + (float)row++ * 12.0f,
-                    line, selected ? GAME_PROFILE.accent :
+            row_y = 35.0f + (float)row * 12.0f;
+            draw_workstation_row(
+                renderer, view, row_y, selected,
+                game_contact_available(game, index), accent);
+            text_at(canvas, view, 85.0f, row_y,
+                    line, selected ? accent :
                                      GAME_PROFILE.text, 1);
+            row++;
             if (selected)
                 (void)snprintf(
                     detail, sizeof detail, "%s // FACTION REP %+d // %s",
@@ -4535,16 +4961,21 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
         for (index = 0; index < CHUM_AREA_COUNT; ++index) {
             const chum_area *area;
             bool selected;
+            float row_y;
             if ((game->map_mask &
                  (UINT32_C(1) << (unsigned int)index)) == 0u)
                 continue;
             area = game_content_area(index);
             selected = count++ == game->terminal_cursor;
+            row_y = 35.0f + (float)row * 15.0f;
             (void)snprintf(line, sizeof line, "%c %02d // %s",
                            selected ? '>' : ' ', index, area->name);
-            text_at(canvas, view, 18.0f, 66.0f + (float)row++ * 15.0f,
-                    line, selected ? GAME_PROFILE.accent :
+            draw_workstation_row(
+                renderer, view, row_y, selected, true, accent);
+            text_at(canvas, view, 85.0f, row_y,
+                    line, selected ? accent :
                                      GAME_PROFILE.text, 1);
+            row++;
             if (selected)
                 (void)snprintf(
                     detail, sizeof detail,
@@ -4556,16 +4987,21 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
         for (index = 0; index < CHUM_KEY_ITEM_COUNT; ++index) {
             const chum_key_item *key_item;
             bool selected;
+            float row_y;
             if ((game->key_item_mask &
                  (UINT32_C(1) << (unsigned int)index)) == 0u)
                 continue;
             key_item = game_content_key_item(index);
             selected = count++ == game->terminal_cursor;
+            row_y = 35.0f + (float)row * 15.0f;
             (void)snprintf(line, sizeof line, "%c %s",
                            selected ? '>' : ' ', key_item->name);
-            text_at(canvas, view, 18.0f, 66.0f + (float)row++ * 15.0f,
-                    line, selected ? GAME_PROFILE.accent :
+            draw_workstation_row(
+                renderer, view, row_y, selected, true, accent);
+            text_at(canvas, view, 85.0f, row_y,
+                    line, selected ? accent :
                                      GAME_PROFILE.text, 1);
+            row++;
             if (selected)
                 (void)snprintf(
                     detail, sizeof detail, "%.70s", key_item->summary);
@@ -4579,18 +5015,23 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
         for (index = 0; index < CHUM_MATRIX_FILE_COUNT; ++index) {
             const chum_matrix_file *file;
             bool selected;
+            float row_y;
             if ((member->matrix_file_mask &
                  (UINT32_C(1) << (unsigned int)index)) == 0u)
                 continue;
             file = game_content_matrix_file(index);
             selected = count++ == game->terminal_cursor;
+            row_y = 35.0f + (float)row * 14.0f;
             (void)snprintf(
                 line, sizeof line, "%c %-20s S%d %s",
                 selected ? '>' : ' ', file->name, file->size,
                 file->mission_bound ? "MISSION" : "TRADE");
-            text_at(canvas, view, 18.0f, 66.0f + (float)row++ * 14.0f,
-                    line, selected ? GAME_PROFILE.accent :
+            draw_workstation_row(
+                renderer, view, row_y, selected, true, accent);
+            text_at(canvas, view, 85.0f, row_y,
+                    line, selected ? accent :
                                      GAME_PROFILE.text, 1);
+            row++;
             if (selected)
                 (void)snprintf(
                     detail, sizeof detail,
@@ -4605,31 +5046,32 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
     (void)snprintf(
         record_detail, sizeof record_detail, "%s // %.140s",
         record_label, detail);
-    text_at(canvas, view, 18.0f, 174.0f, record_detail,
-            GAME_PROFILE.player, 1);
+    draw_workstation_wrapped(
+        canvas, view, 9.0f, 164.0f, record_detail,
+        50u, 2, 11.0f, GAME_PROFILE.player);
     (void)snprintf(line, sizeof line, "%.70s", game->message);
-    text_at(canvas, view, 18.0f, 190.0f, line, GAME_PROFILE.wall, 1);
+    draw_workstation_wrapped(
+        canvas, view, 9.0f, 190.0f, line,
+        50u, 2, 11.0f, GAME_PROFILE.wall);
     if (controller_prompts(game)) {
-        text_at(canvas, view, 18.0f, 205.0f,
-                "D-PAD CATEGORY/RECORD A ACT B CLOSE",
-                GAME_PROFILE.text, 1);
         (void)snprintf(
-            line, sizeof line, "LB/RB COMMAND X %.34s",
+            controls, sizeof controls,
+            "D-PAD CATEGORY/RECORD A ACT B CLOSE");
+        (void)snprintf(
+            secondary, sizeof secondary, "LB/RB COMMAND X %.34s",
             game_input_command_label(game));
-        text_at(canvas, view, 18.0f, 219.0f, line,
-                GAME_PROFILE.wall, 1);
     } else {
-        text_at(
-            canvas, view, 18.0f, 205.0f,
+        (void)snprintf(
+            controls, sizeof controls, "%s",
             game->terminal_section == CHUM_TERMINAL_FILES ?
             "A/D CATEGORY W/S FILE ENTER INSPECT T MOVE G DELETE Z SELL" :
-            "A/D CATEGORY W/S RECORD ENTER ACT H HARD BID",
-            GAME_PROFILE.text, 1);
-        text_at(
-            canvas, view, 18.0f, 219.0f,
-            "T/ESC CLOSE // > MARKS SELECTION // ALL STATUS HAS TEXT",
-            GAME_PROFILE.wall, 1);
+            "A/D CATEGORY W/S RECORD ENTER ACT H HARD BID");
+        (void)snprintf(
+            secondary, sizeof secondary,
+            "T/ESC CLOSE // > MARKS SELECTION // ALL STATUS HAS TEXT");
     }
+    draw_workstation_footer(
+        renderer, view, controls, secondary, accent);
 }
 
 bool game_render(ki_td_soft_renderer *renderer, const game_state *game)

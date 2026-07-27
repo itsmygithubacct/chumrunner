@@ -109,7 +109,7 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "controller",
-        "crc32": "559351db",
+        "crc32": "a1628f0b",
     },
     {
         "id": "equipment-armor-keyboard",
@@ -117,7 +117,7 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "6d3f8fff",
+        "crc32": "61082ef6",
     },
     {
         "id": "equipment-cyberware-controller",
@@ -125,7 +125,7 @@ RENDERS = [
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "02c943a7",
+        "crc32": "dc8705ea",
     },
 ]
 NATIVE = {
@@ -148,12 +148,12 @@ EXPECTED_OUTPUT = (
     "PASS equipment-preview families=3 records=51 stats=9 "
     "capacity=3 compatibility=6 tradeoffs=4 nonmutating=51 "
     "keyboard=6 controller=7 viewports=2 renders=3 "
-    "hashes=559351db/6d3f8fff/02c943a7\n"
+    "hashes=a1628f0b/61082ef6/dc8705ea\n"
 )
 HASH_MACROS = {
-    "GAME_EXPECTED_EQUIPMENT_PREVIEW_WEAPON_CRC": "559351db",
-    "GAME_EXPECTED_EQUIPMENT_PREVIEW_ARMOR_CRC": "6d3f8fff",
-    "GAME_EXPECTED_EQUIPMENT_PREVIEW_CYBERWARE_CRC": "02c943a7",
+    "GAME_EXPECTED_EQUIPMENT_PREVIEW_WEAPON_CRC": "a1628f0b",
+    "GAME_EXPECTED_EQUIPMENT_PREVIEW_ARMOR_CRC": "61082ef6",
+    "GAME_EXPECTED_EQUIPMENT_PREVIEW_CYBERWARE_CRC": "dc8705ea",
 }
 SUPPORT_PATHS = (
     "docs/equipment-previews.md",
@@ -401,6 +401,35 @@ def validate(
         ),
         "device-specific equipment prompts",
     )
+    inventory_body = function_body(
+        render_source, "static void draw_inventory("
+    )
+    require_tokens(
+        inventory_body,
+        (
+            '"FIELD LOADOUT"',
+            "WORKSTATION_EMBLEM_LOADOUT",
+            "draw_workstation_shell(",
+            "draw_workstation_tab(",
+            "draw_workstation_row(",
+            "draw_workstation_footer(",
+        ),
+        "full-frame loadout presentation",
+    )
+    vendor_body = function_body(
+        render_source, "static void draw_vendor("
+    )
+    require_tokens(
+        vendor_body,
+        (
+            "WORKSTATION_EMBLEM_VENDOR",
+            "draw_workstation_shell(",
+            "draw_workstation_tab(",
+            "draw_workstation_row(",
+            "draw_workstation_footer(",
+        ),
+        "full-frame supplier presentation",
+    )
     services_body = function_body(
         render_source, "static void draw_services("
     )
@@ -413,6 +442,10 @@ def validate(
             "preview.magic_before",
             "preview.magic_after",
             "equipment_derived_change_line(",
+            "WORKSTATION_EMBLEM_SERVICE",
+            "draw_workstation_shell(",
+            "draw_workstation_row(",
+            "draw_workstation_footer(",
         ),
         "clinic equipment comparison renderer",
     )

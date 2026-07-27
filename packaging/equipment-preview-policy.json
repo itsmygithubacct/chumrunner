@@ -96,7 +96,7 @@
         "width": 640,
         "height": 400,
         "device": "controller",
-        "crc32": "559351db"
+        "crc32": "a1628f0b"
       },
       {
         "id": "equipment-armor-keyboard",
@@ -104,7 +104,7 @@
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "6d3f8fff"
+        "crc32": "61082ef6"
       },
       {
         "id": "equipment-cyberware-controller",
@@ -112,7 +112,7 @@
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "02c943a7"
+        "crc32": "dc8705ea"
       }
     ]
   },

@@ -28,6 +28,13 @@ backend accepts 640x400 through 1280x800; the renderer uses integer scaling
 where it fits cleanly and fractional fit otherwise. Panels, prompts, and
 status text retain their logical layout at every supported size.
 
+Dialogue, character, loadout, supplier, service, and pocket-terminal views
+own that complete logical frame. Utility modes keep identity and categories
+in a left rail, records in a main work area, consequences in a lower readout,
+and controls in a fixed footer. Portraits and mode emblems reinforce context,
+but every identity, category, meter, lock, and selection also has a text or
+shape cue.
+
 World interactions use distinct silhouettes and geometry: a person for
 contacts, a screened kiosk for transit, a wired pedestal for a Matrix jack, a
 directional arrow for an exit, and a screen-and-console terminal for an
