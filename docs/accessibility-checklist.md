@@ -18,7 +18,7 @@ compatibility.
 | --- | --- | --- | --- |
 | `text-speed` | `slow`, `normal`, `fast`, `instant` | `instant` | Controls progressive text in dialogue, cinematics, and interludes. Confirm reveals the complete current text before advancing. |
 | `battle-speed` | `deliberate`, `normal`, `fast` | `normal` | Changes only recoil, projectile, and hit-presentation duration. |
-| `reduced-motion` | `true`, `false` | `false` | Freezes cinematic camera movement and suppresses walk cycles, recoil, projectiles, and hit poses. The in-game `M` command changes the same motion preference. |
+| `reduced-motion` | `true`, `false` | `false` | Freezes cinematic camera and world ambient motion and suppresses walk cycles, recoil, projectiles, and hit poses. The in-game `M` command changes the same motion preference. |
 | `reduced-flash` | `true`, `false` | `false` | Suppresses world and tactical camera shake. |
 | `hold-actions` | `hold`, `toggle` | `hold` | Makes cinematic skip require a held command or a press-on/press-off toggle. Keyboard and controller command labels follow the selection. |
 | `tactical-assist` | `preview`, `quick` | `preview` | Keeps explicit aim/forecast/confirm or lets confirm forecast and fire at the current target in one step. |
@@ -86,8 +86,8 @@ Before a release:
    relying on hue. Each interaction, selected row, forecast, condition, and
    alert must remain identifiable from shape, position, or text.
 5. Enable reduced motion and reduced flash. Verify a static cinematic crop,
-   static character poses during movement and attacks, no projectile travel,
-   and no camera shake.
+   frozen Null Market steam, signs, and water glints, static character poses
+   during movement and attacks, no projectile travel, and no camera shake.
 6. Exercise both `hold` and `toggle` cinematic skip with keyboard and
    controller input. Release must cancel hold mode; release must not cancel
    toggle mode.

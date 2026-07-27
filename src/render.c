@@ -27,6 +27,7 @@
 #define BATTLE_TILE_H 24.0f
 #define GAME_BACKDROP_COUNT 4
 #define CHARACTER_CELL 222u
+#define CHARACTER_VISUAL_ROWS 4
 #define PORTRAIT_CELL 444u
 #define ROOK_MOTION_VARIANT_COUNT 5
 #define GAME_GRAPHICS_CACHE_BYTES (128u * 1024u * 1024u)
@@ -116,6 +117,8 @@ static const kilix_asset_image *game_backdrops[GAME_BACKDROP_COUNT];
 static const kilix_asset_image *game_cinematics[CHUM_CINEMATIC_MAX];
 static const kilix_asset_image *game_characters;
 static kilix_asset_atlas game_character_atlas;
+static const kilix_asset_image *game_environment;
+static kilix_asset_atlas game_environment_atlas;
 static const kilix_asset_image *game_enemies;
 static kilix_asset_atlas game_enemy_atlas;
 static const kilix_asset_image *game_portraits;
@@ -135,10 +138,29 @@ static bool character_cell(int column, int row, ki_td_rgba8 *image)
     kilix_asset_region region;
     if (image) *image = (ki_td_rgba8){0};
     if (!image || column < 0 || column >= 8 ||
-        row < 0 || row >= CHUM_CREW_COUNT)
+        row < 0 || row >= CHARACTER_VISUAL_ROWS)
         return false;
     region = kilix_asset_atlas_cell(
         &game_character_atlas, (uint32_t)column, (uint32_t)row);
+    if (!kilix_asset_region_is_valid(&region) ||
+        region.width > (uint32_t)INT_MAX ||
+        region.height > (uint32_t)INT_MAX)
+        return false;
+    *image = ki_td_rgba8_make(region.pixels, (int)region.width,
+                              (int)region.height);
+    image->stride = region.stride;
+    return ki_td_rgba8_is_valid(image);
+}
+
+static bool environment_cell(int column, int row, ki_td_rgba8 *image)
+{
+    kilix_asset_region region;
+    if (image) *image = (ki_td_rgba8){0};
+    if (!image || column < 0 || column >= 8 ||
+        row < 0 || row >= 4)
+        return false;
+    region = kilix_asset_atlas_cell(
+        &game_environment_atlas, (uint32_t)column, (uint32_t)row);
     if (!kilix_asset_region_is_valid(&region) ||
         region.width > (uint32_t)INT_MAX ||
         region.height > (uint32_t)INT_MAX)
@@ -387,6 +409,7 @@ bool game_graphics_init(void)
     kilix_asset_limits limits;
     char path[512];
     const kilix_asset_manifest_atlas *characters;
+    const kilix_asset_manifest_atlas *environment;
     const kilix_asset_manifest_atlas *enemies;
     const kilix_asset_manifest_atlas *portraits;
     int index;
@@ -401,7 +424,7 @@ bool game_graphics_init(void)
     limits.max_dimension = 2048u;
     if (!kilix_asset_cache_init(
             &game_graphics_cache,
-            (size_t)GAME_BACKDROP_COUNT + CHUM_CINEMATIC_MAX + 3u,
+            (size_t)GAME_BACKDROP_COUNT + CHUM_CINEMATIC_MAX + 4u,
             GAME_GRAPHICS_CACHE_BYTES))
         return false;
     game_graphics_cache_ready = true;
@@ -444,6 +467,23 @@ bool game_graphics_init(void)
             game_graphics_shutdown();
             return false;
         }
+    }
+    environment = kilix_asset_manifest_find_atlas(
+        &game_graphics_manifest, "environment");
+    if (!environment || environment->columns != 8u ||
+        environment->rows != 4u || environment->width != 1776u ||
+        environment->height != 888u ||
+        environment->cell_width != CHARACTER_CELL ||
+        environment->cell_height != CHARACTER_CELL ||
+        kilix_asset_resolve(&locator, environment->path, path,
+                            sizeof path) != KILIX_ASSET_OK ||
+        kilix_asset_cache_load_png(
+            &game_graphics_cache, path, &limits,
+            &game_environment) != KILIX_ASSET_OK ||
+        !kilix_asset_atlas_init_grid(
+            &game_environment_atlas, game_environment, 8u, 4u)) {
+        game_graphics_shutdown();
+        return false;
     }
     characters = kilix_asset_manifest_find_atlas(
         &game_graphics_manifest, "characters");
@@ -507,6 +547,9 @@ void game_graphics_shutdown(void)
                  sizeof game_rook_motion_cells);
     game_characters = NULL;
     (void)memset(&game_character_atlas, 0, sizeof game_character_atlas);
+    game_environment = NULL;
+    (void)memset(&game_environment_atlas, 0,
+                 sizeof game_environment_atlas);
     game_enemies = NULL;
     (void)memset(&game_enemy_atlas, 0, sizeof game_enemy_atlas);
     game_portraits = NULL;
@@ -895,6 +938,174 @@ static uint32_t world_visual_noise(int x, int y, int district)
     return value;
 }
 
+static bool null_market_visual_area(const chum_area *area)
+{
+    return area && area->id &&
+           strcmp(area->id, "null-market") == 0;
+}
+
+static int null_market_environment_column(
+    const chum_area *area, int x, int y, char tile)
+{
+    uint32_t noise = world_visual_noise(x, y, 0);
+    if (tile == '#') {
+        if (y == 0 && x == 3) return 2;
+        if (y == 0 && x == 4) return 3;
+        return !visual_wall_at(area, x, y + 1) &&
+               ((x + y) % 4 == 0) ? 7 : 6;
+    }
+    if (tile == 'D' || tile == 'I' || tile == '<' ||
+        tile == '>' || tile == 'E')
+        return 7;
+    if (tile == 'V') return 2;
+    if (tile == 'T' || tile == 'S' || tile == 'J') return 3;
+    if (tile == 'c') return 4;
+    if (tile == '~') return 5;
+    if (tile == 'P') return 1;
+    return (noise & UINT32_C(3)) == 0u ? 1 : 0;
+}
+
+static bool draw_null_market_environment_tile(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    const chum_area *area, int x, int y, char tile)
+{
+    ki_td_rgba8 image;
+    int column;
+    if (!null_market_visual_area(area)) return false;
+    column = null_market_environment_column(area, x, y, tile);
+    if (!environment_cell(column, 0, &image)) return false;
+    ki_td_soft_rgba_resized(
+        renderer, view,
+        (float)(x * WORLD_TILE_SIZE),
+        (float)(y * WORLD_TILE_SIZE),
+        &image, WORLD_TILE_SIZE, WORLD_TILE_SIZE, 1.0f);
+    return true;
+}
+
+static uint32_t null_market_ambient_phase(const game_state *game)
+{
+    if (!game || game->cinematic_reduced_motion) return 0u;
+    return (game->tick / UINT32_C(4)) % UINT32_C(12);
+}
+
+static void draw_null_market_ambient_layer(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    const chum_area *area, const game_state *game)
+{
+    uint32_t phase;
+    int x;
+    int y;
+    if (!null_market_visual_area(area) || !game) return;
+    phase = null_market_ambient_phase(game);
+
+    ki_td_soft_line(
+        renderer, view, 34.0f, 17.0f, 218.0f, 12.0f,
+        1.0f, UINT32_C(0x090d12), 0.96f);
+    ki_td_soft_line(
+        renderer, view, 68.0f, 7.0f, 68.0f, 22.0f,
+        1.0f, UINT32_C(0x171d22), 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 99.0f, 6.0f, 21.0f, 6.0f,
+        UINT32_C(0x071317), 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 102.0f, 8.0f, 15.0f, 2.0f,
+        (phase & UINT32_C(1)) != 0u ?
+            UINT32_C(0x3aaea8) : UINT32_C(0xd49a43),
+        0.92f);
+
+    for (y = 0; y < GAME_WORLD_ROWS; ++y) {
+        for (x = 0; x < GAME_WORLD_COLUMNS; ++x) {
+            char tile = visual_world_tile(area, x, y);
+            float px;
+            float py;
+            if (tile != '~') continue;
+            px = (float)(x * WORLD_TILE_SIZE);
+            py = (float)(y * WORLD_TILE_SIZE);
+            ki_td_soft_fill_rect(
+                renderer, view,
+                px + 4.0f + (float)(phase % UINT32_C(7)),
+                py + 10.0f, 9.0f, 1.0f,
+                UINT32_C(0x53c8c3), 0.66f);
+            ki_td_soft_fill_rect(
+                renderer, view,
+                px + 18.0f - (float)(phase % UINT32_C(5)),
+                py + 23.0f, 7.0f, 1.0f,
+                UINT32_C(0xb7d9ce), 0.42f);
+        }
+    }
+
+    for (y = 0; y < 3; ++y) {
+        float rise = (float)((phase + (uint32_t)(y * 4)) %
+                             UINT32_C(12));
+        float drift = (float)y * 2.0f -
+                      (float)(phase % UINT32_C(3));
+        ki_td_soft_fill_ellipse(
+            renderer, view,
+            235.0f + drift, 72.0f - rise,
+            2.0f + (float)y, 1.0f + (float)y * 0.4f,
+            UINT32_C(0x82938e), 0.18f + 0.09f * (float)y);
+    }
+}
+
+static void draw_null_market_semantic_prop(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    const world_palette *palette, char tile, float cx, float cy)
+{
+    if (tile == 'N') {
+        ki_td_rgba8 fixer;
+        ki_td_soft_fill_ellipse(
+            renderer, view, cx, cy + 13.0f, 8.0f, 3.0f,
+            UINT32_C(0x030609), 0.66f);
+        if (character_cell(0, 3, &fixer))
+            (void)draw_foot_anchored(
+                renderer, view, &fixer,
+                cx, cy + 13.0f,
+                WORLD_ACTOR_WIDTH, WORLD_ACTOR_HEIGHT, 1.0f);
+        return;
+    }
+    if (tile == 'P') {
+        ki_td_soft_line(
+            renderer, view, cx - 10.0f, cy - 8.0f,
+            cx, cy - 13.0f, 2.0f, palette->warm, 0.94f);
+        ki_td_soft_line(
+            renderer, view, cx, cy - 13.0f,
+            cx + 10.0f, cy - 8.0f, 2.0f, palette->warm, 0.94f);
+        ki_td_soft_line(
+            renderer, view, cx - 8.0f, cy - 8.0f,
+            cx - 8.0f, cy + 8.0f, 2.0f, palette->warm, 0.94f);
+        ki_td_soft_line(
+            renderer, view, cx + 8.0f, cy - 8.0f,
+            cx + 8.0f, cy + 8.0f, 2.0f, palette->warm, 0.94f);
+        return;
+    }
+    if (tile == 'J') {
+        ki_td_soft_line(
+            renderer, view, cx, cy - 11.0f,
+            cx + 7.0f, cy, 2.0f, palette->warm, 1.0f);
+        ki_td_soft_line(
+            renderer, view, cx + 7.0f, cy,
+            cx, cy + 11.0f, 2.0f, palette->warm, 1.0f);
+        ki_td_soft_line(
+            renderer, view, cx, cy + 11.0f,
+            cx - 7.0f, cy, 2.0f, palette->warm, 1.0f);
+        ki_td_soft_line(
+            renderer, view, cx - 7.0f, cy,
+            cx, cy - 11.0f, 2.0f, palette->warm, 1.0f);
+        return;
+    }
+    if (tile == 'I' || tile == '<' || tile == '>' || tile == 'E') {
+        float direction = tile == '<' ? -1.0f : 1.0f;
+        ki_td_soft_line(
+            renderer, view, cx - direction * 7.0f, cy - 6.0f,
+            cx + direction * 3.0f, cy, 2.0f,
+            palette->accent, 1.0f);
+        ki_td_soft_line(
+            renderer, view, cx + direction * 3.0f, cy,
+            cx - direction * 7.0f, cy + 6.0f, 2.0f,
+            palette->accent, 1.0f);
+    }
+}
+
 static void draw_world_ground_cell(
     ki_td_soft_renderer *renderer, const ki_td_view *view,
     const world_palette *palette, int district, int x, int y)
@@ -1163,11 +1374,10 @@ typedef struct world_actor_draw {
     float foot_y;
 } world_actor_draw;
 
-static void draw_scrolling_party(
-    ki_td_soft_renderer *renderer, const ki_td_view *view,
-    const game_state *game)
+static int collect_scrolling_party(
+    const game_state *game,
+    world_actor_draw actors[CHUM_CREW_COUNT])
 {
-    world_actor_draw actors[CHUM_CREW_COUNT];
     float base_x =
         (float)(game->player_x * WORLD_TILE_SIZE) +
         (float)WORLD_TILE_SIZE * 0.5f;
@@ -1214,6 +1424,16 @@ static void draw_scrolling_party(
             }
         }
     }
+    return count;
+}
+
+static void draw_scrolling_party(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    const game_state *game)
+{
+    world_actor_draw actors[CHUM_CREW_COUNT];
+    int count = collect_scrolling_party(game, actors);
+    int index;
     for (index = 0; index < count; ++index) {
         const chum_crew_member *member =
             &game->crew[actors[index].crew_index];
@@ -1245,6 +1465,62 @@ static void draw_scrolling_party(
                 actors[index].crew_index == game->active_crew ?
                     GAME_PROFILE.player : GAME_PROFILE.accent,
                 down ? 0.64f : 1.0f);
+        }
+    }
+}
+
+static bool null_market_prop_overlaps_party(
+    const game_state *game, int x, int y)
+{
+    world_actor_draw actors[CHUM_CREW_COUNT];
+    float center_x =
+        (float)(x * WORLD_TILE_SIZE) +
+        (float)WORLD_TILE_SIZE * 0.5f;
+    float prop_foot_y =
+        (float)(y * WORLD_TILE_SIZE) + 30.0f;
+    int count = collect_scrolling_party(game, actors);
+    int index;
+    for (index = 0; index < count; ++index)
+        if (fabsf(actors[index].foot_x - center_x) < 15.0f &&
+            actors[index].foot_y <= prop_foot_y &&
+            actors[index].foot_y > prop_foot_y - 27.0f)
+            return true;
+    return false;
+}
+
+static void draw_null_market_foreground_layer(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    const chum_area *area, const world_palette *palette,
+    const game_state *game)
+{
+    int x;
+    int y;
+    if (!null_market_visual_area(area)) return;
+    for (y = 0; y < GAME_WORLD_ROWS; ++y) {
+        for (x = 0; x < GAME_WORLD_COLUMNS; ++x) {
+            char tile = visual_world_tile(area, x, y);
+            float px;
+            float py;
+            if (tile != 'c' ||
+                !null_market_prop_overlaps_party(game, x, y))
+                continue;
+            px = (float)(x * WORLD_TILE_SIZE);
+            py = (float)(y * WORLD_TILE_SIZE);
+            ki_td_soft_fill_rect(
+                renderer, view, px + 3.0f, py + 19.0f,
+                26.0f, 11.0f, palette->wall_shadow, 1.0f);
+            ki_td_soft_fill_rect(
+                renderer, view, px + 3.0f, py + 19.0f,
+                26.0f, 2.0f, palette->wall_light, 1.0f);
+            ki_td_soft_fill_rect(
+                renderer, view, px + 7.0f, py + 22.0f,
+                2.0f, 6.0f, palette->wall, 0.92f);
+            ki_td_soft_fill_rect(
+                renderer, view, px + 17.0f, py + 22.0f,
+                2.0f, 6.0f, palette->wall, 0.92f);
+            ki_td_soft_fill_rect(
+                renderer, view, px + 25.0f, py + 22.0f,
+                2.0f, 6.0f, palette->warm, 0.82f);
         }
     }
 }
@@ -1293,19 +1569,24 @@ static void draw_scrolling_world(
     for (y = 0; y < GAME_WORLD_ROWS; ++y) {
         for (x = 0; x < GAME_WORLD_COLUMNS; ++x) {
             char tile = visual_world_tile(area, x, y);
-            draw_world_ground_cell(
-                renderer, view, palette, district, x, y);
-            if (tile == '~')
-                draw_world_water_cell(
-                    renderer, view, palette, game, x, y);
-            if (tile == '#' || tile == 'D') {
-                draw_world_wall_cell(
-                    renderer, view, area, palette, x, y);
-                if (tile == 'D')
-                    draw_world_door(renderer, view, palette, x, y);
+            if (!draw_null_market_environment_tile(
+                    renderer, view, area, x, y, tile)) {
+                draw_world_ground_cell(
+                    renderer, view, palette, district, x, y);
+                if (tile == '~')
+                    draw_world_water_cell(
+                        renderer, view, palette, game, x, y);
+                if (tile == '#' || tile == 'D') {
+                    draw_world_wall_cell(
+                        renderer, view, area, palette, x, y);
+                    if (tile == 'D')
+                        draw_world_door(renderer, view, palette, x, y);
+                }
             }
         }
     }
+    draw_null_market_ambient_layer(
+        renderer, view, area, game);
     for (y = 0; y < GAME_WORLD_ROWS; ++y) {
         for (x = 0; x < GAME_WORLD_COLUMNS; ++x) {
             char tile = visual_world_tile(area, x, y);
@@ -1317,7 +1598,12 @@ static void draw_scrolling_world(
             float cy =
                 (float)(y * WORLD_TILE_SIZE) +
                 (float)WORLD_TILE_SIZE * 0.5f;
-            draw_world_prop(renderer, view, palette, tile, cx, cy);
+            if (null_market_visual_area(area))
+                draw_null_market_semantic_prop(
+                    renderer, view, palette, tile, cx, cy);
+            else
+                draw_world_prop(
+                    renderer, view, palette, tile, cx, cy);
             if (opportunity) {
                 if (game_contract_optional_complete(
                         &game->generated_contract)) {
@@ -1354,6 +1640,8 @@ static void draw_scrolling_world(
         }
     }
     draw_scrolling_party(renderer, view, game);
+    draw_null_market_foreground_layer(
+        renderer, view, area, palette, game);
 }
 
 static void draw_compact_meter(

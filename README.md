@@ -817,11 +817,17 @@ is also exported as a 320x180 PNG and load-ready P6 PPM. Eighteen illustrated
 1280x720 story plates and their stable scene index live under `cinematics/`.
 
 The runtime resolves the versioned graphics manifest with `kilix-assets`, then
-loads and caches the four PNG backdrops, crew and enemy character atlases, and
-the story plates. World exploration uses an opaque, scrolling 256x224
-playfield with district-specific material palettes, recognizable prop
+loads and caches the four PNG backdrops, crew, enemy, environment, and
+portrait atlases, and the story plates. World exploration uses an opaque,
+scrolling 256x224 playfield with district-specific material palettes,
+recognizable prop
 silhouettes, a fixed 64-pixel party rail, and all three active runners visible
-in formation. The camera follows and clamps inside each map. Encounters retain
+in formation. Null Market resolves the shipped environment-atlas row directly
+onto the native 32-pixel grid: pavement, market frontage, utilities, water,
+crates, safehouse markings, and the fixer sprite form separate scene layers.
+Steam, sign, and water motion freeze under reduced motion, while a foreground
+crate pass provides actor occlusion without changing collision or simulation.
+The camera follows and clamps inside each map. Encounters retain
 that composition and district palette, replacing the detached battle frame
 with material cover, doors, hazards, terminals, objectives, full actor
 sprites, and a compact forecast strip. Matrix runs use an embodied,

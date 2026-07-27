@@ -115,6 +115,7 @@ EXPECTED_FEATURES = {
         "reduced_motion": [
             "cinematic-camera",
             "walk-cycle",
+            "world-ambient-animation",
             "weapon-recoil",
             "projectiles",
             "hit-pose",
@@ -138,9 +139,9 @@ EXPECTED_FEATURES = {
     },
 }
 EXPECTED_GOLDENS = [
-    {"id": "small", "size": [640, 400], "crc32": "d16a4bb6"},
-    {"id": "medium", "size": [960, 540], "crc32": "b5ca94dc"},
-    {"id": "large", "size": [1280, 800], "crc32": "148b5d32"},
+    {"id": "small", "size": [640, 400], "crc32": "9e9c504c"},
+    {"id": "medium", "size": [960, 540], "crc32": "fc9a92e0"},
+    {"id": "large", "size": [1280, 800], "crc32": "86f4dd27"},
     {
         "id": "tactical-symbols",
         "size": [960, 540],
@@ -332,6 +333,8 @@ def validate(
             "GAME_TACTICAL_ASSIST_QUICK = 1",
             "GAME_EXPECTED_ACCESSIBILITY_SMALL_CRC",
             "GAME_EXPECTED_ACCESSIBILITY_REDUCED_CRC",
+            "GAME_EXPECTED_WORLD_AMBIENT_RENDER_CRC",
+            "GAME_EXPECTED_WORLD_OCCLUSION_RENDER_CRC",
         ),
         "accessibility state",
     )
@@ -365,6 +368,7 @@ def validate(
             "accessibility_hold_toggle_selftest(",
             "accessibility_tactical_assist_selftest(",
             "accessibility_all_mode_render_selftest(",
+            "world ambient reduced-motion freeze",
             "--accessibility-test",
             "--accessibility-check",
             "--accessibility",
@@ -379,6 +383,11 @@ def validate(
             "revealed_lines(",
             "game_accessibility_visible_characters(",
             "draw_world_prop(",
+            "environment_cell(",
+            "draw_null_market_environment_tile(",
+            "draw_null_market_ambient_layer(",
+            "draw_null_market_foreground_layer(",
+            "null_market_ambient_phase(",
             "case 'N':",
             "case 'T':",
             "case 'J':",

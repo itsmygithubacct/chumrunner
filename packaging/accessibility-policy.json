@@ -66,6 +66,7 @@
       "reduced_motion": [
         "cinematic-camera",
         "walk-cycle",
+        "world-ambient-animation",
         "weapon-recoil",
         "projectiles",
         "hit-pose"
@@ -101,9 +102,9 @@
     "viewports": 3,
     "render_walks": 39,
     "goldens": [
-      {"id": "small", "size": [640, 400], "crc32": "d16a4bb6"},
-      {"id": "medium", "size": [960, 540], "crc32": "b5ca94dc"},
-      {"id": "large", "size": [1280, 800], "crc32": "148b5d32"},
+      {"id": "small", "size": [640, 400], "crc32": "9e9c504c"},
+      {"id": "medium", "size": [960, 540], "crc32": "fc9a92e0"},
+      {"id": "large", "size": [1280, 800], "crc32": "86f4dd27"},
       {
         "id": "tactical-symbols",
         "size": [960, 540],

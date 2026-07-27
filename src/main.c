@@ -778,6 +778,9 @@ static int render_test(const char *path)
     uint32_t cooldown_hash;
     uint32_t downed_hash;
     uint32_t world_hash;
+    uint32_t world_ambient_hash;
+    uint32_t world_occlusion_hash;
+    uint32_t world_reduced_hash;
     uint32_t dialogue_hash;
     uint32_t matrix_hash;
     uint32_t brine_hash;
@@ -807,6 +810,55 @@ static int render_test(const char *path)
     if (!write_scenario_render(&renderer, path, "world")) {
         ki_td_soft_renderer_destroy(&renderer);
         return EXIT_FAILURE;
+    }
+    {
+        game_state world_variant = game;
+        world_variant.tick = 44u;
+        if (!game_render(&renderer, &world_variant)) {
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+        rgba = ki_td_soft_pack_rgba(&renderer);
+        world_ambient_hash =
+            kilixstate_crc32(rgba, renderer.rgba_size);
+        if (!write_scenario_render(
+                &renderer, path, "world-ambient")) {
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+        world_variant.cinematic_reduced_motion = 1;
+        if (!game_render(&renderer, &world_variant)) {
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+        rgba = ki_td_soft_pack_rgba(&renderer);
+        world_reduced_hash =
+            kilixstate_crc32(rgba, renderer.rgba_size);
+        if (world_reduced_hash != world_hash) {
+            (void)fprintf(
+                stderr,
+                "FAIL world ambient reduced-motion freeze "
+                "%08x/%08x\n",
+                world_hash, world_reduced_hash);
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+        world_variant = game;
+        world_variant.player_x = 7;
+        world_variant.player_y = 2;
+        world_variant.player_facing = GAME_PLAYER_DOWN;
+        if (!game_render(&renderer, &world_variant)) {
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+        rgba = ki_td_soft_pack_rgba(&renderer);
+        world_occlusion_hash =
+            kilixstate_crc32(rgba, renderer.rgba_size);
+        if (!write_scenario_render(
+                &renderer, path, "world-occlusion")) {
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
     }
 
     game_begin_new_game(&game);
@@ -1421,6 +1473,10 @@ static int render_test(const char *path)
         cyberware_hash != GAME_EXPECTED_CYBERWARE_RENDER_CRC ||
         cooldown_hash != GAME_EXPECTED_COOLDOWN_RENDER_CRC ||
         world_hash != GAME_EXPECTED_WORLD_RENDER_CRC ||
+        world_ambient_hash !=
+            GAME_EXPECTED_WORLD_AMBIENT_RENDER_CRC ||
+        world_occlusion_hash !=
+            GAME_EXPECTED_WORLD_OCCLUSION_RENDER_CRC ||
         dialogue_hash != GAME_EXPECTED_DIALOGUE_RENDER_CRC ||
         matrix_hash != GAME_EXPECTED_MATRIX_RENDER_CRC ||
         brine_hash != GAME_EXPECTED_BRINE_RENDER_CRC ||
@@ -1447,7 +1503,9 @@ static int render_test(const char *path)
                       "spell=%08x/%08x resist=%08x/%08x "
                       "spell-reduced=%08x/%08x "
                       "cyberware=%08x/%08x cooldown=%08x/%08x "
-                      "world=%08x/%08x dialogue=%08x/%08x matrix=%08x/%08x "
+                      "world=%08x/%08x ambient=%08x/%08x "
+                      "occlusion=%08x/%08x "
+                      "dialogue=%08x/%08x matrix=%08x/%08x "
                       "brine=%08x/%08x sump=%08x/%08x cinder=%08x/%08x "
                       "pale=%08x/%08x glassbank=%08x/%08x "
                       "interlude=%08x/%08x act2=%08x/%08x "
@@ -1471,6 +1529,10 @@ static int render_test(const char *path)
                       GAME_EXPECTED_COOLDOWN_RENDER_CRC,
                       cooldown_hash,
                       GAME_EXPECTED_WORLD_RENDER_CRC, world_hash,
+                      GAME_EXPECTED_WORLD_AMBIENT_RENDER_CRC,
+                      world_ambient_hash,
+                      GAME_EXPECTED_WORLD_OCCLUSION_RENDER_CRC,
+                      world_occlusion_hash,
                       GAME_EXPECTED_DIALOGUE_RENDER_CRC, dialogue_hash,
                       GAME_EXPECTED_MATRIX_RENDER_CRC, matrix_hash,
                       GAME_EXPECTED_BRINE_RENDER_CRC, brine_hash,
@@ -1498,7 +1560,8 @@ static int render_test(const char *path)
                  "melee=%08x "
                  "spell=%08x resist=%08x spell-reduced=%08x "
                  "cyberware=%08x cooldown=%08x "
-                 "world=%08x dialogue=%08x matrix=%08x "
+                 "world=%08x ambient=%08x occlusion=%08x "
+                 "dialogue=%08x matrix=%08x "
                  "brine=%08x sump=%08x cinder=%08x pale=%08x "
                  "glassbank=%08x "
                  "interlude=%08x act2=%08x new-game=%08x "
@@ -1510,7 +1573,8 @@ static int render_test(const char *path)
                  melee_hash,
                  spell_hash, spell_resist_hash, spell_reduced_hash,
                  cyberware_hash, cooldown_hash,
-                 world_hash, dialogue_hash, matrix_hash,
+                 world_hash, world_ambient_hash, world_occlusion_hash,
+                 dialogue_hash, matrix_hash,
                  brine_hash,
                  sump_hash, cinder_hash, pale_hash, glassbank_hash,
                  interlude_hash,

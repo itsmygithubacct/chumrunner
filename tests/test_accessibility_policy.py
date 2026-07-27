@@ -218,6 +218,16 @@ class AccessibilityPolicyTests(unittest.TestCase):
         ):
             self.validate(render_source=changed)
 
+    def test_rejects_null_market_depth_layer_removal(self) -> None:
+        changed = self.render_source.replace(
+            "draw_null_market_foreground_layer(",
+            "missing_null_market_foreground_layer(",
+        )
+        with self.assertRaisesRegex(
+            ValueError, "accessible rendering evidence is missing"
+        ):
+            self.validate(render_source=changed)
+
     def test_rejects_all_mode_render_walk_removal(self) -> None:
         changed = self.main_source.replace(
             "accessibility_all_mode_render_selftest(",
