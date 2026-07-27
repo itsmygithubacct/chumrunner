@@ -40,6 +40,22 @@
     ],
     "checks": 2
   },
+  "action_feedback": {
+    "states": [
+      "impact-reaction",
+      "reload",
+      "hostile-support",
+      "enemy-defeated"
+    ],
+    "shows": [
+      "actor-local-marker",
+      "authored-action-pose",
+      "authored-reaction-pose",
+      "authored-defeated-pose",
+      "source-target-relationship"
+    ],
+    "checks": 4
+  },
   "visual_contract": {
     "semantic_markers": [
       {
@@ -68,6 +84,30 @@
           "ARMED",
           "WAIT"
         ]
+      },
+      {
+        "kind": "impact",
+        "marker": "!",
+        "labels": [
+          "IMPACT",
+          "VS"
+        ]
+      },
+      {
+        "kind": "reload",
+        "marker": "=",
+        "labels": [
+          "RELOAD",
+          "READY"
+        ]
+      },
+      {
+        "kind": "support",
+        "marker": "+",
+        "labels": [
+          "SUPPORT",
+          "RESTORE"
+        ]
       }
     ],
     "color_independent": true,
@@ -90,31 +130,55 @@
         "id": "spell",
         "width": 960,
         "height": 540,
-        "crc32": "9c88204d"
+        "crc32": "be7e7909"
       },
       {
         "id": "spell-resisted",
         "width": 960,
         "height": 540,
-        "crc32": "a9111826"
+        "crc32": "de45d397"
       },
       {
         "id": "spell-reduced",
         "width": 960,
         "height": 540,
-        "crc32": "df53b46b"
+        "crc32": "34bb7659"
       },
       {
         "id": "cyberware",
         "width": 960,
         "height": 540,
-        "crc32": "29899dae"
+        "crc32": "fcec7ea2"
       },
       {
         "id": "cooldown",
         "width": 960,
         "height": 540,
         "crc32": "c8d55cc9"
+      },
+      {
+        "id": "impact-reaction",
+        "width": 960,
+        "height": 540,
+        "crc32": "26abf5b5"
+      },
+      {
+        "id": "reload",
+        "width": 960,
+        "height": 540,
+        "crc32": "bdb66274"
+      },
+      {
+        "id": "support",
+        "width": 960,
+        "height": 540,
+        "crc32": "78e49cff"
+      },
+      {
+        "id": "enemy-defeated",
+        "width": 960,
+        "height": 540,
+        "crc32": "bb6308db"
       }
     ]
   },
@@ -171,9 +235,10 @@
     "drain_checks": 3,
     "cyberware_activations": 3,
     "cooldown_states": 2,
+    "action_states": 4,
     "audio_routes": 6,
-    "semantic_markers": 3,
+    "semantic_markers": 6,
     "reduced_modes": 2,
-    "render_fixtures": 5
+    "render_fixtures": 9
   }
 }

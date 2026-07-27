@@ -92,6 +92,8 @@ Before a release:
 5. Enable reduced motion and reduced flash. Verify a static cinematic crop,
    frozen Null Market steam, signs, and water glints, static character poses
    during movement and attacks, no projectile travel, and no camera shake.
+   Confirm that impact, reload, support, and defeated states retain their
+   authored poses and `!`, `=`, or `+` semantic markers.
 6. Exercise both `hold` and `toggle` cinematic skip with keyboard and
    controller input. Release must cancel hold mode; release must not cancel
    toggle mode.

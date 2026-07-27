@@ -468,10 +468,11 @@ const char *game_special_feedback_kind_name(
     chum_special_feedback_kind kind)
 {
     static const char *const names[] = {
-        "NONE", "SPELL", "CYBERWARE", "COOLDOWN"
+        "NONE", "SPELL", "CYBERWARE", "COOLDOWN",
+        "IMPACT", "RELOAD", "SUPPORT"
     };
     return kind >= CHUM_SPECIAL_FEEDBACK_NONE &&
-           kind <= CHUM_SPECIAL_FEEDBACK_COOLDOWN ?
+           kind <= CHUM_SPECIAL_FEEDBACK_SUPPORT ?
            names[(int)kind] : "?";
 }
 
@@ -581,17 +582,19 @@ static bool special_feedback_valid(const game_state *game)
                feedback->resistance == 0 && feedback->drain == 0 &&
                feedback->cooldown == 0;
     if (feedback->kind < CHUM_SPECIAL_FEEDBACK_SPELL ||
-        feedback->kind > CHUM_SPECIAL_FEEDBACK_COOLDOWN ||
+        feedback->kind > CHUM_SPECIAL_FEEDBACK_SUPPORT ||
         feedback->outcome < CHUM_SPECIAL_APPLIED ||
         feedback->outcome > CHUM_SPECIAL_BLOCKED ||
-        feedback->actor < 0 || feedback->actor >= CHUM_CREW_COUNT ||
+        feedback->actor < 0 ||
+        feedback->actor >= CHUM_CREW_COUNT + CHUM_ENEMY_MAX ||
         feedback->target < -1 || feedback->target >= CHUM_ENEMY_MAX ||
         feedback->force < 0 || feedback->resistance < 0 ||
         feedback->drain < 0 || feedback->cooldown < 0 ||
         feedback->cooldown > 99)
         return false;
     if (feedback->kind == CHUM_SPECIAL_FEEDBACK_SPELL)
-        return feedback->source_id >= 0 &&
+        return feedback->actor < CHUM_CREW_COUNT &&
+               feedback->source_id >= 0 &&
                feedback->source_id < CHUM_SPELL_COUNT &&
                feedback->force > 0 && feedback->drain > 0 &&
                feedback->cooldown == 0 &&
@@ -599,7 +602,7 @@ static bool special_feedback_valid(const game_state *game)
     if (feedback->kind == CHUM_SPECIAL_FEEDBACK_CYBERWARE) {
         const chum_equipment *equipment =
             game_content_equipment(feedback->source_id);
-        return equipment &&
+        return feedback->actor < CHUM_CREW_COUNT && equipment &&
                equipment->slot == CHUM_SLOT_CYBERWARE &&
                equipment->cyberware_effect != CHUM_CYBERWARE_NONE &&
                feedback->force == equipment->power &&
@@ -608,12 +611,120 @@ static bool special_feedback_valid(const game_state *game)
                feedback->cooldown == 0 &&
                feedback->outcome == CHUM_SPECIAL_APPLIED;
     }
-    return feedback->source_id >= CHUM_PROGRAM_SPOOF &&
-           feedback->source_id <= CHUM_PROGRAM_PURGE &&
-           feedback->target == -1 && feedback->resistance == 0 &&
-           feedback->drain == 0 && feedback->cooldown > 0 &&
-           (feedback->outcome == CHUM_SPECIAL_APPLIED ||
-            feedback->outcome == CHUM_SPECIAL_BLOCKED);
+    if (feedback->kind == CHUM_SPECIAL_FEEDBACK_COOLDOWN)
+        return feedback->actor < CHUM_CREW_COUNT &&
+               feedback->source_id >= CHUM_PROGRAM_SPOOF &&
+               feedback->source_id <= CHUM_PROGRAM_PURGE &&
+               feedback->target == -1 && feedback->resistance == 0 &&
+               feedback->drain == 0 && feedback->cooldown > 0 &&
+               (feedback->outcome == CHUM_SPECIAL_APPLIED ||
+                feedback->outcome == CHUM_SPECIAL_BLOCKED);
+    if (feedback->kind == CHUM_SPECIAL_FEEDBACK_IMPACT) {
+        const chum_equipment *weapon =
+            game_content_equipment(feedback->source_id);
+        return game->mode == GAME_MODE_ENCOUNTER &&
+               feedback->actor < CHUM_CREW_COUNT &&
+               feedback->target >= 0 &&
+               feedback->target < game->enemy_count && weapon &&
+               weapon->slot == CHUM_SLOT_WEAPON &&
+               feedback->force > 0 && feedback->drain == 0 &&
+               feedback->cooldown == 0 &&
+               feedback->outcome == CHUM_SPECIAL_APPLIED;
+    }
+    if (feedback->kind == CHUM_SPECIAL_FEEDBACK_RELOAD) {
+        bool source_valid;
+        if (feedback->actor < CHUM_CREW_COUNT) {
+            const chum_equipment *weapon =
+                game_content_equipment(feedback->source_id);
+            source_valid = weapon && weapon->slot == CHUM_SLOT_WEAPON;
+        } else {
+            source_valid =
+                feedback->actor - CHUM_CREW_COUNT < game->enemy_count &&
+                game_content_enemy(feedback->source_id) != NULL;
+        }
+        return game->mode == GAME_MODE_ENCOUNTER &&
+               source_valid && feedback->target == -1 &&
+               feedback->force > 0 && feedback->resistance == 0 &&
+               feedback->drain == 0 && feedback->cooldown == 0 &&
+               feedback->outcome == CHUM_SPECIAL_APPLIED;
+    }
+    return game->mode == GAME_MODE_ENCOUNTER &&
+           feedback->actor >= CHUM_CREW_COUNT &&
+           feedback->actor - CHUM_CREW_COUNT < game->enemy_count &&
+           feedback->target >= 0 &&
+           feedback->target < game->enemy_count &&
+           feedback->source_id == -1 &&
+           feedback->force > 0 && feedback->resistance == 0 &&
+           feedback->drain == 0 && feedback->cooldown == 0 &&
+           feedback->outcome == CHUM_SPECIAL_APPLIED;
+}
+
+static int special_feedback_enemy_actor(int enemy_index)
+{
+    return CHUM_CREW_COUNT + enemy_index;
+}
+
+static void start_impact_feedback(
+    game_state *game, int crew_index, int enemy_index, int force)
+{
+    const chum_enemy *enemy;
+    if (!game || crew_index < 0 || crew_index >= CHUM_CREW_COUNT ||
+        enemy_index < 0 || enemy_index >= game->enemy_count ||
+        force <= 0)
+        return;
+    enemy = &game->enemies[enemy_index];
+    game->special_feedback = (chum_special_feedback){
+        CHUM_SPECIAL_FEEDBACK_IMPACT,
+        CHUM_SPECIAL_APPLIED,
+        CHUM_SPECIAL_FEEDBACK_TICKS,
+        crew_index,
+        enemy_index,
+        game->crew[crew_index].weapon_id,
+        force,
+        enemy->armor,
+        0,
+        0
+    };
+}
+
+static void start_reload_feedback(
+    game_state *game, int actor, int source_id, int loaded)
+{
+    if (!game || loaded <= 0) return;
+    game->special_feedback = (chum_special_feedback){
+        CHUM_SPECIAL_FEEDBACK_RELOAD,
+        CHUM_SPECIAL_APPLIED,
+        CHUM_SPECIAL_FEEDBACK_TICKS,
+        actor,
+        -1,
+        source_id,
+        loaded,
+        0,
+        0,
+        0
+    };
+}
+
+static void start_support_feedback(
+    game_state *game, int healer_index, int target_index, int restored)
+{
+    if (!game || healer_index < 0 ||
+        healer_index >= game->enemy_count ||
+        target_index < 0 || target_index >= game->enemy_count ||
+        restored <= 0)
+        return;
+    game->special_feedback = (chum_special_feedback){
+        CHUM_SPECIAL_FEEDBACK_SUPPORT,
+        CHUM_SPECIAL_APPLIED,
+        CHUM_SPECIAL_FEEDBACK_TICKS,
+        special_feedback_enemy_actor(healer_index),
+        target_index,
+        -1,
+        restored,
+        0,
+        0,
+        0
+    };
 }
 
 static void clear_standard_attack(game_state *game)
@@ -2919,6 +3030,7 @@ static void restore_crew_after_failure(game_state *game)
     game->combat_paused = 0;
     clear_standard_attack(game);
     clear_enemy_attack(game);
+    clear_special_feedback(game);
     if (game->mission_phase == 2) game->mission_phase = 1;
     game->mission_flags |= UINT32_C(1) << 30;
     if (failed_facility) {
@@ -2951,6 +3063,7 @@ static void finish_encounter(game_state *game)
         game->combat_paused = 0;
         clear_standard_attack(game);
         clear_enemy_attack(game);
+        clear_special_feedback(game);
         set_message(
             game,
             "Hostiles neutralized. Reach the marked objective and interact.");
@@ -2970,6 +3083,7 @@ static void finish_encounter(game_state *game)
     game->combat_paused = 0;
     clear_standard_attack(game);
     clear_enemy_attack(game);
+    clear_special_feedback(game);
     if (game_inventory_load(game, -1) < CHUM_STASH_CAPACITY)
         game->inventory[
             (game->mission_stage + game->area_id) % CHUM_ITEM_COUNT]++;
@@ -3142,6 +3256,7 @@ static bool trigger_overwatch(game_state *game, int enemy_index)
                             enemy->x, enemy->y) <= member_weapon_range(member) &&
             battle_los(game, member->battle_x, member->battle_y,
                        enemy->x, enemy->y)) {
+            int damage;
             if (!weapon || member->weapon_ammo[member->weapon_id] <= 0) {
                 member->overwatch = 0;
                 continue;
@@ -3149,8 +3264,9 @@ static bool trigger_overwatch(game_state *game, int enemy_index)
             member->weapon_ammo[member->weapon_id]--;
             member->overwatch = 0;
             facility_add_noise(game, weapon->noise);
-            if (damage_enemy(game, enemy_index,
-                             member_weapon_damage(member) + 3, false))
+            damage = member_weapon_damage(member) + 3;
+            start_impact_feedback(game, index, enemy_index, damage);
+            if (damage_enemy(game, enemy_index, damage, false))
                 return true;
             enemy->status = CHUM_STATUS_SUPPRESSED;
             return false;
@@ -3463,8 +3579,11 @@ static bool companion_fire(game_state *game, int crew_index, int enemy_index)
         return false;
     member->weapon_ammo[member->weapon_id]--;
     facility_add_noise(game, weapon->noise);
-    (void)damage_enemy(
-        game, enemy_index, member_weapon_damage(member) + 1, false);
+    {
+        int damage = member_weapon_damage(member) + 1;
+        start_impact_feedback(game, crew_index, enemy_index, damage);
+        (void)damage_enemy(game, enemy_index, damage, false);
+    }
     return true;
 }
 
@@ -3618,6 +3737,7 @@ static bool support_heal(game_state *game, int healer_index)
 {
     int best = -1;
     int missing = 0;
+    int restored;
     int index;
     for (index = 0; index < game->enemy_count; ++index) {
         const chum_enemy *ally = &game->enemies[index];
@@ -3630,10 +3750,13 @@ static bool support_heal(game_state *game, int healer_index)
         }
     }
     if (best < 0 || missing < 4) return false;
+    restored = minimum_int(8, missing);
     game->enemies[best].hp = minimum_int(
-        game->enemies[best].max_hp, game->enemies[best].hp + 8);
+        game->enemies[best].max_hp,
+        game->enemies[best].hp + restored);
     game->enemies[best].morale =
         minimum_int(100, game->enemies[best].morale + 5);
+    start_support_feedback(game, healer_index, best, restored);
     set_message(game, "Field support restores a wounded hostile.");
     return true;
 }
@@ -3809,6 +3932,9 @@ static void enemy_turn(game_state *game)
             if (loaded > 0) {
                 enemy->magazine = loaded;
                 enemy->reserve_ammo -= loaded;
+                start_reload_feedback(
+                    game, special_feedback_enemy_actor(index),
+                    enemy->archetype, loaded);
                 (void)snprintf(
                     game->message, sizeof game->message,
                     "%s reloads %d round%s instead of attacking.",
@@ -8405,6 +8531,7 @@ game_event game_reload(game_state *game, int crew_index)
     member->ammo[ammo_id] -= loaded;
     member->weapon_ammo[member->weapon_id] += loaded;
     clear_standard_attack(game);
+    start_reload_feedback(game, crew_index, member->weapon_id, loaded);
     (void)snprintf(game->message, sizeof game->message,
                    "%s reloads %d round%s; %d remain in reserve.",
                    game_crew_member_name(game, crew_index), loaded,
@@ -8636,6 +8763,7 @@ game_event game_tactical_action(game_state *game, chum_action action)
         int distance = battle_distance(
             actor->battle_x, actor->battle_y, target->x, target->y);
         int score;
+        clear_special_feedback(game);
         if (action == CHUM_ACTION_MELEE) {
             clear_standard_attack(game);
             game->standard_attack_ticks = CHUM_STANDARD_ATTACK_TICKS;
@@ -8663,6 +8791,8 @@ game_event game_tactical_action(game_state *game, chum_action action)
             }
             target->morale = maximum_int(0, target->morale - pressure);
             target->status = CHUM_STATUS_SUPPRESSED;
+            start_impact_feedback(
+                game, game->active_crew, game->target_enemy, pressure);
             if (target->morale == 0) {
                 surrender_enemy(game, game->target_enemy);
                 if (game->mode != GAME_MODE_ENCOUNTER)
@@ -8690,6 +8820,8 @@ game_event game_tactical_action(game_state *game, chum_action action)
             facility_add_noise(game, 1);
             damage = CHUM_MELEE_BASE_DAMAGE + score + target->armor / 2;
         }
+        start_impact_feedback(
+            game, game->active_crew, game->target_enemy, damage);
         if (damage_enemy(game, game->target_enemy, damage, false))
             return GAME_EVENT_MELEE_HIT;
         (void)snprintf(
@@ -8740,6 +8872,7 @@ game_event game_tactical_action(game_state *game, chum_action action)
         fired_weapon = game_content_equipment(
             game->crew[aimed_actor].weapon_id);
         roll = (int)(next_random(game) % UINT32_C(100)) + 1;
+        clear_special_feedback(game);
         clear_standard_attack(game);
         game->standard_attack_ticks = CHUM_STANDARD_ATTACK_TICKS;
         game->standard_attack_actor = aimed_actor;
@@ -8763,6 +8896,8 @@ game_event game_tactical_action(game_state *game, chum_action action)
             int pressure = maximum_int(1, damage);
             target->morale = maximum_int(0, target->morale - pressure);
             target->status = CHUM_STATUS_SUPPRESSED;
+            start_impact_feedback(
+                game, aimed_actor, aimed_target, pressure);
             if (target->morale == 0) {
                 surrender_enemy(game, aimed_target);
                 if (game->mode != GAME_MODE_ENCOUNTER)
@@ -8789,6 +8924,7 @@ game_event game_tactical_action(game_state *game, chum_action action)
                     game, splash, maximum_int(1, damage / 2), false);
             }
         }
+        start_impact_feedback(game, aimed_actor, aimed_target, damage);
         if (damage_enemy(game, aimed_target, damage, false))
             return GAME_EVENT_HIT;
         (void)snprintf(game->message, sizeof game->message,
@@ -19703,6 +19839,74 @@ bool game_special_feedback_selftest(
     audio_seen |= game_audio_mask_for_event(&game, event);
     result.cooldown_states++;
 
+    game_init(&game);
+    if (game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size, "reload feedback fixture failed");
+    {
+        chum_crew_member *member = &game.crew[0];
+        const chum_equipment *weapon =
+            game_content_equipment(member->weapon_id);
+        if (!weapon || weapon->ammo_id < 0 ||
+            weapon->ammo_id >= CHUM_AMMO_COUNT)
+            return fail_test(
+                error, error_size,
+                "reload feedback fixture has no ranged weapon");
+        game.active_crew = 0;
+        game.action_points = CHUM_MAX_ACTION_POINTS;
+        member->weapon_ammo[member->weapon_id] = 0;
+        member->ammo[weapon->ammo_id] = 3;
+        event = game_reload(&game, 0);
+        if (event != GAME_EVENT_CONFIRM ||
+            game.special_feedback.kind != CHUM_SPECIAL_FEEDBACK_RELOAD ||
+            game.special_feedback.actor != 0 ||
+            game.special_feedback.source_id != member->weapon_id ||
+            game.special_feedback.force != 3 ||
+            !special_feedback_valid(&game))
+            return fail_test(
+                error, error_size,
+                "crew reload omitted actor-local feedback");
+        result.action_states++;
+    }
+
+    start_reload_feedback(
+        &game, special_feedback_enemy_actor(0),
+        game.enemies[0].archetype, 3);
+    if (game.special_feedback.kind != CHUM_SPECIAL_FEEDBACK_RELOAD ||
+        game.special_feedback.actor != CHUM_CREW_COUNT ||
+        game.special_feedback.force != 3 ||
+        !special_feedback_valid(&game))
+        return fail_test(
+            error, error_size,
+            "hostile reload omitted actor-local feedback");
+    result.action_states++;
+
+    game.enemy_count = 2;
+    game.enemies[1] = game.enemies[0];
+    game.enemies[1].hp =
+        maximum_int(1, game.enemies[1].max_hp - 8);
+    if (!support_heal(&game, 0) ||
+        game.special_feedback.kind != CHUM_SPECIAL_FEEDBACK_SUPPORT ||
+        game.special_feedback.actor != CHUM_CREW_COUNT ||
+        game.special_feedback.target != 1 ||
+        game.special_feedback.force != 8 ||
+        !special_feedback_valid(&game))
+        return fail_test(
+            error, error_size,
+            "hostile support omitted source, target, or restored value");
+    result.action_states++;
+
+    start_impact_feedback(&game, 0, 0, 11);
+    if (game.special_feedback.kind != CHUM_SPECIAL_FEEDBACK_IMPACT ||
+        game.special_feedback.actor != 0 ||
+        game.special_feedback.target != 0 ||
+        game.special_feedback.force != 11 ||
+        !special_feedback_valid(&game))
+        return fail_test(
+            error, error_size,
+            "weapon impact omitted actor, target, or force");
+    result.action_states++;
+
     if ((audio_seen & special_audio) != special_audio ||
         mask_count(audio_seen & special_audio) != 6)
         return fail_test(
@@ -19719,6 +19923,15 @@ bool game_special_feedback_selftest(
             game_special_feedback_kind_name(
                 CHUM_SPECIAL_FEEDBACK_COOLDOWN), "COOLDOWN") != 0 ||
         strcmp(
+            game_special_feedback_kind_name(
+                CHUM_SPECIAL_FEEDBACK_IMPACT), "IMPACT") != 0 ||
+        strcmp(
+            game_special_feedback_kind_name(
+                CHUM_SPECIAL_FEEDBACK_RELOAD), "RELOAD") != 0 ||
+        strcmp(
+            game_special_feedback_kind_name(
+                CHUM_SPECIAL_FEEDBACK_SUPPORT), "SUPPORT") != 0 ||
+        strcmp(
             game_special_feedback_outcome_name(
                 CHUM_SPECIAL_RESISTED), "RESISTED") != 0 ||
         strcmp(
@@ -19727,8 +19940,8 @@ bool game_special_feedback_selftest(
         return fail_test(
             error, error_size,
             "color-independent semantic labels are incomplete");
-    result.semantic_markers = 3;
-    result.render_fixtures = 5;
+    result.semantic_markers = 6;
+    result.render_fixtures = 9;
 
     if (result.spell_states != 3 ||
         result.force_checks != 3 ||
@@ -19736,10 +19949,11 @@ bool game_special_feedback_selftest(
         result.drain_checks != 3 ||
         result.cyberware_activations != 3 ||
         result.cooldown_states != 2 ||
+        result.action_states != 4 ||
         result.audio_routes != 6 ||
-        result.semantic_markers != 3 ||
+        result.semantic_markers != 6 ||
         result.reduced_modes != 2 ||
-        result.render_fixtures != 5)
+        result.render_fixtures != 9)
         return fail_test(
             error, error_size,
             "special feedback coverage totals differ");

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate spell, cyberware, cooldown, audio, and reduced-effects feedback."""
+"""Validate special actions, reactions, audio, and reduced-effects feedback."""
 
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ ROOT_KEYS = {
     "spell_feedback",
     "cyberware_feedback",
     "cooldown_feedback",
+    "action_feedback",
     "visual_contract",
     "audio_contract",
     "transient_contract",
@@ -46,6 +47,22 @@ COOLDOWN = {
     "shows": ["program-name", "turns-remaining", "availability-state"],
     "checks": 2,
 }
+ACTION = {
+    "states": [
+        "impact-reaction",
+        "reload",
+        "hostile-support",
+        "enemy-defeated",
+    ],
+    "shows": [
+        "actor-local-marker",
+        "authored-action-pose",
+        "authored-reaction-pose",
+        "authored-defeated-pose",
+        "source-target-relationship",
+    ],
+    "checks": 4,
+}
 MARKERS = [
     {
         "kind": "spell",
@@ -57,6 +74,13 @@ MARKERS = [
         "kind": "cooldown",
         "marker": "@",
         "labels": ["CD", "ARMED", "WAIT"],
+    },
+    {"kind": "impact", "marker": "!", "labels": ["IMPACT", "VS"]},
+    {"kind": "reload", "marker": "=", "labels": ["RELOAD", "READY"]},
+    {
+        "kind": "support",
+        "marker": "+",
+        "labels": ["SUPPORT", "RESTORE"],
     },
 ]
 REDUCED = {
@@ -70,30 +94,54 @@ REDUCED = {
     "modes": 2,
 }
 RENDERS = [
-    {"id": "spell", "width": 960, "height": 540, "crc32": "9c88204d"},
+    {"id": "spell", "width": 960, "height": 540, "crc32": "be7e7909"},
     {
         "id": "spell-resisted",
         "width": 960,
         "height": 540,
-        "crc32": "a9111826",
+        "crc32": "de45d397",
     },
     {
         "id": "spell-reduced",
         "width": 960,
         "height": 540,
-        "crc32": "df53b46b",
+        "crc32": "34bb7659",
     },
     {
         "id": "cyberware",
         "width": 960,
         "height": 540,
-        "crc32": "29899dae",
+        "crc32": "fcec7ea2",
     },
     {
         "id": "cooldown",
         "width": 960,
         "height": 540,
         "crc32": "c8d55cc9",
+    },
+    {
+        "id": "impact-reaction",
+        "width": 960,
+        "height": 540,
+        "crc32": "26abf5b5",
+    },
+    {
+        "id": "reload",
+        "width": 960,
+        "height": 540,
+        "crc32": "bdb66274",
+    },
+    {
+        "id": "support",
+        "width": 960,
+        "height": 540,
+        "crc32": "78e49cff",
+    },
+    {
+        "id": "enemy-defeated",
+        "width": 960,
+        "height": 540,
+        "crc32": "bb6308db",
     },
 ]
 AUDIO_CUES = [
@@ -145,26 +193,31 @@ NATIVE = {
     "drain_checks": 3,
     "cyberware_activations": 3,
     "cooldown_states": 2,
+    "action_states": 4,
     "audio_routes": 6,
-    "semantic_markers": 3,
+    "semantic_markers": 6,
     "reduced_modes": 2,
-    "render_fixtures": 5,
+    "render_fixtures": 9,
 }
 EXPECTED_OUTPUT = (
     "PASS special-feedback spell-states=3 force=3 resistance=2 "
-    "drain=3 cyberware=3 cooldown=2 audio=6 semantics=3 "
-    "reduced=2 renders=5\n"
+    "drain=3 cyberware=3 cooldown=2 actions=4 audio=6 semantics=6 "
+    "reduced=2 renders=9\n"
 )
 SUPPORT_PATHS = (
     "docs/special-feedback.md",
     "packaging/special-feedback-policy.json",
 )
 HASH_MACROS = {
-    "GAME_EXPECTED_SPELL_RENDER_CRC": "9c88204d",
-    "GAME_EXPECTED_SPELL_RESIST_RENDER_CRC": "a9111826",
-    "GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC": "df53b46b",
-    "GAME_EXPECTED_CYBERWARE_RENDER_CRC": "29899dae",
+    "GAME_EXPECTED_SPELL_RENDER_CRC": "be7e7909",
+    "GAME_EXPECTED_SPELL_RESIST_RENDER_CRC": "de45d397",
+    "GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC": "34bb7659",
+    "GAME_EXPECTED_CYBERWARE_RENDER_CRC": "fcec7ea2",
     "GAME_EXPECTED_COOLDOWN_RENDER_CRC": "c8d55cc9",
+    "GAME_EXPECTED_IMPACT_REACTION_RENDER_CRC": "26abf5b5",
+    "GAME_EXPECTED_RELOAD_RENDER_CRC": "bdb66274",
+    "GAME_EXPECTED_SUPPORT_RENDER_CRC": "78e49cff",
+    "GAME_EXPECTED_ENEMY_DEFEATED_RENDER_CRC": "bb6308db",
 }
 
 
@@ -270,6 +323,12 @@ def validate(
         "cooldown feedback",
     ) != COOLDOWN:
         fail("cooldown feedback contract differs")
+    if exact_object(
+        checked["action_feedback"],
+        set(ACTION),
+        "action feedback",
+    ) != ACTION:
+        fail("action feedback contract differs")
 
     visual = exact_object(
         checked["visual_contract"],
@@ -322,6 +381,9 @@ def validate(
             "CHUM_SPECIAL_FEEDBACK_SPELL = 1",
             "CHUM_SPECIAL_FEEDBACK_CYBERWARE = 2",
             "CHUM_SPECIAL_FEEDBACK_COOLDOWN = 3",
+            "CHUM_SPECIAL_FEEDBACK_IMPACT = 4",
+            "CHUM_SPECIAL_FEEDBACK_RELOAD = 5",
+            "CHUM_SPECIAL_FEEDBACK_SUPPORT = 6",
             "CHUM_SPECIAL_RESISTED = 1",
             "CHUM_SPECIAL_BLOCKED = 2",
             "typedef struct chum_special_feedback",
@@ -383,6 +445,42 @@ def validate(
         ),
         "cooldown feedback",
     )
+    reload_body = function_body(game_source, "game_event game_reload(")
+    require_tokens(
+        reload_body,
+        ("start_reload_feedback(", "member->weapon_id", "loaded"),
+        "crew reload feedback",
+    )
+    enemy_body = function_body(game_source, "static void enemy_turn(")
+    require_tokens(
+        enemy_body,
+        (
+            "start_reload_feedback(",
+            "special_feedback_enemy_actor(index)",
+            "support_heal(game, index)",
+        ),
+        "hostile action feedback",
+    )
+    support_body = function_body(
+        game_source, "static bool support_heal("
+    )
+    require_tokens(
+        support_body,
+        ("start_support_feedback(", "healer_index", "best", "restored"),
+        "hostile support feedback",
+    )
+    tactical_body = function_body(
+        game_source, "game_event game_tactical_action("
+    )
+    require_tokens(
+        tactical_body,
+        (
+            "start_impact_feedback(",
+            "game->active_crew",
+            "aimed_target",
+        ),
+        "weapon impact feedback",
+    )
     audio_body = function_body(
         game_source, "uint32_t game_audio_mask_for_event("
     )
@@ -395,7 +493,9 @@ def validate(
             "game->special_feedback.ticks - presentation_step",
             "special_feedback_valid(game)",
             "result.transient_fields = 33;",
-            "result.render_fixtures = 5;",
+            "result.action_states++;",
+            "result.semantic_markers = 6;",
+            "result.render_fixtures = 9;",
         ),
         "special feedback lifecycle",
     )
@@ -410,6 +510,9 @@ def validate(
             '"* F%d R-- D%d %s"',
             '"# %.12s +%d ACTIVE"',
             '"@ %.10s CD%d %s"',
+            '"! IMPACT %d VS A%d"',
+            '"= RELOAD +%d READY"',
+            '"+ SUPPORT %d RESTORE"',
             '"RESIST"',
             '"APPLY"',
             '"WAIT"',
@@ -420,10 +523,25 @@ def validate(
             '                    "#",',
             'text_at(canvas, world_view, source_x - 2.0f, source_y - 4.0f,\n'
             '                    "@",',
+            '                "!", GAME_PROFILE.text, 1);',
+            '                "=", GAME_PROFILE.text, 1);',
+            '                "+", GAME_PROFILE.text, 1);',
             "if (!reduced && have_source)",
             "if (!reduced)",
         ),
         "color-independent reduced-effects renderer",
+    )
+    if render_body.count("if (!reduced && have_source)") != 2:
+        fail("color-independent reduced-effects renderer guards differ")
+    require_tokens(
+        render_source,
+        (
+            "feedback_crew_is_acting(",
+            "feedback_enemy_is_acting(",
+            "feedback_enemy_is_reacting(game, index) ? 5",
+            "down || surrendered ? 7",
+        ),
+        "authored action and reaction poses",
     )
     if render_source.count("draw_special_feedback(") < 3:
         fail("special feedback must render in tactical and Matrix modes")
@@ -467,13 +585,18 @@ def validate(
         main_source,
         (
             "PASS special-feedback spell-states=%d force=%d resistance=%d ",
-            "drain=%d cyberware=%d cooldown=%d audio=%d semantics=%d ",
+            "drain=%d cyberware=%d cooldown=%d actions=%d ",
+            "audio=%d semantics=%d ",
             "reduced=%d renders=%d\\n",
             '"spell"',
             '"spell-resisted"',
             '"spell-reduced"',
             '"cyberware"',
             '"cooldown"',
+            '"impact-reaction"',
+            '"reload"',
+            '"support"',
+            '"enemy-defeated"',
         ),
         "native output and render fixtures",
     )
@@ -498,6 +621,7 @@ def validate(
             "make test-special-feedback",
             "force, resistance, and drain",
             "cooldown",
+            "impact, reload, support, and defeated",
         ),
         "public special feedback documentation",
     )
@@ -507,6 +631,9 @@ def validate(
             "The `*` marker",
             "The `#` marker",
             "The `@` marker",
+            "The `!` marker",
+            "The `=` marker",
+            "The `+` marker",
             "Reduced-motion mode",
             "Reduced-flash mode",
             "make test-special-feedback",
@@ -542,6 +669,7 @@ def validate(
         + int(SPELL["drain_checks"]),
         "cyberware": int(CYBERWARE["activations"]),
         "cooldown": int(COOLDOWN["checks"]),
+        "actions": int(ACTION["checks"]),
         "audio": int(audio["procedural_cues"]),
         "semantics": len(MARKERS),
         "reduced": int(REDUCED["modes"]),
@@ -641,6 +769,7 @@ def main() -> int:
         f"values={result['values']} "
         f"cyberware={result['cyberware']} "
         f"cooldown={result['cooldown']} "
+        f"actions={result['actions']} "
         f"audio={result['audio']} "
         f"semantics={result['semantics']} "
         f"reduced={result['reduced']} "

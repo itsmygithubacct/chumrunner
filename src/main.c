@@ -582,11 +582,13 @@ static int special_feedback_test(void)
     }
     (void)printf(
         "PASS special-feedback spell-states=%d force=%d resistance=%d "
-        "drain=%d cyberware=%d cooldown=%d audio=%d semantics=%d "
+        "drain=%d cyberware=%d cooldown=%d actions=%d "
+        "audio=%d semantics=%d "
         "reduced=%d renders=%d\n",
         report.spell_states, report.force_checks,
         report.resistance_checks, report.drain_checks,
         report.cyberware_activations, report.cooldown_states,
+        report.action_states,
         report.audio_routes, report.semantic_markers,
         report.reduced_modes, report.render_fixtures);
     return EXIT_SUCCESS;
@@ -866,6 +868,10 @@ static int render_test(const char *path)
     uint32_t spell_reduced_hash;
     uint32_t cyberware_hash;
     uint32_t cooldown_hash;
+    uint32_t impact_reaction_hash;
+    uint32_t reload_hash;
+    uint32_t support_hash;
+    uint32_t enemy_defeated_hash;
     uint32_t downed_hash;
     uint32_t world_hash;
     uint32_t world_ambient_hash;
@@ -1716,6 +1722,203 @@ static int render_test(const char *path)
     }
 
     game_init(&game);
+    if (game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    game.enemy_count = 1;
+    game.target_enemy = 0;
+    game.active_crew = 0;
+    game.player_x = 9;
+    game.player_y = 5;
+    game.player_offset_x = 0;
+    game.player_offset_y = 0;
+    game.crew[0].battle_x = 9;
+    game.crew[0].battle_y = 5;
+    (void)memset(
+        game.encounter_crew_offset_x, 0,
+        sizeof game.encounter_crew_offset_x);
+    (void)memset(
+        game.encounter_crew_offset_y, 0,
+        sizeof game.encounter_crew_offset_y);
+    (void)memset(
+        game.encounter_enemy_offset_x, 0,
+        sizeof game.encounter_enemy_offset_x);
+    (void)memset(
+        game.encounter_enemy_offset_y, 0,
+        sizeof game.encounter_enemy_offset_y);
+    game.crew[1].battle_x = 7;
+    game.crew[1].battle_y = 6;
+    game.crew[2].battle_x = 7;
+    game.crew[2].battle_y = 4;
+    game.enemies[0].x = 13;
+    game.enemies[0].y = 5;
+    game.special_feedback = (chum_special_feedback){
+        CHUM_SPECIAL_FEEDBACK_IMPACT,
+        CHUM_SPECIAL_APPLIED,
+        CHUM_SPECIAL_FEEDBACK_TICKS - 5,
+        0,
+        0,
+        game.crew[0].weapon_id,
+        11,
+        game.enemies[0].armor,
+        0,
+        0
+    };
+    (void)snprintf(
+        game.message, sizeof game.message,
+        "Weapon impact forces a readable hostile reaction.");
+    if (!game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    impact_reaction_hash =
+        kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(
+            &renderer, path, "impact-reaction")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    game_init(&game);
+    if (game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    game.active_crew = 0;
+    game.action_points = 3;
+    game.player_x = 9;
+    game.player_y = 5;
+    game.player_offset_x = 0;
+    game.player_offset_y = 0;
+    game.crew[0].battle_x = 9;
+    game.crew[0].battle_y = 5;
+    (void)memset(
+        game.encounter_crew_offset_x, 0,
+        sizeof game.encounter_crew_offset_x);
+    (void)memset(
+        game.encounter_crew_offset_y, 0,
+        sizeof game.encounter_crew_offset_y);
+    (void)memset(
+        game.encounter_enemy_offset_x, 0,
+        sizeof game.encounter_enemy_offset_x);
+    (void)memset(
+        game.encounter_enemy_offset_y, 0,
+        sizeof game.encounter_enemy_offset_y);
+    {
+        const chum_equipment *weapon =
+            game_content_equipment(game.crew[0].weapon_id);
+        if (!weapon || weapon->ammo_id < 0 ||
+            weapon->ammo_id >= CHUM_AMMO_COUNT) {
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+        game.crew[0].weapon_ammo[game.crew[0].weapon_id] = 0;
+        game.crew[0].ammo[weapon->ammo_id] = 3;
+    }
+    if (game_reload(&game, 0) != GAME_EVENT_CONFIRM ||
+        game.special_feedback.kind != CHUM_SPECIAL_FEEDBACK_RELOAD ||
+        !game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    reload_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(&renderer, path, "reload")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    game_init(&game);
+    if (game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    game.enemy_count = 2;
+    game.target_enemy = -1;
+    game.player_x = 8;
+    game.player_y = 5;
+    game.player_offset_x = 0;
+    game.player_offset_y = 0;
+    game.crew[0].battle_x = 8;
+    game.crew[0].battle_y = 5;
+    game.crew[1].battle_x = 7;
+    game.crew[1].battle_y = 7;
+    game.crew[2].battle_x = 6;
+    game.crew[2].battle_y = 4;
+    game.enemies[0].archetype = 5;
+    game.enemies[0].x = 9;
+    game.enemies[0].y = 3;
+    game.enemies[0].hp = game_content_enemy(5)->hp;
+    game.enemies[0].max_hp = game_content_enemy(5)->hp;
+    game.enemies[1].archetype = 2;
+    game.enemies[1].x = 11;
+    game.enemies[1].y = 6;
+    game.enemies[1].hp = game_content_enemy(2)->hp - 8;
+    game.enemies[1].max_hp = game_content_enemy(2)->hp;
+    (void)memset(
+        game.encounter_crew_offset_x, 0,
+        sizeof game.encounter_crew_offset_x);
+    (void)memset(
+        game.encounter_crew_offset_y, 0,
+        sizeof game.encounter_crew_offset_y);
+    (void)memset(
+        game.encounter_enemy_offset_x, 0,
+        sizeof game.encounter_enemy_offset_x);
+    (void)memset(
+        game.encounter_enemy_offset_y, 0,
+        sizeof game.encounter_enemy_offset_y);
+    game.special_feedback = (chum_special_feedback){
+        CHUM_SPECIAL_FEEDBACK_SUPPORT,
+        CHUM_SPECIAL_APPLIED,
+        CHUM_SPECIAL_FEEDBACK_TICKS - 5,
+        CHUM_CREW_COUNT,
+        1,
+        -1,
+        8,
+        0,
+        0,
+        0
+    };
+    (void)snprintf(
+        game.message, sizeof game.message,
+        "Field support restores the wounded guard.");
+    if (!game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    support_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(&renderer, path, "support")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    game.special_feedback = (chum_special_feedback){
+        CHUM_SPECIAL_FEEDBACK_NONE,
+        CHUM_SPECIAL_APPLIED,
+        0, -1, -1, -1, 0, 0, 0, 0
+    };
+    game.enemies[0].hp = 0;
+    game.target_enemy = 1;
+    (void)snprintf(
+        game.message, sizeof game.message,
+        "The defeated medic remains spatially readable.");
+    if (!game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    enemy_defeated_hash =
+        kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(
+            &renderer, path, "enemy-defeated")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    game_init(&game);
     if (game_open_character(&game) == GAME_EVENT_NONE ||
         game_character_toggle_section(&game) == GAME_EVENT_NONE ||
         game_character_toggle_section(&game) == GAME_EVENT_NONE) {
@@ -1744,6 +1947,12 @@ static int render_test(const char *path)
         spell_reduced_hash != GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC ||
         cyberware_hash != GAME_EXPECTED_CYBERWARE_RENDER_CRC ||
         cooldown_hash != GAME_EXPECTED_COOLDOWN_RENDER_CRC ||
+        impact_reaction_hash !=
+            GAME_EXPECTED_IMPACT_REACTION_RENDER_CRC ||
+        reload_hash != GAME_EXPECTED_RELOAD_RENDER_CRC ||
+        support_hash != GAME_EXPECTED_SUPPORT_RENDER_CRC ||
+        enemy_defeated_hash !=
+            GAME_EXPECTED_ENEMY_DEFEATED_RENDER_CRC ||
         world_hash != GAME_EXPECTED_WORLD_RENDER_CRC ||
         world_ambient_hash !=
             GAME_EXPECTED_WORLD_AMBIENT_RENDER_CRC ||
@@ -1783,6 +1992,8 @@ static int render_test(const char *path)
                       "spell=%08x/%08x resist=%08x/%08x "
                       "spell-reduced=%08x/%08x "
                       "cyberware=%08x/%08x cooldown=%08x/%08x "
+                      "impact=%08x/%08x reload=%08x/%08x "
+                      "support=%08x/%08x defeated=%08x/%08x "
                       "world=%08x/%08x ambient=%08x/%08x "
                       "occlusion=%08x/%08x "
                       "dialogue=%08x/%08x matrix=%08x/%08x "
@@ -1812,6 +2023,12 @@ static int render_test(const char *path)
                       cyberware_hash,
                       GAME_EXPECTED_COOLDOWN_RENDER_CRC,
                       cooldown_hash,
+                      GAME_EXPECTED_IMPACT_REACTION_RENDER_CRC,
+                      impact_reaction_hash,
+                      GAME_EXPECTED_RELOAD_RENDER_CRC, reload_hash,
+                      GAME_EXPECTED_SUPPORT_RENDER_CRC, support_hash,
+                      GAME_EXPECTED_ENEMY_DEFEATED_RENDER_CRC,
+                      enemy_defeated_hash,
                       GAME_EXPECTED_WORLD_RENDER_CRC, world_hash,
                       GAME_EXPECTED_WORLD_AMBIENT_RENDER_CRC,
                       world_ambient_hash,
@@ -1852,6 +2069,7 @@ static int render_test(const char *path)
                  "melee=%08x "
                  "spell=%08x resist=%08x spell-reduced=%08x "
                  "cyberware=%08x cooldown=%08x "
+                 "impact=%08x reload=%08x support=%08x defeated=%08x "
                  "world=%08x ambient=%08x occlusion=%08x "
                  "dialogue=%08x matrix=%08x "
                  "brine=%08x sump=%08x cinder=%08x pale=%08x "
@@ -1867,6 +2085,8 @@ static int render_test(const char *path)
                  melee_hash,
                  spell_hash, spell_resist_hash, spell_reduced_hash,
                  cyberware_hash, cooldown_hash,
+                 impact_reaction_hash, reload_hash, support_hash,
+                 enemy_defeated_hash,
                  world_hash, world_ambient_hash, world_occlusion_hash,
                  dialogue_hash, matrix_hash,
                  brine_hash,

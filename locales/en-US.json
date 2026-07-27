@@ -9232,6 +9232,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.crew-reload-omitted-actor-local-feedback.ef29a21545",
+      "kind": "text",
+      "source": "crew reload omitted actor-local feedback",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.crew-roster-state-is-invalid.64c11c4b8b",
       "kind": "text",
       "source": "crew roster state is invalid",
@@ -11146,9 +11152,21 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.hostile-reload-omitted-actor-local-feedback.f7c37dc8d6",
+      "kind": "text",
+      "source": "hostile reload omitted actor-local feedback",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.hostile-subcell-encounter-position-is-invalid.c03ebdc12a",
       "kind": "text",
       "source": "hostile subcell encounter position is invalid",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.hostile-support-omitted-source-target-or-restored-value.6bcd037241",
+      "kind": "text",
+      "source": "hostile support omitted source, target, or restored value",
       "context": "runtime-presentation"
     },
     {
@@ -11197,6 +11215,18 @@
       "id": "source.idle-combat-did-not-advance-on-the-fixed.2957b6e677",
       "kind": "text",
       "source": "idle combat did not advance on the fixed deadline",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.impact-d-vs-a-d.2fd6981ef1",
+      "kind": "format",
+      "source": "! IMPACT %d VS A%d",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.impact.f09ab558c7",
+      "kind": "text",
+      "source": "IMPACT",
       "context": "runtime-presentation"
     },
     {
@@ -14164,6 +14194,24 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.reload-d-ready.ad3a1d4449",
+      "kind": "format",
+      "source": "= RELOAD +%d READY",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.reload-feedback-fixture-failed.0c8f852bad",
+      "kind": "text",
+      "source": "reload feedback fixture failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.reload-feedback-fixture-has-no-ranged-weapon.3a1d6d743e",
+      "kind": "text",
+      "source": "reload feedback fixture has no ranged weapon",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.reload-scenario-did-not-enter-combat.5c2dda48e2",
       "kind": "text",
       "source": "reload scenario did not enter combat",
@@ -16432,6 +16480,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.support-d-restore.f2dbb59879",
+      "kind": "format",
+      "source": "+ SUPPORT %d RESTORE",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.support.a42b8352b4",
+      "kind": "text",
+      "source": "SUPPORT",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.supportive.acd46cc971",
       "kind": "text",
       "source": "SUPPORTIVE",
@@ -17863,6 +17923,12 @@
       "id": "source.weapon-forecast-omitted-range-rate-or-noise.5d102b92c0",
       "kind": "text",
       "source": "weapon forecast omitted range, rate, or noise",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.weapon-impact-omitted-actor-target-or-force.d5503cd196",
+      "kind": "text",
+      "source": "weapon impact omitted actor, target, or force",
       "context": "runtime-presentation"
     },
     {

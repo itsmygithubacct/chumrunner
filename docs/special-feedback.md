@@ -1,4 +1,4 @@
-# Spell and cyberware feedback
+# Special-action and reaction feedback
 
 Chumrunner presents special actions with text, shapes, motion, and semantic
 audio. Color is supplementary: every state remains identifiable through a
@@ -23,6 +23,23 @@ created by a completed program action. `WAIT` shows a rejected action and the
 exact number of turns remaining. The selected Matrix program row continues to
 show the same refresh count.
 
+## Physical action and reaction presentation
+
+The `!` marker identifies a confirmed impact. Its banner reports raw impact
+against armor, the acting runner uses the authored action pose, and the target
+uses the authored reaction pose. A static burst remains around the target when
+motion is reduced.
+
+The `=` marker identifies a reload. The acting runner or hostile changes to an
+action pose while a local magazine and cartridge shape shows the completed
+load; `RELOAD`, the number of rounds, and `READY` carry the same meaning
+without color.
+
+The `+` marker identifies hostile field support. `SUPPORT` and `RESTORE`
+identify the source and amount, while a line and static cross connect the
+support actor to the recipient. Defeated hostiles remain on their encounter
+cell in the authored defeated pose instead of disappearing.
+
 ## Accessibility behavior
 
 Reduced-motion mode removes animated pulses and spell beams. Reduced-flash mode
@@ -30,12 +47,15 @@ removes screen shake. Both modes retain the static marker, numeric
 banner, explicit outcome word, message text, and semantic audio route.
 
 The deterministic capture set covers applied, resisted, and reduced-effects
-spells, cyberware activation, and blocked cooldown. Review at the supported
-small, medium, and large viewport scales and confirm:
+spells; cyberware activation; blocked cooldown; impact reaction; reload;
+hostile support; and an enemy defeated pose. Review at the supported small,
+medium, and large viewport scales and confirm:
 
 - `F`, `R`, and `D` remain readable without relying on color;
 - the resistance cross and `RESIST` label remain distinct from `APPLY`;
 - `# ... ACTIVE` and `@ ... ARMED/WAIT` remain visible;
+- `! ... IMPACT`, `= ... RELOAD`, and `+ ... SUPPORT` remain readable;
+- action, reaction, support, and defeated poses remain spatially anchored;
 - reduced effects retain all required numbers and labels;
 - cast, impact, resistance, drain, cyberware, and cooldown cues are distinct.
 

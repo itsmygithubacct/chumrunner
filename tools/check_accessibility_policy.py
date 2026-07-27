@@ -154,7 +154,7 @@ EXPECTED_GOLDENS = [
     {
         "id": "reduced-effects",
         "size": [960, 540],
-        "crc32": "48bb85bf",
+        "crc32": "3a0bec2f",
     },
 ]
 EXPECTED_AUTOMATED = {

@@ -170,10 +170,12 @@ does not own game data or runtime logic.
 - Spell and cyberware feedback reports force, resistance, and drain with
   color-independent markers and outcome words. Augmented role actions identify
   the active implant and its power; Matrix actions show both armed and blocked
-  cooldown state. Reduced-motion and reduced-flash modes remove optional
-  animation and shake while retaining the numbers, labels, message log, and
-  semantic audio route. Run `make test-special-feedback` to replay the locked
-  presentation contract documented in `docs/special-feedback.md`.
+  cooldown state. Physical impact, reload, support, and defeated states use
+  authored actor poses plus `!`, `=`, and `+` actor-local markers. Reduced-motion
+  and reduced-flash modes remove optional animation and shake while retaining
+  the poses, numbers, labels, message log, and semantic audio route. Run
+  `make test-special-feedback` to replay the locked presentation contract
+  documented in `docs/special-feedback.md`.
 - The Matrix interface defaults to a forward-perspective stage with an
   embodied persona, directional link portals, node-specific architecture,
   role-coded program implements, five visibly distinct ICE forms, blocking

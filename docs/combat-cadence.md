@@ -36,6 +36,12 @@ pause input is cleared and a fresh 24-update live window begins. This avoids a
 hostile action on the first restored frame while keeping every durable combat
 condition intact.
 
+Committed actions remain readable beside the actors rather than only in the
+message line. Runners and hostiles use authored action, impact-reaction,
+disabled, and defeated poses. `!` marks impact, `=` marks reload, and `+`
+connects field support to its recipient; every marker also has an explicit
+text label. Defeated hostiles remain anchored to their final encounter cell.
+
 The deliberate, normal, and fast battle-speed settings affect attack and
 feedback presentation only. Equal update counts always produce equal combat
 outcomes.

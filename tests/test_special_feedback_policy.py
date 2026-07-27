@@ -1,4 +1,4 @@
-"""Contracts for spell, cyberware, cooldown, and reduced-effects feedback."""
+"""Contracts for special actions, reactions, and reduced-effects feedback."""
 
 from __future__ import annotations
 
@@ -49,10 +49,11 @@ class SpecialFeedbackPolicyTests(unittest.TestCase):
                 "values": 8,
                 "cyberware": 3,
                 "cooldown": 2,
+                "actions": 4,
                 "audio": 6,
-                "semantics": 3,
+                "semantics": 6,
                 "reduced": 2,
-                "renders": 5,
+                "renders": 9,
                 "archive_support": 2,
             },
         )
@@ -92,6 +93,14 @@ class SpecialFeedbackPolicyTests(unittest.TestCase):
         ):
             self.validate(audio_manifest=manifest)
 
+    def test_rejects_action_state_drift(self) -> None:
+        changed = copy.deepcopy(self.policy)
+        changed["action_feedback"]["states"][0] = "generic-hit"
+        with self.assertRaisesRegex(
+            ValueError, "action feedback contract differs"
+        ):
+            self.validate(changed)
+
     def test_rejects_render_hash_drift(self) -> None:
         changed = copy.deepcopy(self.policy)
         changed["visual_contract"]["renders"][0]["crc32"] = "00000000"
@@ -119,6 +128,17 @@ class SpecialFeedbackPolicyTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(
             ValueError, "color-independent reduced-effects renderer"
+        ):
+            self.validate(render_source=source)
+
+    def test_rejects_removed_authored_reaction_pose(self) -> None:
+        source = self.sources["render_source"].replace(
+            "feedback_enemy_is_reacting(game, index) ? 5",
+            "feedback_enemy_is_reacting(game, index) ? 0",
+            1,
+        )
+        with self.assertRaisesRegex(
+            ValueError, "authored action and reaction poses"
         ):
             self.validate(render_source=source)
 
