@@ -45,8 +45,17 @@ draws it without an intermediate resize. `make native-landmarks` reproduces
 the atlas, while `make test-district-landmarks` locks all 56 cell-specific
 renderer captures and the reduced-motion equivalence frame.
 
+`atlases/mission-sites-native.png` supplies a second 64×64 landmark layer for
+active story work. `tools/generate_native_mission_sites.py` draws 36
+transparent cells: objective, security, and extraction fixtures for each of
+the twelve authored site kits. The stable mission-index mapping, final-size
+rendering, sixteen-color ceiling, unique nonempty cells, actor-aware depth,
+and shared exploration/encounter coordinates are locked by
+`make test-mission-sites`. `make native-mission-sites` reproduces the atlas.
+
 The game loads the PNG backdrops, native eight-district atlas, character
-and landmark sheets, and cinematic plates at startup. Every exterior, public interior,
+and landmark sheets, mission-site sheet, and cinematic plates at startup.
+Every exterior, public interior,
 restricted interior, and mission instance selects the material row owned by
 its district. On load, the cinematic player samples every 1280×720 plate into
 a 320×180, 32-color runtime image with deterministic ordered texture. Caption

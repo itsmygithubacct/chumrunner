@@ -199,6 +199,17 @@ does not own game data or runtime logic.
   `make test-district-landmarks` or
   `./chumrunner --district-landmarks-test build/district-landmarks` to replay
   all 57 area, route, resident, story, and reduced-motion captures.
+- Every authored story run adds its own objective, security, and extraction
+  fixtures to the active target district. The thirty-six original 64x64 cells
+  cover all twelve site kits, retain the same coordinates under live combat,
+  sort in front of actors when appropriate, and mark a ready extraction with
+  a fixed shape. The complete contract is in
+  `docs/mission-site-landmarks.md` and
+  `packaging/mission-site-landmark-policy.json`. Run
+  `make test-mission-sites` or
+  `./chumrunner --mission-sites-test build/mission-sites` to replay all
+  thirty-six target-area world views, twelve same-world encounter views, and
+  four additional Mercy Protocol ward-instance views.
 - The Matrix interface defaults to a forward-perspective stage with an
   embodied persona, directional link portals, node-specific architecture,
   role-coded program implements, five visibly distinct ICE forms, blocking
@@ -732,6 +743,16 @@ mapping, depth behavior, reduced-motion equivalence, and release inventory.
 `make district-landmark-policy` audits the static contract;
 `make test-district-landmarks` and
 `./chumrunner --district-landmarks-test build/district-landmarks` replay it in
+independent processes, while `make test-package` repeats it from the packaged
+binary and packaged graphics.
+
+`packaging/mission-site-landmark-policy.json` locks the 36-cell native
+mission-site atlas, campaign and site-kit order, objective/security/extraction
+inventory, security tiers, five-route coverage, exact active-contract
+placement, same-world encounter continuity, actor-aware depth, and release
+inventory. `make mission-site-landmark-policy` audits the static contract;
+`make test-mission-sites` and
+`./chumrunner --mission-sites-test build/mission-sites` replay it in
 independent processes, while `make test-package` repeats it from the packaged
 binary and packaged graphics.
 

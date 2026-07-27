@@ -2649,6 +2649,251 @@ static int district_landmarks_test(const char *path)
     return EXIT_SUCCESS;
 }
 
+static bool prepare_mission_site_fixture(
+    game_state *game, int mission_id, int part)
+{
+    static const int positions[CHUM_MISSION_COUNT][3][2] = {
+        {{12, 9}, {7, 3}, {16, 1}},
+        {{12, 9}, {12, 7}, {16, 10}},
+        {{15, 9}, {8, 5}, {16, 1}},
+        {{14, 8}, {6, 6}, {16, 9}},
+        {{16, 9}, {8, 5}, {16, 9}},
+        {{14, 8}, {6, 6}, {16, 9}},
+        {{13, 8}, {6, 6}, {16, 6}},
+        {{14, 9}, {12, 7}, {16, 10}},
+        {{13, 8}, {15, 3}, {16, 9}},
+        {{13, 8}, {6, 6}, {16, 6}},
+        {{15, 8}, {13, 3}, {16, 6}},
+        {{13, 8}, {6, 6}, {16, 6}}
+    };
+    const chum_mission *mission;
+    const chum_site_kit *site_kit;
+    if (!game || mission_id < 0 ||
+        mission_id >= CHUM_MISSION_COUNT ||
+        part < 0 || part >= 3)
+        return false;
+    mission = game_content_mission(mission_id);
+    site_kit = game_content_site_kit(mission_id);
+    if (!mission || !site_kit ||
+        site_kit->mission_id != mission_id ||
+        site_kit->battlefield_id != mission_id)
+        return false;
+    game_init(game);
+    game->map_mask =
+        (UINT32_C(1) << CHUM_AREA_COUNT) - UINT32_C(1);
+    game->mission_stage = mission_id;
+    game->mission_id = mission_id;
+    game->mission_phase = 2;
+    game->area_id = mission->target_area;
+    game->player_x = positions[mission_id][part][0];
+    game->player_y = positions[mission_id][part][1];
+    game->player_facing = GAME_PLAYER_DOWN;
+    game->player_offset_x = 0;
+    game->player_offset_y = 0;
+    game->tick = 0u;
+    return game_contract_begin_story(game, mission_id);
+}
+
+static bool prepare_mission_site_instance_fixture(
+    game_state *game, int part)
+{
+    static const int positions[3][2] = {
+        {9, 6}, {7, 3}, {14, 8}
+    };
+    if (!game || part < 0 || part >= 3 ||
+        !prepare_mission_site_fixture(game, 2, part))
+        return false;
+    game->area_id = 10;
+    game->player_x = positions[part][0];
+    game->player_y = positions[part][1];
+    return true;
+}
+
+static void print_mission_site_hashes(
+    FILE *stream, const char *result, const uint32_t *hashes,
+    uint32_t aggregate)
+{
+    int index;
+    (void)fprintf(
+        stream,
+        "%s mission-sites missions=12 parts=3 world-renders=36 "
+        "encounter-renders=12 instance-renders=4 renders=52 "
+        "world-crcs=",
+        result);
+    for (index = 0; index < 36; ++index)
+        (void)fprintf(
+            stream, "%s%08x", index == 0 ? "" : ",",
+            hashes[index]);
+    (void)fprintf(stream, " encounter-crcs=");
+    for (index = 0; index < CHUM_MISSION_COUNT; ++index)
+        (void)fprintf(
+            stream, "%s%08x", index == 0 ? "" : ",",
+            hashes[36 + index]);
+    (void)fprintf(stream, " instance-crcs=");
+    for (index = 0; index < 4; ++index)
+        (void)fprintf(
+            stream, "%s%08x", index == 0 ? "" : ",",
+            hashes[48 + index]);
+    (void)fprintf(stream, " aggregate=%08x\n", aggregate);
+}
+
+static int mission_sites_test(const char *path)
+{
+    static const char *const part_names[3] = {
+        "objective", "security", "extraction"
+    };
+    static const uint32_t expected[52] = {
+        UINT32_C(0x2e4a3aeb), UINT32_C(0xe2f6475c),
+        UINT32_C(0x25e57bd6), UINT32_C(0x8d0ed700),
+        UINT32_C(0xf6e1ab6a), UINT32_C(0x60b6ad37),
+        UINT32_C(0x6c7fb754), UINT32_C(0xdbddefdd),
+        UINT32_C(0x0bc4d52f), UINT32_C(0x42ec85eb),
+        UINT32_C(0x8f73fbb2), UINT32_C(0x6b4d2a4c),
+        UINT32_C(0x71838f5a), UINT32_C(0x56a58e5a),
+        UINT32_C(0xc8504596), UINT32_C(0xccf4227b),
+        UINT32_C(0xf47d8bb7), UINT32_C(0xe0c2ca01),
+        UINT32_C(0xeab26c98), UINT32_C(0xbc301b7a),
+        UINT32_C(0xb88a382f), UINT32_C(0x2d3d7c73),
+        UINT32_C(0xbfdf4017), UINT32_C(0x45ad9d16),
+        UINT32_C(0x54e012ab), UINT32_C(0x65f6659d),
+        UINT32_C(0xe522e546), UINT32_C(0xfbe8f75f),
+        UINT32_C(0x91d488b7), UINT32_C(0xc97de90b),
+        UINT32_C(0x0ede4069), UINT32_C(0x23cdcece),
+        UINT32_C(0x97ecd372), UINT32_C(0x286668b0),
+        UINT32_C(0x2219f1f5), UINT32_C(0x26560650),
+        UINT32_C(0xaaabd367), UINT32_C(0xb504b9ed),
+        UINT32_C(0x8ec81eb9), UINT32_C(0x05fb15f8),
+        UINT32_C(0xff2a8c79), UINT32_C(0xa7dd14e0),
+        UINT32_C(0xefe4cdf7), UINT32_C(0x510b4005),
+        UINT32_C(0x314b58ea), UINT32_C(0x9836b010),
+        UINT32_C(0xe5ad5888), UINT32_C(0xb91c05fa),
+        UINT32_C(0x6dfc7921), UINT32_C(0xab2b605e),
+        UINT32_C(0x0f7fae9a), UINT32_C(0x7096fe0b)
+    };
+    ki_td_soft_renderer renderer = {0};
+    uint32_t hashes[52] = {0};
+    uint32_t aggregate;
+    game_state game;
+    char scenario[64];
+    int mission_id;
+    int part;
+    int fixture;
+    int other;
+    if (!path || !ki_td_soft_renderer_init(&renderer, 960, 540))
+        return EXIT_FAILURE;
+
+    for (mission_id = 0;
+         mission_id < CHUM_MISSION_COUNT; ++mission_id) {
+        for (part = 0; part < 3; ++part) {
+            fixture = mission_id * 3 + part;
+            if (!prepare_mission_site_fixture(
+                    &game, mission_id, part)) {
+                ki_td_soft_renderer_destroy(&renderer);
+                return EXIT_FAILURE;
+            }
+            (void)snprintf(
+                game.message, sizeof game.message,
+                "MISSION SITE: %s LANDMARK",
+                part == 0 ? "OBJECTIVE" :
+                (part == 1 ? "SECURITY" : "EXTRACTION"));
+            (void)snprintf(
+                scenario, sizeof scenario,
+                "mission-site-%02d-%s-world",
+                mission_id, part_names[part]);
+            if (!capture_physical_actor_fixture(
+                    &renderer, path, scenario, &game,
+                    &hashes[fixture])) {
+                ki_td_soft_renderer_destroy(&renderer);
+                return EXIT_FAILURE;
+            }
+        }
+    }
+
+    for (mission_id = 0;
+         mission_id < CHUM_MISSION_COUNT; ++mission_id) {
+        if (!prepare_mission_site_fixture(
+                &game, mission_id, 0) ||
+            game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER) {
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+        (void)snprintf(
+            game.message, sizeof game.message,
+            "MISSION SITE: ENCOUNTER CONTINUITY");
+        (void)snprintf(
+            scenario, sizeof scenario,
+            "mission-site-%02d-encounter", mission_id);
+        if (!capture_physical_actor_fixture(
+                &renderer, path, scenario, &game,
+                &hashes[36 + mission_id])) {
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+    }
+
+    for (part = 0; part < 3; ++part) {
+        if (!prepare_mission_site_instance_fixture(
+                &game, part)) {
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+        (void)snprintf(
+            game.message, sizeof game.message,
+            "MISSION INSTANCE: %s LANDMARK",
+            part == 0 ? "OBJECTIVE" :
+            (part == 1 ? "SECURITY" : "EXTRACTION"));
+        (void)snprintf(
+            scenario, sizeof scenario,
+            "mission-site-02-instance-%s-world",
+            part_names[part]);
+        if (!capture_physical_actor_fixture(
+                &renderer, path, scenario, &game,
+                &hashes[48 + part])) {
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+    }
+    if (!prepare_mission_site_instance_fixture(&game, 0) ||
+        game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    (void)snprintf(
+        game.message, sizeof game.message,
+        "MISSION INSTANCE: ENCOUNTER CONTINUITY");
+    if (!capture_physical_actor_fixture(
+            &renderer, path,
+            "mission-site-02-instance-encounter",
+            &game, &hashes[51])) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    for (fixture = 0; fixture < 52; ++fixture)
+        for (other = fixture + 1; other < 52; ++other)
+            if (hashes[fixture] == hashes[other]) {
+                (void)fprintf(
+                    stderr,
+                    "FAIL mission-sites duplicate=%d/%d:%08x\n",
+                    fixture, other, hashes[fixture]);
+                ki_td_soft_renderer_destroy(&renderer);
+                return EXIT_FAILURE;
+            }
+    aggregate = kilixstate_crc32(
+        (const uint8_t *)hashes, sizeof hashes);
+    for (fixture = 0; fixture < 52; ++fixture)
+        if (hashes[fixture] != expected[fixture]) {
+            print_mission_site_hashes(
+                stderr, "FAIL", hashes, aggregate);
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+    print_mission_site_hashes(
+        stdout, "PASS", hashes, aggregate);
+    ki_td_soft_renderer_destroy(&renderer);
+    return EXIT_SUCCESS;
+}
+
 static int cinematic_test(const char *path)
 {
     ki_td_soft_renderer renderer = {0};
@@ -6649,6 +6894,7 @@ static void usage(const char *program)
         "usage: %s [--selftest | --render-test FILE | "
         "--physical-actors-test FILE | "
         "--district-landmarks-test FILE | "
+        "--mission-sites-test FILE | "
         "--cinematic-test FILE | --save-test DIR | "
         "--save-corruption-test DIR | --campaign-test | "
         "--campaign-routes-test | "
@@ -6849,6 +7095,8 @@ int main(int argc, char **argv)
         return physical_actor_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--district-landmarks-test") == 0)
         return district_landmarks_test(argv[2]);
+    if (argc == 3 && strcmp(argv[1], "--mission-sites-test") == 0)
+        return mission_sites_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--cinematic-test") == 0)
         return cinematic_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--save-test") == 0)

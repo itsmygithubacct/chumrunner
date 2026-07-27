@@ -103,6 +103,17 @@
       "prompt_brief": "Fifty-six original final-resolution area signatures, exterior landmarks, resident activities, and story-prop clusters for all thirty physical-world areas."
     },
     {
+      "id": "mission-sites-native",
+      "path": "assets/graphics/atlases/mission-sites-native.png",
+      "source": "tools/generate_native_mission_sites.py",
+      "sha256": "caaefc85e4cb63b5c5fbb61827874526331653e9cd6783e9598eab155ccd7f51",
+      "alpha_required": true,
+      "grid": {"columns": 6, "rows": 6, "width": 384, "height": 384, "cell_width": 64, "cell_height": 64},
+      "row_labels": ["missions-00-01", "missions-02-03", "missions-04-05", "missions-06-07", "missions-08-09", "missions-10-11"],
+      "column_labels": ["objective-a", "security-a", "extraction-a", "objective-b", "security-b", "extraction-b"],
+      "prompt_brief": "Thirty-six original final-resolution objective, security, and extraction landmarks for all twelve authored mission sites."
+    },
+    {
       "id": "matrix-native",
       "path": "assets/graphics/atlases/matrix-native.png",
       "source": "tools/generate_native_matrix.py",
