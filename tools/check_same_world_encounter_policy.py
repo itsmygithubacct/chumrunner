@@ -78,7 +78,7 @@ ACCEPTANCE_KEYS = {
 }
 EXPECTED_SPACE = {
     "columns": 20,
-    "rows": 12,
+    "rows": 16,
     "tile_pixels": 32,
     "position_scale": 4096,
     "update_hz": 30,
@@ -113,7 +113,7 @@ EXPECTED_ACCEPTANCE = {
     "archive_support_files": 2,
 }
 EXPECTED_OUTPUT = (
-    "PASS same-world-encounter hz=30 grid=20x12 "
+    "PASS same-world-encounter hz=30 grid=20x16 "
     "origin=2 held=2 footprint=1 semantics=8 "
     "interpolation=2 retreats=2 continuity=2 migrations=1 "
     "deterministic=1 roundtrips=2 keyboard=1 controller=2\n"

@@ -38,20 +38,28 @@ LAYOUT = {
 IDENTITY = {
     "dialogues": 12,
     "speaker_labels": 12,
-    "portrait_atlas": "assets/graphics/atlases/portraits.png",
+    "portrait_atlas": "assets/graphics/atlases/portraits-native.png",
     "portrait_grid": {
-        "columns": 4,
+        "columns": 20,
         "rows": 2,
-        "cell_width": 444,
-        "cell_height": 444,
+        "cell_width": 80,
+        "cell_height": 80,
     },
     "portrait_dialogues": [
-        {"id": "mara-velle", "column": 3, "row": 0},
-        {"id": "finch-hunt", "column": 3, "row": 1},
+        {"id": "mara-velle", "column": 10, "row": 0},
+        {"id": "uncle-static", "column": 17, "row": 1},
+        {"id": "doctor-pale", "column": 13, "row": 1},
+        {"id": "nix-bell", "column": 18, "row": 1},
+        {"id": "edda-moss", "column": 14, "row": 1},
+        {"id": "finch-hunt", "column": 10, "row": 1},
+        {"id": "darrow-senn", "column": 16, "row": 1},
+        {"id": "static-passenger-loop", "column": 17, "row": 1},
         {"id": "patch-swarm-plan", "column": 2, "row": 1},
+        {"id": "choir-nine-locks", "column": 19, "row": 1},
         {"id": "cipher-release-graph", "column": 1, "row": 1},
+        {"id": "voss-core-settlement", "column": 11, "row": 1},
     ],
-    "speaker_label_fallbacks": 8,
+    "speaker_label_fallbacks": 0,
 }
 ADVANCE = {
     "text_speeds": ["slow", "normal", "fast", "instant"],
@@ -108,7 +116,7 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "5df170a5",
+        "crc32": "047674b4",
     },
     {
         "id": "conversation-ready-controller",
@@ -116,15 +124,15 @@ RENDERS = [
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "e1432790",
+        "crc32": "fa1f8f7b",
     },
     {
-        "id": "conversation-fallback-keyboard",
-        "state": "speaker-label-fallback",
+        "id": "conversation-principal-keyboard",
+        "state": "principal-portrait",
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "9cc0b2a9",
+        "crc32": "6a9a2a79",
     },
 ]
 NATIVE = {
@@ -133,8 +141,8 @@ NATIVE = {
     "make_target": "test-conversation-ui",
     "full_screen": True,
     "dialogues": 12,
-    "portraits": 4,
-    "fallbacks": 8,
+    "portraits": 12,
+    "fallbacks": 0,
     "history_slots": 12,
     "text_speeds": 4,
     "reveal_gates": 8,
@@ -145,15 +153,15 @@ NATIVE = {
     "render_fixtures": 3,
 }
 EXPECTED_OUTPUT = (
-    "PASS conversation-ui layout=full dialogues=12 portraits=4 fallbacks=8 "
+    "PASS conversation-ui layout=full dialogues=12 portraits=12 fallbacks=0 "
     "history=12 text-speeds=4 reveal-gates=8 interrupts=2 "
     "keyboard=7 controller=5 viewports=2 renders=3 "
-    "hashes=5df170a5/e1432790/9cc0b2a9\n"
+    "hashes=047674b4/fa1f8f7b/6a9a2a79\n"
 )
 HASH_MACROS = {
-    "GAME_EXPECTED_CONVERSATION_REVEAL_CRC": "5df170a5",
-    "GAME_EXPECTED_CONVERSATION_READY_CRC": "e1432790",
-    "GAME_EXPECTED_CONVERSATION_FALLBACK_CRC": "9cc0b2a9",
+    "GAME_EXPECTED_CONVERSATION_REVEAL_CRC": "047674b4",
+    "GAME_EXPECTED_CONVERSATION_READY_CRC": "fa1f8f7b",
+    "GAME_EXPECTED_CONVERSATION_PRINCIPAL_CRC": "6a9a2a79",
 }
 SUPPORT_PATHS = (
     "docs/conversation-ui.md",
@@ -295,7 +303,8 @@ def validate(
     portrait_atlas = next(
         (
             atlas for atlas in atlases
-            if isinstance(atlas, dict) and atlas.get("id") == "portraits"
+            if isinstance(atlas, dict) and
+            atlas.get("id") == "portraits-native"
         ),
         None,
     )
@@ -321,16 +330,34 @@ def validate(
         ),
         "dialogue history counter",
     )
-    portrait_body = function_body(
-        game_source, "bool game_dialogue_portrait_cell(")
+    speaker_portrait_body = function_body(
+        game_source, "bool game_speaker_portrait_cell(")
     require_tokens(
-        portrait_body,
+        speaker_portrait_body,
         (
             '"ROOK"',
             '"CIPHER"',
             '"PATCH"',
             '"MARA VELLE"',
-            "*row = dialogue_id == 0 ? 0 : 1;",
+            '"SERA VOSS"',
+            '"DOCTOR PALE"',
+            '"EDDA MOSS"',
+            '"DARROW SENN"',
+            '"UNCLE STATIC"',
+            '"NIX BELL"',
+            '"CHOIR NINE"',
+            "*row = high_stakes ? 1 : 0;",
+        ),
+        "speaker portrait mapping",
+    )
+    portrait_body = function_body(
+        game_source, "bool game_dialogue_portrait_cell(")
+    require_tokens(
+        portrait_body,
+        (
+            "game_content_dialogue(dialogue_id)",
+            "game_speaker_portrait_cell(",
+            "dialogue->speaker, dialogue_id != 0, column, row",
         ),
         "dialogue portrait mapping",
     )
@@ -393,7 +420,7 @@ def validate(
         (
             "static const kilix_asset_image *game_portraits;",
             "static kilix_asset_atlas game_portrait_atlas;",
-            '"portraits"',
+            '"portraits-native"',
             "portrait_cell(",
             "game_dialogue_portrait_cell(",
             "draw_dialogue_identity_card(",
@@ -402,7 +429,6 @@ def validate(
             '"CONVERSATION"',
             '"DECISION %02d/%02d"',
             '"PORTRAIT VERIFIED"',
-            '"DOSSIER LIKENESS"',
             '"CHOOSE A RESPONSE"',
             '"A %s  B BACK  %s  H%d/%d"',
             '"ENTER %s  ESC BACK  %s  H%d/%d"',
@@ -432,13 +458,13 @@ def validate(
             "conversation_interrupt_selftest(",
             '"conversation-reveal-keyboard"',
             '"conversation-ready-controller"',
-            '"conversation-fallback-keyboard"',
+            '"conversation-principal-keyboard"',
             "matrix_ui_keyboard_press(",
             "matrix_ui_controller_button(",
             "game_dialogue_history_count(",
             "keyboard_presses != 7",
             "controller_presses != 5",
-            '"PASS conversation-ui layout=full dialogues=12 portraits=4 fallbacks=8 "',
+            '"PASS conversation-ui layout=full dialogues=12 portraits=12 fallbacks=0 "',
         ),
         "conversation native replay",
     )
@@ -502,9 +528,9 @@ def validate(
             "Escape",
             "controller cancel",
             "stable two-bit choice record",
-            "5df170a5",
-            "e1432790",
-            "9cc0b2a9",
+            "047674b4",
+            "fa1f8f7b",
+            "6a9a2a79",
         ),
         "conversation documentation",
     )
@@ -523,8 +549,8 @@ def validate(
     return {
         "full_screen": 1,
         "dialogues": 12,
-        "portraits": 4,
-        "fallbacks": 8,
+        "portraits": 12,
+        "fallbacks": 0,
         "history": 12,
         "text_speeds": 4,
         "reveal_gates": 8,
@@ -577,7 +603,7 @@ def run_replay(binary: Path, marker: str) -> None:
                 f"{prefix}.conversation-ready-controller.ppm"
             ),
             Path(
-                f"{prefix}.conversation-fallback-keyboard.ppm"
+                f"{prefix}.conversation-principal-keyboard.ppm"
             ),
         }
         if any(not path.is_file() or path.stat().st_size == 0
@@ -612,7 +638,7 @@ def run_archive_replay(archive_path: Path) -> None:
                 f"{root_name}/chumrunner",
                 f"{root_name}/docs/conversation-ui.md",
                 f"{root_name}/packaging/conversation-ui-policy.json",
-                f"{root_name}/assets/graphics/atlases/portraits.png",
+                f"{root_name}/assets/graphics/atlases/portraits-native.png",
                 f"{root_name}/assets/graphics/manifest.json",
             }
             if not required.issubset(names):

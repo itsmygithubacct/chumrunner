@@ -56,7 +56,7 @@ grammar, loading a valid save beside an incomplete atomic-write temporary,
 SIGTERM followed by an exact durable reload, invariants after every update,
 four canonical codec round trips, and two atomic disk round trips. The locked
 result is 5,079 world updates, 30,921 encounter updates, 167 mode transitions,
-and CRC `d7e1e13f`.
+and CRC `6493c70c`.
 
 `make test-package` additionally:
 

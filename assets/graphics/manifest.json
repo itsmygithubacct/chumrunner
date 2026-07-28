@@ -20,9 +20,22 @@
       "source": "assets/graphics/source/backdrops.png",
       "sha256": "552d4cc4a536346e259c474d73c1c507ca431a5c872f019eac131df795fdd92e",
       "alpha_required": false,
-      "grid": {"columns": 2, "rows": 2, "width": 1254, "height": 1254, "cell_width": 627, "cell_height": 627},
-      "row_labels": ["top", "bottom"],
-      "column_labels": ["left", "right"],
+      "grid": {
+        "columns": 2,
+        "rows": 2,
+        "width": 1254,
+        "height": 1254,
+        "cell_width": 627,
+        "cell_height": 627
+      },
+      "row_labels": [
+        "top",
+        "bottom"
+      ],
+      "column_labels": [
+        "left",
+        "right"
+      ],
       "prompt_brief": "Null Market, Azure Transit, Kestrel Lab, and hostile Matrix encounter scenes."
     },
     {
@@ -31,9 +44,30 @@
       "source": "assets/graphics/source/characters-chroma.png",
       "sha256": "439e1d9acf454cf76ce14f2f426a6c1715691d2081531ae464cb7ff6ddd39cf1",
       "alpha_required": true,
-      "grid": {"columns": 8, "rows": 4, "width": 1776, "height": 888, "cell_width": 222, "cell_height": 222},
-      "row_labels": ["rook", "cipher", "patch", "null-market-fixer"],
-      "column_labels": ["front-idle", "front-walk-a", "front-walk-b", "back-idle", "left-idle", "left-walk", "right-action", "hurt"],
+      "grid": {
+        "columns": 8,
+        "rows": 4,
+        "width": 1776,
+        "height": 888,
+        "cell_width": 222,
+        "cell_height": 222
+      },
+      "row_labels": [
+        "rook",
+        "cipher",
+        "patch",
+        "null-market-fixer"
+      ],
+      "column_labels": [
+        "front-idle",
+        "front-walk-a",
+        "front-walk-b",
+        "back-idle",
+        "left-idle",
+        "left-walk",
+        "right-action",
+        "hurt"
+      ],
       "prompt_brief": "Original near-future crew and fixer, eight-direction/action animation contract."
     },
     {
@@ -42,10 +76,108 @@
       "source": "tools/generate_native_actors.py",
       "sha256": "6ae0e3308a8a4237c5c69870948af65a828626d01f28e796071fd3e37bd97296",
       "alpha_required": true,
-      "grid": {"columns": 36, "rows": 11, "width": 1008, "height": 352, "cell_width": 28, "cell_height": 32},
-      "row_labels": ["rook", "cipher", "patch", "moth", "latch", "tern", "kilo", "canto", "oriel", "knell", "mara-velle"],
-      "column_labels": ["down-idle", "down-walk-a", "down-walk-b", "down-aim", "down-action", "down-support", "down-hit", "down-reload", "down-down", "left-idle", "left-walk-a", "left-walk-b", "left-aim", "left-action", "left-support", "left-hit", "left-reload", "left-down", "right-idle", "right-walk-a", "right-walk-b", "right-aim", "right-action", "right-support", "right-hit", "right-reload", "right-down", "up-idle", "up-walk-a", "up-walk-b", "up-aim", "up-action", "up-support", "up-hit", "up-reload", "up-down"],
+      "grid": {
+        "columns": 36,
+        "rows": 11,
+        "width": 1008,
+        "height": 352,
+        "cell_width": 28,
+        "cell_height": 32
+      },
+      "row_labels": [
+        "rook",
+        "cipher",
+        "patch",
+        "moth",
+        "latch",
+        "tern",
+        "kilo",
+        "canto",
+        "oriel",
+        "knell",
+        "mara-velle"
+      ],
+      "column_labels": [
+        "down-idle",
+        "down-walk-a",
+        "down-walk-b",
+        "down-aim",
+        "down-action",
+        "down-support",
+        "down-hit",
+        "down-reload",
+        "down-down",
+        "left-idle",
+        "left-walk-a",
+        "left-walk-b",
+        "left-aim",
+        "left-action",
+        "left-support",
+        "left-hit",
+        "left-reload",
+        "left-down",
+        "right-idle",
+        "right-walk-a",
+        "right-walk-b",
+        "right-aim",
+        "right-action",
+        "right-support",
+        "right-hit",
+        "right-reload",
+        "right-down",
+        "up-idle",
+        "up-walk-a",
+        "up-walk-b",
+        "up-aim",
+        "up-action",
+        "up-support",
+        "up-hit",
+        "up-reload",
+        "up-down"
+      ],
       "prompt_brief": "Three hundred ninety-six original final-resolution physical actor cells: all ten runners and Mara Velle in four directions and nine gameplay states."
+    },
+    {
+      "id": "portraits-native",
+      "path": "assets/graphics/atlases/portraits-native.png",
+      "source": "tools/generate_native_identity_objects.py",
+      "sha256": "7f54d68a9740e07d2d4ea9ee3381e15d487c01331b2441a594fadfdde2c94315",
+      "alpha_required": true,
+      "grid": {
+        "columns": 20,
+        "rows": 2,
+        "width": 1600,
+        "height": 160,
+        "cell_width": 80,
+        "cell_height": 80
+      },
+      "row_labels": [
+        "neutral",
+        "high-stakes"
+      ],
+      "column_labels": [
+        "rook",
+        "cipher",
+        "patch",
+        "moth",
+        "latch",
+        "tern",
+        "kilo",
+        "canto",
+        "oriel",
+        "knell",
+        "mara-velle",
+        "sera-voss",
+        "anja-lo",
+        "doctor-pale",
+        "edda-moss",
+        "morrow-finch",
+        "darrow-senn",
+        "uncle-static",
+        "nix-bell",
+        "choir-nine"
+      ],
+      "prompt_brief": "Forty final-resolution portrait cells: twenty authored principal likenesses in a neutral row and a graded high-stakes row."
     },
     {
       "id": "enemies",
@@ -53,9 +185,30 @@
       "source": "assets/graphics/source/enemies-chroma.png",
       "sha256": "9e1c0b277fc2b3f8a2db4628d5be5068e15502bb0ad032b20a1ed1f7279bd52a",
       "alpha_required": true,
-      "grid": {"columns": 8, "rows": 4, "width": 1776, "height": 888, "cell_width": 222, "cell_height": 222},
-      "row_labels": ["street-enforcer", "watch-drone", "kestrel-guard", "ice-hound"],
-      "column_labels": ["idle", "move-a", "move-b", "side", "attack", "hit", "disabled", "defeated"],
+      "grid": {
+        "columns": 8,
+        "rows": 4,
+        "width": 1776,
+        "height": 888,
+        "cell_width": 222,
+        "cell_height": 222
+      },
+      "row_labels": [
+        "street-enforcer",
+        "watch-drone",
+        "kestrel-guard",
+        "ice-hound"
+      ],
+      "column_labels": [
+        "idle",
+        "move-a",
+        "move-b",
+        "side",
+        "attack",
+        "hit",
+        "disabled",
+        "defeated"
+      ],
       "prompt_brief": "Four campaign enemy families with complete tactical pose states."
     },
     {
@@ -64,9 +217,66 @@
       "source": "tools/generate_native_actors.py",
       "sha256": "ab74b5c5d6382b7f3e88787801497fbaefa4d74cfda670e10ecd5f0c8e7139d8",
       "alpha_required": true,
-      "grid": {"columns": 36, "rows": 12, "width": 1008, "height": 384, "cell_width": 28, "cell_height": 32},
-      "row_labels": ["assault", "ranged", "cover", "hunter", "sentry", "support", "breacher", "suppressor", "controller", "saboteur", "adept", "matrix-linked"],
-      "column_labels": ["down-idle", "down-walk-a", "down-walk-b", "down-aim", "down-action", "down-support", "down-hit", "down-reload", "down-down", "left-idle", "left-walk-a", "left-walk-b", "left-aim", "left-action", "left-support", "left-hit", "left-reload", "left-down", "right-idle", "right-walk-a", "right-walk-b", "right-aim", "right-action", "right-support", "right-hit", "right-reload", "right-down", "up-idle", "up-walk-a", "up-walk-b", "up-aim", "up-action", "up-support", "up-hit", "up-reload", "up-down"],
+      "grid": {
+        "columns": 36,
+        "rows": 12,
+        "width": 1008,
+        "height": 384,
+        "cell_width": 28,
+        "cell_height": 32
+      },
+      "row_labels": [
+        "assault",
+        "ranged",
+        "cover",
+        "hunter",
+        "sentry",
+        "support",
+        "breacher",
+        "suppressor",
+        "controller",
+        "saboteur",
+        "adept",
+        "matrix-linked"
+      ],
+      "column_labels": [
+        "down-idle",
+        "down-walk-a",
+        "down-walk-b",
+        "down-aim",
+        "down-action",
+        "down-support",
+        "down-hit",
+        "down-reload",
+        "down-down",
+        "left-idle",
+        "left-walk-a",
+        "left-walk-b",
+        "left-aim",
+        "left-action",
+        "left-support",
+        "left-hit",
+        "left-reload",
+        "left-down",
+        "right-idle",
+        "right-walk-a",
+        "right-walk-b",
+        "right-aim",
+        "right-action",
+        "right-support",
+        "right-hit",
+        "right-reload",
+        "right-down",
+        "up-idle",
+        "up-walk-a",
+        "up-walk-b",
+        "up-aim",
+        "up-action",
+        "up-support",
+        "up-hit",
+        "up-reload",
+        "up-down"
+      ],
       "prompt_brief": "Four hundred thirty-two original final-resolution hostile cells: all twelve behavior families in four directions and nine gameplay states."
     },
     {
@@ -75,9 +285,30 @@
       "source": "assets/graphics/source/environment.png",
       "sha256": "3fcb67a1db1625f4eb37d7679bec2269a769df4547b84f9cb81ea5f282c495a0",
       "alpha_required": false,
-      "grid": {"columns": 8, "rows": 4, "width": 1776, "height": 888, "cell_width": 222, "cell_height": 222},
-      "row_labels": ["null-market", "azure-transit", "kestrel-lab", "shared-tactical-props"],
-      "column_labels": ["tile-01", "tile-02", "tile-03", "tile-04", "tile-05", "tile-06", "tile-07", "tile-08"],
+      "grid": {
+        "columns": 8,
+        "rows": 4,
+        "width": 1776,
+        "height": 888,
+        "cell_width": 222,
+        "cell_height": 222
+      },
+      "row_labels": [
+        "null-market",
+        "azure-transit",
+        "kestrel-lab",
+        "shared-tactical-props"
+      ],
+      "column_labels": [
+        "tile-01",
+        "tile-02",
+        "tile-03",
+        "tile-04",
+        "tile-05",
+        "tile-06",
+        "tile-07",
+        "tile-08"
+      ],
       "prompt_brief": "Thirty-two opaque top-down floor, wall, fixture, and prop tiles."
     },
     {
@@ -86,9 +317,34 @@
       "source": "tools/generate_native_environment.py",
       "sha256": "e3d172266ffbfdbdc271dfd9207a9b1351431de7ff92dea21a433bd2f4d40f1c",
       "alpha_required": false,
-      "grid": {"columns": 8, "rows": 8, "width": 256, "height": 256, "cell_width": 32, "cell_height": 32},
-      "row_labels": ["null-market", "azure-transit", "kestrel-lab", "brine-ward", "sump-gardens", "cinder-steps", "pale-quarter", "glassbank"],
-      "column_labels": ["floor-primary", "floor-feature", "frontage", "terminal", "cover", "hazard", "wall", "door"],
+      "grid": {
+        "columns": 8,
+        "rows": 8,
+        "width": 256,
+        "height": 256,
+        "cell_width": 32,
+        "cell_height": 32
+      },
+      "row_labels": [
+        "null-market",
+        "azure-transit",
+        "kestrel-lab",
+        "brine-ward",
+        "sump-gardens",
+        "cinder-steps",
+        "pale-quarter",
+        "glassbank"
+      ],
+      "column_labels": [
+        "floor-primary",
+        "floor-feature",
+        "frontage",
+        "terminal",
+        "cover",
+        "hazard",
+        "wall",
+        "door"
+      ],
       "prompt_brief": "Sixty-four original final-resolution district floor, frontage, fixture, cover, hazard, wall, and door cells."
     },
     {
@@ -97,9 +353,33 @@
       "source": "tools/generate_native_landmarks.py",
       "sha256": "d59e78697aa90e92af3c87e142594994d5ff8a63cc822cfe228aa85d8047dc6f",
       "alpha_required": true,
-      "grid": {"columns": 8, "rows": 7, "width": 512, "height": 448, "cell_width": 64, "cell_height": 64},
-      "row_labels": ["area-signatures-00-07", "area-signatures-08-15", "area-signatures-16-23", "area-signatures-24-29-and-exterior-30-31", "exterior-landmarks-32-39", "exterior-landmarks-40-43-and-residents-44-47", "residents-48-51-and-story-props-52-55"],
-      "column_labels": ["cell-00", "cell-01", "cell-02", "cell-03", "cell-04", "cell-05", "cell-06", "cell-07"],
+      "grid": {
+        "columns": 8,
+        "rows": 7,
+        "width": 512,
+        "height": 448,
+        "cell_width": 64,
+        "cell_height": 64
+      },
+      "row_labels": [
+        "area-signatures-00-07",
+        "area-signatures-08-15",
+        "area-signatures-16-23",
+        "area-signatures-24-29-and-exterior-30-31",
+        "exterior-landmarks-32-39",
+        "exterior-landmarks-40-43-and-residents-44-47",
+        "residents-48-51-and-story-props-52-55"
+      ],
+      "column_labels": [
+        "cell-00",
+        "cell-01",
+        "cell-02",
+        "cell-03",
+        "cell-04",
+        "cell-05",
+        "cell-06",
+        "cell-07"
+      ],
       "prompt_brief": "Fifty-six original final-resolution area signatures, exterior landmarks, resident activities, and story-prop clusters for all thirty physical-world areas."
     },
     {
@@ -108,9 +388,30 @@
       "source": "tools/generate_native_mission_sites.py",
       "sha256": "caaefc85e4cb63b5c5fbb61827874526331653e9cd6783e9598eab155ccd7f51",
       "alpha_required": true,
-      "grid": {"columns": 6, "rows": 6, "width": 384, "height": 384, "cell_width": 64, "cell_height": 64},
-      "row_labels": ["missions-00-01", "missions-02-03", "missions-04-05", "missions-06-07", "missions-08-09", "missions-10-11"],
-      "column_labels": ["objective-a", "security-a", "extraction-a", "objective-b", "security-b", "extraction-b"],
+      "grid": {
+        "columns": 6,
+        "rows": 6,
+        "width": 384,
+        "height": 384,
+        "cell_width": 64,
+        "cell_height": 64
+      },
+      "row_labels": [
+        "missions-00-01",
+        "missions-02-03",
+        "missions-04-05",
+        "missions-06-07",
+        "missions-08-09",
+        "missions-10-11"
+      ],
+      "column_labels": [
+        "objective-a",
+        "security-a",
+        "extraction-a",
+        "objective-b",
+        "security-b",
+        "extraction-b"
+      ],
       "prompt_brief": "Thirty-six original final-resolution objective, security, and extraction landmarks for all twelve authored mission sites."
     },
     {
@@ -119,9 +420,33 @@
       "source": "tools/generate_native_matrix.py",
       "sha256": "8558d0894dfb7bfa5f6b5baca088d233aeb36c67d449cd95f957fdd9fea59b84",
       "alpha_required": true,
-      "grid": {"columns": 8, "rows": 7, "width": 384, "height": 448, "cell_width": 48, "cell_height": 64},
-      "row_labels": ["node-architecture", "ice-idle", "ice-entrance", "ice-attack", "ice-block", "ice-damage", "ice-defeated"],
-      "column_labels": ["transit/probe", "entry/blocker", "control/attack", "data/suppressor", "exit/black", "gate/persona-and-effects-a", "utility/persona-and-effects-b", "objective/persona-and-effects-c"],
+      "grid": {
+        "columns": 8,
+        "rows": 7,
+        "width": 384,
+        "height": 448,
+        "cell_width": 48,
+        "cell_height": 64
+      },
+      "row_labels": [
+        "node-architecture",
+        "ice-idle",
+        "ice-entrance",
+        "ice-attack",
+        "ice-block",
+        "ice-damage",
+        "ice-defeated"
+      ],
+      "column_labels": [
+        "transit/probe",
+        "entry/blocker",
+        "control/attack",
+        "data/suppressor",
+        "exit/black",
+        "gate/persona-and-effects-a",
+        "utility/persona-and-effects-b",
+        "objective/persona-and-effects-c"
+      ],
       "prompt_brief": "Fifty-six original final-resolution Matrix cells: eight node monuments, thirty family-specific ICE action states, and eighteen persona, portal, program, trace, barrier, damage, objective, and collapse cells."
     },
     {
@@ -130,9 +455,30 @@
       "source": "assets/graphics/source/interface-chroma.png",
       "sha256": "824f3c0fd6baa678a493b58e7920a3fbb3abdfaef6bb1bfa1956f88b39570b80",
       "alpha_required": true,
-      "grid": {"columns": 8, "rows": 4, "width": 1776, "height": 888, "cell_width": 222, "cell_height": 222},
-      "row_labels": ["nine-slice-top", "nine-slice-bottom-and-slots", "cursors-and-bars", "controls"],
-      "column_labels": ["slot-01", "slot-02", "slot-03", "slot-04", "slot-05", "slot-06", "slot-07", "slot-08"],
+      "grid": {
+        "columns": 8,
+        "rows": 4,
+        "width": 1776,
+        "height": 888,
+        "cell_width": 222,
+        "cell_height": 222
+      },
+      "row_labels": [
+        "nine-slice-top",
+        "nine-slice-bottom-and-slots",
+        "cursors-and-bars",
+        "controls"
+      ],
+      "column_labels": [
+        "slot-01",
+        "slot-02",
+        "slot-03",
+        "slot-04",
+        "slot-05",
+        "slot-06",
+        "slot-07",
+        "slot-08"
+      ],
       "prompt_brief": "Cyan-and-amber nine-slice pieces, slots, cursors, meters, and controls."
     },
     {
@@ -141,10 +487,73 @@
       "source": "assets/graphics/source/items-effects-chroma.png",
       "sha256": "d1eda9457edd03af1a3cebd4685929a52cc7021b6b2ae95602171931b24a1495",
       "alpha_required": true,
-      "grid": {"columns": 8, "rows": 4, "width": 1776, "height": 888, "cell_width": 222, "cell_height": 222},
-      "row_labels": ["inventory", "equipment", "tactical-effects", "matrix-and-status"],
-      "column_labels": ["slot-01", "slot-02", "slot-03", "slot-04", "slot-05", "slot-06", "slot-07", "slot-08"],
+      "grid": {
+        "columns": 8,
+        "rows": 4,
+        "width": 1776,
+        "height": 888,
+        "cell_width": 222,
+        "cell_height": 222
+      },
+      "row_labels": [
+        "inventory",
+        "equipment",
+        "tactical-effects",
+        "matrix-and-status"
+      ],
+      "column_labels": [
+        "slot-01",
+        "slot-02",
+        "slot-03",
+        "slot-04",
+        "slot-05",
+        "slot-06",
+        "slot-07",
+        "slot-08"
+      ],
       "prompt_brief": "Campaign inventory, cyberware, weapons, combat effects, and Matrix statuses."
+    },
+    {
+      "id": "objects-native",
+      "path": "assets/graphics/atlases/objects-native.png",
+      "source": "tools/generate_native_identity_objects.py",
+      "sha256": "408e0f17d3ad3f9eeb3ffc38aa92b80faf99e1c8a3b007bff0cf1fd8426d4cca",
+      "alpha_required": true,
+      "grid": {
+        "columns": 16,
+        "rows": 6,
+        "width": 384,
+        "height": 144,
+        "cell_width": 24,
+        "cell_height": 24
+      },
+      "row_labels": [
+        "items-and-programs",
+        "equipment-00-15",
+        "equipment-16-31",
+        "equipment-32-47",
+        "equipment-48-50-and-spells-00-12",
+        "spells-13-17-statuses-and-system-cues"
+      ],
+      "column_labels": [
+        "cell-00",
+        "cell-01",
+        "cell-02",
+        "cell-03",
+        "cell-04",
+        "cell-05",
+        "cell-06",
+        "cell-07",
+        "cell-08",
+        "cell-09",
+        "cell-10",
+        "cell-11",
+        "cell-12",
+        "cell-13",
+        "cell-14",
+        "cell-15"
+      ],
+      "prompt_brief": "Ninety-six original final-resolution item, program, equipment, spell, condition, alarm, trace, and objective cells."
     },
     {
       "id": "portraits",
@@ -152,16 +561,63 @@
       "source": "assets/graphics/source/portraits-chroma.png",
       "sha256": "3e2791b322279e8521250a9b3e89c2bbe31a293afd1f8a8bbdf8cde3c6cc127b",
       "alpha_required": true,
-      "grid": {"columns": 4, "rows": 2, "width": 1776, "height": 888, "cell_width": 444, "cell_height": 444},
-      "row_labels": ["neutral", "high-stakes"],
-      "column_labels": ["rook", "cipher", "patch", "null-market-fixer"],
+      "grid": {
+        "columns": 4,
+        "rows": 2,
+        "width": 1776,
+        "height": 888,
+        "cell_width": 444,
+        "cell_height": 444
+      },
+      "row_labels": [
+        "neutral",
+        "high-stakes"
+      ],
+      "column_labels": [
+        "rook",
+        "cipher",
+        "patch",
+        "null-market-fixer"
+      ],
       "prompt_brief": "Identity-consistent crew and fixer dialogue portraits."
     }
   ],
   "bitmaps": [
-    {"id": "azure-transit", "png": "assets/graphics/bitmaps/backdrops/azure-transit.png", "ppm": "assets/graphics/bitmaps/backdrops/azure-transit.ppm", "width": 320, "height": 180, "sha256_png": "fb31c39ffb831c5b97725f682f3698781c1b1812e24a6b40f2e5b2979a5b4894", "sha256_ppm": "108ffdee3ead631c388c5a4f10d995f9aaafe77134335439a0863e5f1d96dbce"},
-    {"id": "hostile-matrix", "png": "assets/graphics/bitmaps/backdrops/hostile-matrix.png", "ppm": "assets/graphics/bitmaps/backdrops/hostile-matrix.ppm", "width": 320, "height": 180, "sha256_png": "326cc6ef13954c4574ced9124adab930978e9ca55b76d64880c9e14841f88796", "sha256_ppm": "d93031855356c574c0e8cc5946f1e2e44d63b2ebc0eef01dceaf1929590b4ec4"},
-    {"id": "kestrel-lab", "png": "assets/graphics/bitmaps/backdrops/kestrel-lab.png", "ppm": "assets/graphics/bitmaps/backdrops/kestrel-lab.ppm", "width": 320, "height": 180, "sha256_png": "b6031d3a33d8c1d9f9704464c9f4a3824ab073af91e2efe5a4075d53ace8b3e5", "sha256_ppm": "785384a25f5539724faf3250c526fe8cdcb3338420144b8952bfe3af975d7533"},
-    {"id": "null-market", "png": "assets/graphics/bitmaps/backdrops/null-market.png", "ppm": "assets/graphics/bitmaps/backdrops/null-market.ppm", "width": 320, "height": 180, "sha256_png": "79940249edcfae12ac9ec1ce74299e75eb189da24fbcdbda80a7e12abcf28c03", "sha256_ppm": "6a4c4d253db4b7574fef75181e8cce8667580f0d3b29d26a7ebe526f14308523"}
+    {
+      "id": "azure-transit",
+      "png": "assets/graphics/bitmaps/backdrops/azure-transit.png",
+      "ppm": "assets/graphics/bitmaps/backdrops/azure-transit.ppm",
+      "width": 320,
+      "height": 180,
+      "sha256_png": "fb31c39ffb831c5b97725f682f3698781c1b1812e24a6b40f2e5b2979a5b4894",
+      "sha256_ppm": "108ffdee3ead631c388c5a4f10d995f9aaafe77134335439a0863e5f1d96dbce"
+    },
+    {
+      "id": "hostile-matrix",
+      "png": "assets/graphics/bitmaps/backdrops/hostile-matrix.png",
+      "ppm": "assets/graphics/bitmaps/backdrops/hostile-matrix.ppm",
+      "width": 320,
+      "height": 180,
+      "sha256_png": "326cc6ef13954c4574ced9124adab930978e9ca55b76d64880c9e14841f88796",
+      "sha256_ppm": "d93031855356c574c0e8cc5946f1e2e44d63b2ebc0eef01dceaf1929590b4ec4"
+    },
+    {
+      "id": "kestrel-lab",
+      "png": "assets/graphics/bitmaps/backdrops/kestrel-lab.png",
+      "ppm": "assets/graphics/bitmaps/backdrops/kestrel-lab.ppm",
+      "width": 320,
+      "height": 180,
+      "sha256_png": "b6031d3a33d8c1d9f9704464c9f4a3824ab073af91e2efe5a4075d53ace8b3e5",
+      "sha256_ppm": "785384a25f5539724faf3250c526fe8cdcb3338420144b8952bfe3af975d7533"
+    },
+    {
+      "id": "null-market",
+      "png": "assets/graphics/bitmaps/backdrops/null-market.png",
+      "ppm": "assets/graphics/bitmaps/backdrops/null-market.ppm",
+      "width": 320,
+      "height": 180,
+      "sha256_png": "79940249edcfae12ac9ec1ce74299e75eb189da24fbcdbda80a7e12abcf28c03",
+      "sha256_ppm": "6a4c4d253db4b7574fef75181e8cce8667580f0d3b29d26a7ebe526f14308523"
+    }
   ]
 }

@@ -21,7 +21,7 @@ lengths, one appended-byte record, and four records with a valid outer checksum
 but invalid game payloads must also fail without changing the destination.
 The original record is restored and loaded exactly at the end.
 
-Two clean native runs must reproduce console hash `c2014a66` and final save
+Two clean native runs must reproduce console hash `815ff19e` and final save
 SHA-256
 `d9d2146884360c71b3aafb09bbdcd9b7acc6f36d74392df17b9a7ab387e0f284`.
 The state root and application directory are mode `0700`; the only retained

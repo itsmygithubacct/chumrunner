@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-FEEL-004",
+  "command": "--feedback-latency-test",
+  "document": "docs/feedback-latency.md",
+  "budget": {
+    "ticks": 2,
+    "tick_hz": 30,
+    "macro": "CHUM_FEEDBACK_LATENCY_TICKS",
+    "header": "src/game.h",
+    "visible_worst": 0,
+    "audible_worst": 0,
+    "sample_window_extra_ticks": 4
+  },
+  "matrix": {
+    "cases": 6,
+    "devices": [
+      "keyboard",
+      "controller"
+    ],
+    "battle_speeds": [
+      "deliberate",
+      "normal",
+      "fast"
+    ],
+    "battle_speed_enums": [
+      "GAME_BATTLE_SPEED_DELIBERATE",
+      "GAME_BATTLE_SPEED_NORMAL",
+      "GAME_BATTLE_SPEED_FAST"
+    ],
+    "tactical_assist": "GAME_TACTICAL_ASSIST_QUICK",
+    "measured_action": "committed-tactical-attack"
+  },
+  "negative_control": {
+    "controls": 1,
+    "function": "feedback_latency_absent_case",
+    "tactical_assist": "GAME_TACTICAL_ASSIST_PREVIEW",
+    "device": "keyboard",
+    "expects_visible": false,
+    "expects_audible": false
+  },
+  "input_boundary": {
+    "function": "handle_input_actions",
+    "semantic_action_events": true,
+    "raw_key_handling": false,
+    "keyboard_source": "game_input_key",
+    "controller_source": "kittyin_action_map_gamepad",
+    "keyboard_key": "KITTYKB_KEY_ENTER",
+    "controller_control": 0,
+    "prompt_device_checked": true
+  },
+  "visible_observation": {
+    "function": "feedback_latency_visible",
+    "fields": [
+      "standard_attack_ticks",
+      "flash_ticks",
+      "special_feedback.ticks"
+    ],
+    "renderer_consumers": [
+      {
+        "function": "standard_attack_recoil_offset",
+        "field": "standard_attack_ticks"
+      },
+      {
+        "function": "encounter_crew_state",
+        "field": "standard_attack_ticks"
+      },
+      {
+        "function": "draw_special_feedback",
+        "field": "special_feedback.ticks"
+      },
+      {
+        "function": "game_render",
+        "field": "flash_ticks"
+      }
+    ]
+  },
+  "audible_observation": {
+    "function": "feedback_latency_audio_events",
+    "counter": "trace.bus_events",
+    "bus_count_macro": "KILIX_GAME_AUDIO_BUS_COUNT",
+    "enqueue": "game_audio_play",
+    "counted_before_mixer_call": true,
+    "zero_initialised_runtime": true,
+    "wav_bank_required": false
+  },
+  "quiet_baseline": {
+    "function": "feedback_latency_drain",
+    "maximum_updates": 23,
+    "hostile_phase_macro": "CHUM_COMBAT_CADENCE_TICKS",
+    "hostile_phase_ticks": 24
+  },
+  "native_test": {
+    "function": "feedback_latency_selftest",
+    "entry": "feedback_latency_test",
+    "report": "feedback_latency_report",
+    "runs_before_graphics_init": true,
+    "deterministic_process_pairs": 2,
+    "asset_root_independent": true
+  },
+  "acceptance": {
+    "make_target": "test-feedback-latency",
+    "policy_target": "feedback-latency-policy",
+    "archive_replay": true,
+    "support_files": [
+      "docs/feedback-latency.md",
+      "packaging/feedback-latency-policy.json"
+    ]
+  }
+}

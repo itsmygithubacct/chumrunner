@@ -202,7 +202,7 @@
           ],
           "equals": false
         },
-        {"path": ["atlases"], "minimum_length": 13}
+        {"path": ["atlases"], "minimum_length": 15}
       ]
     },
     {
@@ -237,14 +237,18 @@
     "docs/runner-ai.md",
     "docs/character-sheet.md",
     "docs/special-feedback.md",
+    "docs/feedback-latency.md",
+    "docs/world-scroll.md",
     "docs/matrix-ui.md",
     "docs/equipment-previews.md",
     "docs/conversation-ui.md",
+    "docs/identity-object-art.md",
     "docs/localization.md",
     "docs/release-readiness.md",
     "docs/mixed-mode-soak.md",
     "docs/save-corruption.md",
     "docs/content-breadth.md",
+    "docs/presentation-parity.md",
     "locales/en-US.json",
     "packaging/release-provenance.json",
     "packaging/save-boundary-policy.json",
@@ -278,14 +282,18 @@
     "packaging/runner-ai-policy.json",
     "packaging/character-sheet-policy.json",
     "packaging/special-feedback-policy.json",
+    "packaging/feedback-latency-policy.json",
+    "packaging/world-scroll-policy.json",
     "packaging/matrix-ui-policy.json",
     "packaging/equipment-preview-policy.json",
     "packaging/conversation-ui-policy.json",
+    "packaging/identity-object-art-policy.json",
     "packaging/localization-policy.json",
     "packaging/release-readiness-policy.json",
     "packaging/mixed-mode-soak-policy.json",
     "packaging/save-corruption-policy.json",
     "packaging/content-breadth-policy.json",
+    "packaging/presentation-parity-policy.json",
     "assets/audio/README.md",
     "assets/audio/source-provenance.json",
     "assets/audio/recording-source-lock.json",
@@ -323,9 +331,12 @@
     "assets/graphics/atlases/hostiles-native.png",
     "assets/graphics/atlases/landmarks-native.png",
     "assets/graphics/atlases/mission-sites-native.png",
+    "assets/graphics/atlases/portraits-native.png",
+    "assets/graphics/atlases/objects-native.png",
     "tools/generate_native_actors.py",
     "tools/generate_native_landmarks.py",
     "tools/generate_native_mission_sites.py",
+    "tools/generate_native_identity_objects.py",
     "assets/graphics/cinematics/index.json"
   ]
 }

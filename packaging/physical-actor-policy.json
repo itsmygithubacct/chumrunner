@@ -101,19 +101,19 @@
     "procedural_fallbacks_retained": true
   },
   "captures": [
-    {"id": "physical-direction-down", "size": [960, 540], "crc32": "b41a5f0d"},
-    {"id": "physical-direction-left", "size": [960, 540], "crc32": "7714c470"},
-    {"id": "physical-direction-right", "size": [960, 540], "crc32": "7bfeccd3"},
-    {"id": "physical-direction-up", "size": [960, 540], "crc32": "99636b99"},
-    {"id": "physical-runners-a", "size": [960, 540], "crc32": "7c5f007b"},
-    {"id": "physical-runners-b", "size": [960, 540], "crc32": "15ebc555"},
-    {"id": "physical-runners-c", "size": [960, 540], "crc32": "d5474eaf"},
-    {"id": "physical-runners-d", "size": [960, 540], "crc32": "5c90f686"},
-    {"id": "physical-hostiles-a", "size": [960, 540], "crc32": "9281ffc8"},
-    {"id": "physical-hostiles-b", "size": [960, 540], "crc32": "48960572"},
-    {"id": "physical-hostiles-c", "size": [960, 540], "crc32": "62aa1d31"},
-    {"id": "physical-hostiles-d", "size": [960, 540], "crc32": "cba8a4d2"},
-    {"id": "physical-mara", "size": [960, 540], "crc32": "e225fad2"}
+    {"id": "physical-direction-down", "size": [960, 540], "crc32": "906d8b82"},
+    {"id": "physical-direction-left", "size": [960, 540], "crc32": "536310ff"},
+    {"id": "physical-direction-right", "size": [960, 540], "crc32": "5f89185c"},
+    {"id": "physical-direction-up", "size": [960, 540], "crc32": "bd14bf16"},
+    {"id": "physical-runners-a", "size": [960, 540], "crc32": "0d9daef1"},
+    {"id": "physical-runners-b", "size": [960, 540], "crc32": "93886d52"},
+    {"id": "physical-runners-c", "size": [960, 540], "crc32": "821614fe"},
+    {"id": "physical-runners-d", "size": [960, 540], "crc32": "b5d50e78"},
+    {"id": "physical-hostiles-a", "size": [960, 540], "crc32": "c7f84b24"},
+    {"id": "physical-hostiles-b", "size": [960, 540], "crc32": "94669442"},
+    {"id": "physical-hostiles-c", "size": [960, 540], "crc32": "5c0fc31d"},
+    {"id": "physical-hostiles-d", "size": [960, 540], "crc32": "9ed1103e"},
+    {"id": "physical-mara", "size": [960, 540], "crc32": "5ec52273"}
   ],
   "acceptance": {
     "make_target": "test-physical-actors",

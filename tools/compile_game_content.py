@@ -12,7 +12,7 @@ import sys
 
 
 WORLD_W = 20
-WORLD_H = 12
+WORLD_H = 16
 BATTLE_W = 10
 BATTLE_H = 7
 MATRIX_W = 7

@@ -126,10 +126,10 @@ EXPECTED_REPLAY = {
     "soak_ticks_per_route": 4096,
     "soak_ticks_total": 12288,
     "ending_variants": 3,
-    "low_hash": "acb4d9c4",
-    "median_hash": "dd1db4c9",
-    "high_hash": "f8ea5349",
-    "aggregate_hash": "970e8ad5",
+    "low_hash": "7ba894a4",
+    "median_hash": "fe877fef",
+    "high_hash": "271f7649",
+    "aggregate_hash": "74bd4dd6",
 }
 EXPECTED_ACCEPTANCE = {
     "make_target": "test-campaign-routes",
@@ -145,8 +145,8 @@ EXPECTED_OUTPUT = (
     "templates=092492/1fffff "
     "matrix=4 physical=24 endings=3 pairs=3 "
     "roundtrips=6 ticks=12288 "
-    "hashes=acb4d9c4/dd1db4c9/f8ea5349 "
-    "aggregate=970e8ad5\n"
+    "hashes=7ba894a4/fe877fef/271f7649 "
+    "aggregate=74bd4dd6\n"
 )
 SUPPORT_PATHS = (
     "docs/campaign-route-replays.md",
@@ -282,10 +282,10 @@ def validate(
             "typedef struct chum_campaign_route_report",
             "uint32_t median_template_mask;",
             "uint32_t high_template_mask;",
-            "GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0xacb4d9c4)",
-            "GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0xdd1db4c9)",
-            "GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC UINT32_C(0xf8ea5349)",
-            "GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0x970e8ad5)",
+            "GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0x7ba894a4)",
+            "GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0xfe877fef)",
+            "GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC UINT32_C(0x271f7649)",
+            "GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0x74bd4dd6)",
             "game_campaign_route_selftest(",
         ),
         "campaign route API",

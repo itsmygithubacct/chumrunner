@@ -143,18 +143,18 @@ EXPECTED_FEATURES = {
     },
 }
 EXPECTED_GOLDENS = [
-    {"id": "small", "size": [640, 400], "crc32": "26da45fa"},
-    {"id": "medium", "size": [960, 540], "crc32": "268fee85"},
-    {"id": "large", "size": [1280, 800], "crc32": "f796aa49"},
+    {"id": "small", "size": [640, 400], "crc32": "18df6837"},
+    {"id": "medium", "size": [960, 540], "crc32": "e0daa63f"},
+    {"id": "large", "size": [1280, 800], "crc32": "9d53137a"},
     {
         "id": "tactical-symbols",
         "size": [960, 540],
-        "crc32": "f839b09d",
+        "crc32": "43bbf385",
     },
     {
         "id": "reduced-effects",
         "size": [960, 540],
-        "crc32": "611db446",
+        "crc32": "75169338",
     },
 ]
 EXPECTED_AUTOMATED = {
@@ -404,7 +404,8 @@ def validate(
             "draw_null_market_resident(",
             "draw_null_market_foreground_layer(",
             "district_ambient_phase(",
-            "runner_visual_row(",
+            "physical_actor_cell(",
+            "portrait_cell(",
             "draw_runner_identity_overlay(",
             "draw_enemy_role_overlay(",
             "draw_actor_vital_bar(",

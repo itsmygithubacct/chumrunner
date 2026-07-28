@@ -46,7 +46,7 @@ EXPECTED_COMMANDS = [
     (["--audio-test"], ["PASS audio", "assets=40"]),
     (
         ["--campaign-routes-test"],
-        ["PASS campaign-routes", "aggregate=970e8ad5"],
+        ["PASS campaign-routes", "aggregate=74bd4dd6"],
     ),
     (
         ["--release-readiness-test", "{state}"],
@@ -55,7 +55,7 @@ EXPECTED_COMMANDS = [
             "checks=0000003f",
             "updates=36000",
             "seconds=1200",
-            "hash=d7e1e13f",
+            "hash=6493c70c",
         ],
     ),
 ]
@@ -65,15 +65,15 @@ EXPECTED_READINESS = {
     "updates": 36000,
     "simulated_seconds": 1200,
     "checks": "0000003f",
-    "world_updates": 5079,
-    "encounter_updates": 30921,
+    "world_updates": 14282,
+    "encounter_updates": 21718,
     "matrix_updates": 0,
     "other_updates": 0,
-    "mode_transitions": 167,
+    "mode_transitions": 454,
     "save_roundtrips": 4,
     "durable_saves": 2,
     "log_records": 4,
-    "crc32": "d7e1e13f",
+    "crc32": "6493c70c",
 }
 
 LOG_PATTERN = re.compile(
@@ -217,7 +217,7 @@ def validate(
             "#define CHUM_RELEASE_QUICK_UPDATES UINT32_C(36000)",
             "#define CHUM_RELEASE_SAVE_VERSION UINT32_C(17)",
             "#define CHUM_RELEASE_QUICK_EXPECTED_CRC "
-            "UINT32_C(0xd7e1e13f)",
+            "UINT32_C(0x6493c70c)",
             "typedef struct chum_runtime_log",
             "typedef struct chum_release_readiness_report",
         ],
@@ -344,7 +344,7 @@ def validate(
             "uninstall",
             "SIGTERM",
             "36,000",
-            "`d7e1e13f`",
+            "`6493c70c`",
         ],
         "release checklist",
     )
@@ -455,7 +455,7 @@ def validate_runtime_state(
         fail("runtime log sequence is not contiguous")
     if len(matches) < runtime["readiness"]["log_records"]:
         fail("runtime log record count is too small")
-    if any(match.group(5) != b"fc97577e" for match in matches):
+    if any(match.group(5) != b"2b8b1a1e" for match in matches):
         fail("runtime log campaign identity differs")
     if any(match.group(6) != b"17" for match in matches):
         fail("runtime log save identity differs")

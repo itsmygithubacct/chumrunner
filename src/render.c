@@ -30,7 +30,27 @@
 #define PHYSICAL_HOSTILE_ROWS CHUM_ENEMY_ROLE_COUNT
 #define PHYSICAL_ACTOR_CELL_WIDTH 28u
 #define PHYSICAL_ACTOR_CELL_HEIGHT 32u
-#define PORTRAIT_CELL 444u
+#define PORTRAIT_COLUMNS 20
+#define PORTRAIT_ROWS 2
+#define PORTRAIT_CELL_WIDTH 80u
+#define PORTRAIT_CELL_HEIGHT 80u
+#define OBJECT_ART_COLUMNS 16
+#define OBJECT_ART_ROWS 6
+#define OBJECT_ART_CELL_WIDTH 24u
+#define OBJECT_ART_CELL_HEIGHT 24u
+#define OBJECT_ITEM_START 0
+#define OBJECT_PROGRAM_START (OBJECT_ITEM_START + CHUM_ITEM_COUNT)
+#define OBJECT_EQUIPMENT_START \
+    (OBJECT_PROGRAM_START + CHUM_PROGRAM_COUNT)
+#define OBJECT_SPELL_START \
+    (OBJECT_EQUIPMENT_START + CHUM_EQUIPMENT_COUNT)
+#define OBJECT_STATUS_START (OBJECT_SPELL_START + CHUM_SPELL_COUNT)
+#define OBJECT_STATUS_COUNT 5
+#define OBJECT_SYSTEM_START \
+    (OBJECT_STATUS_START + OBJECT_STATUS_COUNT)
+#define OBJECT_SYSTEM_COUNT 6
+#define OBJECT_ART_CELL_COUNT \
+    (OBJECT_SYSTEM_START + OBJECT_SYSTEM_COUNT)
 #define MATRIX_ART_COLUMNS 8
 #define MATRIX_ART_ROWS 7
 #define MATRIX_ART_CELL_WIDTH 48u
@@ -68,6 +88,10 @@ typedef enum physical_actor_state {
     PHYSICAL_ACTOR_RELOAD = 7,
     PHYSICAL_ACTOR_DOWN = 8
 } physical_actor_state;
+
+_Static_assert(
+    OBJECT_ART_CELL_COUNT == OBJECT_ART_COLUMNS * OBJECT_ART_ROWS,
+    "native object atlas dimensions must cover every catalog cell");
 
 typedef struct world_palette {
     uint32_t ground;
@@ -246,6 +270,8 @@ static const kilix_asset_image *game_matrix_art;
 static kilix_asset_atlas game_matrix_art_atlas;
 static const kilix_asset_image *game_portraits;
 static kilix_asset_atlas game_portrait_atlas;
+static const kilix_asset_image *game_objects;
+static kilix_asset_atlas game_object_atlas;
 static bool game_graphics_cache_ready;
 
 static const uint32_t CINEMATIC_RUNTIME_PALETTE[] = {
@@ -404,8 +430,8 @@ static bool portrait_cell(int column, int row, ki_td_rgba8 *image)
 {
     kilix_asset_region region;
     if (image) *image = (ki_td_rgba8){0};
-    if (!image || column < 0 || column >= 4 ||
-        row < 0 || row >= 2)
+    if (!image || column < 0 || column >= PORTRAIT_COLUMNS ||
+        row < 0 || row >= PORTRAIT_ROWS)
         return false;
     region = kilix_asset_atlas_cell(
         &game_portrait_atlas, (uint32_t)column, (uint32_t)row);
@@ -417,6 +443,71 @@ static bool portrait_cell(int column, int row, ki_td_rgba8 *image)
                               (int)region.height);
     image->stride = region.stride;
     return ki_td_rgba8_is_valid(image);
+}
+
+static bool object_art_cell(int index, ki_td_rgba8 *image)
+{
+    kilix_asset_region region;
+    int column;
+    int row;
+    if (image) *image = (ki_td_rgba8){0};
+    if (!image || index < 0 || index >= OBJECT_ART_CELL_COUNT)
+        return false;
+    column = index % OBJECT_ART_COLUMNS;
+    row = index / OBJECT_ART_COLUMNS;
+    region = kilix_asset_atlas_cell(
+        &game_object_atlas, (uint32_t)column, (uint32_t)row);
+    if (!kilix_asset_region_is_valid(&region) ||
+        region.width > (uint32_t)INT_MAX ||
+        region.height > (uint32_t)INT_MAX)
+        return false;
+    *image = ki_td_rgba8_make(
+        region.pixels, (int)region.width, (int)region.height);
+    image->stride = region.stride;
+    return ki_td_rgba8_is_valid(image);
+}
+
+static int item_art_index(int item_id)
+{
+    return item_id >= 0 && item_id < CHUM_ITEM_COUNT ?
+        OBJECT_ITEM_START + item_id : -1;
+}
+
+static int program_art_index(int program_id)
+{
+    return program_id >= 0 && program_id < CHUM_PROGRAM_COUNT ?
+        OBJECT_PROGRAM_START + program_id : -1;
+}
+
+static int equipment_art_index(int equipment_id)
+{
+    return equipment_id >= 0 && equipment_id < CHUM_EQUIPMENT_COUNT ?
+        OBJECT_EQUIPMENT_START + equipment_id : -1;
+}
+
+static int spell_art_index(int spell_id)
+{
+    return spell_id >= 0 && spell_id < CHUM_SPELL_COUNT ?
+        OBJECT_SPELL_START + spell_id : -1;
+}
+
+static int status_art_index(chum_status status)
+{
+    return status >= CHUM_STATUS_CLEAR &&
+           status <= CHUM_STATUS_SUPPRESSED ?
+        OBJECT_STATUS_START + (int)status : -1;
+}
+
+static void draw_object_art(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    int index, float x, float y, int width, int height, float alpha)
+{
+    ki_td_rgba8 image;
+    if (!renderer || !view || width <= 0 || height <= 0 ||
+        !object_art_cell(index, &image))
+        return;
+    ki_td_soft_rgba_resized(
+        renderer, view, x, y, &image, width, height, alpha);
 }
 
 static int cinematic_runtime_channel(int value)
@@ -542,6 +633,7 @@ bool game_graphics_init(void)
     const kilix_asset_manifest_atlas *mission_sites;
     const kilix_asset_manifest_atlas *matrix_art;
     const kilix_asset_manifest_atlas *portraits;
+    const kilix_asset_manifest_atlas *objects;
     int index;
 
     game_graphics_shutdown();
@@ -554,7 +646,7 @@ bool game_graphics_init(void)
     limits.max_dimension = 2048u;
     if (!kilix_asset_cache_init(
             &game_graphics_cache,
-            (size_t)GAME_BACKDROP_COUNT + CHUM_CINEMATIC_MAX + 7u,
+            (size_t)GAME_BACKDROP_COUNT + CHUM_CINEMATIC_MAX + 8u,
             GAME_GRAPHICS_CACHE_BYTES))
         return false;
     game_graphics_cache_ready = true;
@@ -730,23 +822,48 @@ bool game_graphics_init(void)
         return false;
     }
     portraits = kilix_asset_manifest_find_atlas(
-        &game_graphics_manifest, "portraits");
-    if (portraits && portraits->columns == 4u &&
-        portraits->rows == 2u && portraits->width == 1776u &&
-        portraits->height == 888u &&
-        portraits->cell_width == PORTRAIT_CELL &&
-        portraits->cell_height == PORTRAIT_CELL &&
+        &game_graphics_manifest, "portraits-native");
+    if (!portraits ||
+        portraits->columns != (uint32_t)PORTRAIT_COLUMNS ||
+        portraits->rows != (uint32_t)PORTRAIT_ROWS ||
+        portraits->width !=
+            (uint32_t)PORTRAIT_COLUMNS * PORTRAIT_CELL_WIDTH ||
+        portraits->height !=
+            (uint32_t)PORTRAIT_ROWS * PORTRAIT_CELL_HEIGHT ||
+        portraits->cell_width != PORTRAIT_CELL_WIDTH ||
+        portraits->cell_height != PORTRAIT_CELL_HEIGHT ||
         kilix_asset_resolve(&locator, portraits->path, path,
-                            sizeof path) == KILIX_ASSET_OK &&
+                            sizeof path) != KILIX_ASSET_OK ||
         kilix_asset_cache_load_png(&game_graphics_cache, path, &limits,
-                                   &game_portraits) == KILIX_ASSET_OK &&
-        kilix_asset_atlas_init_grid(
-            &game_portrait_atlas, game_portraits, 4u, 2u)) {
-        /* Optional at runtime; the speaker label remains the fallback. */
-    } else {
-        game_portraits = NULL;
-        (void)memset(
-            &game_portrait_atlas, 0, sizeof game_portrait_atlas);
+                                   &game_portraits) != KILIX_ASSET_OK ||
+        !kilix_asset_atlas_init_grid(
+            &game_portrait_atlas, game_portraits,
+            (uint32_t)PORTRAIT_COLUMNS,
+            (uint32_t)PORTRAIT_ROWS)) {
+        game_graphics_shutdown();
+        return false;
+    }
+    objects = kilix_asset_manifest_find_atlas(
+        &game_graphics_manifest, "objects-native");
+    if (!objects ||
+        objects->columns != (uint32_t)OBJECT_ART_COLUMNS ||
+        objects->rows != (uint32_t)OBJECT_ART_ROWS ||
+        objects->width !=
+            (uint32_t)OBJECT_ART_COLUMNS * OBJECT_ART_CELL_WIDTH ||
+        objects->height !=
+            (uint32_t)OBJECT_ART_ROWS * OBJECT_ART_CELL_HEIGHT ||
+        objects->cell_width != OBJECT_ART_CELL_WIDTH ||
+        objects->cell_height != OBJECT_ART_CELL_HEIGHT ||
+        kilix_asset_resolve(&locator, objects->path, path,
+                            sizeof path) != KILIX_ASSET_OK ||
+        kilix_asset_cache_load_png(&game_graphics_cache, path, &limits,
+                                   &game_objects) != KILIX_ASSET_OK ||
+        !kilix_asset_atlas_init_grid(
+            &game_object_atlas, game_objects,
+            (uint32_t)OBJECT_ART_COLUMNS,
+            (uint32_t)OBJECT_ART_ROWS)) {
+        game_graphics_shutdown();
+        return false;
     }
     limits.max_file_bytes = 16u * 1024u * 1024u;
     limits.max_image_bytes = 8u * 1024u * 1024u;
@@ -797,6 +914,8 @@ void game_graphics_shutdown(void)
         &game_matrix_art_atlas, 0, sizeof game_matrix_art_atlas);
     game_portraits = NULL;
     (void)memset(&game_portrait_atlas, 0, sizeof game_portrait_atlas);
+    game_objects = NULL;
+    (void)memset(&game_object_atlas, 0, sizeof game_object_atlas);
     (void)memset(game_backdrops, 0, sizeof game_backdrops);
     (void)memset(game_cinematics, 0, sizeof game_cinematics);
     kilix_asset_manifest_clear(&game_graphics_manifest);
@@ -2617,16 +2736,6 @@ static int crew_runner_identity(
     return runner_id;
 }
 
-static int runner_visual_row(int runner_id)
-{
-    static const uint8_t rows[CHUM_RECRUITABLE_RUNNER_COUNT] = {
-        0u, 1u, 2u, 2u, 1u, 2u, 0u, 1u, 2u, 0u
-    };
-    if (runner_id < 0 || runner_id >= CHUM_RECRUITABLE_RUNNER_COUNT)
-        return 0;
-    return (int)rows[runner_id];
-}
-
 static uint32_t runner_identity_color(int runner_id)
 {
     static const uint32_t colors[CHUM_RECRUITABLE_RUNNER_COUNT] = {
@@ -3293,8 +3402,15 @@ static void draw_area_identity_layer(
     }
 }
 
-static void configure_scrolling_world_view(
-    ki_td_view *view, const game_state *game, int shake_x, int shake_y)
+/*
+ * CR-PRESENT-002 owns the scrolling camera. The origin is derived once,
+ * here, so the interactive frame and the --world-scroll-test replay read
+ * the same clamped whole-pixel value instead of two copies of the same
+ * arithmetic; a duplicated route instrument could not observe a
+ * regression in this function.
+ */
+static void scrolling_world_camera(
+    const game_state *game, game_world_camera *camera)
 {
     float world_width =
         (float)(GAME_WORLD_COLUMNS * WORLD_TILE_SIZE);
@@ -3312,18 +3428,51 @@ static void configure_scrolling_world_view(
     float camera_y = focus_y - (float)WORLD_VIEW_HEIGHT * 0.5f;
     float max_x = world_width - (float)WORLD_VIEW_WIDTH;
     float max_y = world_height - (float)WORLD_VIEW_HEIGHT;
-    int offset_x;
-    int offset_y;
     if (max_x < 0.0f) max_x = 0.0f;
     if (max_y < 0.0f) max_y = 0.0f;
     if (camera_x < 0.0f) camera_x = 0.0f;
     if (camera_y < 0.0f) camera_y = 0.0f;
     if (camera_x > max_x) camera_x = max_x;
     if (camera_y > max_y) camera_y = max_y;
+    /* CR-PRESENT-002 requires clamped integer camera tracking. Subcell
+       actor motion stays smooth, but the camera itself lands on whole
+       logical pixels so scaled output can never sit on a half pixel.
+       The clamped pre-floor value is published too, so an instrument can
+       prove the floor is doing work instead of assuming it. */
+    camera->clamped_x = camera_x;
+    camera->clamped_y = camera_y;
+    camera_x = floorf(camera_x);
+    camera_y = floorf(camera_y);
+    camera->origin_x = camera_x;
+    camera->origin_y = camera_y;
+    camera->world_width = GAME_WORLD_COLUMNS * WORLD_TILE_SIZE;
+    camera->world_height = GAME_WORLD_ROWS * WORLD_TILE_SIZE;
+    camera->view_width = WORLD_VIEW_WIDTH;
+    camera->view_height = WORLD_VIEW_HEIGHT;
+    camera->max_x = (int)max_x;
+    camera->max_y = (int)max_y;
+}
+
+bool game_world_camera_sample(
+    const game_state *game, game_world_camera *camera)
+{
+    if (!game || !camera) return false;
+    memset(camera, 0, sizeof *camera);
+    scrolling_world_camera(game, camera);
+    return true;
+}
+
+static void configure_scrolling_world_view(
+    ki_td_view *view, const game_state *game, int shake_x, int shake_y)
+{
+    game_world_camera camera;
+    int offset_x;
+    int offset_y;
+    scrolling_world_camera(game, &camera);
     offset_x =
-        -(int)floorf(camera_x * view->scale + 0.5f) + shake_x;
+        -(int)floorf(camera.origin_x * view->scale + 0.5f) + shake_x;
     offset_y =
-        -(int)floorf(camera_y * view->scale + 0.5f) + shake_y;
+        -(int)floorf(camera.origin_y * view->scale + 0.5f) + shake_y;
     ki_td_view_set_offset(view, offset_x, offset_y);
 }
 
@@ -3537,18 +3686,12 @@ static void draw_world_party_rail(
             canvas, view, 260.0f, top + 5.0f,
             name, index == game->active_crew ?
             GAME_PROFILE.player : GAME_PROFILE.text, 1);
-        if (portrait_cell(runner_visual_row(runner_id), 0, &portrait)) {
+        if (portrait_cell(runner_id, 0, &portrait)) {
             ki_td_soft_rgba_resized(
                 renderer, view, 260.0f, top + 16.0f,
                 &portrait, 24, 24,
                 member->runner_state == CHUM_RUNNER_INCAPACITATED ?
                     0.52f : 1.0f);
-            if (runner_id >= 3)
-                draw_runner_identity_overlay(
-                    renderer, view, runner_id,
-                    272.0f, top + 40.0f,
-                    member->runner_state == CHUM_RUNNER_INCAPACITATED ?
-                        0.42f : 0.84f);
         }
         text_at(
             canvas, view, 286.0f, top + 15.0f,
@@ -3572,8 +3715,13 @@ static void draw_world_party_rail(
         (void)snprintf(
             detail, sizeof detail, "E%d L%+d",
             member->edge, member->loyalty);
+        draw_object_art(
+            renderer, view, equipment_art_index(member->weapon_id),
+            260.0f, top + 42.0f, 12, 12,
+            member->runner_state == CHUM_RUNNER_INCAPACITATED ?
+                0.42f : 0.92f);
         text_at(
-            canvas, view, 260.0f, top + 45.0f,
+            canvas, view, 274.0f, top + 45.0f,
             detail, GAME_PROFILE.wall, 1);
     }
     {
@@ -4757,6 +4905,11 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
             ki_td_soft_fill_ellipse(
                 renderer, world_view, px, py - 7.0f,
                 8.5f, 13.0f, UINT32_C(0x8f6cff), 0.24f);
+        if (member->sustained_spell >= 0)
+            draw_object_art(
+                renderer, world_view,
+                spell_art_index(member->sustained_spell),
+                px - 5.0f, py - 43.0f, 10, 10, 0.96f);
         (void)actor_cell(
             runner_id, direction, state, &operative);
         if (ki_td_rgba8_is_valid(&operative)) {
@@ -4857,6 +5010,12 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
                     renderer, world_view, px, py - 31.0f,
                     enemy->hp, enemy->max_hp,
                     GAME_PROFILE.enemy);
+            if (!down && enemy->status != CHUM_STATUS_CLEAR)
+                draw_object_art(
+                    renderer, world_view,
+                    status_art_index(enemy->status),
+                    px - 5.0f, py - 43.0f, 10, 10,
+                    surrendered ? 0.48f : 0.96f);
         }
     }
     draw_native_area_landmark_foreground_layer(
@@ -5639,17 +5798,11 @@ static void draw_matrix_rail(
     text_at(canvas, view, 260.0f, 14.0f,
             label, GAME_PROFILE.text, 1);
     if (portrait_cell(
-            runner_visual_row(crew_runner_identity(
-                game, game->matrix_operator)),
+            crew_runner_identity(game, game->matrix_operator),
             0, &portrait)) {
         ki_td_soft_rgba_resized(
             renderer, view, 260.0f, 25.0f,
             &portrait, 24, 24, 1.0f);
-        if (crew_runner_identity(game, game->matrix_operator) >= 3)
-            draw_runner_identity_overlay(
-                renderer, view,
-                crew_runner_identity(game, game->matrix_operator),
-                272.0f, 49.0f, 0.84f);
     }
     text_at(canvas, view, 286.0f, 25.0f,
             "P", GAME_PROFILE.text, 1);
@@ -5687,14 +5840,11 @@ static void draw_matrix_rail(
             label, sizeof label, "%.5s C%d",
             active_program ? active_program->name : "?",
             operator->program_cooldown[program_id]);
-        draw_matrix_program_icon(
-            renderer, view,
-            active_program ? active_program->role :
-            CHUM_PROGRAM_UTILITY,
-            262.0f, 80.0f + (float)active_row * 11.0f,
-            program_id == (int)game->matrix_program ?
-            GAME_PROFILE.player :
-            matrix_program_color(active_program));
+        draw_object_art(
+            renderer, view, program_art_index(program_id),
+            258.0f, 75.0f + (float)active_row * 11.0f,
+            9, 9, program_id == (int)game->matrix_program ?
+            1.0f : 0.84f);
         if (program_id == (int)game->matrix_program)
             ki_td_soft_fill_rect(
                 renderer, view, 258.0f,
@@ -6493,7 +6643,7 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
         strlen(localized_speaker) <= 12u ? 2 : 1);
     text_at(
         canvas, ui_view, 104.0f, 58.0f,
-        selected_portrait ? "PORTRAIT VERIFIED" : "DOSSIER LIKENESS",
+        "PORTRAIT VERIFIED",
         palette->accent, 1);
     (void)snprintf(
         header, sizeof header, "AREA %.20s",
@@ -6620,6 +6770,26 @@ static void draw_cinematic_gameplay_bridge(
         2.0f, 109.0f, GAME_PROFILE.accent, 0.82f);
 }
 
+static void draw_story_speaker_chip(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    const ki_td_rgba8 *portrait)
+{
+    if (!renderer || !view || !portrait ||
+        !ki_td_rgba8_is_valid(portrait))
+        return;
+    ki_td_soft_fill_rect(
+        renderer, view, 272.0f, 28.0f, 40.0f, 42.0f,
+        GAME_PROFILE.background, 0.94f);
+    ki_td_soft_fill_rect(
+        renderer, view, 274.0f, 30.0f, 36.0f, 36.0f,
+        GAME_PROFILE.accent, 1.0f);
+    ki_td_soft_rgba_resized(
+        renderer, view, 276.0f, 32.0f, portrait, 32, 32, 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 274.0f, 68.0f, 36.0f, 2.0f,
+        GAME_PROFILE.player, 1.0f);
+}
+
 static void draw_cinematic(ki_td_soft_renderer *renderer,
                            const ki_td_view *view,
                            const game_state *game)
@@ -6637,6 +6807,10 @@ static void draw_cinematic(ki_td_soft_renderer *renderer,
     char prompt[96];
     char revealed[CHUM_CINEMATIC_CAPTION_LINES][256] = {{0}};
     const char *visible_lines[CHUM_CINEMATIC_CAPTION_LINES] = {NULL};
+    ki_td_rgba8 speaker_portrait;
+    const ki_td_rgba8 *selected_portrait = NULL;
+    int portrait_column;
+    int portrait_row;
     int crop_x = 0;
     int crop_y = 0;
     int crop_width;
@@ -6700,6 +6874,12 @@ static void draw_cinematic(ki_td_soft_renderer *renderer,
     text_at(canvas, view, 8.0f, 7.0f, chapter, GAME_PROFILE.accent, 1);
 
     caption = &cinematic->captions[game->cinematic_page];
+    if (game_speaker_portrait_cell(
+            caption->speaker, true,
+            &portrait_column, &portrait_row) &&
+        portrait_cell(
+            portrait_column, portrait_row, &speaker_portrait))
+        selected_portrait = &speaker_portrait;
     revealed_lines(
         game, caption->lines, caption->line_count,
         revealed, visible_lines);
@@ -6730,8 +6910,11 @@ static void draw_cinematic(ki_td_soft_renderer *renderer,
             game->accessibility_hold_actions ==
                 GAME_HOLD_ACTIONS_TOGGLE ? "TOGGLE" : "HOLD");
     }
+    draw_story_speaker_chip(
+        renderer, view, selected_portrait);
     kilix_ui_draw_dialogue(
-        renderer, view, (ki_td_rect){8, 142, 304, 90}, &style, NULL, NULL,
+        renderer, view, (ki_td_rect){8, 142, 304, 90}, &style, NULL,
+        NULL,
         game_l10n_source(caption->speaker),
         visible_lines, caption->line_count, game_l10n_source(prompt));
 }
@@ -6751,6 +6934,10 @@ static void draw_interlude(ki_td_soft_renderer *renderer,
     char prompt[96];
     char revealed[CHUM_CINEMATIC_CAPTION_LINES][256] = {{0}};
     const char *visible_lines[CHUM_CINEMATIC_CAPTION_LINES] = {NULL};
+    ki_td_rgba8 speaker_portrait;
+    const ki_td_rgba8 *selected_portrait = NULL;
+    int portrait_column;
+    int portrait_row;
     if (!interlude || game->interlude_page < 0 ||
         (size_t)game->interlude_page >= interlude->page_count)
         return;
@@ -6777,6 +6964,12 @@ static void draw_interlude(ki_td_soft_renderer *renderer,
     text_at(canvas, view, 8.0f, 7.0f, interlude->title,
             GAME_PROFILE.accent, 1);
     page = &interlude->pages[game->interlude_page];
+    if (game_speaker_portrait_cell(
+            page->speaker, true,
+            &portrait_column, &portrait_row) &&
+        portrait_cell(
+            portrait_column, portrait_row, &speaker_portrait))
+        selected_portrait = &speaker_portrait;
     revealed_lines(
         game, page->lines, page->line_count, revealed, visible_lines);
     style.row_height = 16;
@@ -6794,8 +6987,11 @@ static void draw_interlude(ki_td_soft_renderer *renderer,
             (size_t)(game->interlude_page + 1) < interlude->page_count ?
             "ENTER %d/%zu  ESC SKIP" : "ENTER CONNECT %d/%zu",
             game->interlude_page + 1, interlude->page_count);
+    draw_story_speaker_chip(
+        renderer, view, selected_portrait);
     kilix_ui_draw_dialogue(
-        renderer, view, (ki_td_rect){8, 142, 304, 90}, &style, NULL, NULL,
+        renderer, view, (ki_td_rect){8, 142, 304, 90}, &style, NULL,
+        NULL,
         game_l10n_source(page->speaker),
         visible_lines, page->line_count, game_l10n_source(prompt));
 }
@@ -7263,14 +7459,10 @@ static void draw_workstation_portrait(
     ki_td_soft_fill_rect(
         renderer, view, 10.0f, 32.0f, 56.0f, 54.0f,
         UINT32_C(0x091116), 1.0f);
-    if (portrait_cell(runner_visual_row(runner_id), 0, &portrait)) {
+    if (portrait_cell(runner_id, 0, &portrait)) {
         ki_td_soft_rgba_resized(
             renderer, view, 11.0f, 33.0f,
             &portrait, 54, 52, 1.0f);
-        if (runner_id >= 3)
-            draw_runner_identity_overlay(
-                renderer, view, runner_id,
-                38.0f, 84.0f, 0.92f);
         return;
     }
     ki_td_soft_fill_circle(
@@ -7354,6 +7546,38 @@ static void draw_workstation_emblem(
             renderer, view, 29.0f, 69.0f, 18.0f, 3.0f,
             accent, 1.0f);
     }
+}
+
+static void draw_workstation_object_badge(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    int art_index, uint32_t accent)
+{
+    ki_td_rgba8 image;
+    if (!object_art_cell(art_index, &image)) return;
+    ki_td_soft_fill_rect(
+        renderer, view, 11.0f, 33.0f, 54.0f, 43.0f,
+        UINT32_C(0x091116), 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 13.0f, 35.0f, 50.0f, 2.0f,
+        accent, 0.72f);
+    ki_td_soft_rgba_resized(
+        renderer, view, 23.0f, 38.0f, &image, 32, 32, 1.0f);
+}
+
+static void draw_workstation_runner_badge(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    int runner_id, uint32_t accent)
+{
+    ki_td_rgba8 portrait;
+    if (!portrait_cell(runner_id, 0, &portrait)) return;
+    ki_td_soft_fill_rect(
+        renderer, view, 11.0f, 33.0f, 54.0f, 43.0f,
+        UINT32_C(0x091116), 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 13.0f, 35.0f, 50.0f, 2.0f,
+        accent, 0.72f);
+    ki_td_soft_rgba_resized(
+        renderer, view, 17.0f, 35.0f, &portrait, 42, 42, 1.0f);
 }
 
 static void draw_character_sheet(ki_td_soft_renderer *renderer,
@@ -7546,6 +7770,16 @@ static const char *inventory_section_name(chum_inventory_section section)
     if (section == CHUM_INVENTORY_ITEMS) return "ITEMS";
     if (section == CHUM_INVENTORY_AMMO) return "AMMO";
     return "EQUIPMENT";
+}
+
+static int economy_art_index(
+    chum_inventory_section section, int catalog_index)
+{
+    if (section == CHUM_INVENTORY_ITEMS)
+        return item_art_index(catalog_index);
+    if (section == CHUM_INVENTORY_EQUIPMENT)
+        return equipment_art_index(catalog_index);
+    return -1;
 }
 
 static const char *cyberware_effect_name(chum_cyberware_effect effect)
@@ -7753,6 +7987,12 @@ static void draw_inventory(ki_td_soft_renderer *renderer,
         renderer, view, "FIELD LOADOUT", status, accent);
     draw_workstation_emblem(
         renderer, view, WORKSTATION_EMBLEM_LOADOUT, accent);
+    draw_workstation_object_badge(
+        renderer, view,
+        economy_art_index(
+            (chum_inventory_section)game->economy_section,
+            game->economy_cursor),
+        accent);
     text_at(
         canvas, view, 9.0f, 82.0f,
         economy_owner_name(game, owner), accent, 1);
@@ -7819,8 +8059,16 @@ static void draw_inventory(ki_td_soft_renderer *renderer,
             renderer, view,
             45.0f + (float)(index - first_visible) * 14.0f,
             selected, true, accent);
+        draw_object_art(
+            renderer, view,
+            economy_art_index(
+                (chum_inventory_section)game->economy_section,
+                index),
+            84.0f,
+            43.0f + (float)(index - first_visible) * 14.0f,
+            10, 10, selected ? 1.0f : 0.76f);
         text_at(
-            canvas, view, 85.0f,
+            canvas, view, 97.0f,
             45.0f + (float)(index - first_visible) * 14.0f,
             line, selected ? accent : GAME_PROFILE.text, 1);
     }
@@ -7895,6 +8143,12 @@ static void draw_vendor(ki_td_soft_renderer *renderer,
         renderer, view, line, status, accent);
     draw_workstation_emblem(
         renderer, view, WORKSTATION_EMBLEM_VENDOR, accent);
+    draw_workstation_object_badge(
+        renderer, view,
+        economy_art_index(
+            (chum_inventory_section)game->economy_section,
+            game->economy_cursor),
+        accent);
     text_at(
         canvas, view, 9.0f, 82.0f,
         game_crew_member_name(game, owner), accent, 1);
@@ -7960,8 +8214,16 @@ static void draw_vendor(ki_td_soft_renderer *renderer,
             renderer, view,
             45.0f + (float)(index - first_visible) * 14.0f,
             selected, stocked, accent);
+        draw_object_art(
+            renderer, view,
+            economy_art_index(
+                (chum_inventory_section)game->economy_section,
+                index),
+            84.0f,
+            43.0f + (float)(index - first_visible) * 14.0f,
+            10, 10, stocked ? (selected ? 1.0f : 0.76f) : 0.30f);
         text_at(
-            canvas, view, 85.0f,
+            canvas, view, 97.0f,
             45.0f + (float)(index - first_visible) * 14.0f,
                 line, selected ? accent :
                 (stocked ? GAME_PROFILE.text : GAME_PROFILE.wall), 1);
@@ -8039,6 +8301,30 @@ static void draw_services(ki_td_soft_renderer *renderer,
         renderer, view, title, status, accent);
     draw_workstation_emblem(
         renderer, view, WORKSTATION_EMBLEM_SERVICE, accent);
+    if (game->service_cursor == CHUM_SERVICE_RUNNER_CONTRACT) {
+        int runner_id =
+            game->service_option > 0 &&
+            game->service_option < CHUM_RECRUITABLE_RUNNER_COUNT ?
+            game->service_option :
+            game->crew_runner_ids[game->economy_owner];
+        draw_workstation_runner_badge(
+            renderer, view, runner_id, accent);
+    } else if (
+        game->service_cursor == CHUM_SERVICE_CYBERWARE_INSTALL) {
+        draw_workstation_object_badge(
+            renderer, view,
+            equipment_art_index(game->service_option), accent);
+    } else if (
+        game->service_cursor == CHUM_SERVICE_SPELL_TRAINING) {
+        draw_workstation_object_badge(
+            renderer, view,
+            spell_art_index(game->service_option), accent);
+    } else if (
+        game->service_cursor == CHUM_SERVICE_PROGRAM_LOADOUT) {
+        draw_workstation_object_badge(
+            renderer, view,
+            program_art_index(game->service_option), accent);
+    }
     text_at(
         canvas, view, 9.0f, 82.0f,
         game_crew_member_name(game, game->economy_owner),

@@ -1,0 +1,246 @@
+{
+  "schema_version": 1,
+  "requirement_ids": [
+    "CR-DIALOG-005",
+    "CR-PRESENT-009",
+    "CR-PRESENT-010",
+    "CR-PRESENT-012",
+    "CR-PRESENT-013",
+    "CR-PRESENT-014"
+  ],
+  "command": "--identity-object-art-test",
+  "document": "docs/identity-object-art.md",
+  "portrait_atlas": {
+    "id": "portraits-native",
+    "path": "assets/graphics/atlases/portraits-native.png",
+    "source": "tools/generate_native_identity_objects.py",
+    "sha256": "7f54d68a9740e07d2d4ea9ee3381e15d487c01331b2441a594fadfdde2c94315",
+    "columns": 20,
+    "rows": 2,
+    "width": 1600,
+    "height": 160,
+    "cell_width": 80,
+    "cell_height": 80,
+    "palette_colors_maximum": 32,
+    "alpha_values": [
+      0,
+      255
+    ],
+    "states": [
+      "neutral",
+      "high-stakes"
+    ],
+    "identities": [
+      "rook",
+      "cipher",
+      "patch",
+      "moth",
+      "latch",
+      "tern",
+      "kilo",
+      "canto",
+      "oriel",
+      "knell",
+      "mara-velle",
+      "sera-voss",
+      "anja-lo",
+      "doctor-pale",
+      "edda-moss",
+      "morrow-finch",
+      "darrow-senn",
+      "uncle-static",
+      "nix-bell",
+      "choir-nine"
+    ],
+    "authored_source_dir": "assets/graphics/source/portraits",
+    "authored_cells": 20,
+    "derived_state": "high-stakes"
+  },
+  "object_atlas": {
+    "id": "objects-native",
+    "path": "assets/graphics/atlases/objects-native.png",
+    "source": "tools/generate_native_identity_objects.py",
+    "sha256": "408e0f17d3ad3f9eeb3ffc38aa92b80faf99e1c8a3b007bff0cf1fd8426d4cca",
+    "columns": 16,
+    "rows": 6,
+    "width": 384,
+    "height": 144,
+    "cell_width": 24,
+    "cell_height": 24,
+    "palette_colors_maximum": 16,
+    "alpha_values": [
+      0,
+      255
+    ],
+    "families": [
+      {
+        "id": "items",
+        "start": 0,
+        "count": 4
+      },
+      {
+        "id": "programs",
+        "start": 4,
+        "count": 12
+      },
+      {
+        "id": "equipment",
+        "start": 16,
+        "count": 51
+      },
+      {
+        "id": "spells",
+        "start": 67,
+        "count": 18
+      },
+      {
+        "id": "statuses",
+        "start": 85,
+        "count": 5
+      },
+      {
+        "id": "system-cues",
+        "start": 90,
+        "count": 6
+      }
+    ],
+    "status_labels": [
+      "clear",
+      "marked",
+      "jammed",
+      "burning",
+      "suppressed"
+    ],
+    "system_labels": [
+      "physical-condition",
+      "stun-condition",
+      "edge",
+      "alarm",
+      "trace",
+      "objective"
+    ]
+  },
+  "coverage": {
+    "recruitable_runners": 10,
+    "recurring_principals": 10,
+    "portrait_states": 2,
+    "portrait_cells": 40,
+    "dialogue_portraits": 12,
+    "dialogue_fallbacks": 0,
+    "cinematic_named_pages": 46,
+    "interlude_named_pages": 13,
+    "items": 4,
+    "programs": 12,
+    "equipment": 51,
+    "spells": 18,
+    "statuses": 5,
+    "system_cues": 6,
+    "object_cells": 96,
+    "every_cell_nonempty": true,
+    "every_cell_unique": true
+  },
+  "runtime": {
+    "portrait_placements": [
+      "world-party-rail",
+      "encounter-party-rail",
+      "matrix-operator-rail",
+      "runner-contract-services",
+      "full-screen-conversation",
+      "cinematic-speaker-chip",
+      "interlude-speaker-chip"
+    ],
+    "object_placements": [
+      "party-weapon-loadout",
+      "inventory-badge-and-rows",
+      "vendor-badge-and-rows",
+      "cyberware-service",
+      "spell-service",
+      "program-service",
+      "matrix-program-rail",
+      "encounter-spell-and-status"
+    ],
+    "mandatory_runtime_assets": true,
+    "stable_content_order": true,
+    "story_text_width_preserved": true,
+    "nearest_neighbor_runtime_scaling": true
+  },
+  "captures": [
+    {
+      "id": "identity-items-keyboard",
+      "state": "inventory-items",
+      "width": 640,
+      "height": 400,
+      "device": "keyboard",
+      "crc32": "98f1e26d"
+    },
+    {
+      "id": "identity-equipment-controller",
+      "state": "inventory-equipment",
+      "width": 640,
+      "height": 400,
+      "device": "controller",
+      "crc32": "1e7e4771"
+    },
+    {
+      "id": "identity-spell-service",
+      "state": "spell-training",
+      "width": 960,
+      "height": 540,
+      "device": "keyboard",
+      "crc32": "e0e020a4"
+    },
+    {
+      "id": "identity-program-service",
+      "state": "program-loadout",
+      "width": 960,
+      "height": 540,
+      "device": "controller",
+      "crc32": "6a32c16a"
+    },
+    {
+      "id": "identity-runner-service",
+      "state": "runner-contract",
+      "width": 640,
+      "height": 400,
+      "device": "keyboard",
+      "crc32": "e6148bc7"
+    },
+    {
+      "id": "identity-matrix-programs",
+      "state": "matrix-program-rail",
+      "width": 960,
+      "height": 540,
+      "device": "keyboard",
+      "crc32": "8910b258"
+    },
+    {
+      "id": "identity-encounter-effects",
+      "state": "spell-status-and-weapons",
+      "width": 960,
+      "height": 540,
+      "device": "keyboard",
+      "crc32": "c9000d44"
+    },
+    {
+      "id": "identity-cinematic-speaker",
+      "state": "gameplay-story-identity-bridge",
+      "width": 960,
+      "height": 540,
+      "device": "keyboard",
+      "crc32": "4d2772cf"
+    }
+  ],
+  "acceptance": {
+    "make_target": "test-identity-object-art",
+    "generator_target": "native-identity-objects",
+    "generator_check": true,
+    "native_render_replay": true,
+    "deterministic_process_pairs": 2,
+    "archive_replay": true,
+    "support_files": [
+      "docs/identity-object-art.md",
+      "packaging/identity-object-art-policy.json",
+      "tools/generate_native_identity_objects.py"
+    ]
+  }
+}

@@ -157,26 +157,22 @@ COORDINATES = [
     [[464, 208], [176, 128], [560, 144]],
 ]
 WORLD_CRCS = [
-    "2e4a3aeb", "e2f6475c", "25e57bd6",
-    "8d0ed700", "f6e1ab6a", "60b6ad37",
-    "6c7fb754", "dbddefdd", "0bc4d52f",
-    "42ec85eb", "8f73fbb2", "6b4d2a4c",
-    "71838f5a", "56a58e5a", "c8504596",
-    "ccf4227b", "f47d8bb7", "e0c2ca01",
-    "eab26c98", "bc301b7a", "b88a382f",
-    "2d3d7c73", "bfdf4017", "45ad9d16",
-    "54e012ab", "65f6659d", "e522e546",
-    "fbe8f75f", "91d488b7", "c97de90b",
-    "0ede4069", "23cdcece", "97ecd372",
-    "286668b0", "2219f1f5", "26560650",
+    "2faf33e4", "ba835f5d", "274d8b57", "ea64651e", "dbc9ab17",
+    "edef44de", "13e1bf0b", "f02b78f7", "096c25ae", "1698bfe8",
+    "573f8439", "de1cedc2", "8d49c438", "5791ab55", "349a0ef4",
+    "5b69eec9", "d50b02cb", "68fab694", "339b90da", "5d4644b9",
+    "f5070c44", "d5d1d421", "838701af", "5528cf27", "aa013315",
+    "b0dd3336", "ec46af79", "681f18a4", "ebb7e8b9", "9db34ccf",
+    "47e3226a", "9d88244c", "c32276b6", "bb91874b", "587a91fb",
+    "7298a394",
 ]
 ENCOUNTER_CRCS = [
-    "aaabd367", "b504b9ed", "8ec81eb9", "05fb15f8",
-    "ff2a8c79", "a7dd14e0", "efe4cdf7", "510b4005",
-    "314b58ea", "9836b010", "e5ad5888", "b91c05fa",
+    "71aa7ae0", "34fd5b72", "d56bc587", "bc9b66db",
+    "9e16d51d", "33328b71", "94050618", "92434a78",
+    "cceeee5a", "76f41412", "b21892a2", "c2af1cea",
 ]
 INSTANCE_CRCS = [
-    "6dfc7921", "ab2b605e", "0f7fae9a", "7096fe0b",
+    "d11ca180", "17cbb8ff", "2141e59b", "d7cd1577",
 ]
 ATLAS_SHA256 = (
     "caaefc85e4cb63b5c5fbb61827874526331653e9cd6783e9598eab155ccd7f51"
@@ -219,7 +215,7 @@ EXPECTED_CAPTURES = {
     "world_crc32": WORLD_CRCS,
     "encounter_crc32": ENCOUNTER_CRCS,
     "instance_crc32": INSTANCE_CRCS,
-    "aggregate_crc32": "bfb091fc",
+    "aggregate_crc32": "7f61c972",
 }
 EXPECTED_ACCEPTANCE = {
     "make_target": "test-mission-sites",
@@ -236,7 +232,7 @@ EXPECTED_OUTPUT = (
     f"world-crcs={','.join(WORLD_CRCS)} "
     f"encounter-crcs={','.join(ENCOUNTER_CRCS)} "
     f"instance-crcs={','.join(INSTANCE_CRCS)} "
-    "aggregate=bfb091fc\n"
+    "aggregate=7f61c972\n"
 )
 
 

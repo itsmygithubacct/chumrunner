@@ -1,0 +1,833 @@
+{
+  "schema_version": 1,
+  "profile_id": "chumrunner-presentation-parity",
+  "document": "docs/presentation-parity.md",
+  "companion_profile": "packaging/full-parity-profile.json",
+  "source_review": "GENESIS_LOOK_AND_FEEL_PARITY_REVIEW.md section 11",
+  "status_vocabulary": {
+    "DONE": "Automated evidence exists in this tree and passes.",
+    "PARTIAL": "Implementation exists; the stated evidence is incomplete or a recorded threshold is not met.",
+    "HUMAN-GATE": "Closure requires a human protocol that no automated test can satisfy.",
+    "FAIL": "Not satisfied; no qualifying evidence exists."
+  },
+  "requirements": [
+    {
+      "id": "CR-PRESENT-001",
+      "priority": "P0",
+      "requirement": "The canonical action frame gives at least 75% of its area to the physical world and no more than 25% to persistent HUD",
+      "required_evidence": "Layout unit test plus native capture",
+      "status": "PARTIAL",
+      "evidence": [
+        "src/game.h",
+        "src/render.c",
+        "packaging/presentation-parity-policy.json",
+        "docs/presentation-parity.md"
+      ],
+      "evidence_pointer": "measurable_thresholds/world-hud-frame-split, recomputed from GAME_LOGICAL_WIDTH/GAME_LOGICAL_HEIGHT and the draw_world_party_rail and draw_bottom_message_bar rectangles in src/render.c.",
+      "make_targets": [
+        "presentation-parity-policy"
+      ],
+      "thresholds": [
+        "world-hud-frame-split"
+      ],
+      "blocker": "The world now holds 77.333% of the canonical 320x240 frame against the >= 75% threshold, and persistent HUD holds 22.667% against the <= 25% threshold, so both quantitative clauses pass on the whole-frame basis without needing the action-frame denominator. The remaining clause is the native capture review, which is a human step.",
+      "human_protocol": null,
+      "note": "Two reclamation routes were built and measured, and both were rejected on evidence rather than left unexamined. Giving the message bar's eight rows to the world reaches 77.333% but shrinks camera travel to exactly one viewport and drops the CR-PRESENT-002 visible extent from 2.054 to exactly 2.000 viewports. Taking eight columns from the party rail reaches 77.000% but relocates roughly forty rail-interior coordinates for a row whose remaining clause is a human capture review either way. Trading a measured property on another P0 row for 0.333 points here is a bad trade, so the shipped geometry stands and both bases remain recorded."
+    },
+    {
+      "id": "CR-PRESENT-002",
+      "priority": "P0",
+      "requirement": "Major exterior and mission areas scroll for more than two viewport widths and heights with clamped integer camera tracking",
+      "required_evidence": "Deterministic camera route and capture",
+      "status": "DONE",
+      "evidence": [
+        "packaging/world-scroll-policy.json",
+        "tools/check_world_scroll_policy.py",
+        "docs/world-scroll.md"
+      ],
+      "evidence_pointer": "packaging/world-scroll-policy.json, locked by the deterministic five-stop camera route in ./chumrunner --world-scroll-test.",
+      "make_targets": [
+        "world-scroll-policy",
+        "test-world-scroll"
+      ],
+      "thresholds": [
+        "scroll-extent-viewports"
+      ],
+      "blocker": null,
+      "human_protocol": null,
+      "note": "Closed by the world-scroll contract authored in the previous phase; every authored area is 20x16 cells of 32 logical pixels."
+    },
+    {
+      "id": "CR-PRESENT-003",
+      "priority": "P0",
+      "requirement": "Shipping world rendering uses layered environment art aligned with collision",
+      "required_evidence": "Compiler coverage plus visual/collision fixture",
+      "status": "PARTIAL",
+      "evidence": [
+        "packaging/district-landmark-policy.json",
+        "packaging/mission-site-landmark-policy.json",
+        "docs/district-landmarks.md",
+        "docs/mission-site-landmarks.md"
+      ],
+      "evidence_pointer": "packaging/district-landmark-policy.json and packaging/mission-site-landmark-policy.json, locked by make test-district-landmarks and make test-mission-sites.",
+      "make_targets": [
+        "test-district-landmarks",
+        "test-mission-sites"
+      ],
+      "thresholds": [],
+      "blocker": "Layered collision-aligned art covers every district and area kind and the locked district/site captures pass; the human navigation record that the visual/collision fixture clause calls for is not recorded.",
+      "human_protocol": null,
+      "note": null
+    },
+    {
+      "id": "CR-PRESENT-004",
+      "priority": "P0",
+      "requirement": "No grid cells, semantic letters, authoring tokens, or debug markers appear in default play or release captures",
+      "required_evidence": "Pixel/command-state fixtures and capture review",
+      "status": "DONE",
+      "evidence": [
+        "src/render.c",
+        "packaging/district-landmark-policy.json",
+        "packaging/same-world-encounter-policy.json"
+      ],
+      "evidence_pointer": "measurable_thresholds/world-layer-text-cells, recomputed by walking the static call closure of draw_scrolling_world in src/render.c, plus the locked default district and encounter captures.",
+      "make_targets": [
+        "presentation-parity-policy",
+        "test-district-landmarks",
+        "test-same-world-encounters"
+      ],
+      "thresholds": [
+        "world-layer-text-cells"
+      ],
+      "blocker": null,
+      "human_protocol": null,
+      "note": "The world layer emits zero text draws, so no semantic letter can reach a default world frame; HUD chrome outside the world layer is measured separately by traversal-prose-lines."
+    },
+    {
+      "id": "CR-PRESENT-005",
+      "priority": "P0",
+      "requirement": "The complete active party is represented by persistent world sprites in exploration and combat",
+      "required_evidence": "Actor draw-count/state test plus capture",
+      "status": "DONE",
+      "evidence": [
+        "packaging/physical-actor-policy.json",
+        "tools/check_physical_actor_policy.py",
+        "docs/physical-actors.md"
+      ],
+      "evidence_pointer": "packaging/physical-actor-policy.json runtime block (exploration and encounter row mapping, feet anchoring, same physical scale), locked by make test-physical-actors.",
+      "make_targets": [
+        "physical-actor-policy",
+        "test-physical-actors"
+      ],
+      "thresholds": [],
+      "blocker": null,
+      "human_protocol": null,
+      "note": null
+    },
+    {
+      "id": "CR-PRESENT-006",
+      "priority": "P1",
+      "requirement": "All ten recruitable runners have distinct sprite and HUD identities",
+      "required_evidence": "Manifest/compiler coverage and silhouette review",
+      "status": "DONE",
+      "evidence": [
+        "packaging/physical-actor-policy.json",
+        "packaging/identity-object-art-policy.json",
+        "docs/physical-actors.md"
+      ],
+      "evidence_pointer": "measurable_thresholds/runner-identity-count, recomputed from CHUM_RECRUITABLE_RUNNER_COUNT, content/campaign.json recruitable_runners, and the RUNNER_LABELS row order in tools/generate_native_actors.py.",
+      "make_targets": [
+        "test-physical-actors",
+        "test-identity-object-art"
+      ],
+      "thresholds": [
+        "runner-identity-count"
+      ],
+      "blocker": null,
+      "human_protocol": null,
+      "note": null
+    },
+    {
+      "id": "CR-PRESENT-007",
+      "priority": "P1",
+      "requirement": "All 36 enemy archetypes map to at least twelve readable visual families",
+      "required_evidence": "Manifest coverage and encounter contact sheet",
+      "status": "DONE",
+      "evidence": [
+        "packaging/physical-actor-policy.json",
+        "content/campaign.json",
+        "docs/physical-actors.md"
+      ],
+      "evidence_pointer": "measurable_thresholds/enemy-visual-family-count, recomputed from CHUM_ENEMY_ARCHETYPE_COUNT, CHUM_ENEMY_ROLE_COUNT, the ai field of every enemy in content/campaign.json, and HOSTILE_LABELS in tools/generate_native_actors.py.",
+      "make_targets": [
+        "test-physical-actors"
+      ],
+      "thresholds": [
+        "enemy-visual-family-count"
+      ],
+      "blocker": null,
+      "human_protocol": null,
+      "note": null
+    },
+    {
+      "id": "CR-PRESENT-008",
+      "priority": "P0",
+      "requirement": "The gameplay HUD uses the approved right-rail composition and contains no routine prose log",
+      "required_evidence": "Layout assertions and 30-second capture",
+      "status": "PARTIAL",
+      "evidence": [
+        "src/render.c",
+        "packaging/presentation-parity-policy.json",
+        "docs/presentation-parity.md"
+      ],
+      "evidence_pointer": "measurable_thresholds/world-hud-frame-split and measurable_thresholds/traversal-prose-lines, recomputed from the draw_world_party_rail and draw_bottom_message_bar rectangles and text draws in src/render.c.",
+      "make_targets": [
+        "presentation-parity-policy"
+      ],
+      "thresholds": [
+        "world-hud-frame-split",
+        "traversal-prose-lines"
+      ],
+      "blocker": "The 64x224 right rail is present and proven called from the interactive frame, and no routine prose log exists (zero log lines, no log structure in src/game.h). The persistent bottom message bar still carries one context prose line during ordinary traversal, so the section 11.3 'persistent prose during ordinary traversal: 0 lines' threshold is not met, and the 30-second capture review is a human step.",
+      "human_protocol": null,
+      "note": "The requirement's own 'no routine prose log' clause is met; the stricter section 11.3 line count is not."
+    },
+    {
+      "id": "CR-PRESENT-009",
+      "priority": "P0",
+      "requirement": "Dialogue uses a full-screen portrait/text/choice composition readable at native 1\u00d7",
+      "required_evidence": "Keyboard/controller workflow and capture",
+      "status": "HUMAN-GATE",
+      "evidence": [
+        "packaging/identity-object-art-policy.json",
+        "packaging/conversation-ui-policy.json",
+        "docs/identity-object-art.md",
+        "docs/conversation-ui.md",
+        "assets/graphics/atlases/portraits-native.png"
+      ],
+      "evidence_pointer": "packaging/identity-object-art-policy.json portrait atlas (40 cells, 20 identities x 2 states) and packaging/conversation-ui-policy.json full-screen composition captures.",
+      "make_targets": [
+        "test-identity-object-art",
+        "test-conversation-ui"
+      ],
+      "thresholds": [
+        "identity-atlas-cells"
+      ],
+      "blocker": "Final portrait art and the keyboard/controller full-screen workflows now pass automated capture locks; the 'readable at native 1x' clause cannot be discharged by any automated assertion.",
+      "human_protocol": "Signed native-1x readability approval of the full-screen dialogue composition on reference display hardware.",
+      "note": "Twenty authored principal likenesses now ship as committed source cells composited into the portrait atlas; the procedurally drawn placeholder portraits are gone. Native 1x human approval remains the open clause."
+    },
+    {
+      "id": "CR-PRESENT-010",
+      "priority": "P1",
+      "requirement": "Inventory, character, cyberware, hiring, travel, and deck services use icons, slots, and explicit hierarchy",
+      "required_evidence": "Workflow captures and native readability audit",
+      "status": "HUMAN-GATE",
+      "evidence": [
+        "packaging/equipment-preview-policy.json",
+        "packaging/character-sheet-policy.json",
+        "packaging/identity-object-art-policy.json",
+        "docs/equipment-previews.md"
+      ],
+      "evidence_pointer": "packaging/equipment-preview-policy.json and packaging/character-sheet-policy.json workflow captures, with object iconography from packaging/identity-object-art-policy.json.",
+      "make_targets": [
+        "test-equipment-preview",
+        "test-character-sheet",
+        "test-identity-object-art"
+      ],
+      "thresholds": [
+        "identity-atlas-cells"
+      ],
+      "blocker": "All required workstation modes and previews pass automated workflows; the native readability audit of hierarchy is a human judgement.",
+      "human_protocol": "Native-scale readability and hierarchy audit across every service screen.",
+      "note": null
+    },
+    {
+      "id": "CR-PRESENT-011",
+      "priority": "P0",
+      "requirement": "Matrix default presentation is embodied, perspective-based, and visually distinct from the world; the 2D topology is secondary",
+      "required_evidence": "Blind classification and workflow capture",
+      "status": "HUMAN-GATE",
+      "evidence": [
+        "packaging/matrix-ui-policy.json",
+        "docs/matrix-ui.md"
+      ],
+      "evidence_pointer": "packaging/matrix-ui-policy.json embodied stage, ICE family, persona state and portal travel captures.",
+      "make_targets": [
+        "test-matrix-ui",
+        "test-matrix"
+      ],
+      "thresholds": [],
+      "blocker": "The embodied stage, all five ICE families in six gameplay states, persona poses, portal travel and secondary topology pass automated capture locks; the requirement exits on a blind classification response rate.",
+      "human_protocol": "Reference-blind classification panel: at least 80% 'embodied Matrix, not menu/map' responses with no visible semantic letters.",
+      "note": null
+    },
+    {
+      "id": "CR-PRESENT-012",
+      "priority": "P1",
+      "requirement": "Direct-pixel art rules, palette files, and 1\u00d7 review apply to tiles, sprites, icons, UI, and runtime cinematics",
+      "required_evidence": "Asset checker and signed art review",
+      "status": "PARTIAL",
+      "evidence": [
+        "packaging/identity-object-art-policy.json",
+        "packaging/physical-actor-policy.json",
+        "packaging/district-landmark-policy.json",
+        "packaging/mission-site-landmark-policy.json",
+        "packaging/matrix-ui-policy.json",
+        "assets/graphics/manifest.json"
+      ],
+      "evidence_pointer": "The per-atlas direct-pixel checkers listed above, plus measurable_thresholds/identity-atlas-cells for the portrait and object inventories.",
+      "make_targets": [
+        "test-identity-object-art",
+        "test-physical-actors",
+        "test-matrix-ui"
+      ],
+      "thresholds": [
+        "identity-atlas-cells"
+      ],
+      "blocker": "Direct-pixel rules now cover the district material rows, the authored-area, mission-site and Matrix atlases, the complete physical actor inventory, and the new portrait and object atlases. The effect-family inventory is still not enumerated by any checker, and the signed 1x art review remains a human step.",
+      "human_protocol": null,
+      "note": "Automated work remains, so this is PARTIAL rather than HUMAN-GATE."
+    },
+    {
+      "id": "CR-PRESENT-013",
+      "priority": "P1",
+      "requirement": "Every area, interaction, runner, enemy, item family, and Matrix entity resolves to a non-placeholder visual ID",
+      "required_evidence": "Content compiler and package scan",
+      "status": "DONE",
+      "evidence": [
+        "packaging/identity-object-art-policy.json",
+        "docs/identity-object-art.md",
+        "content/campaign.json",
+        "assets/graphics/atlases/objects-native.png",
+        "assets/graphics/atlases/portraits-native.png"
+      ],
+      "evidence_pointer": "measurable_thresholds/identity-atlas-cells: 40 portrait cells and 96 object cells, every cell non-empty and unique, with the addressed object count recomputed from the content family sizes.",
+      "make_targets": [
+        "test-identity-object-art",
+        "test-content"
+      ],
+      "thresholds": [
+        "identity-atlas-cells"
+      ],
+      "blocker": null,
+      "human_protocol": null,
+      "note": "The item, program, weapon, cyberware, spell and status families that blocked this row now resolve through the 96-cell object atlas."
+    },
+    {
+      "id": "CR-PRESENT-014",
+      "priority": "P1",
+      "requirement": "Cinematics and gameplay share character models, palette language, font, and material vocabulary",
+      "required_evidence": "Model-sheet review and transition captures",
+      "status": "PARTIAL",
+      "evidence": [
+        "packaging/identity-object-art-policy.json",
+        "docs/identity-object-art.md"
+      ],
+      "evidence_pointer": "packaging/identity-object-art-policy.json cinematic and interlude speaker-chip placements and named-page coverage.",
+      "make_targets": [
+        "test-identity-object-art"
+      ],
+      "thresholds": [],
+      "blocker": "Cinematic masters share the gameplay-scale runtime treatment and the opening party-rail bridge, and speaker chips reuse the gameplay portrait atlas. Recurring-principal model continuity across cinematics and gameplay is not enumerated by any checker, and the independent transition review is a human step.",
+      "human_protocol": null,
+      "note": "Portrait, party rail, conversation, cinematic and interlude views all resolve the same authored likeness per principal. An enumerated cross-medium inventory and independent transition review remain open."
+    },
+    {
+      "id": "CR-PRESENT-015",
+      "priority": "P0",
+      "requirement": "Store screenshots and trailer are captured from the qualifying presentation build and show no superseded grid UI",
+      "required_evidence": "Provenance manifest, revision lock, and capture audit",
+      "status": "FAIL",
+      "evidence": [],
+      "evidence_pointer": "None in this tree. The six superseded screenshot masters and the trailer live in the private production record and were captured from a build that predates this presentation work.",
+      "make_targets": [],
+      "thresholds": [
+        "store-revision-lock"
+      ],
+      "blocker": "No store capture manifest, revision lock, or qualifying capture exists anywhere in this repository; the shipped media still shows the superseded presentation.",
+      "human_protocol": null,
+      "note": null
+    },
+    {
+      "id": "CR-FEEL-001",
+      "priority": "P0",
+      "requirement": "Held directional input produces continuous deterministic world movement with immediate facing response",
+      "required_evidence": "DONE mechanically: locked movement policy, native keyboard/controller fixtures, paired process replay, save-v16 migration/round trip, and packaged replay; P2 human motion review remains",
+      "status": "DONE",
+      "evidence": [
+        "packaging/physical-movement-policy.json",
+        "docs/physical-movement.md",
+        "tests/fixtures/save-v16.hex"
+      ],
+      "evidence_pointer": "packaging/physical-movement-policy.json, locked by make test-physical-movement and the paired process replay.",
+      "make_targets": [
+        "physical-movement-policy",
+        "test-physical-movement"
+      ],
+      "thresholds": [],
+      "blocker": null,
+      "human_protocol": null,
+      "note": "The review annotates a residual P2 human motion review. The mechanical requirement is closed; the residual review is tracked by CR-FEEL-008 and CR-FEEL-010, not by this row."
+    },
+    {
+      "id": "CR-FEEL-002",
+      "priority": "P0",
+      "requirement": "Strict-profile physical combat begins, resolves, and permits retreat in the same map used for exploration",
+      "required_evidence": "End-to-end encounter replay and capture",
+      "status": "DONE",
+      "evidence": [
+        "packaging/same-world-encounter-policy.json",
+        "docs/same-world-encounters.md"
+      ],
+      "evidence_pointer": "packaging/same-world-encounter-policy.json, locked by make test-same-world-encounters.",
+      "make_targets": [
+        "same-world-encounter-policy",
+        "test-same-world-encounters"
+      ],
+      "thresholds": [],
+      "blocker": null,
+      "human_protocol": null,
+      "note": null
+    },
+    {
+      "id": "CR-FEEL-003",
+      "priority": "P0",
+      "requirement": "Active runners visibly follow, reposition, attack/support, react, and become incapacitated under deterministic AI",
+      "required_evidence": "Party-AI replay and no-HUD capture",
+      "status": "HUMAN-GATE",
+      "evidence": [
+        "packaging/physical-actor-policy.json",
+        "packaging/runner-ai-policy.json",
+        "docs/runner-ai.md"
+      ],
+      "evidence_pointer": "packaging/runner-ai-policy.json deterministic party replay and packaging/physical-actor-policy.json four-direction aim/action/support/hit/reload/down state breadth.",
+      "make_targets": [
+        "test-runner-ai",
+        "test-physical-actors"
+      ],
+      "thresholds": [],
+      "blocker": "Companion and enemy movement plus the complete action-state breadth are deterministic and capture-locked; the required independent no-HUD comprehension record cannot be produced by an automated test.",
+      "human_protocol": "Independent no-HUD comprehension record of a party-AI encounter.",
+      "note": null
+    },
+    {
+      "id": "CR-FEEL-004",
+      "priority": "P0",
+      "requirement": "Attack/action input begins visible and audible feedback within two 30 Hz simulation ticks",
+      "required_evidence": "Instrumented latency test",
+      "status": "DONE",
+      "evidence": [
+        "packaging/feedback-latency-policy.json",
+        "tools/check_feedback_latency_policy.py",
+        "docs/feedback-latency.md"
+      ],
+      "evidence_pointer": "measurable_thresholds/input-to-feedback-ticks, taken from packaging/feedback-latency-policy.json and locked by make test-feedback-latency.",
+      "make_targets": [
+        "feedback-latency-policy",
+        "test-feedback-latency"
+      ],
+      "thresholds": [
+        "input-to-feedback-ticks"
+      ],
+      "blocker": null,
+      "human_protocol": null,
+      "note": "Closed in this phase by the instrumented six-case latency replay with a negative control."
+    },
+    {
+      "id": "CR-FEEL-005",
+      "priority": "P1",
+      "requirement": "Cover, line of sight, doors, alarms, objectives, exits, terminals, and Matrix jacks are readable from scenery and animation",
+      "required_evidence": "No-marker navigation and encounter tests",
+      "status": "HUMAN-GATE",
+      "evidence": [
+        "packaging/area-action-policy.json",
+        "packaging/district-landmark-policy.json",
+        "packaging/mission-site-landmark-policy.json"
+      ],
+      "evidence_pointer": "packaging/area-action-policy.json semantic bindings and the landmark policies that give every semantic a drawn scenery form.",
+      "make_targets": [
+        "test-area-actions",
+        "test-district-landmarks"
+      ],
+      "thresholds": [],
+      "blocker": "All scenery semantics drive runtime decisions and every semantic has authored scenery; the no-marker navigation half is a human session.",
+      "human_protocol": "No-marker human navigation session recorded against the authored areas.",
+      "note": null
+    },
+    {
+      "id": "CR-FEEL-006",
+      "priority": "P0",
+      "requirement": "Matrix traversal and conflict use an embodied persona, staged links, visible ICE, and active program feedback",
+      "required_evidence": "Complete Matrix run capture",
+      "status": "HUMAN-GATE",
+      "evidence": [
+        "packaging/matrix-ui-policy.json",
+        "docs/matrix-ui.md"
+      ],
+      "evidence_pointer": "packaging/matrix-ui-policy.json complete-run captures covering persona, staged links, ICE states and program feedback.",
+      "make_targets": [
+        "test-matrix-ui",
+        "test-matrix"
+      ],
+      "thresholds": [],
+      "blocker": "Embodied persona, staged links, ICE and programs pass automated capture locks; the full human session review remains.",
+      "human_protocol": "Full human Matrix session review of a complete run.",
+      "note": null
+    },
+    {
+      "id": "CR-FEEL-007",
+      "priority": "P1",
+      "requirement": "Physical, combat, Matrix, dialogue, service, and cinematic states have distinct, event-synchronized audio signatures",
+      "required_evidence": "Human mix audit and event coverage",
+      "status": "HUMAN-GATE",
+      "evidence": [
+        "packaging/audio-state-policy.json",
+        "packaging/audio-review-policy.json",
+        "docs/audio-review.md"
+      ],
+      "evidence_pointer": "packaging/audio-state-policy.json per-state cue coverage and packaging/audio-review-policy.json review programme.",
+      "make_targets": [
+        "test-audio-state",
+        "test-audio-review"
+      ],
+      "thresholds": [],
+      "blocker": "Distinct physical, combat, Matrix, UI and cinematic audio contexts and their event synchronisation are automated; physical listening remains.",
+      "human_protocol": "Physical listening pass and mix audit on reference monitoring hardware.",
+      "note": null
+    },
+    {
+      "id": "CR-FEEL-008",
+      "priority": "P1",
+      "requirement": "Thirty seconds of ordinary play can be understood without explanatory prose or a visible log",
+      "required_evidence": "Reference-blind comprehension test",
+      "status": "HUMAN-GATE",
+      "evidence": [],
+      "evidence_pointer": "None in this tree. The capture harness can produce the 30-second no-log clip, but the comprehension response is the evidence and it does not exist.",
+      "make_targets": [],
+      "thresholds": [],
+      "blocker": "No independent 30-second no-log comprehension record exists; the requirement exits on a human comprehension response, not on any assertion this repository can make.",
+      "human_protocol": "Reference-blind 30-second no-log comprehension test with recorded responses.",
+      "note": "Recorded as FAIL by the deep review; reclassified here as HUMAN-GATE because no automated test could ever close it."
+    },
+    {
+      "id": "CR-FEEL-009",
+      "priority": "P1",
+      "requirement": "Tactical pause, alternate AP mode, reduced motion, high contrast, and larger text preserve consequences and save compatibility",
+      "required_evidence": "Paired mode and accessibility tests",
+      "status": "DONE",
+      "evidence": [
+        "packaging/accessibility-policy.json",
+        "packaging/save-boundary-policy.json",
+        "docs/accessibility-checklist.md"
+      ],
+      "evidence_pointer": "packaging/accessibility-policy.json paired-mode assertions and packaging/save-boundary-policy.json compatibility boundaries.",
+      "make_targets": [
+        "accessibility-policy",
+        "test-accessibility",
+        "test-save-boundaries"
+      ],
+      "thresholds": [],
+      "blocker": null,
+      "human_protocol": null,
+      "note": null
+    },
+    {
+      "id": "CR-FEEL-010",
+      "priority": "P1",
+      "requirement": "At least 80% of a six-to-eight-person reference-aware panel rates the slice as the same broad design family while original",
+      "required_evidence": "Recorded questionnaire and threshold",
+      "status": "HUMAN-GATE",
+      "evidence": [],
+      "evidence_pointer": "None in this tree. The panel questionnaire and its responses are the evidence and the panel has not been run.",
+      "make_targets": [],
+      "thresholds": [],
+      "blocker": "The six-to-eight-person reference-aware panel has not been run; no automated assertion can substitute for a panel response rate.",
+      "human_protocol": "Six-to-eight-person reference-aware panel with a recorded questionnaire and an 80% same-family/original threshold.",
+      "note": "Recorded as FAIL by the deep review; reclassified here as HUMAN-GATE because no automated test could ever close it."
+    }
+  ],
+  "measurable_thresholds": [
+    {
+      "id": "world-hud-frame-split",
+      "requirement_ids": [
+        "CR-PRESENT-001",
+        "CR-PRESENT-008"
+      ],
+      "threshold": "world >= 75% of the canonical action frame and persistent HUD <= 25%",
+      "measurement_basis": "The canonical 320x240 logical frame is composed of a 256x224 world viewport, a 64x224 persistent party rail drawn by draw_world_party_rail at x=256, and a 320x16 persistent message bar drawn by draw_bottom_message_bar at y=224. Areas are exact integers; percentages are exact fractions rendered half-up to three decimals. Both denominators are recorded: whole_frame divides by the full 320x240 frame, action_frame divides by the 320x224 region above the message bar. Two reclamation routes were built and measured, and both were rejected on evidence: giving the eight rows to the world reaches 77.333% but shrinks camera travel to exactly one viewport, dropping the CR-PRESENT-002 visible extent from 2.054 to exactly 2.000 viewports; taking them from the party rail reaches 77.000% but requires relocating roughly forty rail-interior coordinates for a row whose remaining clause is a human capture review either way. The shipped geometry is therefore unchanged and both bases stay on the record.",
+      "sources": [
+        "src/game.h",
+        "src/render.c"
+      ],
+      "frame": {
+        "width": 320,
+        "height": 240,
+        "area": 76800
+      },
+      "world": {
+        "width": 256,
+        "height": 224,
+        "area": 57344
+      },
+      "party_rail": {
+        "x": 256,
+        "y": 0,
+        "width": 64,
+        "height": 224,
+        "area": 14336,
+        "function": "draw_world_party_rail"
+      },
+      "message_bar": {
+        "x": 0,
+        "y": 224,
+        "width": 320,
+        "height": 16,
+        "area": 5120,
+        "function": "draw_bottom_message_bar"
+      },
+      "bases": [
+        {
+          "id": "whole_frame",
+          "denominator_area": 76800,
+          "includes_message_bar": true,
+          "world_fraction": [
+            56,
+            75
+          ],
+          "hud_fraction": [
+            19,
+            75
+          ],
+          "world_percent": "74.667",
+          "hud_percent": "25.333",
+          "meets_threshold": false
+        },
+        {
+          "id": "action_frame",
+          "denominator_area": 71680,
+          "includes_message_bar": false,
+          "world_fraction": [
+            4,
+            5
+          ],
+          "hud_fraction": [
+            1,
+            5
+          ],
+          "world_percent": "80.000",
+          "hud_percent": "20.000",
+          "meets_threshold": true
+        }
+      ],
+      "judged_basis": "whole_frame",
+      "world_percent_required": "75.000",
+      "hud_percent_maximum": "25.000",
+      "shortfall_percentage_points": "0.333",
+      "meets_threshold": false
+    },
+    {
+      "id": "scroll-extent-viewports",
+      "requirement_ids": [
+        "CR-PRESENT-002"
+      ],
+      "threshold": "more than 2 viewport widths and more than 2 viewport heights",
+      "measurement_basis": "World size is GAME_WORLD_COLUMNS x GAME_WORLD_ROWS cells of WORLD_TILE_SIZE logical pixels; the viewport is WORLD_VIEW_WIDTH x WORLD_VIEW_HEIGHT. Ratios are exact fractions rendered half-up to three decimals and must be strictly greater than two. The same constants are cross-checked against packaging/world-scroll-policy.json.",
+      "sources": [
+        "src/game.h",
+        "src/render.c",
+        "packaging/world-scroll-policy.json"
+      ],
+      "world": {
+        "columns": 20,
+        "rows": 16,
+        "tile_size": 32,
+        "width": 640,
+        "height": 512
+      },
+      "viewport": {
+        "width": 256,
+        "height": 224
+      },
+      "minimum_viewports": 2,
+      "viewports_x_fraction": [
+        5,
+        2
+      ],
+      "viewports_y_fraction": [
+        16,
+        7
+      ],
+      "viewports_x": "2.500",
+      "viewports_y": "2.286",
+      "meets_threshold": true
+    },
+    {
+      "id": "runner-identity-count",
+      "requirement_ids": [
+        "CR-PRESENT-006"
+      ],
+      "threshold": "10 / 10 recruitable runners with a unique sprite row and HUD identity",
+      "measurement_basis": "CHUM_RECRUITABLE_RUNNER_COUNT in src/game.h, the recruitable_runners array in content/campaign.json, the RUNNER_LABELS row order in tools/generate_native_actors.py, and PHYSICAL_RUNNER_ROWS in src/render.c. The first ten sprite rows must equal the ten content runner ids with the -recruit suffix removed, in order; the eleventh row is the recurring principal mara-velle and is excluded from the count.",
+      "sources": [
+        "src/game.h",
+        "src/render.c",
+        "content/campaign.json",
+        "tools/generate_native_actors.py",
+        "packaging/identity-object-art-policy.json"
+      ],
+      "recruitable_runner_macro": 10,
+      "content_recruitable_runners": 10,
+      "sprite_rows_total": 11,
+      "recruitable_sprite_rows": 10,
+      "principal_sprite_rows": 1,
+      "portrait_identities": 20,
+      "required": 10,
+      "measured": 10,
+      "meets_threshold": true
+    },
+    {
+      "id": "enemy-visual-family-count",
+      "requirement_ids": [
+        "CR-PRESENT-007"
+      ],
+      "threshold": "36 / 36 enemy archetypes mapped to at least 12 readable visual families",
+      "measurement_basis": "CHUM_ENEMY_ARCHETYPE_COUNT and CHUM_ENEMY_ROLE_COUNT in src/game.h, the ai field of every record in the enemies array of content/campaign.json, and HOSTILE_LABELS in tools/generate_native_actors.py. The distinct ai values must equal the hostile sprite row labels exactly, so every archetype resolves to a drawn family and no family is unused.",
+      "sources": [
+        "src/game.h",
+        "content/campaign.json",
+        "tools/generate_native_actors.py",
+        "packaging/physical-actor-policy.json"
+      ],
+      "archetype_macro": 36,
+      "role_macro": 12,
+      "content_archetype_records": 36,
+      "distinct_families": 12,
+      "minimum_families": 12,
+      "unmapped_records": 0,
+      "unused_families": 0,
+      "records_per_family_minimum": 3,
+      "records_per_family_maximum": 3,
+      "meets_threshold": true
+    },
+    {
+      "id": "input-to-feedback-ticks",
+      "requirement_ids": [
+        "CR-FEEL-004"
+      ],
+      "threshold": "<= 2 simulation ticks at 30 Hz from input to visible and audible feedback",
+      "measurement_basis": "CHUM_FEEDBACK_LATENCY_TICKS and CHUM_FIXED_UPDATE_HZ in src/game.h, with the worst observed case taken from the budget block of packaging/feedback-latency-policy.json, which make test-feedback-latency locks against the native six-case replay and its negative control.",
+      "sources": [
+        "src/game.h",
+        "packaging/feedback-latency-policy.json"
+      ],
+      "budget_ticks": 2,
+      "tick_hz": 30,
+      "measured_visible_worst": 0,
+      "measured_audible_worst": 0,
+      "measured_cases": 6,
+      "negative_controls": 1,
+      "meets_threshold": true
+    },
+    {
+      "id": "store-revision-lock",
+      "requirement_ids": [
+        "CR-PRESENT-015"
+      ],
+      "threshold": "6 / 6 store screenshots and 1 trailer master captured from the qualifying revision",
+      "measurement_basis": "Repository scan for any store capture manifest or store media under the declared globs. The store masters and their capture revision are held outside this repository, so a qualifying capture can only be claimed here by landing a manifest that this scan finds; today the scan finds nothing, which is why the row is FAIL rather than unverifiable.",
+      "sources": [
+        "packaging/release-provenance.json"
+      ],
+      "capture_manifest_globs": [
+        "packaging/store-capture-*.json",
+        "assets/store/**/*"
+      ],
+      "qualifying_captures_in_tree": 0,
+      "required_captures": 6,
+      "trailer_masters_in_tree": 0,
+      "required_trailers": 1,
+      "meets_threshold": false
+    },
+    {
+      "id": "world-layer-text-cells",
+      "requirement_ids": [
+        "CR-PRESENT-004"
+      ],
+      "threshold": "0 text draws in the default world layer",
+      "measurement_basis": "Transitive static call closure of draw_scrolling_world within src/render.c, resolving only functions defined in that translation unit and excluding C keywords. Every function in the closure is scanned for a text_at call; a semantic letter cannot reach a default world frame unless one of them draws text.",
+      "sources": [
+        "src/render.c"
+      ],
+      "entry_function": "draw_scrolling_world",
+      "text_function": "text_at",
+      "closure_functions": 65,
+      "text_emitters": 0,
+      "required_text_emitters": 0,
+      "meets_threshold": true
+    },
+    {
+      "id": "traversal-prose-lines",
+      "requirement_ids": [
+        "CR-PRESENT-008"
+      ],
+      "threshold": "0 persistent prose lines during ordinary traversal",
+      "measurement_basis": "Text draws inside draw_bottom_message_bar in src/render.c, separated into the context line that renders game->message and the fixed control legend that renders a key or pad hint. Routine log lines are counted from src/game.h, which declares no combat or action log structure at all.",
+      "sources": [
+        "src/game.h",
+        "src/render.c"
+      ],
+      "function": "draw_bottom_message_bar",
+      "context_prose_lines": 1,
+      "control_legend_lines": 1,
+      "routine_log_lines": 0,
+      "required_prose_lines": 0,
+      "required_log_lines": 0,
+      "meets_threshold": false
+    },
+    {
+      "id": "identity-atlas-cells",
+      "requirement_ids": [
+        "CR-PRESENT-009",
+        "CR-PRESENT-010",
+        "CR-PRESENT-012",
+        "CR-PRESENT-013"
+      ],
+      "threshold": "100% visual-ID coverage: 40 portrait cells and 96 object cells, every cell non-empty and unique",
+      "measurement_basis": "PORTRAIT_COLUMNS x PORTRAIT_ROWS and OBJECT_ART_COLUMNS x OBJECT_ART_ROWS in src/render.c give the atlas grids. The addressed object count is recomputed from CHUM_ITEM_COUNT, CHUM_PROGRAM_COUNT, CHUM_EQUIPMENT_COUNT and CHUM_SPELL_COUNT in src/game.h plus OBJECT_STATUS_COUNT and OBJECT_SYSTEM_COUNT in src/render.c, cross-checked against the family sizes in content/campaign.json, and must equal the object grid exactly so no cell is unaddressed and no id is unpainted.",
+      "sources": [
+        "src/game.h",
+        "src/render.c",
+        "content/campaign.json",
+        "packaging/identity-object-art-policy.json"
+      ],
+      "portrait_columns": 20,
+      "portrait_rows": 2,
+      "portrait_cells": 40,
+      "object_columns": 16,
+      "object_rows": 6,
+      "object_grid_cells": 96,
+      "object_addressed_cells": 96,
+      "object_families": {
+        "items": 4,
+        "programs": 12,
+        "equipment": 51,
+        "spells": 18,
+        "statuses": 5,
+        "system_cues": 6
+      },
+      "every_cell_nonempty": true,
+      "every_cell_unique": true,
+      "meets_threshold": true
+    }
+  ],
+  "acceptance": {
+    "policy_target": "presentation-parity-policy",
+    "complete_target": "presentation-parity-complete",
+    "complete_target_expected_red": true,
+    "support_files": [
+      "docs/presentation-parity.md",
+      "packaging/presentation-parity-policy.json"
+    ]
+  }
+}

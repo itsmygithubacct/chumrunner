@@ -2,28 +2,26 @@
 
 Chumrunner conversations keep authored choice consequences and presentation
 under the `CR-DIALOG-005` acceptance contract. Every conversation identifies
-its speaker in text. Four conversations also use the shipped portrait atlas;
-the other eight pair the speaker label with a deterministic, speaker-specific
-dossier likeness. Distinct hair, clothing, face, and equipment geometry keeps
-those speakers recognizable without leaving an empty portrait reservation.
+its speaker in text and uses a native-resolution portrait with a neutral or
+high-stakes expression. Distinct hair, clothing, face, and equipment geometry
+keeps recurring speakers recognizable across the full campaign.
 
 ## Identity and full-screen layout
 
-`assets/graphics/atlases/portraits.png` is a 4×2 atlas of 444×444 cells. The
-opening Mara Velle briefing uses the neutral Mara cell. Her later Finch
-briefing, Patch's swarm plan, and Cipher's release-graph decision use their
-high-stakes cells. Rook's cells remain available to later authored
-conversations. The renderer loads the atlas through the graphics manifest and
-keeps portrait loading optional at runtime; the visible speaker label is
-always present.
+`assets/graphics/atlases/portraits-native.png` is a 20×2 atlas of 80×80
+cells. Its first ten columns cover every recruitable runner and its next ten
+cover Mara Velle, Sera Voss, Anja Lo, Doctor Pale, Edda Moss, Morrow Finch,
+Darrow Senn, Uncle Static, Nix Bell, and Choir Nine. The first row is neutral;
+the second is high-stakes. The renderer loads the atlas through the graphics
+manifest as a mandatory runtime asset, while the visible speaker label remains
+present for redundant identification.
 
 The canonical presentation is a 320×240 full-screen mode. The world backdrop is not rendered,
 so exploration art, the party rail, and routine log text cannot compete with
 the decision. Its fixed hierarchy is:
 
 - a 24-pixel mode/name header;
-- an 80×80 portrait well, using reviewed art or a speaker-specific dossier
-  likeness rather than an empty reservation;
+- an 80×80 portrait well using the speaker's authored identity cell;
 - an identity and location field;
 - a two-line prompt panel;
 - four full-width response rows; and
@@ -39,8 +37,8 @@ The dialogue screen shows, without depending on color:
   conversations.
 
 The screen is locked at the 320×240 logical layout and is captured at both
-640×400 and 960×540. Portrait-bearing and dossier-likeness layouts use the
-same choice area, so neither changes choice semantics.
+640×400 and 960×540. Every identity uses the same choice area, so portrait
+selection never changes choice semantics.
 
 ## Advance, shortcuts, and interruption
 
@@ -72,15 +70,15 @@ Run:
 make test-conversation-ui
 ```
 
-The native replay covers all twelve speaker records, four portrait mappings,
-eight label fallbacks, all four text speeds, eight reveal gates, keyboard and
+The native replay covers all twelve speaker records and portrait mappings,
+with no label-only fallbacks, all four text speeds, eight reveal gates, keyboard and
 controller interruption, durable history, and three deterministic captures:
 
 | Capture | Size | Device | CRC-32 |
 |---|---:|---|---|
-| `conversation-reveal-keyboard` | 640×400 | keyboard | `5df170a5` |
-| `conversation-ready-controller` | 960×540 | controller | `e1432790` |
-| `conversation-fallback-keyboard` | 640×400 | keyboard | `9cc0b2a9` |
+| `conversation-reveal-keyboard` | 640×400 | keyboard | `047674b4` |
+| `conversation-ready-controller` | 960×540 | controller | `fa1f8f7b` |
+| `conversation-principal-keyboard` | 640×400 | keyboard | `6a9a2a79` |
 
 The policy in `packaging/conversation-ui-policy.json` locks these counts,
 mappings, controls, dimensions, and hashes. The checker also replays the
@@ -92,8 +90,8 @@ packaged executable from the release archive.
    `REVEAL` state, `FAST`, and `H0/12`.
 2. Inspect the controller capture for Cipher's high-stakes portrait, the full
    prompt, selected third choice, `PICK`, `INSTANT`, and `H1/12`.
-3. Inspect the fallback capture for Doctor Pale's speaker label, complete
-   prompt, readable choices, and no empty portrait reservation.
+3. Inspect the principal capture for Doctor Pale's high-stakes portrait,
+   complete prompt, readable choices, and stable identity treatment.
 4. At each non-instant speed, try Enter, a number shortcut, Y/N, controller
    confirm, and a command-strip choice. Each first activation must reveal only.
 5. Interrupt once with Escape and once with controller cancel, then reopen the

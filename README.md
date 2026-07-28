@@ -334,10 +334,11 @@ distinguishable without using color as the only signal.
 
 Every authored conversation now owns the 320×240 full-screen frame; the world
 backdrop, party rail, and routine status log do not compete with the speaker.
-Mara Velle, Patch, and Cipher use reviewed 80×80 dialogue portrait cells,
-while the remaining speakers use a deliberate voice-ID silhouette anchored by
-the always-visible speaker label. Two compact prompt lines sit above as many
-as four full-width response rows. The footer explicitly switches from
+All twelve conversations use reviewed 80×80 cells from a native portrait
+sheet covering every recruitable runner and ten recurring principals in
+neutral and high-stakes states. The always-visible speaker label provides a
+second identity channel. Two compact prompt lines sit above as many as four
+full-width response rows. The footer explicitly switches from
 `REVEAL` to `PICK`, shows the active text speed, and displays the durable
 choice count as `Hn/12`. At non-instant speeds, Enter/Space, 1–4, Y/N,
 controller confirm, and controller command choices all reveal unfinished text
@@ -346,6 +347,59 @@ conversation without changing its history, so the unsettled contact can be
 used again. Run `make test-conversation-ui` for the keyboard/controller
 workflows and locked small-window captures documented in
 `docs/conversation-ui.md`.
+
+### Native identity and object art
+
+Two final-resolution sheets close the recurring-character and named-object
+inventories. The 40 portrait cells cover ten runners and ten principals in
+two emotional states, composited from twenty authored likenesses committed
+under `assets/graphics/source/portraits/`; the neutral row is the authored
+cell and the high-stakes row grades that cell's own palette, so both rows
+are the same person. Rook, Cipher, Patch, and Mara Velle follow their
+story-bible visual anchors. The palette ceiling is enforced per cell,
+because twenty different people cannot share one thirty-two colour
+palette; the 96 object cells cover all four items, twelve
+programs, 51 equipment records, eighteen spells, five conditions, and six
+system cues. Stable content indexes drive the party rail, inventory, vendor,
+services, Matrix, encounter, conversation, cinematic, and interlude views.
+Run `make test-identity-object-art` for atlas byte checks, palette and cell
+coverage, eight locked renderer captures, paired process replay, and packaged
+replay. The complete mapping and 1× review checklist are in
+`docs/identity-object-art.md`.
+
+### Scrolling extent and response latency
+
+Every authored area is 20x16 tiles of 32 logical pixels, so the world is
+640x512 against the 256x224 playfield: 2.50 viewport widths and 2.29 viewport
+heights. Rows 11 through 15 are an authored south band of district material
+and water that extends each place without changing the walkable playfield,
+any authored coordinate, or the encounter arena. The camera clamps to the
+world on both axes and lands on whole logical pixels, so integer scaling
+never puts the world on a half pixel. `make test-world-scroll` walks a
+deterministic five-stop camera route through the real renderer accessor and
+checks measured extent, travel, clamping, and whole-pixel origins, including
+a subcell diagonal stop that would expose a missing floor; the contract is in
+`docs/world-scroll.md`.
+
+Committed attack and action input begins visible and audible feedback inside
+two 30 Hz updates. `make test-feedback-latency` measures both axes across
+keyboard and controller at all three battle speeds from a drained, quiet
+baseline, and carries a negative control in which a rejected action must
+produce no feedback at all, so a zero-tick reading cannot come from an
+instrument that observes nothing. `docs/feedback-latency.md` records what the
+binary enforces and what the policy pins.
+
+Presentation and feel parity is tracked separately from the systemic profile.
+`packaging/presentation-parity-policy.json` is the machine-readable ledger for
+the fifteen `CR-PRESENT-*` and ten `CR-FEEL-*` rows, with a four-word status
+vocabulary (`DONE`, `PARTIAL`, `HUMAN-GATE`, `FAIL`) so rows that exit on a
+human protocol are not confused with rows that need more code. Nine section
+11.3 thresholds are recomputed from source constants and content on every run
+rather than restated, including the canonical frame split on both its
+whole-frame and action-frame bases. Run `make presentation-parity-policy` for
+the ledger and open-row report; `make presentation-parity-complete` is
+expected to exit non-zero until every row is `DONE`. The ledger and what
+remains outside automation are explained in `docs/presentation-parity.md`.
 
 All authored story text and presentation strings are indexed in the committed
 `locales/en-US.json` catalog. Variable-bearing labels and one/other record
@@ -637,7 +691,7 @@ The finale replay covers all four TIDEGLASS settlements and proves that each
 route reaches its intended epilogue, including the loyalty- and prior-choice
 gates on the hopeful ending.
 The conversation-presentation replay separately checks all twelve speaker
-labels, four portrait mappings, eight label fallbacks, four text speeds,
+labels and portrait mappings, zero label-only fallbacks, four text speeds,
 reveal-before-choice across every shortcut family, interruption on both input
 devices, visible history, and three small-window captures.
 Together these routes check
@@ -930,7 +984,8 @@ physical review.
 `assets/graphics/` contains original pixel-art sheets for crew, enemies,
 high-resolution environment concepts, a final-resolution eight-district
 material atlas, a final-resolution physical-world landmark atlas, a
-final-resolution Matrix atlas, inventory/effects, dialogue portraits,
+final-resolution Matrix atlas, 96 native inventory/effect cells, 40 native
+dialogue/principal portrait cells,
 interface components, and four encounter backdrops. Generated
 masters remain under `source/`;
 chroma-cleaned, grid-exact runtime sheets live under `atlases/`. Each backdrop
@@ -971,9 +1026,8 @@ and a persistent operator/program rail. Eight native node monuments, five ICE
 families, and two persona poses are drawn from exact 48x64 cells rather than
 being resized into the stage.
 Dialogue owns the complete 320×240 frame with a portrait-led identity block;
-speakers without an authored portrait receive a deterministic
-speaker-specific dossier likeness rather than a generic placeholder. Its
-prompt panel, response rows, and compact footer preserve the same choice
+all twelve speakers resolve through the native 20-identity portrait sheet.
+Its prompt panel, response rows, and compact footer preserve the same choice
 layout. Character and economy modes
 use the same full-frame visual language with purpose-built runner, loadout,
 store, service, and terminal identities. Brine Ward, Sump Gardens, Cinder
@@ -983,6 +1037,8 @@ native cinematic player converts every story plate into a deterministic
 320x180, 32-color runtime image before adding authored caption pages and
 nearest-neighbor camera motion. An eighteen-tick entry bridge retracts the
 live party rail into the story frame; reduced-motion mode omits that bridge.
+Mapped story speakers also use a small portrait chip in the illustration area,
+preserving the caption panel's full text width.
 The player also supports delayed skip, save/resume, journal replay, and a
 readable missing-illustration fallback. World movement keeps each runner
 foot-anchored;

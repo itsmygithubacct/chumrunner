@@ -9,6 +9,7 @@
 
 #include <errno.h>
 #include <inttypes.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -2448,35 +2449,35 @@ static int district_landmarks_test(const char *path)
         {12, 5}, {14, 5}, {12, 5}, {14, 5}
     };
     static const uint32_t expected[57] = {
-        UINT32_C(0x0177e9f0), UINT32_C(0xb98971d3),
-        UINT32_C(0x06957241), UINT32_C(0x313de39f),
-        UINT32_C(0x7d93f9f8), UINT32_C(0x35993f41),
-        UINT32_C(0x506dd5ab), UINT32_C(0x5553d058),
-        UINT32_C(0x3e88cdb5), UINT32_C(0x26b5cf3a),
-        UINT32_C(0xb19b4917), UINT32_C(0x48efca77),
-        UINT32_C(0x1112e4a4), UINT32_C(0xe7986785),
-        UINT32_C(0x0db5cb3b), UINT32_C(0x4ab8677e),
-        UINT32_C(0xa48b0026), UINT32_C(0x431b51d9),
-        UINT32_C(0x0e681aff), UINT32_C(0x6dc798bf),
-        UINT32_C(0x572082ce), UINT32_C(0xd7f990e1),
-        UINT32_C(0xb7859d0a), UINT32_C(0x233b0681),
-        UINT32_C(0xec08ef34), UINT32_C(0xede6ed3e),
-        UINT32_C(0xd9364130), UINT32_C(0x663ca610),
-        UINT32_C(0x00c2dc87), UINT32_C(0x2d8c2e8e),
-        UINT32_C(0xf56f5c10), UINT32_C(0xda5b7bd6),
-        UINT32_C(0x24793b81), UINT32_C(0xfcdfae4c),
-        UINT32_C(0x0ce1264c), UINT32_C(0x58b18541),
-        UINT32_C(0xaa28c860), UINT32_C(0x537ae24a),
-        UINT32_C(0x11ec233e), UINT32_C(0xabebcdf2),
-        UINT32_C(0xf8ba3317), UINT32_C(0x5b57beb6),
-        UINT32_C(0x16e31ebc), UINT32_C(0x509e5cfd),
-        UINT32_C(0xd18971c5), UINT32_C(0x94889e56),
-        UINT32_C(0x92681a99), UINT32_C(0x6dd2ff50),
-        UINT32_C(0xd8cf6eca), UINT32_C(0x51a6f53d),
-        UINT32_C(0x965cbee6), UINT32_C(0x64dc869d),
-        UINT32_C(0x7f2c5dea), UINT32_C(0x4fc8e32d),
-        UINT32_C(0xbc3e6183), UINT32_C(0xddbcd97a),
-        UINT32_C(0xb98971d3)
+        UINT32_C(0x69092e0d), UINT32_C(0xcf7fe2b5),
+        UINT32_C(0xe71a34ce), UINT32_C(0x38960a24),
+        UINT32_C(0xbf7f05c3), UINT32_C(0xc9d23798),
+        UINT32_C(0x568bd8e1), UINT32_C(0x071ce762),
+        UINT32_C(0x82681514), UINT32_C(0x9a55179b),
+        UINT32_C(0x0d7b91b6), UINT32_C(0xf40f12d6),
+        UINT32_C(0xadf23c05), UINT32_C(0x5b78bf24),
+        UINT32_C(0xb155139a), UINT32_C(0xf658bfdf),
+        UINT32_C(0x186bd887), UINT32_C(0xfffb8978),
+        UINT32_C(0xb288c25e), UINT32_C(0xd127401e),
+        UINT32_C(0xebc05a6f), UINT32_C(0x6b194840),
+        UINT32_C(0x0b6545ab), UINT32_C(0x9fdbde20),
+        UINT32_C(0x50e83795), UINT32_C(0x5106359f),
+        UINT32_C(0x65d69991), UINT32_C(0xdadc7eb1),
+        UINT32_C(0xbc220426), UINT32_C(0x916cf62f),
+        UINT32_C(0x2bc6f9f0), UINT32_C(0x64ae97b1),
+        UINT32_C(0xf889a50e), UINT32_C(0xd4b12db9),
+        UINT32_C(0x55c19765), UINT32_C(0x282bbf3e),
+        UINT32_C(0x9694d0e4), UINT32_C(0xfb487ca2),
+        UINT32_C(0x51892c21), UINT32_C(0xa206d581),
+        UINT32_C(0x925dd075), UINT32_C(0x23edd70d),
+        UINT32_C(0x6986331f), UINT32_C(0x619f09de),
+        UINT32_C(0xf2d098e3), UINT32_C(0xfb191254),
+        UINT32_C(0x3a2298ff), UINT32_C(0xd54de99b),
+        UINT32_C(0x3d280432), UINT32_C(0xc1169a53),
+        UINT32_C(0x9ebcd63e), UINT32_C(0x510f06ab),
+        UINT32_C(0xc3cc854b), UINT32_C(0xf3283b8c),
+        UINT32_C(0x00deb922), UINT32_C(0x615c01db),
+        UINT32_C(0xcf7fe2b5)
     };
     ki_td_soft_renderer renderer = {0};
     uint32_t hashes[57] = {0};
@@ -2743,32 +2744,32 @@ static int mission_sites_test(const char *path)
         "objective", "security", "extraction"
     };
     static const uint32_t expected[52] = {
-        UINT32_C(0x2e4a3aeb), UINT32_C(0xe2f6475c),
-        UINT32_C(0x25e57bd6), UINT32_C(0x8d0ed700),
-        UINT32_C(0xf6e1ab6a), UINT32_C(0x60b6ad37),
-        UINT32_C(0x6c7fb754), UINT32_C(0xdbddefdd),
-        UINT32_C(0x0bc4d52f), UINT32_C(0x42ec85eb),
-        UINT32_C(0x8f73fbb2), UINT32_C(0x6b4d2a4c),
-        UINT32_C(0x71838f5a), UINT32_C(0x56a58e5a),
-        UINT32_C(0xc8504596), UINT32_C(0xccf4227b),
-        UINT32_C(0xf47d8bb7), UINT32_C(0xe0c2ca01),
-        UINT32_C(0xeab26c98), UINT32_C(0xbc301b7a),
-        UINT32_C(0xb88a382f), UINT32_C(0x2d3d7c73),
-        UINT32_C(0xbfdf4017), UINT32_C(0x45ad9d16),
-        UINT32_C(0x54e012ab), UINT32_C(0x65f6659d),
-        UINT32_C(0xe522e546), UINT32_C(0xfbe8f75f),
-        UINT32_C(0x91d488b7), UINT32_C(0xc97de90b),
-        UINT32_C(0x0ede4069), UINT32_C(0x23cdcece),
-        UINT32_C(0x97ecd372), UINT32_C(0x286668b0),
-        UINT32_C(0x2219f1f5), UINT32_C(0x26560650),
-        UINT32_C(0xaaabd367), UINT32_C(0xb504b9ed),
-        UINT32_C(0x8ec81eb9), UINT32_C(0x05fb15f8),
-        UINT32_C(0xff2a8c79), UINT32_C(0xa7dd14e0),
-        UINT32_C(0xefe4cdf7), UINT32_C(0x510b4005),
-        UINT32_C(0x314b58ea), UINT32_C(0x9836b010),
-        UINT32_C(0xe5ad5888), UINT32_C(0xb91c05fa),
-        UINT32_C(0x6dfc7921), UINT32_C(0xab2b605e),
-        UINT32_C(0x0f7fae9a), UINT32_C(0x7096fe0b)
+        UINT32_C(0x2faf33e4), UINT32_C(0xba835f5d),
+        UINT32_C(0x274d8b57), UINT32_C(0xea64651e),
+        UINT32_C(0xdbc9ab17), UINT32_C(0xedef44de),
+        UINT32_C(0x13e1bf0b), UINT32_C(0xf02b78f7),
+        UINT32_C(0x096c25ae), UINT32_C(0x1698bfe8),
+        UINT32_C(0x573f8439), UINT32_C(0xde1cedc2),
+        UINT32_C(0x8d49c438), UINT32_C(0x5791ab55),
+        UINT32_C(0x349a0ef4), UINT32_C(0x5b69eec9),
+        UINT32_C(0xd50b02cb), UINT32_C(0x68fab694),
+        UINT32_C(0x339b90da), UINT32_C(0x5d4644b9),
+        UINT32_C(0xf5070c44), UINT32_C(0xd5d1d421),
+        UINT32_C(0x838701af), UINT32_C(0x5528cf27),
+        UINT32_C(0xaa013315), UINT32_C(0xb0dd3336),
+        UINT32_C(0xec46af79), UINT32_C(0x681f18a4),
+        UINT32_C(0xebb7e8b9), UINT32_C(0x9db34ccf),
+        UINT32_C(0x47e3226a), UINT32_C(0x9d88244c),
+        UINT32_C(0xc32276b6), UINT32_C(0xbb91874b),
+        UINT32_C(0x587a91fb), UINT32_C(0x7298a394),
+        UINT32_C(0x71aa7ae0), UINT32_C(0x34fd5b72),
+        UINT32_C(0xd56bc587), UINT32_C(0xbc9b66db),
+        UINT32_C(0x9e16d51d), UINT32_C(0x33328b71),
+        UINT32_C(0x94050618), UINT32_C(0x92434a78),
+        UINT32_C(0xcceeee5a), UINT32_C(0x76f41412),
+        UINT32_C(0xb21892a2), UINT32_C(0xc2af1cea),
+        UINT32_C(0xd11ca180), UINT32_C(0x17cbb8ff),
+        UINT32_C(0x2141e59b), UINT32_C(0xd7cd1577)
     };
     ki_td_soft_renderer renderer = {0};
     uint32_t hashes[52] = {0};
@@ -4244,6 +4245,591 @@ static bool same_world_encounter_input_selftest(
 failure:
     game_input_shutdown(&input);
     return false;
+}
+
+typedef struct feedback_latency_report {
+    int cases;
+    int devices;
+    int battle_speeds;
+    int visible_worst;
+    int audible_worst;
+    int budget;
+    int controls;
+} feedback_latency_report;
+
+static bool feedback_latency_visible(const game_state *game)
+{
+    return game->standard_attack_ticks > 0 || game->flash_ticks > 0 ||
+           game->special_feedback.ticks > 0;
+}
+
+/*
+ * Encounter entry arms its own presentation state. Every measurement must
+ * start from a quiet frame, otherwise a zero-tick reading would prove
+ * nothing about the action under test. The drain stays inside the first
+ * 24-update hostile window so no hostile phase can re-arm feedback.
+ */
+static bool feedback_latency_drain(game_state *game)
+{
+    int tick;
+
+    for (tick = 0; tick < 23; ++tick) {
+        if (!feedback_latency_visible(game)) return true;
+        game_update(game);
+    }
+    return !feedback_latency_visible(game);
+}
+
+static int feedback_latency_audio_events(const game_audio *audio)
+{
+    int total = 0;
+    int bus;
+
+    for (bus = 0; bus < KILIX_GAME_AUDIO_BUS_COUNT; ++bus)
+        total += audio->trace.bus_events[bus];
+    return total;
+}
+
+/*
+ * CR-FEEL-004 instrument. Drives one committed attack through the real
+ * semantic input boundary and measures how many fixed 30 Hz updates pass
+ * before the renderer-visible state and the audio bus both carry the
+ * response. The audio runtime is intentionally left zero-initialised so
+ * the enqueue path is observed without a WAV bank; game_audio_play still
+ * records the bus event before the mixer call.
+ */
+static bool feedback_latency_case(
+    bool controller, game_battle_speed speed,
+    int *visible_ticks, int *audible_ticks)
+{
+    game_input input;
+    game_state game;
+    game_audio audio;
+    kittyin_action_event actions[GAME_INPUT_EVENT_CAPACITY];
+    kittykb_event key = {0};
+    kittyin_gamepad_event gamepad = {0};
+    size_t count;
+    int baseline;
+    int tick;
+    int visible = -1;
+    int audible = -1;
+
+    memset(&audio, 0, sizeof audio);
+    if (!game_input_init(&input)) return false;
+    if (!setup_input_encounter(&game)) goto failure;
+    game.accessibility_tactical_assist = GAME_TACTICAL_ASSIST_QUICK;
+    game.accessibility_battle_speed = speed;
+    /* game_begin_encounter restores the full AP budget, so the measured
+       action is never confounded by an AP-exhaustion hostile phase. */
+    if (!feedback_latency_drain(&game)) goto failure;
+    baseline = feedback_latency_audio_events(&audio);
+    game.input_prompt_device =
+        controller ? GAME_PROMPT_KEYBOARD : GAME_PROMPT_CONTROLLER;
+    if (controller) {
+        gamepad.kind = KITTYIN_GAMEPAD_CONNECTED;
+        gamepad.gamepad = 0u;
+        (void)kittyin_action_map_gamepad(
+            &input.actions, &gamepad,
+            actions, GAME_INPUT_EVENT_CAPACITY);
+        gamepad.kind = KITTYIN_GAMEPAD_BUTTON;
+        gamepad.control = 0u;
+        gamepad.value = 1;
+        count = kittyin_action_map_gamepad(
+            &input.actions, &gamepad,
+            actions, GAME_INPUT_EVENT_CAPACITY);
+    } else {
+        key.key = KITTYKB_KEY_ENTER;
+        key.shifted_key = KITTYKB_KEY_ENTER;
+        key.base_layout_key = KITTYKB_KEY_ENTER;
+        key.action = KITTYKB_ACTION_PRESS;
+        count = game_input_key(
+            &input, &key, actions, GAME_INPUT_EVENT_CAPACITY);
+    }
+    if (count != 1u) goto failure;
+    handle_input_actions(
+        &input, actions, count, &game, &audio, NULL, false);
+    if (game.input_prompt_device !=
+        (controller ? GAME_PROMPT_CONTROLLER : GAME_PROMPT_KEYBOARD))
+        goto failure;
+    for (tick = 0;
+         tick <= CHUM_FEEDBACK_LATENCY_TICKS + 4; ++tick) {
+        if (visible < 0 && feedback_latency_visible(&game))
+            visible = tick;
+        if (audible < 0 &&
+            feedback_latency_audio_events(&audio) > baseline)
+            audible = tick;
+        if (visible >= 0 && audible >= 0) break;
+        game_update(&game);
+    }
+    game_input_shutdown(&input);
+    if (visible < 0 || audible < 0) return false;
+    if (visible_ticks) *visible_ticks = visible;
+    if (audible_ticks) *audible_ticks = audible;
+    return true;
+
+failure:
+    game_input_shutdown(&input);
+    return false;
+}
+
+/*
+ * Negative control. Without the quick tactical assist an unaimed confirm
+ * is rejected by game_tactical_action, so neither the renderer-visible
+ * state nor the audio bus may move. This proves the instrument above can
+ * observe the absence of feedback and is not vacuously passing.
+ */
+static bool feedback_latency_absent_case(void)
+{
+    game_input input;
+    game_state game;
+    game_audio audio;
+    kittyin_action_event actions[GAME_INPUT_EVENT_CAPACITY];
+    kittykb_event key = {0};
+    size_t count;
+    int tick;
+    bool quiet = true;
+
+    memset(&audio, 0, sizeof audio);
+    if (!game_input_init(&input)) return false;
+    if (!setup_input_encounter(&game)) {
+        game_input_shutdown(&input);
+        return false;
+    }
+    game.accessibility_tactical_assist = GAME_TACTICAL_ASSIST_PREVIEW;
+    if (!feedback_latency_drain(&game)) {
+        game_input_shutdown(&input);
+        return false;
+    }
+    key.key = KITTYKB_KEY_ENTER;
+    key.shifted_key = KITTYKB_KEY_ENTER;
+    key.base_layout_key = KITTYKB_KEY_ENTER;
+    key.action = KITTYKB_ACTION_PRESS;
+    count = game_input_key(
+        &input, &key, actions, GAME_INPUT_EVENT_CAPACITY);
+    if (count != 1u) {
+        game_input_shutdown(&input);
+        return false;
+    }
+    handle_input_actions(
+        &input, actions, count, &game, &audio, NULL, false);
+    for (tick = 0; tick <= CHUM_FEEDBACK_LATENCY_TICKS; ++tick) {
+        if (feedback_latency_visible(&game) ||
+            feedback_latency_audio_events(&audio) != 0)
+            quiet = false;
+        game_update(&game);
+    }
+    game_input_shutdown(&input);
+    return quiet;
+}
+
+static bool feedback_latency_selftest(
+    char *error, size_t error_size, feedback_latency_report *report)
+{
+    static const game_battle_speed speeds[3] = {
+        GAME_BATTLE_SPEED_DELIBERATE,
+        GAME_BATTLE_SPEED_NORMAL,
+        GAME_BATTLE_SPEED_FAST
+    };
+    int device;
+    int speed;
+
+    if (!report) return false;
+    memset(report, 0, sizeof *report);
+    report->budget = CHUM_FEEDBACK_LATENCY_TICKS;
+    report->devices = 2;
+    report->battle_speeds = 3;
+    for (device = 0; device < 2; ++device)
+        for (speed = 0; speed < 3; ++speed) {
+            int visible = 0;
+            int audible = 0;
+            if (!feedback_latency_case(
+                    device == 1, speeds[speed], &visible, &audible)) {
+                if (error && error_size)
+                    (void)snprintf(
+                        error, error_size,
+                        "%s device at battle speed %d produced no "
+                        "committed feedback within %d ticks",
+                        device == 1 ? "controller" : "keyboard",
+                        speed, CHUM_FEEDBACK_LATENCY_TICKS);
+                return false;
+            }
+            if (visible > CHUM_FEEDBACK_LATENCY_TICKS ||
+                audible > CHUM_FEEDBACK_LATENCY_TICKS) {
+                if (error && error_size)
+                    (void)snprintf(
+                        error, error_size,
+                        "feedback exceeded the %d tick budget: "
+                        "visible=%d audible=%d",
+                        CHUM_FEEDBACK_LATENCY_TICKS, visible, audible);
+                return false;
+            }
+            if (visible > report->visible_worst)
+                report->visible_worst = visible;
+            if (audible > report->audible_worst)
+                report->audible_worst = audible;
+            report->cases++;
+        }
+    if (report->cases != 6) {
+        if (error && error_size)
+            (void)snprintf(
+                error, error_size,
+                "expected 6 measured cases, observed %d",
+                report->cases);
+        return false;
+    }
+    if (!feedback_latency_absent_case()) {
+        if (error && error_size)
+            (void)snprintf(
+                error, error_size,
+                "negative control observed feedback for a rejected "
+                "action");
+        return false;
+    }
+    report->controls = 1;
+    return true;
+}
+
+static int feedback_latency_test(void)
+{
+    char error[160];
+    feedback_latency_report report = {0};
+
+    if (!feedback_latency_selftest(error, sizeof error, &report)) {
+        (void)fprintf(stderr, "FAIL feedback-latency: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS feedback-latency budget=%d cases=%d devices=%d "
+        "speeds=%d visible-worst=%d audible-worst=%d controls=%d\n",
+        report.budget, report.cases, report.devices,
+        report.battle_speeds, report.visible_worst,
+        report.audible_worst, report.controls);
+    return EXIT_SUCCESS;
+}
+
+#define WORLD_SCROLL_STOPS 5
+#define WORLD_SCROLL_WALK_UPDATES 512
+#define WORLD_SCROLL_CENTRE_ROW 5
+#define WORLD_SCROLL_CENTRE_COLUMN 10
+#define WORLD_SCROLL_DIAGONAL_UPDATES 3
+
+typedef struct world_scroll_stop {
+    const char *name;
+    game_world_camera camera;
+} world_scroll_stop;
+
+typedef struct world_scroll_report {
+    int world_width;
+    int world_height;
+    int view_width;
+    int view_height;
+    int extent_x_centi;
+    int extent_y_centi;
+    int clamp_x;
+    int clamp_y;
+    int stops;
+    int camera_min_x;
+    int camera_max_x;
+    int camera_min_y;
+    int camera_max_y;
+    int travel_x;
+    int travel_y;
+    int travel_x_centi;
+    int travel_y_centi;
+    int integer_samples;
+    int clamped_samples;
+    int subcell_samples;
+} world_scroll_report;
+
+static bool world_scroll_fail(
+    char *error, size_t error_size, const char *message)
+{
+    if (error && error_size)
+        (void)snprintf(error, error_size, "%s", message);
+    return false;
+}
+
+/*
+ * CR-PRESENT-002 route primitive. Walks with the real held-movement
+ * pipeline, so every sampled camera origin belongs to a position the
+ * authored collision data actually allows. A negative target cell means
+ * "hold until authored collision stops the walker"; otherwise the hold
+ * releases once the player's cell on the moving axis reaches the target.
+ */
+static bool world_scroll_walk(
+    game_state *game, int dx, int dy, int target_cell)
+{
+    int update;
+
+    if (!game_set_movement_input(game, dx, dy, true)) return false;
+    for (update = 0; update < WORLD_SCROLL_WALK_UPDATES; ++update) {
+        int before_x = game_player_world_position_x(game);
+        int before_y = game_player_world_position_y(game);
+        int cell = dx != 0 ? game->player_x : game->player_y;
+        if (target_cell >= 0 &&
+            (dx + dy > 0 ? cell >= target_cell : cell <= target_cell))
+            break;
+        game_update(game);
+        if (game->mode != GAME_MODE_WORLD) break;
+        if (game_player_world_position_x(game) == before_x &&
+            game_player_world_position_y(game) == before_y)
+            break;
+    }
+    (void)game_set_movement_input(game, dx, dy, false);
+    return game->mode == GAME_MODE_WORLD && game->area_id == 0;
+}
+
+/*
+ * Diagonal traversal advances CHUM_WORLD_DIAGONAL_SPEED units per axis
+ * per update, and that stride does not divide a logical pixel. Holding
+ * both axes therefore parks the walker on a subcell position whose raw
+ * camera is fractional, which is the only way the whole-pixel floor can
+ * be observed doing work rather than assumed.
+ */
+static bool world_scroll_walk_diagonal(
+    game_state *game, int dx, int dy, int updates)
+{
+    int update;
+
+    if (!game_set_movement_input(game, dx, 0, true) ||
+        !game_set_movement_input(game, 0, dy, true))
+        return false;
+    for (update = 0; update < updates; ++update) {
+        game_update(game);
+        if (game->mode != GAME_MODE_WORLD) break;
+    }
+    (void)game_set_movement_input(game, dx, 0, false);
+    (void)game_set_movement_input(game, 0, dy, false);
+    return game->mode == GAME_MODE_WORLD && game->area_id == 0;
+}
+
+static bool world_scroll_stop_valid(
+    const world_scroll_stop *stop, const game_world_camera *metrics)
+{
+    const game_world_camera *camera = &stop->camera;
+
+    return camera->world_width == metrics->world_width &&
+           camera->world_height == metrics->world_height &&
+           camera->view_width == metrics->view_width &&
+           camera->view_height == metrics->view_height &&
+           camera->max_x == metrics->max_x &&
+           camera->max_y == metrics->max_y;
+}
+
+static bool world_scroll_record(
+    const game_state *game, world_scroll_stop *stop, const char *name)
+{
+    stop->name = name;
+    return game_world_camera_sample(game, &stop->camera);
+}
+
+/*
+ * CR-PRESENT-002 instrument. Measures the authored scroll extent against
+ * the renderer's own viewport, then walks a fixed five-stop route to the
+ * four world extremes and the centre, sampling the camera the renderer
+ * configures at every stop. The route proves the declared extent is
+ * camera-reachable rather than merely declared, and every sample must be
+ * clamped inside the world and land on a whole logical pixel.
+ */
+static bool world_scroll_selftest(
+    char *error, size_t error_size, world_scroll_report *report)
+{
+    world_scroll_stop stops[WORLD_SCROLL_STOPS];
+    game_world_camera metrics;
+    game_state game;
+    int index;
+
+    if (!report) return false;
+    memset(report, 0, sizeof *report);
+    memset(stops, 0, sizeof stops);
+    memset(&metrics, 0, sizeof metrics);
+    game_init(&game);
+    if (game.mode != GAME_MODE_WORLD)
+        return world_scroll_fail(
+            error, error_size, "route did not start in the world");
+    if (!game_world_camera_sample(&game, &metrics))
+        return world_scroll_fail(
+            error, error_size, "renderer camera sample is unavailable");
+    if (metrics.view_width <= 0 || metrics.view_height <= 0)
+        return world_scroll_fail(
+            error, error_size, "renderer viewport is degenerate");
+    report->world_width = metrics.world_width;
+    report->world_height = metrics.world_height;
+    report->view_width = metrics.view_width;
+    report->view_height = metrics.view_height;
+    report->clamp_x = metrics.max_x;
+    report->clamp_y = metrics.max_y;
+    /* The threshold is strict on both axes: a world exactly two
+       viewports wide or tall does not satisfy CR-PRESENT-002. */
+    if (metrics.world_width <= 2 * metrics.view_width ||
+        metrics.world_height <= 2 * metrics.view_height)
+        return world_scroll_fail(
+            error, error_size,
+            "world does not exceed two viewports on both axes");
+    if (metrics.max_x != metrics.world_width - metrics.view_width ||
+        metrics.max_y != metrics.world_height - metrics.view_height)
+        return world_scroll_fail(
+            error, error_size, "camera clamp is not the world bound");
+    report->extent_x_centi =
+        metrics.world_width * 100 / metrics.view_width;
+    report->extent_y_centi =
+        metrics.world_height * 100 / metrics.view_height;
+
+    if (!world_scroll_walk(&game, -1, 0, -1) ||
+        !world_scroll_record(&game, &stops[0], "west"))
+        return world_scroll_fail(
+            error, error_size, "west leg left the authored world");
+    if (!world_scroll_walk(&game, 0, -1, -1) ||
+        !world_scroll_record(&game, &stops[1], "north"))
+        return world_scroll_fail(
+            error, error_size, "north leg left the authored world");
+    if (!world_scroll_walk(&game, 1, 0, -1) ||
+        !world_scroll_record(&game, &stops[2], "east"))
+        return world_scroll_fail(
+            error, error_size, "east leg left the authored world");
+    if (!world_scroll_walk(&game, -1, 0, -1) ||
+        !world_scroll_walk(&game, 0, 1, -1) ||
+        !world_scroll_record(&game, &stops[3], "south"))
+        return world_scroll_fail(
+            error, error_size, "south leg left the authored world");
+    if (!world_scroll_walk(
+            &game, 0, -1, WORLD_SCROLL_CENTRE_ROW) ||
+        !world_scroll_walk(
+            &game, 1, 0, WORLD_SCROLL_CENTRE_COLUMN) ||
+        !world_scroll_walk_diagonal(
+            &game, 1, 1, WORLD_SCROLL_DIAGONAL_UPDATES) ||
+        !world_scroll_record(&game, &stops[4], "centre"))
+        return world_scroll_fail(
+            error, error_size, "centre leg left the authored world");
+
+    for (index = 0; index < WORLD_SCROLL_STOPS; ++index) {
+        const game_world_camera *camera = &stops[index].camera;
+        int origin_x;
+        int origin_y;
+        if (!stops[index].name ||
+            !world_scroll_stop_valid(&stops[index], &metrics))
+            return world_scroll_fail(
+                error, error_size, "camera metrics drifted mid-route");
+        /* Clamped: never negative, never past world minus viewport. */
+        if (camera->origin_x < 0.0f || camera->origin_y < 0.0f ||
+            camera->origin_x > (float)camera->max_x ||
+            camera->origin_y > (float)camera->max_y) {
+            if (error && error_size)
+                (void)snprintf(
+                    error, error_size,
+                    "camera escaped the clamp at the %s stop",
+                    stops[index].name);
+            return false;
+        }
+        if (camera->clamped_x < 0.0f || camera->clamped_y < 0.0f ||
+            camera->clamped_x > (float)camera->max_x ||
+            camera->clamped_y > (float)camera->max_y) {
+            if (error && error_size)
+                (void)snprintf(
+                    error, error_size,
+                    "camera clamp ran after the floor at the %s stop",
+                    stops[index].name);
+            return false;
+        }
+        report->clamped_samples++;
+        /* Integer: the published origin is a whole pixel and is exactly
+           the floor of the clamped camera, so a camera that stopped
+           flooring cannot report an already-integral value. */
+        if (camera->origin_x != floorf(camera->origin_x) ||
+            camera->origin_y != floorf(camera->origin_y) ||
+            camera->origin_x != floorf(camera->clamped_x) ||
+            camera->origin_y != floorf(camera->clamped_y)) {
+            if (error && error_size)
+                (void)snprintf(
+                    error, error_size,
+                    "camera origin is not a whole pixel at the %s stop",
+                    stops[index].name);
+            return false;
+        }
+        report->integer_samples++;
+        /* Subcell evidence: at least one stop must sit on a fractional
+           raw camera, otherwise the whole-pixel proof above is vacuous. */
+        if (camera->clamped_x != camera->origin_x ||
+            camera->clamped_y != camera->origin_y)
+            report->subcell_samples++;
+        origin_x = (int)camera->origin_x;
+        origin_y = (int)camera->origin_y;
+        if (report->stops == 0) {
+            report->camera_min_x = origin_x;
+            report->camera_max_x = origin_x;
+            report->camera_min_y = origin_y;
+            report->camera_max_y = origin_y;
+        } else {
+            if (origin_x < report->camera_min_x)
+                report->camera_min_x = origin_x;
+            if (origin_x > report->camera_max_x)
+                report->camera_max_x = origin_x;
+            if (origin_y < report->camera_min_y)
+                report->camera_min_y = origin_y;
+            if (origin_y > report->camera_max_y)
+                report->camera_max_y = origin_y;
+        }
+        report->stops++;
+    }
+    if (report->stops != WORLD_SCROLL_STOPS)
+        return world_scroll_fail(
+            error, error_size, "route did not record every stop");
+    report->travel_x = report->camera_max_x - report->camera_min_x;
+    report->travel_y = report->camera_max_y - report->camera_min_y;
+    report->travel_x_centi =
+        report->travel_x * 100 / metrics.view_width;
+    report->travel_y_centi =
+        report->travel_y * 100 / metrics.view_height;
+    /* Reachability: the camera itself must cross more than one whole
+       viewport on each axis, otherwise the extent would be declared by
+       the map data and never observed by the camera. */
+    if (report->travel_x <= metrics.view_width ||
+        report->travel_y <= metrics.view_height)
+        return world_scroll_fail(
+            error, error_size,
+            "camera travel did not exceed one viewport on both axes");
+    if (report->camera_min_x != 0 || report->camera_min_y != 0)
+        return world_scroll_fail(
+            error, error_size,
+            "camera never reached the north-west clamp");
+    if (report->camera_max_x != metrics.max_x)
+        return world_scroll_fail(
+            error, error_size, "camera never reached the east clamp");
+    if (report->subcell_samples < 1)
+        return world_scroll_fail(
+            error, error_size,
+            "route never sampled a subcell camera position");
+    return true;
+}
+
+static int world_scroll_test(void)
+{
+    char error[160];
+    world_scroll_report report = {0};
+
+    if (!world_scroll_selftest(error, sizeof error, &report)) {
+        (void)fprintf(stderr, "FAIL world-scroll: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS world-scroll world=%dx%d view=%dx%d "
+        "extent=%d.%02dx%d.%02d "
+        "clamp=%dx%d stops=%d camera-x=%d..%d camera-y=%d..%d "
+        "travel=%dx%d views=%d.%02dx%d.%02d integer=%d clamped=%d "
+        "subcell=%d\n",
+        report.world_width, report.world_height,
+        report.view_width, report.view_height,
+        report.extent_x_centi / 100, report.extent_x_centi % 100,
+        report.extent_y_centi / 100, report.extent_y_centi % 100,
+        report.clamp_x, report.clamp_y, report.stops,
+        report.camera_min_x, report.camera_max_x,
+        report.camera_min_y, report.camera_max_y,
+        report.travel_x, report.travel_y,
+        report.travel_x_centi / 100, report.travel_x_centi % 100,
+        report.travel_y_centi / 100, report.travel_y_centi % 100,
+        report.integer_samples, report.clamped_samples,
+        report.subcell_samples);
+    return EXIT_SUCCESS;
 }
 
 typedef struct inventory_verbs_report {
@@ -5764,7 +6350,7 @@ static bool conversation_metadata_selftest(
     int *portraits, int *fallbacks)
 {
     static const int expected_columns[CHUM_DIALOGUE_COUNT] = {
-        3, -1, -1, -1, -1, 3, -1, -1, 2, -1, 1, -1
+        10, 17, 13, 18, 14, 10, 16, 17, 2, 19, 1, 11
     };
     int portrait_count = 0;
     int fallback_count = 0;
@@ -5800,7 +6386,7 @@ static bool conversation_metadata_selftest(
     }
     if (portraits) *portraits = portrait_count;
     if (fallbacks) *fallbacks = fallback_count;
-    return portrait_count == 4 && fallback_count == 8;
+    return portrait_count == 12 && fallback_count == 0;
 }
 
 static bool conversation_text_speed_selftest(int *reveal_gates)
@@ -5886,14 +6472,14 @@ static int conversation_ui_test(const char *path)
 {
     game_state reveal;
     game_state ready;
-    game_state fallback;
+    game_state principal;
     game_state keyboard;
     game_state controller;
     game_input keyboard_input;
     game_input controller_input;
     uint32_t reveal_hash;
     uint32_t ready_hash;
-    uint32_t fallback_hash;
+    uint32_t principal_hash;
     int portraits = 0;
     int fallbacks = 0;
     int reveal_gates = 0;
@@ -5940,12 +6526,12 @@ static int conversation_ui_test(const char *path)
             &ready, path, "conversation-ready-controller",
             960, 540, &ready_hash) ||
         !conversation_prepare(
-            &fallback, 2, GAME_TEXT_SPEED_NORMAL, true) ||
+            &principal, 2, GAME_TEXT_SPEED_NORMAL, true) ||
         !accessibility_capture(
-            &fallback, path, "conversation-fallback-keyboard",
-            640, 400, &fallback_hash)) {
+            &principal, path, "conversation-principal-keyboard",
+            640, 400, &principal_hash)) {
         (void)fprintf(
-            stderr, "FAIL conversation UI ready/fallback capture\n");
+            stderr, "FAIL conversation UI ready/principal capture\n");
         return EXIT_FAILURE;
     }
 
@@ -6057,17 +6643,17 @@ static int conversation_ui_test(const char *path)
 
     if (reveal_hash != GAME_EXPECTED_CONVERSATION_REVEAL_CRC ||
         ready_hash != GAME_EXPECTED_CONVERSATION_READY_CRC ||
-        fallback_hash != GAME_EXPECTED_CONVERSATION_FALLBACK_CRC) {
+        principal_hash != GAME_EXPECTED_CONVERSATION_PRINCIPAL_CRC) {
         (void)fprintf(
             stderr,
             "FAIL conversation UI hashes reveal=%08x/%08x "
-            "ready=%08x/%08x fallback=%08x/%08x\n",
+            "ready=%08x/%08x principal=%08x/%08x\n",
             GAME_EXPECTED_CONVERSATION_REVEAL_CRC, reveal_hash,
             GAME_EXPECTED_CONVERSATION_READY_CRC, ready_hash,
-            GAME_EXPECTED_CONVERSATION_FALLBACK_CRC, fallback_hash);
+            GAME_EXPECTED_CONVERSATION_PRINCIPAL_CRC, principal_hash);
         return EXIT_FAILURE;
     }
-    if (portraits != 4 || fallbacks != 8 ||
+    if (portraits != 12 || fallbacks != 0 ||
         reveal_gates != 8 || interrupts != 2 ||
         keyboard_presses != 7 || controller_presses != 5) {
         (void)fprintf(
@@ -6075,11 +6661,169 @@ static int conversation_ui_test(const char *path)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS conversation-ui layout=full dialogues=12 portraits=4 fallbacks=8 "
+        "PASS conversation-ui layout=full dialogues=12 portraits=12 fallbacks=0 "
         "history=12 text-speeds=4 reveal-gates=8 interrupts=2 "
         "keyboard=7 controller=5 viewports=2 renders=3 "
         "hashes=%08x/%08x/%08x\n",
-        reveal_hash, ready_hash, fallback_hash);
+        reveal_hash, ready_hash, principal_hash);
+    return EXIT_SUCCESS;
+}
+
+static int identity_object_art_test(const char *path)
+{
+    game_state items;
+    game_state equipment;
+    game_state spell_service;
+    game_state program_service;
+    game_state runner_service;
+    game_state matrix;
+    game_state encounter;
+    game_state cinematic;
+    uint32_t item_hash;
+    uint32_t equipment_hash;
+    uint32_t spell_hash;
+    uint32_t program_hash;
+    uint32_t runner_hash;
+    uint32_t matrix_hash;
+    uint32_t encounter_hash;
+    uint32_t cinematic_hash;
+    int index;
+
+    if (!path ||
+        !game_prepare_input_mode_fixture(
+            &items, GAME_MODE_INVENTORY) ||
+        !game_prepare_input_mode_fixture(
+            &equipment, GAME_MODE_INVENTORY) ||
+        !game_prepare_input_mode_fixture(
+            &spell_service, GAME_MODE_SERVICES) ||
+        !game_prepare_input_mode_fixture(
+            &program_service, GAME_MODE_SERVICES) ||
+        !game_prepare_input_mode_fixture(
+            &runner_service, GAME_MODE_SERVICES) ||
+        !matrix_ui_prepare_display(&matrix) ||
+        !game_prepare_input_mode_fixture(
+            &encounter, GAME_MODE_ENCOUNTER)) {
+        (void)fprintf(
+            stderr, "FAIL identity/object art fixture preparation\n");
+        return EXIT_FAILURE;
+    }
+
+    items.economy_owner = 0;
+    items.economy_section = CHUM_INVENTORY_ITEMS;
+    items.economy_cursor = 2;
+    for (index = 0; index < CHUM_ITEM_COUNT; ++index)
+        items.crew[0].inventory[index] = index + 1;
+
+    equipment.economy_owner = 0;
+    equipment.economy_section = CHUM_INVENTORY_EQUIPMENT;
+    equipment.economy_cursor = 7;
+    for (index = 0; index <= 7; ++index)
+        equipment.crew[0].owned_equipment_mask |=
+            UINT64_C(1) << (unsigned int)index;
+    equipment.input_prompt_device = GAME_PROMPT_CONTROLLER;
+
+    spell_service.credits = 1000;
+    spell_service.economy_owner = 0;
+    spell_service.crew[0].skills[CHUM_SKILL_MAGIC] = 6;
+    spell_service.service_cursor = CHUM_SERVICE_SPELL_TRAINING;
+    spell_service.service_option = CHUM_SPELL_COUNT - 1;
+
+    program_service.credits = 1000;
+    program_service.economy_owner = 1;
+    program_service.service_cursor = CHUM_SERVICE_PROGRAM_LOADOUT;
+    program_service.service_option = CHUM_PROGRAM_COUNT - 1;
+    program_service.input_prompt_device = GAME_PROMPT_CONTROLLER;
+
+    runner_service.credits = 1000;
+    runner_service.economy_owner = 0;
+    runner_service.service_cursor = CHUM_SERVICE_RUNNER_CONTRACT;
+    runner_service.service_option = 3;
+
+    encounter.combat_paused = 1;
+    encounter.crew[0].known_spell_mask |=
+        UINT32_C(1) << (CHUM_SPELL_COUNT - 1);
+    encounter.crew[0].sustained_spell = CHUM_SPELL_COUNT - 1;
+    if (encounter.enemy_count <= 0) {
+        (void)fprintf(
+            stderr, "FAIL identity/object art encounter fixture\n");
+        return EXIT_FAILURE;
+    }
+    encounter.enemies[0].status = CHUM_STATUS_SUPPRESSED;
+
+    game_init(&cinematic);
+    if (game_cinematic_start(&cinematic, 3) !=
+            GAME_EVENT_CINEMATIC) {
+        (void)fprintf(
+            stderr, "FAIL identity/object art cinematic fixture\n");
+        return EXIT_FAILURE;
+    }
+    cinematic.cinematic_page = 0;
+    cinematic.cinematic_elapsed_ticks = 60u;
+    game_accessibility_complete_current_text(&cinematic);
+
+    if (!accessibility_capture(
+            &items, path, "identity-items-keyboard",
+            640, 400, &item_hash) ||
+        !accessibility_capture(
+            &equipment, path, "identity-equipment-controller",
+            640, 400, &equipment_hash) ||
+        !accessibility_capture(
+            &spell_service, path, "identity-spell-service",
+            960, 540, &spell_hash) ||
+        !accessibility_capture(
+            &program_service, path, "identity-program-service",
+            960, 540, &program_hash) ||
+        !accessibility_capture(
+            &runner_service, path, "identity-runner-service",
+            640, 400, &runner_hash) ||
+        !accessibility_capture(
+            &matrix, path, "identity-matrix-programs",
+            960, 540, &matrix_hash) ||
+        !accessibility_capture(
+            &encounter, path, "identity-encounter-effects",
+            960, 540, &encounter_hash) ||
+        !accessibility_capture(
+            &cinematic, path, "identity-cinematic-speaker",
+            960, 540, &cinematic_hash)) {
+        (void)fprintf(
+            stderr, "FAIL identity/object art captures\n");
+        return EXIT_FAILURE;
+    }
+
+    if (item_hash != GAME_EXPECTED_IDENTITY_ITEMS_CRC ||
+        equipment_hash != GAME_EXPECTED_IDENTITY_EQUIPMENT_CRC ||
+        spell_hash != GAME_EXPECTED_IDENTITY_SPELL_SERVICE_CRC ||
+        program_hash != GAME_EXPECTED_IDENTITY_PROGRAM_SERVICE_CRC ||
+        runner_hash != GAME_EXPECTED_IDENTITY_RUNNER_SERVICE_CRC ||
+        matrix_hash != GAME_EXPECTED_IDENTITY_MATRIX_CRC ||
+        encounter_hash != GAME_EXPECTED_IDENTITY_ENCOUNTER_CRC ||
+        cinematic_hash != GAME_EXPECTED_IDENTITY_CINEMATIC_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL identity/object art hashes "
+            "items=%08x/%08x equipment=%08x/%08x "
+            "spell=%08x/%08x program=%08x/%08x "
+            "runner=%08x/%08x matrix=%08x/%08x "
+            "encounter=%08x/%08x cinematic=%08x/%08x\n",
+            GAME_EXPECTED_IDENTITY_ITEMS_CRC, item_hash,
+            GAME_EXPECTED_IDENTITY_EQUIPMENT_CRC, equipment_hash,
+            GAME_EXPECTED_IDENTITY_SPELL_SERVICE_CRC, spell_hash,
+            GAME_EXPECTED_IDENTITY_PROGRAM_SERVICE_CRC, program_hash,
+            GAME_EXPECTED_IDENTITY_RUNNER_SERVICE_CRC, runner_hash,
+            GAME_EXPECTED_IDENTITY_MATRIX_CRC, matrix_hash,
+            GAME_EXPECTED_IDENTITY_ENCOUNTER_CRC, encounter_hash,
+            GAME_EXPECTED_IDENTITY_CINEMATIC_CRC, cinematic_hash);
+        return EXIT_FAILURE;
+    }
+
+    (void)printf(
+        "PASS identity-object-art portraits=20 states=2 "
+        "portrait-cells=40 items=4 programs=12 equipment=51 "
+        "spells=18 statuses=5 system=6 object-cells=96 "
+        "placements=8 viewports=2 renders=8 "
+        "hashes=%08x/%08x/%08x/%08x/%08x/%08x/%08x/%08x\n",
+        item_hash, equipment_hash, spell_hash, program_hash,
+        runner_hash, matrix_hash, encounter_hash, cinematic_hash);
     return EXIT_SUCCESS;
 }
 
@@ -6721,10 +7465,16 @@ static int run_interactive(
 
     kittyts_session_init(&terminal_session);
     kittyts_options_init(&terminal_options);
-    terminal_options.framebuffer.min_width = 640;
-    terminal_options.framebuffer.min_height = 400;
-    terminal_options.framebuffer.max_width = 1280;
-    terminal_options.framebuffer.max_height = 800;
+    /* The logical frame is 320x240, drawn at the largest integer scale
+       that fits. The floor is 640x480 so the frame is never presented
+       below 2x, where 8x16 glyphs stop being readable on a normal
+       desktop panel. 1024x768 is the comfortable target (3x, with a
+       small border); a larger terminal simply earns a larger integer
+       scale, up to 6x. */
+    terminal_options.framebuffer.min_width = GAME_LOGICAL_WIDTH * 2;
+    terminal_options.framebuffer.min_height = GAME_LOGICAL_HEIGHT * 2;
+    terminal_options.framebuffer.max_width = GAME_LOGICAL_WIDTH * 6;
+    terminal_options.framebuffer.max_height = GAME_LOGICAL_HEIGHT * 6;
     if (kittyts_start(&terminal_session, STDIN_FILENO, STDOUT_FILENO,
                       &terminal_options) != 0) {
         (void)fprintf(stderr, "%s: terminal start failed: %s\n",
@@ -6908,10 +7658,13 @@ static void usage(const char *program)
         "--economy-test | --contract-test | --infiltration-test | "
         "--combat-choice-test | --recovery-economy-test | "
         "--special-test | --content-breadth-test | "
-        "--special-feedback-test | --matrix-test | "
+        "--special-feedback-test | --feedback-latency-test | "
+        "--world-scroll-test | "
+        "--matrix-test | "
         "--matrix-ui-test FILE | "
         "--equipment-preview-test FILE | "
         "--conversation-ui-test FILE | "
+        "--identity-object-art-test FILE | "
         "--dialogue-test | "
         "--store-availability-test | "
         "--acquisition-route-test | "
@@ -6973,6 +7726,10 @@ int main(int argc, char **argv)
         return character_sheet_test();
     if (argc == 2 && strcmp(argv[1], "--special-feedback-test") == 0)
         return special_feedback_test();
+    if (argc == 2 && strcmp(argv[1], "--feedback-latency-test") == 0)
+        return feedback_latency_test();
+    if (argc == 2 && strcmp(argv[1], "--world-scroll-test") == 0)
+        return world_scroll_test();
     if (argc == 2 && strcmp(argv[1], "--content-breadth-test") == 0)
         return content_breadth_test();
     graphics_ready = game_graphics_init();
@@ -7020,6 +7777,9 @@ int main(int argc, char **argv)
     if (argc == 3 &&
         strcmp(argv[1], "--conversation-ui-test") == 0)
         return conversation_ui_test(argv[2]);
+    if (argc == 3 &&
+        strcmp(argv[1], "--identity-object-art-test") == 0)
+        return identity_object_art_test(argv[2]);
     if (argc == 2 && strcmp(argv[1], "--dialogue-test") == 0)
         return dialogue_test();
     if (argc == 2 && strcmp(argv[1], "--save-boundary-test") == 0)

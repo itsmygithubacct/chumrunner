@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-PRESENT-002",
+  "command": "--world-scroll-test",
+  "document": "docs/world-scroll.md",
+  "extent": {
+    "header": "src/game.h",
+    "renderer": "src/render.c",
+    "authoring": "tools/compile_game_content.py",
+    "world_columns": 20,
+    "world_rows": 16,
+    "tile_size": 32,
+    "world_width": 640,
+    "world_height": 512,
+    "view_width": 256,
+    "view_height": 224,
+    "minimum_viewports": 2,
+    "extent_x_centi": 250,
+    "extent_y_centi": 228
+  },
+  "camera": {
+    "origin": "scrolling_world_camera",
+    "consumer": "configure_scrolling_world_view",
+    "accessor": "game_world_camera_sample",
+    "sample_type": "game_world_camera",
+    "focus_x": "game_player_world_position_x",
+    "focus_y": "game_player_world_position_y",
+    "clamped_before_floor": true,
+    "floor_call": "floorf",
+    "clamp_x": 384,
+    "clamp_y": 288
+  },
+  "route": {
+    "function": "world_scroll_selftest",
+    "walk": "world_scroll_walk",
+    "diagonal_walk": "world_scroll_walk_diagonal",
+    "held_movement": "game_set_movement_input",
+    "area_id": 0,
+    "stops": 5,
+    "stop_names": [
+      "west",
+      "north",
+      "east",
+      "south",
+      "centre"
+    ],
+    "diagonal_updates": 3,
+    "walk_update_ceiling": 512
+  },
+  "measured": {
+    "camera_min_x": 0,
+    "camera_max_x": 384,
+    "camera_min_y": 0,
+    "camera_max_y": 236,
+    "travel_x": 384,
+    "travel_y": 236,
+    "travel_x_centi": 150,
+    "travel_y_centi": 105,
+    "integer_samples": 5,
+    "clamped_samples": 5,
+    "subcell_samples": 1,
+    "east_clamp_reached": true,
+    "south_clamp_reached": false
+  },
+  "native_test": {
+    "function": "world_scroll_selftest",
+    "entry": "world_scroll_test",
+    "report": "world_scroll_report",
+    "runs_before_graphics_init": true,
+    "deterministic_process_pairs": 2,
+    "asset_root_independent": true
+  },
+  "acceptance": {
+    "make_target": "test-world-scroll",
+    "policy_target": "world-scroll-policy",
+    "archive_replay": true,
+    "support_files": [
+      "docs/world-scroll.md",
+      "packaging/world-scroll-policy.json"
+    ]
+  }
+}

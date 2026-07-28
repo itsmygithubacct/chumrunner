@@ -35,6 +35,18 @@ Both exploration and encounters draw these cells at the same physical scale.
 `make test-physical-actors` locks their runtime direction, state, identity,
 role, reduced-motion, and release behavior.
 
+`atlases/portraits-native.png` and `atlases/objects-native.png` extend the
+same rule to recurring identity and gameplay catalogs.
+`tools/generate_native_identity_objects.py` draws 40 unique 80×80 portrait
+cells for ten runners and ten recurring principals in neutral and high-stakes
+states. It also draws 96 unique 24×24 cells covering every item, program,
+equipment record, spell, condition, and system cue in stable content order.
+Both sheets use binary alpha and no more than sixteen colors. Runtime mappings
+carry them through party, inventory, vendor, service, Matrix, encounter,
+conversation, cinematic, and interlude views. `make native-identity-objects`
+reproduces both sheets, while `make test-identity-object-art` locks their
+bytes, mappings, captures, and release behavior.
+
 `atlases/landmarks-native.png` adds authored physical-world identity at the
 same final-resolution boundary. `tools/generate_native_landmarks.py` draws 56
 transparent 64×64 cells: one for every area, two additional route landmarks
@@ -53,8 +65,9 @@ rendering, sixteen-color ceiling, unique nonempty cells, actor-aware depth,
 and shared exploration/encounter coordinates are locked by
 `make test-mission-sites`. `make native-mission-sites` reproduces the atlas.
 
-The game loads the PNG backdrops, native eight-district atlas, character
-and landmark sheets, mission-site sheet, and cinematic plates at startup.
+The game loads the PNG backdrops, native eight-district atlas, character,
+portrait, object, landmark, and mission-site sheets, plus cinematic plates at
+startup.
 Every exterior, public interior,
 restricted interior, and mission instance selects the material row owned by
 its district. On load, the cinematic player samples every 1280×720 plate into
@@ -66,12 +79,11 @@ semantic props remain layered with the district art so movement and state stay
 legible. Both gameplay and cinematics retain readable fallback rendering when
 packaged images are unavailable.
 
-The conversation panel also loads `atlases/portraits.png` for the authored
-Mara Velle, Patch, and Cipher appearances. Conversations without an assigned
-portrait use a deterministic speaker-specific dossier likeness with distinct
-hair, face, clothing, and equipment geometry. Recruited runners and all twelve
-hostile behavior families likewise receive geometry-based identity details in
-world, combat, party-rail, Matrix-operator, and character-record views.
+The conversation panel loads `atlases/portraits-native.png` for every authored
+speaker. The same stable identities appear in party, Matrix-operator,
+runner-contract, cinematic, and interlude views. Recruited runners and all
+twelve hostile behavior families retain their distinct physical sheets in
+world and combat views.
 
 The graphics-pack contract is in `manifest.json`, and its `cinematic_index`
 field points to the separate still-scene contract. Cinematic text remains a

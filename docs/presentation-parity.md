@@ -1,0 +1,209 @@
+# Presentation parity
+
+`packaging/full-parity-profile.json` holds the 73 systemic P0/P1 rows and is
+fingerprint-locked. It deliberately says nothing about how the game looks or
+feels. `packaging/presentation-parity-policy.json` is its companion: the
+machine-readable ledger for the fifteen `CR-PRESENT-*` and ten `CR-FEEL-*`
+rows of section 11 of the look-and-feel parity review. The two files are
+separate on purpose — the systemic profile must not be edited to absorb a
+perceptual claim, and the perceptual ledger must be free to record a row as
+open without disturbing a locked fingerprint.
+
+```sh
+make presentation-parity-policy
+make presentation-parity-complete   # RED today, and correctly so
+```
+
+## Status vocabulary
+
+A three-word vocabulary cannot describe this work honestly, because some rows
+exit on a human protocol that no test can ever run. Four words are used:
+
+| Status | Meaning |
+|---|---|
+| `DONE` | Automated evidence exists in this tree and passes. |
+| `PARTIAL` | Implementation exists; the stated evidence is incomplete or a recorded threshold is not met. |
+| `HUMAN-GATE` | Closure requires a human protocol that no automated test can satisfy. |
+| `FAIL` | Not satisfied; no qualifying evidence exists. |
+
+`HUMAN-GATE` is not a softer `FAIL`. It is a claim about the *kind* of
+evidence a row needs. A row that only needs more code is `PARTIAL`; a row that
+needs a person to look, listen, or answer a questionnaire is `HUMAN-GATE`. The
+distinction matters because only the first kind can be scheduled as
+engineering work.
+
+## What the checker enforces
+
+`tools/check_presentation_parity_policy.py` refuses the ledger unless:
+
+1. The row-id set is exactly the twenty-five section 11 rows, in order.
+2. Every row's priority, requirement text, and required-evidence text match
+   section 11 verbatim. A requirement cannot be reworded into compliance.
+3. Every status is one of the four words above, and every non-`DONE` row
+   records a blocker sentence.
+4. Every `HUMAN-GATE` row names the human protocol that would close it.
+5. Every evidence path exists in this tree, and every named make target
+   exists in the `Makefile`.
+6. A `DONE` row has evidence, has a make target, records no blocker, hides
+   behind no human protocol, and — the load-bearing rule — every threshold it
+   references is met. The arithmetic below cannot be decorative.
+7. A `FAIL` row claims no evidence and no make target at all.
+8. Every measurable threshold recomputed from source agrees with the recorded
+   measurement, key for key.
+9. The `--require-complete` flag exits non-zero while any row is not `DONE`,
+   mirroring `make profile-complete`, so the ledger cannot quietly claim
+   completion.
+
+## Measurable thresholds
+
+The section 11.3 thresholds that can be computed from this tree are recomputed
+on every run from source constants and content, never restated. Each one names
+its measurement basis in the ledger.
+
+| Threshold | Measured | Required | Met |
+|---|---|---|:-:|
+| `world-hud-frame-split` | 74.667% world / 25.333% HUD (whole frame) | >= 75% / <= 25% | no |
+| `scroll-extent-viewports` | 2.500 x 2.286 viewports | > 2 x > 2 | yes |
+| `runner-identity-count` | 10 of 10 | 10 | yes |
+| `enemy-visual-family-count` | 36 records over 12 families | 36 / >= 12 | yes |
+| `input-to-feedback-ticks` | worst 0 visible, 0 audible | <= 2 at 30 Hz | yes |
+| `store-revision-lock` | 0 qualifying captures in tree | 6 | no |
+| `world-layer-text-cells` | 0 text draws in the world layer | 0 | yes |
+| `traversal-prose-lines` | 1 context line, 0 log lines | 0 lines | no |
+| `identity-atlas-cells` | 40 portrait, 96 object cells | 100% coverage | yes |
+
+### The frame split, on both bases
+
+This is the number most easily flattered, so both denominators are recorded.
+
+The canonical frame is 320x240 logical pixels. It is composed of a 256x224
+world viewport, a persistent 64x224 party rail that `draw_world_party_rail`
+fills at x=256, and a persistent 320x16 message bar that
+`draw_bottom_message_bar` fills at y=224. The checker reads those three
+rectangles out of `src/render.c`, proves both functions are actually called
+from the interactive frame rather than merely defined, and asserts the three
+areas sum exactly to the frame.
+
+| Basis | Denominator | World | HUD |
+|---|---:|---:|---:|
+| Whole frame (320x240) | 76800 px | **74.667%** | **25.333%** |
+| Action frame (320x224, message bar excluded) | 71680 px | **80.000%** | **20.000%** |
+
+`CR-PRESENT-001` is judged against the **whole frame**. The message bar is
+persistent chrome inside the canonical frame that a player sees, so excluding
+it would be choosing the flattering denominator. On that basis the world holds
+74.667% against a >= 75% requirement: a shortfall of 0.333 percentage points,
+recorded in the ledger as `shortfall_percentage_points`. The action-frame
+basis clears the threshold at 80.000%, and it is recorded too, because it is
+the honest way to describe the world-versus-rail split during play. Neither
+number is rounded in the checker: both are exact fractions (56/75 and 4/5)
+rendered half-up to three decimals.
+
+Closing this row is a design decision, not a measurement fix. Either the
+message bar retracts during ordinary traversal, or the world viewport grows
+into it, or the review's threshold is restated against the action frame. The
+ledger refuses to pick one silently.
+
+### The other quantitative bases
+
+- **Scroll extent.** `GAME_WORLD_COLUMNS` x `GAME_WORLD_ROWS` cells of
+  `WORLD_TILE_SIZE` gives 640x512 logical pixels against a 256x224 viewport:
+  exactly 5/2 and 16/7 viewports, both strictly greater than two. The same
+  constants are cross-checked against `packaging/world-scroll-policy.json`, so
+  the two ledgers cannot drift apart.
+- **Runner identities.** `CHUM_RECRUITABLE_RUNNER_COUNT`, the
+  `recruitable_runners` array in `content/campaign.json`, and the
+  `RUNNER_LABELS` row order in `tools/generate_native_actors.py` must agree,
+  and the first ten sprite rows must be the ten content runner ids in order.
+  The eleventh sprite row is the recurring principal and is excluded from the
+  count rather than quietly inflating it.
+- **Enemy families.** The distinct `ai` values across all 36 enemy records
+  must equal the twelve hostile sprite rows exactly, so no archetype is
+  unmapped and no drawn family is unused. Today each family carries exactly
+  three records.
+- **Input to feedback.** `CHUM_FEEDBACK_LATENCY_TICKS` and
+  `CHUM_FIXED_UPDATE_HZ` are read from `src/game.h`, and the worst observed
+  case comes from `packaging/feedback-latency-policy.json`, which
+  `make test-feedback-latency` locks against the native six-case replay.
+- **World-layer text.** The checker walks the transitive static call closure
+  of `draw_scrolling_world` inside `src/render.c` — 65 functions today — and
+  fails if any of them draws text. A semantic letter cannot reach a default
+  world frame unless one of them does.
+- **Traversal prose.** The message bar draws exactly one context line and one
+  control legend, and `src/game.h` declares no combat or action log structure
+  at all. `CR-PRESENT-008`'s own "no routine prose log" clause is therefore
+  met, but section 11.3's stricter "0 persistent prose lines" is not, which is
+  why that row is `PARTIAL` rather than `DONE`.
+- **Store revision lock.** The scan looks for a store capture manifest under
+  `packaging/store-capture-*.json` or media under `assets/store/`. It finds
+  nothing, which is the honest measurement: the shipped store media was
+  captured from a build that predates this presentation work and lives outside
+  this repository. `CR-PRESENT-015` is `FAIL`, not "unverifiable".
+- **Identity atlases.** The portrait grid (20x2) and object grid (16x6) are
+  read from `src/render.c`, and the addressed object count is recomputed from
+  the item, program, equipment, spell, status, and system-cue family sizes.
+  Those two numbers must be equal — 96 — so no cell is unaddressed and no
+  content id is unpainted.
+
+## What remains, and why automation cannot close it
+
+Fifteen of the twenty-five rows are not `DONE`. They fall into three groups.
+
+### Human protocols (nine rows)
+
+No test this repository can run will ever close these. They need a person.
+
+| Row | Protocol that would close it |
+|---|---|
+| `CR-PRESENT-009` | Signed native-1x readability approval of the dialogue composition. |
+| `CR-PRESENT-010` | Native-scale readability and hierarchy audit of every service screen. |
+| `CR-PRESENT-011` | Reference-blind classification panel: >= 80% "embodied Matrix, not menu/map". |
+| `CR-FEEL-003` | Independent no-HUD comprehension record of a party-AI encounter. |
+| `CR-FEEL-005` | No-marker human navigation session across the authored areas. |
+| `CR-FEEL-006` | Full human review of a complete Matrix session. |
+| `CR-FEEL-007` | Physical listening pass and mix audit on reference monitoring hardware. |
+| `CR-FEEL-008` | Reference-blind 30-second no-log comprehension test. |
+| `CR-FEEL-010` | Six-to-eight-person reference-aware panel with a recorded questionnaire. |
+
+`CR-FEEL-008` and `CR-FEEL-010` were previously recorded as `FAIL`. Nothing
+about them improved; they are reclassified because calling them `FAIL`
+implied engineering work would fix them, and it will not.
+
+The automated half of most of these rows is already locked — the atlases, the
+capture sets, the deterministic replays. What is missing is a response, a
+signature, or a recorded session. Those belong in the release qualification
+record, not in a checker.
+
+### Engineering work remains (five rows)
+
+| Row | What is still missing in code or content |
+|---|---|
+| `CR-PRESENT-001` | 0.333 percentage points of world area on the whole-frame basis. |
+| `CR-PRESENT-003` | The human navigation record for the visual/collision fixture clause. |
+| `CR-PRESENT-008` | The persistent context prose line during ordinary traversal. |
+| `CR-PRESENT-012` | The effect-family inventory is not enumerated by any checker. |
+| `CR-PRESENT-014` | Recurring-principal model continuity across cinematics and gameplay. |
+
+### Superseded media (one row)
+
+`CR-PRESENT-015` is `FAIL`. The six store screenshots and the trailer were
+captured from a build that predates the world enlargement, the actor rollout,
+the landmark rollout, and the portrait and object atlases. No qualifying
+capture, manifest, or revision lock exists in this tree. This row closes only
+by recapturing from the qualifying build and landing the manifest that the
+`store-revision-lock` scan looks for.
+
+## Release review
+
+1. Run `make presentation-parity-policy` and confirm the totals line matches
+   the ledger you expect.
+2. Run `make presentation-parity-complete` and confirm it exits non-zero.
+   A green run means every row is `DONE`; if that happens without a human
+   protocol record landing, the ledger has been falsified.
+3. Run `python3 -m unittest discover -s tests -p
+   'test_presentation_parity_policy.py'` after any change to `src/render.c`,
+   `src/game.h`, `content/campaign.json`, or a sibling policy.
+4. When a row changes status, change the ledger and this document in the same
+   commit. The checker refuses to run when they disagree.
+5. Never upgrade a row because a sibling review says it passed. Upgrade it
+   because an evidence file in this tree says so.

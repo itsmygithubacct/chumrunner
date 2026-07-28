@@ -145,12 +145,18 @@ CHARACTER_SHEET_POLICY := packaging/character-sheet-policy.json
 CHARACTER_SHEET_CHECKER := tools/check_character_sheet_policy.py
 SPECIAL_FEEDBACK_POLICY := packaging/special-feedback-policy.json
 SPECIAL_FEEDBACK_CHECKER := tools/check_special_feedback_policy.py
+FEEDBACK_LATENCY_POLICY := packaging/feedback-latency-policy.json
+FEEDBACK_LATENCY_CHECKER := tools/check_feedback_latency_policy.py
+WORLD_SCROLL_POLICY := packaging/world-scroll-policy.json
+WORLD_SCROLL_CHECKER := tools/check_world_scroll_policy.py
 MATRIX_UI_POLICY := packaging/matrix-ui-policy.json
 MATRIX_UI_CHECKER := tools/check_matrix_ui_policy.py
 EQUIPMENT_PREVIEW_POLICY := packaging/equipment-preview-policy.json
 EQUIPMENT_PREVIEW_CHECKER := tools/check_equipment_preview_policy.py
 CONVERSATION_UI_POLICY := packaging/conversation-ui-policy.json
 CONVERSATION_UI_CHECKER := tools/check_conversation_ui_policy.py
+IDENTITY_OBJECT_ART_POLICY := packaging/identity-object-art-policy.json
+IDENTITY_OBJECT_ART_CHECKER := tools/check_identity_object_art_policy.py
 LOCALIZATION_POLICY := packaging/localization-policy.json
 LOCALIZATION_CHECKER := tools/check_localization_policy.py
 RELEASE_READINESS_POLICY := packaging/release-readiness-policy.json
@@ -159,6 +165,8 @@ MIXED_MODE_SOAK_POLICY := packaging/mixed-mode-soak-policy.json
 MIXED_MODE_SOAK_CHECKER := tools/check_mixed_mode_soak_policy.py
 CONTENT_BREADTH_POLICY := packaging/content-breadth-policy.json
 CONTENT_BREADTH_CHECKER := tools/check_content_breadth_policy.py
+PRESENTATION_PARITY_POLICY := packaging/presentation-parity-policy.json
+PRESENTATION_PARITY_CHECKER := tools/check_presentation_parity_policy.py
 
 AUDIO_PROVIDER := cyberpunk
 AUDIO_GENERATOR_VERSION := 0.2.0
@@ -175,6 +183,7 @@ NATIVE_MATRIX_GENERATOR := tools/generate_native_matrix.py
 NATIVE_ACTOR_GENERATOR := tools/generate_native_actors.py
 NATIVE_LANDMARK_GENERATOR := tools/generate_native_landmarks.py
 NATIVE_MISSION_SITE_GENERATOR := tools/generate_native_mission_sites.py
+NATIVE_IDENTITY_OBJECT_GENERATOR := tools/generate_native_identity_objects.py
 
 all: $(BIN)
 
@@ -223,7 +232,7 @@ $(LOCALE_GENERATED): $(LOCALE_SOURCE) $(LOCALE_COMPILER) \
 build:
 	mkdir -p $@
 
-test: $(BIN) test-headless test-campaign test-campaign-routes test-campaign-cadence test-combat-cadence test-physical-movement test-physical-actors test-district-landmarks test-mission-sites test-same-world-encounters test-run-resolutions test-runner-ai test-character-sheet test-special-feedback test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-content-breadth test-combat-choices test-recovery-economy test-special test-matrix test-matrix-ui test-equipment-preview test-conversation-ui test-localization test-release-readiness test-mixed-mode-soak test-dialogue test-save-boundaries test-save-corruption test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-audio-review test-local-telemetry test-fixtures test-content test-audio \
+test: $(BIN) test-headless test-campaign test-campaign-routes test-campaign-cadence test-combat-cadence test-physical-movement test-physical-actors test-district-landmarks test-mission-sites test-same-world-encounters test-run-resolutions test-runner-ai test-character-sheet test-special-feedback test-feedback-latency test-world-scroll test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-content-breadth test-combat-choices test-recovery-economy test-special test-matrix test-matrix-ui test-equipment-preview test-conversation-ui test-identity-object-art test-localization test-release-readiness test-mixed-mode-soak test-dialogue test-save-boundaries test-save-corruption test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-audio-review test-local-telemetry test-fixtures test-content test-audio \
 	test-graphics test-provenance test-link
 
 test-headless: $(BIN) | build
@@ -297,6 +306,16 @@ test-special-feedback: $(BIN)
 		$(SPECIAL_FEEDBACK_POLICY) --project-root . --binary ./$(BIN)
 	./$(BIN) --special-feedback-test
 
+test-feedback-latency: $(BIN)
+	$(PYTHON) $(FEEDBACK_LATENCY_CHECKER) \
+		$(FEEDBACK_LATENCY_POLICY) --project-root . --binary ./$(BIN)
+	./$(BIN) --feedback-latency-test
+
+test-world-scroll: $(BIN)
+	$(PYTHON) $(WORLD_SCROLL_CHECKER) \
+		$(WORLD_SCROLL_POLICY) --project-root . --binary ./$(BIN)
+	./$(BIN) --world-scroll-test
+
 test-economy: $(BIN)
 	$(PYTHON) $(CAMPAIGN_ECONOMY_CHECKER) \
 		$(CAMPAIGN_ECONOMY_POLICY) --project-root .
@@ -353,6 +372,11 @@ test-conversation-ui: $(BIN) | build
 	$(PYTHON) $(CONVERSATION_UI_CHECKER) \
 		$(CONVERSATION_UI_POLICY) --project-root . --binary ./$(BIN)
 	./$(BIN) --conversation-ui-test build/conversation-ui
+
+test-identity-object-art: $(BIN) | build
+	$(PYTHON) $(IDENTITY_OBJECT_ART_CHECKER) \
+		$(IDENTITY_OBJECT_ART_POLICY) --project-root . --binary ./$(BIN)
+	./$(BIN) --identity-object-art-test build/identity-object-art
 
 test-localization: $(BIN) | build
 	$(PYTHON) $(LOCALE_CATALOG_GENERATOR) --project-root . --check
@@ -504,6 +528,7 @@ test-graphics:
 	$(PYTHON) $(NATIVE_ACTOR_GENERATOR) --check
 	$(PYTHON) $(NATIVE_LANDMARK_GENERATOR) --check
 	$(PYTHON) $(NATIVE_MISSION_SITE_GENERATOR) --check
+	$(PYTHON) $(NATIVE_IDENTITY_OBJECT_GENERATOR) --check
 	PYTHONPATH="$(KILIX_GAME_TOOLS_PYTHONPATH)" $(PYTHON) \
 		-m kilix_game_tools validate-graphics $(GRAPHICS_MANIFEST)
 
@@ -521,6 +546,9 @@ native-landmarks:
 
 native-mission-sites:
 	$(PYTHON) $(NATIVE_MISSION_SITE_GENERATOR)
+
+native-identity-objects:
+	$(PYTHON) $(NATIVE_IDENTITY_OBJECT_GENERATOR)
 
 test-provenance:
 	$(PYTHON) $(PROVENANCE_CHECKER) $(PROVENANCE_POLICY) --source-root .
@@ -558,9 +586,12 @@ authoring-gate: audio-check audio-provenance-policy audio-review-policy \
 	same-world-encounter-policy \
 	run-resolution-policy \
 	runner-ai-policy character-sheet-policy special-feedback-policy \
+	feedback-latency-policy world-scroll-policy \
 	matrix-ui-policy equipment-preview-policy conversation-ui-policy \
+	identity-object-art-policy \
 	localization-policy release-readiness-policy mixed-mode-soak-policy \
-	save-corruption-policy content-breadth-policy
+	save-corruption-policy content-breadth-policy \
+	presentation-parity-policy
 
 profile:
 	$(PYTHON) $(PARITY_CHECKER) $(PARITY_PROFILE) --details
@@ -719,6 +750,14 @@ special-feedback-policy:
 	$(PYTHON) $(SPECIAL_FEEDBACK_CHECKER) \
 		$(SPECIAL_FEEDBACK_POLICY) --project-root .
 
+feedback-latency-policy:
+	$(PYTHON) $(FEEDBACK_LATENCY_CHECKER) \
+		$(FEEDBACK_LATENCY_POLICY) --project-root .
+
+world-scroll-policy:
+	$(PYTHON) $(WORLD_SCROLL_CHECKER) \
+		$(WORLD_SCROLL_POLICY) --project-root .
+
 matrix-ui-policy:
 	$(PYTHON) $(MATRIX_UI_CHECKER) \
 		$(MATRIX_UI_POLICY) --project-root .
@@ -730,6 +769,10 @@ equipment-preview-policy:
 conversation-ui-policy:
 	$(PYTHON) $(CONVERSATION_UI_CHECKER) \
 		$(CONVERSATION_UI_POLICY) --project-root .
+
+identity-object-art-policy:
+	$(PYTHON) $(IDENTITY_OBJECT_ART_CHECKER) \
+		$(IDENTITY_OBJECT_ART_POLICY) --project-root .
 
 localization-policy:
 	$(PYTHON) $(LOCALE_CATALOG_GENERATOR) --project-root . --check
@@ -747,6 +790,15 @@ mixed-mode-soak-policy:
 content-breadth-policy:
 	$(PYTHON) $(CONTENT_BREADTH_CHECKER) \
 		$(CONTENT_BREADTH_POLICY) --project-root .
+
+presentation-parity-policy:
+	$(PYTHON) $(PRESENTATION_PARITY_CHECKER) \
+		$(PRESENTATION_PARITY_POLICY) --project-root . --details
+
+presentation-parity-complete:
+	$(PYTHON) $(PRESENTATION_PARITY_CHECKER) \
+		$(PRESENTATION_PARITY_POLICY) --project-root . \
+		--require-complete
 
 provenance: test-provenance
 
@@ -846,6 +898,12 @@ test-package: $(RELEASE_BIN) test-graphics test-provenance
 	$(PYTHON) $(SPECIAL_FEEDBACK_CHECKER) \
 		$(SPECIAL_FEEDBACK_POLICY) --project-root . \
 		--binary ./$(RELEASE_BIN) --archive $(DIST_ARCHIVE)
+	$(PYTHON) $(FEEDBACK_LATENCY_CHECKER) \
+		$(FEEDBACK_LATENCY_POLICY) --project-root . \
+		--binary ./$(RELEASE_BIN) --archive $(DIST_ARCHIVE)
+	$(PYTHON) $(WORLD_SCROLL_CHECKER) \
+		$(WORLD_SCROLL_POLICY) --project-root . \
+		--binary ./$(RELEASE_BIN) --archive $(DIST_ARCHIVE)
 	$(PYTHON) $(MATRIX_UI_CHECKER) \
 		$(MATRIX_UI_POLICY) --project-root . \
 		--binary ./$(RELEASE_BIN) --archive $(DIST_ARCHIVE)
@@ -854,6 +912,9 @@ test-package: $(RELEASE_BIN) test-graphics test-provenance
 		--binary ./$(RELEASE_BIN) --archive $(DIST_ARCHIVE)
 	$(PYTHON) $(CONVERSATION_UI_CHECKER) \
 		$(CONVERSATION_UI_POLICY) --project-root . \
+		--binary ./$(RELEASE_BIN) --archive $(DIST_ARCHIVE)
+	$(PYTHON) $(IDENTITY_OBJECT_ART_CHECKER) \
+		$(IDENTITY_OBJECT_ART_POLICY) --project-root . \
 		--binary ./$(RELEASE_BIN) --archive $(DIST_ARCHIVE)
 	$(PYTHON) $(LOCALIZATION_CHECKER) \
 		$(LOCALIZATION_POLICY) --project-root . \
@@ -879,8 +940,8 @@ clean:
 	$(RM) -r build $(BIN) $(DIST_DIR)
 
 
-.PHONY: all test test-headless test-campaign test-campaign-routes test-campaign-cadence test-combat-cadence test-physical-movement test-physical-actors test-district-landmarks test-mission-sites test-same-world-encounters test-run-resolutions test-runner-ai test-character-sheet test-special-feedback test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-content-breadth test-combat-choices test-recovery-economy test-special test-matrix test-matrix-ui test-equipment-preview test-conversation-ui test-localization test-release-readiness test-mixed-mode-soak test-dialogue test-save-boundaries test-save-corruption test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-audio-review test-local-telemetry test-fixtures test-content \
-	test-audio test-graphics test-link audio audio-check adaptive-audio adaptive-audio-check native-environment native-matrix native-actors native-landmarks native-mission-sites test-shared test-clang sanitize \
+.PHONY: all test test-headless test-campaign test-campaign-routes test-campaign-cadence test-combat-cadence test-physical-movement test-physical-actors test-district-landmarks test-mission-sites test-same-world-encounters test-run-resolutions test-runner-ai test-character-sheet test-special-feedback test-feedback-latency test-world-scroll test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-content-breadth test-combat-choices test-recovery-economy test-special test-matrix test-matrix-ui test-equipment-preview test-conversation-ui test-identity-object-art test-localization test-release-readiness test-mixed-mode-soak test-dialogue test-save-boundaries test-save-corruption test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-audio-review test-local-telemetry test-fixtures test-content \
+	test-audio test-graphics test-link audio audio-check adaptive-audio adaptive-audio-check native-environment native-matrix native-actors native-landmarks native-mission-sites native-identity-objects test-shared test-clang sanitize \
 	test-provenance authoring-gate profile profile-complete compatibility \
 	content-schema save-boundary-policy save-corruption-policy failure-recovery-matrix \
-	archetype-route-matrix advancement-policy world-topology-policy area-action-policy loyalty-policy roster-consequence-policy runner-loadout-policy combat-choice-policy recovery-economy-policy campaign-economy-policy inventory-ownership-policy inventory-verbs-policy store-availability-policy acquisition-route-policy stash-lifecycle-policy controller-input-policy accessibility-policy audio-state-policy audio-provenance-policy audio-review-policy local-telemetry-policy campaign-route-policy campaign-cadence-policy combat-cadence-policy physical-movement-policy physical-actor-policy district-landmark-policy mission-site-landmark-policy same-world-encounter-policy run-resolution-policy runner-ai-policy character-sheet-policy special-feedback-policy matrix-ui-policy equipment-preview-policy conversation-ui-policy localization-policy release-readiness-policy mixed-mode-soak-policy content-breadth-policy provenance release-gate dist test-package clean
+	archetype-route-matrix advancement-policy world-topology-policy area-action-policy loyalty-policy roster-consequence-policy runner-loadout-policy combat-choice-policy recovery-economy-policy campaign-economy-policy inventory-ownership-policy inventory-verbs-policy store-availability-policy acquisition-route-policy stash-lifecycle-policy controller-input-policy accessibility-policy audio-state-policy audio-provenance-policy audio-review-policy local-telemetry-policy campaign-route-policy campaign-cadence-policy combat-cadence-policy physical-movement-policy physical-actor-policy district-landmark-policy mission-site-landmark-policy same-world-encounter-policy run-resolution-policy runner-ai-policy character-sheet-policy special-feedback-policy feedback-latency-policy world-scroll-policy matrix-ui-policy equipment-preview-policy conversation-ui-policy identity-object-art-policy localization-policy release-readiness-policy mixed-mode-soak-policy content-breadth-policy presentation-parity-policy presentation-parity-complete provenance release-gate dist test-package clean

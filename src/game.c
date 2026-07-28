@@ -7820,26 +7820,73 @@ int game_dialogue_history_count(const game_state *game)
     return count;
 }
 
+bool game_speaker_portrait_cell(
+    const char *speaker, bool high_stakes, int *column, int *row)
+{
+    int selected = -1;
+    if (column) *column = -1;
+    if (row) *row = -1;
+    if (!speaker || !column || !row) return false;
+    if (strcmp(speaker, "ROOK") == 0)
+        selected = 0;
+    else if (strcmp(speaker, "CIPHER") == 0)
+        selected = 1;
+    else if (strcmp(speaker, "PATCH") == 0)
+        selected = 2;
+    else if (strcmp(speaker, "MOTH") == 0)
+        selected = 3;
+    else if (strcmp(speaker, "LATCH") == 0)
+        selected = 4;
+    else if (strcmp(speaker, "TERN") == 0)
+        selected = 5;
+    else if (strcmp(speaker, "KILO") == 0)
+        selected = 6;
+    else if (strcmp(speaker, "CANTO") == 0)
+        selected = 7;
+    else if (strcmp(speaker, "ORIEL") == 0)
+        selected = 8;
+    else if (strcmp(speaker, "KNELL") == 0)
+        selected = 9;
+    else if (strcmp(speaker, "MARA") == 0 ||
+             strcmp(speaker, "MARA VELLE") == 0)
+        selected = 10;
+    else if (strcmp(speaker, "VOSS") == 0 ||
+             strcmp(speaker, "SERA VOSS") == 0)
+        selected = 11;
+    else if (strcmp(speaker, "ANJA") == 0 ||
+             strcmp(speaker, "ANJA LO") == 0 ||
+             strcmp(speaker, "DR. ANJA LO") == 0)
+        selected = 12;
+    else if (strcmp(speaker, "DOCTOR PALE") == 0)
+        selected = 13;
+    else if (strcmp(speaker, "EDDA MOSS") == 0)
+        selected = 14;
+    else if (strcmp(speaker, "FINCH") == 0 ||
+             strcmp(speaker, "MORROW FINCH") == 0)
+        selected = 15;
+    else if (strcmp(speaker, "DARROW SENN") == 0)
+        selected = 16;
+    else if (strcmp(speaker, "UNCLE STATIC") == 0)
+        selected = 17;
+    else if (strcmp(speaker, "NIX BELL") == 0)
+        selected = 18;
+    else if (strcmp(speaker, "CHOIR NINE") == 0)
+        selected = 19;
+    if (selected < 0) return false;
+    *column = selected;
+    *row = high_stakes ? 1 : 0;
+    return true;
+}
+
 bool game_dialogue_portrait_cell(int dialogue_id, int *column, int *row)
 {
     const chum_dialogue *dialogue =
         game_content_dialogue(dialogue_id);
-    int selected = -1;
     if (column) *column = -1;
     if (row) *row = -1;
     if (!dialogue || !column || !row) return false;
-    if (strcmp(dialogue->speaker, "ROOK") == 0)
-        selected = 0;
-    else if (strcmp(dialogue->speaker, "CIPHER") == 0)
-        selected = 1;
-    else if (strcmp(dialogue->speaker, "PATCH") == 0)
-        selected = 2;
-    else if (strcmp(dialogue->speaker, "MARA VELLE") == 0)
-        selected = 3;
-    if (selected < 0) return false;
-    *column = selected;
-    *row = dialogue_id == 0 ? 0 : 1;
-    return true;
+    return game_speaker_portrait_cell(
+        dialogue->speaker, dialogue_id != 0, column, row);
 }
 
 static void record_dialogue_choice(game_state *game, int dialogue_id,

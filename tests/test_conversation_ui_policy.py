@@ -47,8 +47,8 @@ class ConversationUiPolicyTests(unittest.TestCase):
             {
                 "full_screen": 1,
                 "dialogues": 12,
-                "portraits": 4,
-                "fallbacks": 8,
+                "portraits": 12,
+                "fallbacks": 0,
                 "history": 12,
                 "text_speeds": 4,
                 "reveal_gates": 8,
@@ -75,7 +75,7 @@ class ConversationUiPolicyTests(unittest.TestCase):
 
     def test_rejects_fallback_count_drift(self) -> None:
         changed = copy.deepcopy(self.policy)
-        changed["identity_contract"]["speaker_label_fallbacks"] = 7
+        changed["identity_contract"]["speaker_label_fallbacks"] = 1
         with self.assertRaisesRegex(ValueError, "identity contract"):
             self.validate(changed)
 

@@ -110,27 +110,27 @@
   "captures": {
     "size": [960, 540],
     "area_crc32": [
-      "0177e9f0", "b98971d3", "06957241", "313de39f", "7d93f9f8",
-      "35993f41", "506dd5ab", "5553d058", "3e88cdb5", "26b5cf3a",
-      "b19b4917", "48efca77", "1112e4a4", "e7986785", "0db5cb3b",
-      "4ab8677e", "a48b0026", "431b51d9", "0e681aff", "6dc798bf",
-      "572082ce", "d7f990e1", "b7859d0a", "233b0681", "ec08ef34",
-      "ede6ed3e", "d9364130", "663ca610", "00c2dc87", "2d8c2e8e"
+      "69092e0d", "cf7fe2b5", "e71a34ce", "38960a24", "bf7f05c3",
+      "c9d23798", "568bd8e1", "071ce762", "82681514", "9a55179b",
+      "0d7b91b6", "f40f12d6", "adf23c05", "5b78bf24", "b155139a",
+      "f658bfdf", "186bd887", "fffb8978", "b288c25e", "d127401e",
+      "ebc05a6f", "6b194840", "0b6545ab", "9fdbde20", "50e83795",
+      "5106359f", "65d69991", "dadc7eb1", "bc220426", "916cf62f"
     ],
     "exterior_crc32": [
-      "f56f5c10", "da5b7bd6", "24793b81", "fcdfae4c", "0ce1264c",
-      "58b18541", "aa28c860", "537ae24a", "11ec233e", "abebcdf2",
-      "f8ba3317", "5b57beb6", "16e31ebc", "509e5cfd"
+      "2bc6f9f0", "64ae97b1", "f889a50e", "d4b12db9", "55c19765",
+      "282bbf3e", "9694d0e4", "fb487ca2", "51892c21", "a206d581",
+      "925dd075", "23edd70d", "6986331f", "619f09de"
     ],
     "resident_crc32": [
-      "d18971c5", "94889e56", "92681a99", "6dd2ff50",
-      "d8cf6eca", "51a6f53d", "965cbee6", "64dc869d"
+      "f2d098e3", "fb191254", "3a2298ff", "d54de99b",
+      "3d280432", "c1169a53", "9ebcd63e", "510f06ab"
     ],
     "story_crc32": [
-      "7f2c5dea", "4fc8e32d", "bc3e6183", "ddbcd97a"
+      "c3cc854b", "f3283b8c", "00deb922", "615c01db"
     ],
-    "reduced_crc32": "b98971d3",
-    "aggregate_crc32": "7c5f4954"
+    "reduced_crc32": "cf7fe2b5",
+    "aggregate_crc32": "b5fae22c"
   },
   "acceptance": {
     "make_target": "test-district-landmarks",

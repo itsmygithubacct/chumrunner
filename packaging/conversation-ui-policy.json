@@ -13,22 +13,52 @@
   "identity_contract": {
     "dialogues": 12,
     "speaker_labels": 12,
-    "portrait_atlas": "assets/graphics/atlases/portraits.png",
+    "portrait_atlas": "assets/graphics/atlases/portraits-native.png",
     "portrait_grid": {
-      "columns": 4,
+      "columns": 20,
       "rows": 2,
-      "cell_width": 444,
-      "cell_height": 444
+      "cell_width": 80,
+      "cell_height": 80
     },
     "portrait_dialogues": [
       {
         "id": "mara-velle",
-        "column": 3,
+        "column": 10,
         "row": 0
       },
       {
+        "id": "uncle-static",
+        "column": 17,
+        "row": 1
+      },
+      {
+        "id": "doctor-pale",
+        "column": 13,
+        "row": 1
+      },
+      {
+        "id": "nix-bell",
+        "column": 18,
+        "row": 1
+      },
+      {
+        "id": "edda-moss",
+        "column": 14,
+        "row": 1
+      },
+      {
         "id": "finch-hunt",
-        "column": 3,
+        "column": 10,
+        "row": 1
+      },
+      {
+        "id": "darrow-senn",
+        "column": 16,
+        "row": 1
+      },
+      {
+        "id": "static-passenger-loop",
+        "column": 17,
         "row": 1
       },
       {
@@ -37,12 +67,22 @@
         "row": 1
       },
       {
+        "id": "choir-nine-locks",
+        "column": 19,
+        "row": 1
+      },
+      {
         "id": "cipher-release-graph",
         "column": 1,
         "row": 1
+      },
+      {
+        "id": "voss-core-settlement",
+        "column": 11,
+        "row": 1
       }
     ],
-    "speaker_label_fallbacks": 8
+    "speaker_label_fallbacks": 0
   },
   "advance_contract": {
     "text_speeds": [
@@ -109,7 +149,7 @@
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "5df170a5"
+        "crc32": "047674b4"
       },
       {
         "id": "conversation-ready-controller",
@@ -117,15 +157,15 @@
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "e1432790"
+        "crc32": "fa1f8f7b"
       },
       {
-        "id": "conversation-fallback-keyboard",
-        "state": "speaker-label-fallback",
+        "id": "conversation-principal-keyboard",
+        "state": "principal-portrait",
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "9cc0b2a9"
+        "crc32": "6a9a2a79"
       }
     ]
   },
@@ -135,8 +175,8 @@
     "make_target": "test-conversation-ui",
     "full_screen": true,
     "dialogues": 12,
-    "portraits": 4,
-    "fallbacks": 8,
+    "portraits": 12,
+    "fallbacks": 0,
     "history_slots": 12,
     "text_speeds": 4,
     "reveal_gates": 8,

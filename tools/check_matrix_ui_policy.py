@@ -144,77 +144,77 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "611524fe",
+        "crc32": "b5440f00",
     },
     {
         "id": "matrix-small-controller",
         "width": 640,
         "height": 400,
         "device": "controller",
-        "crc32": "d113ce1f",
+        "crc32": "0542e5e1",
     },
     {
         "id": "matrix-workflow-controller",
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "319144a7",
+        "crc32": "d06e4dec",
     },
     {
         "id": "matrix-travel",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "76b0c7ec",
+        "crc32": "8effb746",
     },
     {
         "id": "matrix-travel-reduced",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "5d8c6279",
+        "crc32": "a5c312d3",
     },
     {
         "id": "matrix-ice-idle",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "801caf48",
+        "crc32": "7853dfe2",
     },
     {
         "id": "matrix-ice-entrance",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "e095417b",
+        "crc32": "18da31d1",
     },
     {
         "id": "matrix-ice-attack",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "e3dc1a28",
+        "crc32": "1b936a82",
     },
     {
         "id": "matrix-ice-block",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "1379ce68",
+        "crc32": "eb36bec2",
     },
     {
         "id": "matrix-ice-damage",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "04434831",
+        "crc32": "fc0c389b",
     },
     {
         "id": "matrix-ice-defeated",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "76277f1b",
+        "crc32": "8e680fb1",
     },
 ]
 NATIVE = {
@@ -237,21 +237,21 @@ EXPECTED_OUTPUT = (
     "PASS matrix-ui fields=9 cues=7 active=5+1 costs=3 "
     "keyboard=4 controller=21 viewports=2 renders=11 "
     "ice-states=30 travel=4 "
-    "hashes=611524fe/d113ce1f/319144a7/76b0c7ec/5d8c6279/"
-    "801caf48/e095417b/e3dc1a28/1379ce68/04434831/76277f1b\n"
+    "hashes=b5440f00/0542e5e1/d06e4dec/8effb746/a5c312d3/"
+    "7853dfe2/18da31d1/1b936a82/eb36bec2/fc0c389b/8e680fb1\n"
 )
 HASH_MACROS = {
-    "GAME_EXPECTED_MATRIX_UI_KEYBOARD_CRC": "611524fe",
-    "GAME_EXPECTED_MATRIX_UI_CONTROLLER_CRC": "d113ce1f",
-    "GAME_EXPECTED_MATRIX_UI_WORKFLOW_CRC": "319144a7",
-    "GAME_EXPECTED_MATRIX_TRAVEL_CRC": "76b0c7ec",
-    "GAME_EXPECTED_MATRIX_TRAVEL_REDUCED_CRC": "5d8c6279",
-    "GAME_EXPECTED_MATRIX_ICE_IDLE_CRC": "801caf48",
-    "GAME_EXPECTED_MATRIX_ICE_ENTRANCE_CRC": "e095417b",
-    "GAME_EXPECTED_MATRIX_ICE_ATTACK_CRC": "e3dc1a28",
-    "GAME_EXPECTED_MATRIX_ICE_BLOCK_CRC": "1379ce68",
-    "GAME_EXPECTED_MATRIX_ICE_DAMAGE_CRC": "04434831",
-    "GAME_EXPECTED_MATRIX_ICE_DEFEATED_CRC": "76277f1b",
+    "GAME_EXPECTED_MATRIX_UI_KEYBOARD_CRC": "b5440f00",
+    "GAME_EXPECTED_MATRIX_UI_CONTROLLER_CRC": "0542e5e1",
+    "GAME_EXPECTED_MATRIX_UI_WORKFLOW_CRC": "d06e4dec",
+    "GAME_EXPECTED_MATRIX_TRAVEL_CRC": "8effb746",
+    "GAME_EXPECTED_MATRIX_TRAVEL_REDUCED_CRC": "a5c312d3",
+    "GAME_EXPECTED_MATRIX_ICE_IDLE_CRC": "7853dfe2",
+    "GAME_EXPECTED_MATRIX_ICE_ENTRANCE_CRC": "18da31d1",
+    "GAME_EXPECTED_MATRIX_ICE_ATTACK_CRC": "1b936a82",
+    "GAME_EXPECTED_MATRIX_ICE_BLOCK_CRC": "eb36bec2",
+    "GAME_EXPECTED_MATRIX_ICE_DAMAGE_CRC": "fc0c389b",
+    "GAME_EXPECTED_MATRIX_ICE_DEFEATED_CRC": "8e680fb1",
 }
 SUPPORT_PATHS = (
     "docs/matrix-ui.md",
@@ -650,7 +650,8 @@ def validate(
         (
             '"PROGRAMS"',
             '"%.5s C%d"',
-            "draw_matrix_program_icon(",
+            "draw_object_art(",
+            "program_art_index(",
             "operator->active_program_mask",
             '"MEM %02d/%02d"',
             '"STORE%02d/%02d"',
