@@ -26,6 +26,7 @@ ROOT_KEYS = {
     "acceptance",
 }
 ROW_KEYS = {
+    "external_evidence",
     "id",
     "priority",
     "requirement",
@@ -1069,7 +1070,11 @@ def validate(
                 "blocker"
             ].strip():
                 fail(f"{identifier} is {status} without a blocker")
-            if status == "PARTIAL" and not row["evidence"]:
+            if (
+                status == "PARTIAL"
+                and not row["evidence"]
+                and not row.get("external_evidence")
+            ):
                 fail(f"{identifier} claims PARTIAL with no evidence")
             outstanding.append(
                 {

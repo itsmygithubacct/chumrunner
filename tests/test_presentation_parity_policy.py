@@ -58,11 +58,11 @@ class PresentationParityPolicyTests(unittest.TestCase):
         self.assertEqual(report["priorities"], {"P0": 14, "P1": 11})
         self.assertEqual(
             report["statuses"],
-            {"DONE": 10, "PARTIAL": 5, "HUMAN-GATE": 9, "FAIL": 1},
+            {"DONE": 10, "PARTIAL": 6, "HUMAN-GATE": 9, "FAIL": 0},
         )
         self.assertEqual(
             report["by_priority"]["P0"],
-            {"DONE": 6, "PARTIAL": 3, "HUMAN-GATE": 4, "FAIL": 1},
+            {"DONE": 6, "PARTIAL": 4, "HUMAN-GATE": 4, "FAIL": 0},
         )
         self.assertEqual(
             report["by_priority"]["P1"],
@@ -133,7 +133,12 @@ class PresentationParityPolicyTests(unittest.TestCase):
         self,
     ) -> None:
         changed = self.changed()
-        self.row(changed, "CR-PRESENT-015")["status"] = "PARTIAL"
+        row = self.row(changed, "CR-PRESENT-015")
+        row["status"] = "PARTIAL"
+        # The media row carries external evidence rather than a tree path,
+        # so both forms must be stripped for the invariant to bite.
+        row["evidence"] = []
+        row["external_evidence"] = None
         with self.assertRaisesRegex(
             ValueError, "CR-PRESENT-015 claims PARTIAL with no evidence"
         ):

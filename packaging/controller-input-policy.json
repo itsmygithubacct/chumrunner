@@ -106,8 +106,8 @@
     "mode_commands": "context-command-strip"
   },
   "shared_runtime": {
-    "game_kit_revision": "91594b2d8f492102d94b2ee2629d3b753c48f33f",
-    "terminal_session_revision": "f24032fabb7910592d50fbf926d158b12e923a24",
+    "game_kit_revision": "693db0ca78d9bfe9ffb7f75cc99eb96cce0c8ae5",
+    "terminal_session_revision": "0cc8718aceae7060b5cefaaea0aef9fa5e8177bf",
     "input_revision": "dc85958127b37a50e34d975334c3bc6c5a349c41"
   },
   "automated_test": {
