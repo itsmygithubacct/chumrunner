@@ -126,7 +126,7 @@ EXPECTED_CELL = {
     "height": 32,
     "directions": DIRECTIONS,
     "states": STATES,
-    "palette_colors_maximum": 16,
+    "palette_colors_maximum": 24,
     "alpha_values": [0, 255],
     "runtime_scale": "one-source-pixel-per-logical-pixel",
 }
@@ -136,8 +136,8 @@ EXPECTED_ATLASES = [
         "path": "assets/graphics/atlases/actors-native.png",
         "source": "tools/generate_native_actors.py",
         "sha256": (
-            "6ae0e3308a8a4237c5c69870948af65a828626d01f28e7960"
-            "71fd3e37bd97296"
+            "110f37c1e4096196983def22477469ec9e9a0ca3d099ddceb"
+            "fb2937ec23d81a0"
         ),
         "columns": 36,
         "rows": 11,
@@ -151,8 +151,8 @@ EXPECTED_ATLASES = [
         "path": "assets/graphics/atlases/hostiles-native.png",
         "source": "tools/generate_native_actors.py",
         "sha256": (
-            "ab74b5c5d6382b7f3e88787801497fbaefa4d74cfda670e10"
-            "ecd5f0c8e7139d8"
+            "a2c467fb455be210a75cc5f9e54d2e7dfe54f7eeb766a95d1"
+            "31af51d36ea45f0"
         ),
         "columns": 36,
         "rows": 12,
@@ -187,31 +187,31 @@ EXPECTED_RUNTIME = {
 }
 EXPECTED_CAPTURES = [
     {"id": "physical-direction-down", "size": [960, 540],
-     "crc32": "906d8b82"},
+     "crc32": "2e747ea3"},
     {"id": "physical-direction-left", "size": [960, 540],
-     "crc32": "536310ff"},
+     "crc32": "36169391"},
     {"id": "physical-direction-right", "size": [960, 540],
-     "crc32": "5f89185c"},
+     "crc32": "d84a391c"},
     {"id": "physical-direction-up", "size": [960, 540],
-     "crc32": "bd14bf16"},
+     "crc32": "9c414c77"},
     {"id": "physical-runners-a", "size": [960, 540],
-     "crc32": "0d9daef1"},
+     "crc32": "86e3cad4"},
     {"id": "physical-runners-b", "size": [960, 540],
-     "crc32": "93886d52"},
+     "crc32": "56d1d4ff"},
     {"id": "physical-runners-c", "size": [960, 540],
-     "crc32": "821614fe"},
+     "crc32": "fb7f8f80"},
     {"id": "physical-runners-d", "size": [960, 540],
-     "crc32": "b5d50e78"},
+     "crc32": "9c114cb5"},
     {"id": "physical-hostiles-a", "size": [960, 540],
-     "crc32": "c7f84b24"},
+     "crc32": "42edf032"},
     {"id": "physical-hostiles-b", "size": [960, 540],
-     "crc32": "94669442"},
+     "crc32": "7b5a0611"},
     {"id": "physical-hostiles-c", "size": [960, 540],
-     "crc32": "5c0fc31d"},
+     "crc32": "c5aedf4f"},
     {"id": "physical-hostiles-d", "size": [960, 540],
-     "crc32": "9ed1103e"},
+     "crc32": "f694a74e"},
     {"id": "physical-mara", "size": [960, 540],
-     "crc32": "5ec52273"},
+     "crc32": "9f32fb41"},
 ]
 SUPPORT_PATHS = (
     "docs/physical-actors.md",
@@ -230,10 +230,10 @@ EXPECTED_ACCEPTANCE = {
 EXPECTED_OUTPUT = (
     "PASS physical-actors runners=10 principal=1 hostiles=12 "
     "directions=4 states=9 renders=13 "
-    "down=906d8b82 left=536310ff right=5f89185c up=bd14bf16 "
-    "runner-a=0d9daef1 runner-b=93886d52 runner-c=821614fe "
-    "runner-d=b5d50e78 hostile-a=c7f84b24 hostile-b=94669442 "
-    "hostile-c=5c0fc31d hostile-d=9ed1103e mara=5ec52273\n"
+    "down=2e747ea3 left=36169391 right=d84a391c up=9c414c77 "
+    "runner-a=86e3cad4 runner-b=56d1d4ff runner-c=fb7f8f80 "
+    "runner-d=9c114cb5 hostile-a=42edf032 hostile-b=7b5a0611 "
+    "hostile-c=c5aedf4f hostile-d=f694a74e mara=9f32fb41\n"
 )
 
 
@@ -590,19 +590,19 @@ def validate(
     )
 
     macro_tokens = (
-        ("ACTOR_DIRECTION_DOWN", "906d8b82"),
-        ("ACTOR_DIRECTION_LEFT", "536310ff"),
-        ("ACTOR_DIRECTION_RIGHT", "5f89185c"),
-        ("ACTOR_DIRECTION_UP", "bd14bf16"),
-        ("RUNNER_CATALOG_A", "0d9daef1"),
-        ("RUNNER_CATALOG_B", "93886d52"),
-        ("RUNNER_CATALOG_C", "821614fe"),
-        ("RUNNER_CATALOG_D", "b5d50e78"),
-        ("HOSTILE_CATALOG_A", "c7f84b24"),
-        ("HOSTILE_CATALOG_B", "94669442"),
-        ("HOSTILE_CATALOG_C", "5c0fc31d"),
-        ("HOSTILE_CATALOG_D", "9ed1103e"),
-        ("MARA_ACTOR", "5ec52273"),
+        ("ACTOR_DIRECTION_DOWN", "2e747ea3"),
+        ("ACTOR_DIRECTION_LEFT", "36169391"),
+        ("ACTOR_DIRECTION_RIGHT", "d84a391c"),
+        ("ACTOR_DIRECTION_UP", "9c414c77"),
+        ("RUNNER_CATALOG_A", "86e3cad4"),
+        ("RUNNER_CATALOG_B", "56d1d4ff"),
+        ("RUNNER_CATALOG_C", "fb7f8f80"),
+        ("RUNNER_CATALOG_D", "9c114cb5"),
+        ("HOSTILE_CATALOG_A", "42edf032"),
+        ("HOSTILE_CATALOG_B", "7b5a0611"),
+        ("HOSTILE_CATALOG_C", "c5aedf4f"),
+        ("HOSTILE_CATALOG_D", "f694a74e"),
+        ("MARA_ACTOR", "9f32fb41"),
     )
     require_tokens(
         header,

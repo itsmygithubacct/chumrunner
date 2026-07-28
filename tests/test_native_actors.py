@@ -122,8 +122,26 @@ class NativeActorTests(unittest.TestCase):
                     pixels[3::4],
                 )
             )
-            self.assertLessEqual(len(colors), 16)
             self.assertEqual({color[3] for color in colors}, {0, 255})
+            # Authored likenesses cannot share one sheet-wide palette, so
+            # the bound that means something is per cell.
+            stride = GENERATOR.WIDTH * 4
+            rows = len(pixels) // (stride * GENERATOR.CELL_HEIGHT)
+            for row in range(rows):
+                for column in range(GENERATOR.COLUMNS):
+                    cell = set()
+                    for y in range(GENERATOR.CELL_HEIGHT):
+                        start = (
+                            (row * GENERATOR.CELL_HEIGHT + y) * stride
+                            + column * GENERATOR.CELL_WIDTH * 4
+                        )
+                        line = pixels[
+                            start:start + GENERATOR.CELL_WIDTH * 4]
+                        cell.update(
+                            zip(line[0::4], line[1::4], line[2::4],
+                                line[3::4])
+                        )
+                    self.assertLessEqual(len(cell), 24)
 
     def test_manifest_locks_both_native_atlases(self) -> None:
         manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))

@@ -74,7 +74,7 @@
       "id": "actors-native",
       "path": "assets/graphics/atlases/actors-native.png",
       "source": "tools/generate_native_actors.py",
-      "sha256": "6ae0e3308a8a4237c5c69870948af65a828626d01f28e796071fd3e37bd97296",
+      "sha256": "110f37c1e4096196983def22477469ec9e9a0ca3d099ddcebfb2937ec23d81a0",
       "alpha_required": true,
       "grid": {
         "columns": 36,
@@ -135,7 +135,7 @@
         "up-reload",
         "up-down"
       ],
-      "prompt_brief": "Three hundred ninety-six original final-resolution physical actor cells: all ten runners and Mara Velle in four directions and nine gameplay states."
+      "prompt_brief": "Final-resolution physical actor cells composited from authored art: the shipped cast sheet supplies Rook, Cipher, Patch and Mara Velle, and every other identity comes from a four-view turnaround drawing."
     },
     {
       "id": "portraits-native",
@@ -215,7 +215,7 @@
       "id": "hostiles-native",
       "path": "assets/graphics/atlases/hostiles-native.png",
       "source": "tools/generate_native_actors.py",
-      "sha256": "ab74b5c5d6382b7f3e88787801497fbaefa4d74cfda670e10ecd5f0c8e7139d8",
+      "sha256": "a2c467fb455be210a75cc5f9e54d2e7dfe54f7eeb766a95d131af51d36ea45f0",
       "alpha_required": true,
       "grid": {
         "columns": 36,
@@ -277,7 +277,7 @@
         "up-reload",
         "up-down"
       ],
-      "prompt_brief": "Four hundred thirty-two original final-resolution hostile cells: all twelve behavior families in four directions and nine gameplay states."
+      "prompt_brief": "Final-resolution physical actor cells composited from authored art: the shipped cast sheet supplies Rook, Cipher, Patch and Mara Velle, and every other identity comes from a four-view turnaround drawing."
     },
     {
       "id": "environment",

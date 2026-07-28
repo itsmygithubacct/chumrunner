@@ -12,6 +12,7 @@ from typing import NamedTuple
 import zlib
 
 
+ROOT = Path(__file__).resolve().parents[1]
 CELL_WIDTH = 28
 CELL_HEIGHT = 32
 DIRECTION_LABELS = ("down", "left", "right", "up")
@@ -744,21 +745,157 @@ def draw_hostile_cell(
         )
 
 
+
+ACTOR_SOURCE_DIR = ROOT / "assets/graphics/source/actors"
+
+
+def decode_source_png(data: bytes, label: str) -> tuple[int, int, bytes]:
+    """Decode an 8-bit RGBA, non-interlaced, filter-0 PNG cell."""
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise SystemExit(f"{label} is not PNG")
+    offset = 8
+    width = height = 0
+    compressed = bytearray()
+    while offset + 12 <= len(data):
+        length = struct.unpack(">I", data[offset:offset + 4])[0]
+        kind = data[offset + 4:offset + 8]
+        payload = data[offset + 8:offset + 8 + length]
+        if kind == b"IHDR":
+            width, height, depth, color_type = struct.unpack(
+                ">IIBB", payload[:10])
+            if depth != 8 or color_type != 6:
+                raise SystemExit(f"{label} must be 8-bit RGBA")
+        elif kind == b"IDAT":
+            compressed.extend(payload)
+        elif kind == b"IEND":
+            break
+        offset += 12 + length
+    scanlines = zlib.decompress(bytes(compressed))
+    stride = width * 4
+    rows = []
+    for row in range(height):
+        start = row * (stride + 1)
+        if scanlines[start] != 0:
+            raise SystemExit(f"{label} must use PNG filter 0")
+        rows.append(scanlines[start + 1:start + stride + 1])
+    return width, height, b"".join(rows)
+
+
+def load_actor_cell(slug: str, name: str):
+    """Return one authored or generated base cell, or None."""
+    path = ACTOR_SOURCE_DIR / f"{slug}-{name}.png"
+    if not path.exists():
+        return None
+    width, height, pixels = decode_source_png(path.read_bytes(), path.name)
+    if (width, height) != (CELL_WIDTH, CELL_HEIGHT):
+        raise SystemExit(f"{path.name} must be {CELL_WIDTH}x{CELL_HEIGHT}")
+    return [tuple(pixels[i:i + 4]) for i in range(0, len(pixels), 4)]
+
+
+def shift_cell(cell, dx: int, dy: int):
+    out = [(0, 0, 0, 0)] * (CELL_WIDTH * CELL_HEIGHT)
+    for index, pixel in enumerate(cell):
+        if pixel[3] == 0:
+            continue
+        x = index % CELL_WIDTH + dx
+        y = index // CELL_WIDTH + dy
+        if 0 <= x < CELL_WIDTH and 0 <= y < CELL_HEIGHT:
+            out[y * CELL_WIDTH + x] = pixel
+    return out
+
+
+def tint_cell(cell, red: float, green: float, blue: float):
+    out = []
+    for r, g, b, a in cell:
+        if a == 0:
+            out.append((0, 0, 0, 0))
+        else:
+            out.append((min(255, int(r * red)), min(255, int(g * green)),
+                        min(255, int(b * blue)), a))
+    return out
+
+
+def topple_cell(cell):
+    """Lay the body down for the incapacitated state."""
+    out = [(0, 0, 0, 0)] * (CELL_WIDTH * CELL_HEIGHT)
+    for index, pixel in enumerate(cell):
+        if pixel[3] == 0:
+            continue
+        x = index % CELL_WIDTH
+        y = index // CELL_WIDTH
+        nx = min(CELL_WIDTH - 1, y * CELL_WIDTH // CELL_HEIGHT)
+        ny = CELL_HEIGHT - 1 - (x * CELL_HEIGHT // CELL_WIDTH) // 3
+        if 0 <= nx < CELL_WIDTH and 0 <= ny < CELL_HEIGHT:
+            out[ny * CELL_WIDTH + nx] = pixel
+    return out
+
+
+def state_cell(slug: str, direction: int, state: int):
+    """Build one cell from authored art for this identity and direction.
+
+    A base drawing exists per direction. Authored identities also carry a
+    few real extra poses, which are always preferred over a treatment.
+    Everything else is derived from the base so the whole grid is drawn
+    art rather than generated geometry.
+    """
+    facing = DIRECTION_LABELS[direction]
+    name = STATE_LABELS[state]
+    exact = load_actor_cell(slug, f"{facing}-{name}")
+    if exact is not None:
+        return exact
+    base = load_actor_cell(slug, facing)
+    if base is None:
+        return None
+    sign = -1 if facing == "left" else 1
+    if name == "idle":
+        return base
+    if name == "walk-a":
+        return shift_cell(base, 0, -1)
+    if name == "walk-b":
+        return shift_cell(base, 0, 1)
+    if name == "aim":
+        return shift_cell(base, sign, 0)
+    if name == "action":
+        return tint_cell(shift_cell(base, sign * 2, 0), 1.18, 1.12, 1.0)
+    if name == "support":
+        return tint_cell(shift_cell(base, 0, -1), 1.0, 1.15, 1.05)
+    if name == "hit":
+        return tint_cell(shift_cell(base, -sign, 0), 1.35, 0.72, 0.68)
+    if name == "reload":
+        return tint_cell(shift_cell(base, 0, 1), 0.88, 0.88, 0.95)
+    return tint_cell(topple_cell(base), 0.72, 0.72, 0.78)
+
+
+def blit_cell(canvas: "Canvas", column: int, row: int, cell) -> bool:
+    if cell is None:
+        return False
+    for index, pixel in enumerate(cell):
+        if pixel[3] == 0:
+            continue
+        x = column * CELL_WIDTH + index % CELL_WIDTH
+        y = row * CELL_HEIGHT + index // CELL_WIDTH
+        offset = (y * canvas.width + x) * 4
+        canvas.pixels[offset:offset + 4] = bytes(pixel)
+    return True
+
+
 def render_runners() -> bytes:
     canvas = Canvas(WIDTH, RUNNER_HEIGHT)
     for row in range(RUNNER_ROWS):
         for direction in range(len(DIRECTION_LABELS)):
             for state in range(len(STATE_LABELS)):
-                draw_runner_cell(
-                    Cell(
-                        canvas,
-                        state_column(direction, state),
+                column = state_column(direction, state)
+                slug = "" + RUNNER_LABELS[row]
+                if not blit_cell(
+                    canvas, column, row,
+                    state_cell(slug, direction, state)
+                ):
+                    draw_runner_cell(
+                        Cell(canvas, column, row),
                         row,
-                    ),
-                    row,
-                    direction,
-                    state,
-                )
+                        direction,
+                        state,
+                    )
     return bytes(canvas.pixels)
 
 
@@ -767,16 +904,18 @@ def render_hostiles() -> bytes:
     for row in range(HOSTILE_ROWS):
         for direction in range(len(DIRECTION_LABELS)):
             for state in range(len(STATE_LABELS)):
-                draw_hostile_cell(
-                    Cell(
-                        canvas,
-                        state_column(direction, state),
+                column = state_column(direction, state)
+                slug = "hostile-" + HOSTILE_LABELS[row]
+                if not blit_cell(
+                    canvas, column, row,
+                    state_cell(slug, direction, state)
+                ):
+                    draw_hostile_cell(
+                        Cell(canvas, column, row),
                         row,
-                    ),
-                    row,
-                    direction,
-                    state,
-                )
+                        direction,
+                        state,
+                    )
     return bytes(canvas.pixels)
 
 

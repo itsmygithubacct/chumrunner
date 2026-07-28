@@ -1,5 +1,7 @@
 # Native Physical Actors
 
+Every cell is authored art rather than generated geometry. Rook, Cipher, Patch and Mara Velle come from the shipped cast sheet `assets/graphics/atlases/characters.png`, so the crew keeps the exact likeness the rest of the family already uses; the seven other runners and the twelve hostile roles come from four-view turnaround drawings. Both feed `assets/graphics/source/actors/`, which the generator composites with per-state treatments. Where the cast sheet supplies a real pose — the action and hit states for the authored four — that drawing is used directly instead of a treatment. The palette ceiling is enforced per cell, because twenty-three characters cannot share one sixteen-colour palette.
+
 Chumrunner's exploration and physical encounters use one final-resolution
 actor language. Every body is drawn as a 28×32 cell and reaches the logical
 game canvas at that exact size. Exploration and combat therefore preserve the

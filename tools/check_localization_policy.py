@@ -88,7 +88,7 @@ EXPECTED_OUTPUT = (
     "PASS localization locale=qps-ploc entries=3011 formats=1 "
     "plural-branches=2 glyphs=95 modes=13 viewports=3 renders=39 "
     "required-draws=13 missing=0 clipped=0 unsupported=0 dynamic=356 "
-    "hashes=189f2aa0,1dde0287,23ed5c0e,5a467744\n"
+    "hashes=7f4615a9,1dde0287,23ed5c0e,5a467744\n"
 )
 ARCHIVE_PATHS = {
     "docs/localization.md",

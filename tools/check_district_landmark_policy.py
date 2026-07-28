@@ -157,23 +157,23 @@ STORY_LABELS = [
     "foreground-railing",
 ]
 AREA_CRCS = [
-    "69092e0d", "cf7fe2b5", "e71a34ce", "38960a24", "bf7f05c3",
-    "c9d23798", "568bd8e1", "071ce762", "82681514", "9a55179b",
-    "0d7b91b6", "f40f12d6", "adf23c05", "5b78bf24", "b155139a",
-    "f658bfdf", "186bd887", "fffb8978", "b288c25e", "d127401e",
-    "ebc05a6f", "6b194840", "0b6545ab", "9fdbde20", "50e83795",
-    "5106359f", "65d69991", "dadc7eb1", "bc220426", "916cf62f",
+    "9a16cbfe", "9d4f4693", "ff2c3c93", "ca8dce74", "8a757d42",
+    "472c5f03", "f47bb72f", "275f442b", "0c4862e2", "1b62402e",
+    "6f1bfae9", "aa65eedb", "fc846244", "d2c56e96", "9d847eed",
+    "2b3be699", "a42e7de4", "9d9be227", "879567c0", "9c4fe2fd",
+    "b315a0df", "d7f7d068", "d6d12977", "52be3ac8", "6f1801fa",
+    "87165496", "fd1395b8", "1fbbef69", "43e05548", "692b35ad",
 ]
 EXTERIOR_CRCS = [
-    "2bc6f9f0", "64ae97b1", "f889a50e", "d4b12db9", "55c19765",
-    "282bbf3e", "9694d0e4", "fb487ca2", "51892c21", "a206d581",
-    "925dd075", "23edd70d", "6986331f", "619f09de",
+    "fc7889d7", "7f7c1b6f", "4ae1a807", "a72228b2", "b7b3c9ae",
+    "ba8894b0", "709794ba", "295a8b4b", "e87e534f", "d46a2b9a",
+    "ae695ae6", "0c5ced36", "97c42661", "3286e0e2",
 ]
 RESIDENT_CRCS = [
-    "f2d098e3", "fb191254", "3a2298ff", "d54de99b",
-    "3d280432", "c1169a53", "9ebcd63e", "510f06ab",
+    "f2759652", "8ccbaaaa", "ff0c6292", "f973ad66",
+    "f4710f92", "be6229e3", "42b8704b", "98565189",
 ]
-STORY_CRCS = ["c3cc854b", "f3283b8c", "00deb922", "615c01db"]
+STORY_CRCS = ["710ae2d1", "ae023609", "38e89926", "a1b1c780"]
 ATLAS_SHA256 = (
     "d59e78697aa90e92af3c87e142594994d5ff8a63cc822cfe228aa85d8047dc6f"
 )
@@ -223,8 +223,8 @@ EXPECTED_CAPTURES = {
     "exterior_crc32": EXTERIOR_CRCS,
     "resident_crc32": RESIDENT_CRCS,
     "story_crc32": STORY_CRCS,
-    "reduced_crc32": "cf7fe2b5",
-    "aggregate_crc32": "b5fae22c",
+    "reduced_crc32": "9d4f4693",
+    "aggregate_crc32": "2071768b",
 }
 EXPECTED_OUTPUT = (
     "PASS district-landmarks areas=30 exterior=14 residents=8 "
@@ -233,7 +233,7 @@ EXPECTED_OUTPUT = (
     f"exterior-crcs={','.join(EXTERIOR_CRCS)} "
     f"resident-crcs={','.join(RESIDENT_CRCS)} "
     f"story-crcs={','.join(STORY_CRCS)} "
-    "reduced=cf7fe2b5 aggregate=b5fae22c\n"
+    "reduced=9d4f4693 aggregate=2071768b\n"
 )
 
 
