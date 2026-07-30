@@ -130,8 +130,8 @@ EXPECTED_BEHAVIORS = {
     "mode_commands": "context-command-strip",
 }
 EXPECTED_REVISIONS = {
-    "game_kit_revision": "693db0ca78d9bfe9ffb7f75cc99eb96cce0c8ae5",
-    "terminal_session_revision": "0cc8718aceae7060b5cefaaea0aef9fa5e8177bf",
+    "game_sdk_revision": "fb01e56cb6a7c638db29a512b1ede50c09302ffa",
+    "terminal_session_revision": "7085770615e95d6257b89eb40c8615bfaacd3190",
     "input_revision": "dc85958127b37a50e34d975334c3bc6c5a349c41",
 }
 EXPECTED_AUTOMATED = {
@@ -533,8 +533,8 @@ def validate(
     require_tokens(
         gitmodules,
         (
-            "third_party/kilix-game-kit",
-            "https://github.com/itsmygithubacct/kilix-game-kit.git",
+            "third_party/kilix-game-sdk",
+            "https://github.com/itsmygithubacct/kilix-game-sdk.git",
         ),
         "shared input submodule",
     )
@@ -611,11 +611,12 @@ def git_revision(path: Path) -> str:
 
 
 def checked_out_revisions(project: Path) -> dict[str, str]:
-    game_kit = project / "third_party/kilix-game-kit"
+    game_sdk = project / "third_party/kilix-game-sdk"
+    game_kit = game_sdk / "kilix-game-kit"
     session = game_kit / "third_party/kitty-terminal-session"
     input_root = session / "third_party/kitty-input"
     return {
-        "game_kit_revision": git_revision(game_kit),
+        "game_sdk_revision": git_revision(game_sdk),
         "terminal_session_revision": git_revision(session),
         "input_revision": git_revision(input_root),
     }
