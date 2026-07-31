@@ -16,6 +16,7 @@ COLUMNS = 8
 ROWS = 8
 WIDTH = CELL * COLUMNS
 HEIGHT = CELL * ROWS
+MAX_COLORS_PER_CELL = 20
 
 DISTRICTS = (
     "null-market",
@@ -459,17 +460,101 @@ def door(tile: Tile, p: dict[str, tuple[int, int, int]],
     tile.line(29, 2, 29, 29, p["ink"])
 
 
+
+ROOT = Path(__file__).resolve().parents[1]
+DISTRICT_SOURCE_DIR = ROOT / "assets/graphics/source/district"
+
+
+def decode_source_png(data: bytes, label: str) -> tuple[int, int, bytes]:
+    """Decode an 8-bit RGBA, non-interlaced, filter-0 PNG tile."""
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise SystemExit(f"{label} is not PNG")
+    offset = 8
+    width = height = 0
+    compressed = bytearray()
+    while offset + 12 <= len(data):
+        length = struct.unpack(">I", data[offset:offset + 4])[0]
+        kind = data[offset + 4:offset + 8]
+        payload = data[offset + 8:offset + 8 + length]
+        if kind == b"IHDR":
+            width, height, depth, color_type = struct.unpack(
+                ">IIBB", payload[:10])
+            if depth != 8 or color_type != 6:
+                raise SystemExit(f"{label} must be 8-bit RGBA")
+        elif kind == b"IDAT":
+            compressed.extend(payload)
+        elif kind == b"IEND":
+            break
+        offset += 12 + length
+    scanlines = zlib.decompress(bytes(compressed))
+    stride = width * 4
+    rows = []
+    for row in range(height):
+        start = row * (stride + 1)
+        if scanlines[start] != 0:
+            raise SystemExit(f"{label} must use PNG filter 0")
+        rows.append(scanlines[start + 1:start + stride + 1])
+    return width, height, b"".join(rows)
+
+
+def load_district_tile(district: str, column: str):
+    """Return one authored 32x32 district tile, or None."""
+    path = DISTRICT_SOURCE_DIR / f"{district}-{column}.png"
+    if not path.exists():
+        return None
+    width, height, pixels = decode_source_png(path.read_bytes(), path.name)
+    if (width, height) != (CELL, CELL):
+        raise SystemExit(f"{path.name} must be {CELL}x{CELL}")
+    colors = {
+        tuple(pixels[index:index + 3])
+        for index in range(0, len(pixels), 4)
+        if pixels[index + 3] != 0
+    }
+    if len(colors) < 2:
+        raise SystemExit(f"{path.name} must contain at least two visible colors")
+    if len(colors) > MAX_COLORS_PER_CELL:
+        raise SystemExit(
+            f"{path.name} exceeds the {MAX_COLORS_PER_CELL}-color limit")
+    return pixels
+
+
+def blit_tile(canvas: "Canvas", column: int, row: int, pixels) -> bool:
+    """Copy one authored RGBA tile into the opaque RGB district canvas."""
+    if pixels is None:
+        return False
+    for index in range(0, len(pixels), 4):
+        red, green, blue, alpha = pixels[index:index + 4]
+        if alpha == 0:
+            continue
+        cell_index = index // 4
+        x = column * CELL + cell_index % CELL
+        y = row * CELL + cell_index // CELL
+        offset = (y * WIDTH + x) * 3
+        canvas.pixels[offset:offset + 3] = bytes((red, green, blue))
+    return True
+
+
 def render() -> bytes:
+    """Compose the district atlas from authored tiles.
+
+    Districts provide authored 32x32 tiles under
+    assets/graphics/source/district. The procedural draw routines remain as
+    the fallback for any semantic tile without an authored source, so the
+    atlas is always complete.
+    """
     canvas = Canvas()
+    fallbacks = (floor, floor, frontage, terminal, cover, hazard, wall, door)
     for row, palette in enumerate(PALETTES):
-        floor(Tile(canvas, 0, row), palette, row, 0)
-        floor(Tile(canvas, 1, row), palette, row, 1)
-        frontage(Tile(canvas, 2, row), palette, row)
-        terminal(Tile(canvas, 3, row), palette, row)
-        cover(Tile(canvas, 4, row), palette, row)
-        hazard(Tile(canvas, 5, row), palette, row)
-        wall(Tile(canvas, 6, row), palette, row)
-        door(Tile(canvas, 7, row), palette, row)
+        district = DISTRICTS[row]
+        for column, label in enumerate(COLUMN_LABELS):
+            if blit_tile(canvas, column, row,
+                         load_district_tile(district, label)):
+                continue
+            draw = fallbacks[column]
+            if column < 2:
+                draw(Tile(canvas, column, row), palette, row, column)
+            else:
+                draw(Tile(canvas, column, row), palette, row)
     return bytes(canvas.pixels)
 
 
@@ -522,7 +607,7 @@ def main() -> int:
         print(
             f"PASS native-environment size={WIDTH}x{HEIGHT} "
             f"cells={COLUMNS}x{ROWS} districts={len(DISTRICTS)} "
-            "colors-per-district<=14"
+            f"colors-per-cell<={MAX_COLORS_PER_CELL}"
         )
         return 0
     args.output.parent.mkdir(parents=True, exist_ok=True)

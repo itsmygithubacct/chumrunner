@@ -315,7 +315,7 @@
       "id": "district-native",
       "path": "assets/graphics/atlases/null-market-native.png",
       "source": "tools/generate_native_environment.py",
-      "sha256": "e3d172266ffbfdbdc271dfd9207a9b1351431de7ff92dea21a433bd2f4d40f1c",
+      "sha256": "beef495a9231f568405e27a8d052aab2d2c72098b1e5e3275befd0096c816b84",
       "alpha_required": false,
       "grid": {
         "columns": 8,
@@ -345,7 +345,7 @@
         "wall",
         "door"
       ],
-      "prompt_brief": "Sixty-four original final-resolution district floor, frontage, fixture, cover, hazard, wall, and door cells."
+      "prompt_brief": "Sixty authored final-resolution district tiles plus four deterministic Sump Gardens fallbacks, covering eight semantic tiles for each of eight districts."
     },
     {
       "id": "landmarks-native",

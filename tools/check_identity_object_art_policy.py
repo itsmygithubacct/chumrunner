@@ -307,7 +307,7 @@ CAPTURES = [
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "dc0fec6e",
+        "crc32": "a5cd1eb8",
     },
     {
         "id": "identity-cinematic-speaker",
@@ -339,7 +339,7 @@ HASH_MACROS = {
     "GAME_EXPECTED_IDENTITY_PROGRAM_SERVICE_CRC": "6a32c16a",
     "GAME_EXPECTED_IDENTITY_RUNNER_SERVICE_CRC": "e6148bc7",
     "GAME_EXPECTED_IDENTITY_MATRIX_CRC": "8910b258",
-    "GAME_EXPECTED_IDENTITY_ENCOUNTER_CRC": "dc0fec6e",
+    "GAME_EXPECTED_IDENTITY_ENCOUNTER_CRC": "a5cd1eb8",
     "GAME_EXPECTED_IDENTITY_CINEMATIC_CRC": "4d2772cf",
 }
 EXPECTED_OUTPUT = (
@@ -348,7 +348,7 @@ EXPECTED_OUTPUT = (
     "spells=18 statuses=5 system=6 object-cells=96 "
     "placements=8 viewports=2 renders=8 "
     "hashes=98f1e26d/1e7e4771/e0e020a4/6a32c16a/"
-    "e6148bc7/8910b258/dc0fec6e/4d2772cf\n"
+    "e6148bc7/8910b258/a5cd1eb8/4d2772cf\n"
 )
 SPEAKER_TOKENS = (
     "ROOK",

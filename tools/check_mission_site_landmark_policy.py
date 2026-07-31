@@ -157,22 +157,22 @@ COORDINATES = [
     [[464, 208], [176, 128], [560, 144]],
 ]
 WORLD_CRCS = [
-    "a2251f01", "555c9099", "b54b4022", "6a7c8d78", "63991b9f",
-    "ca00416d", "96795e3b", "eac2ac15", "9b6aeedb", "66630ba4",
-    "2ae1913d", "7e146225", "3c00edf0", "b5397bb1", "85d3273c",
-    "d1e25f19", "038f1980", "6416e2dc", "9da0f9ca", "8779d661",
-    "c49cbe80", "5f40a961", "3bd7b127", "72c7ca94", "85c3336b",
-    "e651411f", "4c4e209e", "c5e9be0d", "668c27b8", "ac341d83",
-    "2fbc4918", "7e04cfc6", "977e94f1", "166721e2", "be803c10",
-    "431ff2d8",
+    "892980e3", "f26815dd", "d3981d8f", "5f761b73", "f01a180f",
+    "66607149", "faad1e0f", "7360c6e2", "4bb7031c", "1dc49aa0",
+    "4fb5f42e", "0d69d9f0", "56f08206", "0295532e", "ef2348ca",
+    "7fb104a8", "24631b0f", "e0aa8a0b", "865e2c88", "4bbe0a0e",
+    "8a65a6e9", "2d310a40", "178a46da", "0a28fcf9", "97fa00db",
+    "4290e2a2", "3b459652", "ce6f9233", "0d6afc9a", "2a451f54",
+    "4a17eee0", "6654bd3e", "70fd181f", "7a24dada", "ec73b003",
+    "496e50b2",
 ]
 ENCOUNTER_CRCS = [
-    "22f0c4ae", "2706112b", "a24297f0", "be90c556",
-    "2732d486", "d9a3906a", "ee64d337", "d2bcd608",
-    "5aa80449", "2ded5807", "86d3e176", "f0b93730",
+    "a160af5c", "ffd18434", "5bc745ef", "ec989ddc",
+    "f223480a", "cc243d5e", "36877b54", "0e0c1ddc",
+    "62ef4f92", "dc89e914", "1993110a", "2ba49d45",
 ]
 INSTANCE_CRCS = [
-    "4257418e", "691bbcab", "675d2e7f", "09ef7423",
+    "08c9a567", "38e595ee", "66b64a35", "a61d7e10",
 ]
 ATLAS_SHA256 = (
     "caaefc85e4cb63b5c5fbb61827874526331653e9cd6783e9598eab155ccd7f51"
@@ -215,7 +215,7 @@ EXPECTED_CAPTURES = {
     "world_crc32": WORLD_CRCS,
     "encounter_crc32": ENCOUNTER_CRCS,
     "instance_crc32": INSTANCE_CRCS,
-    "aggregate_crc32": "685a50cd",
+    "aggregate_crc32": "14f500f0",
 }
 EXPECTED_ACCEPTANCE = {
     "make_target": "test-mission-sites",
@@ -232,7 +232,7 @@ EXPECTED_OUTPUT = (
     f"world-crcs={','.join(WORLD_CRCS)} "
     f"encounter-crcs={','.join(ENCOUNTER_CRCS)} "
     f"instance-crcs={','.join(INSTANCE_CRCS)} "
-    "aggregate=685a50cd\n"
+    "aggregate=14f500f0\n"
 )
 
 

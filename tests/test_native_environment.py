@@ -36,43 +36,29 @@ class NativeEnvironmentTests(unittest.TestCase):
         )
         cells = []
         for row in range(GENERATOR.ROWS):
-            row_pixels = b"".join(
-                pixels[
-                    y * GENERATOR.WIDTH * 3 :
-                    (y + 1) * GENERATOR.WIDTH * 3
-                ]
-                for y in range(
-                    row * GENERATOR.CELL,
-                    (row + 1) * GENERATOR.CELL,
-                )
-            )
-            colors = set(
-                zip(
-                    row_pixels[0::3],
-                    row_pixels[1::3],
-                    row_pixels[2::3],
-                )
-            )
-            self.assertLessEqual(len(colors), 14)
             for column in range(GENERATOR.COLUMNS):
-                cells.append(
-                    b"".join(
-                        pixels[
-                            (
-                                y * GENERATOR.WIDTH
-                                + column * GENERATOR.CELL
-                            ) * 3 :
-                            (
-                                y * GENERATOR.WIDTH
-                                + (column + 1) * GENERATOR.CELL
-                            ) * 3
-                        ]
-                        for y in range(
-                            row * GENERATOR.CELL,
-                            (row + 1) * GENERATOR.CELL,
-                        )
+                cell = b"".join(
+                    pixels[
+                        (
+                            y * GENERATOR.WIDTH
+                            + column * GENERATOR.CELL
+                        ) * 3 :
+                        (
+                            y * GENERATOR.WIDTH
+                            + (column + 1) * GENERATOR.CELL
+                        ) * 3
+                    ]
+                    for y in range(
+                        row * GENERATOR.CELL,
+                        (row + 1) * GENERATOR.CELL,
                     )
                 )
+                colors = set(zip(cell[0::3], cell[1::3], cell[2::3]))
+                self.assertGreaterEqual(len(colors), 2)
+                self.assertLessEqual(
+                    len(colors), GENERATOR.MAX_COLORS_PER_CELL
+                )
+                cells.append(cell)
         self.assertEqual(
             len(cells), GENERATOR.COLUMNS * GENERATOR.ROWS
         )
