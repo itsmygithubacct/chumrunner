@@ -112,7 +112,7 @@ spawn cells, campaign routes, cinematic policy, program compatibility, and
 Matrix topology before generating
 `build/content_generated.h`. Generated output is never checked in.
 `make content-schema` executes a locked negative corpus for all 38 campaign
-and cinematic record shapes and all 50 cross-reference families, including
+and cinematic record shapes and all 52 cross-reference families, including
 mission and interlude links to the independently authored cinematic index.
 
 `kilix-content` remains the separate immutable application catalog and
@@ -541,6 +541,16 @@ combine it with skills, key items, funding, or an earlier choice; absent
 knowledge reports `CLUE MISSING` without mutating the campaign. The complete
 contract and replay are in `docs/knowledge-threads.md`; run
 `make test-knowledge-threads` to audit them.
+
+The scene-context dialogue layer can combine raw attributes, named-runner
+presence or survival, completed or Matrix mission outcomes, earlier run
+routes, faction reputation, optional objectives, alarms, and prior choices.
+All compound requirements are reported together as met and missing facts;
+authored hidden choices are omitted and contiguously renumbered until their
+requirements pass. These facts reuse version-17 campaign state, so no save
+field or migration was added. The exact authoring and callback contract is in
+`docs/story-context-dialogue.md`; run `make test-story-context` to audit the
+campaign inventory, native replay, and release wiring.
 
 On a fresh save, left/right selects a starter archetype and Enter advances the
 stat explanations. The common drill accepts `1` for Combat, `2` for Matrix,

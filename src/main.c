@@ -646,9 +646,8 @@ static int dialogue_test(void)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS dialogue story-routes=12 finale-routes=4 conditions=5 "
-        "callbacks=v11-v17 districts=revisited+unlocked+vault "
-        "knowledge=provenance+gates+derived-use save=v17\n");
+        "PASS dialogue story-routes=12 finale-routes=4 conditions=13 "
+        "callbacks=8 compound=reported hidden=transactional save=v17\n");
     return EXIT_SUCCESS;
 }
 
@@ -3835,16 +3834,16 @@ static void handle_key(const kittykb_event *event, game_state *game,
     }
     else if (!repeat && game->mode == GAME_MODE_DIALOGUE &&
              kittykb_event_matches_key(event, '1'))
-        result = game_dialogue_choose(game, 0);
+        result = game_dialogue_choose_visible(game, 0);
     else if (!repeat && game->mode == GAME_MODE_DIALOGUE &&
              kittykb_event_matches_key(event, '2'))
-        result = game_dialogue_choose(game, 1);
+        result = game_dialogue_choose_visible(game, 1);
     else if (!repeat && game->mode == GAME_MODE_DIALOGUE &&
              kittykb_event_matches_key(event, '3'))
-        result = game_dialogue_choose(game, 2);
+        result = game_dialogue_choose_visible(game, 2);
     else if (!repeat && game->mode == GAME_MODE_DIALOGUE &&
              kittykb_event_matches_key(event, '4'))
-        result = game_dialogue_choose(game, 3);
+        result = game_dialogue_choose_visible(game, 3);
     else if (!repeat && game->mode == GAME_MODE_DIALOGUE &&
              event_letter(event, 'y'))
         result = game_dialogue_choice(game, true);
@@ -4044,7 +4043,7 @@ static void handle_input_actions(
 static bool physical_movement_input_selftest(
     int *keyboard_routes, int *controller_routes)
 {
-    game_input input;
+    game_input input = {0};
     game_state game;
     kittyin_action_event actions[GAME_INPUT_EVENT_CAPACITY];
     kittykb_event key = {0};
@@ -6498,6 +6497,69 @@ static bool conversation_interrupt_selftest(void)
            game_dialogue_history_count(&game) == 0;
 }
 
+static bool conversation_hidden_projection_selftest(void)
+{
+    enum { PASSENGER_DIALOGUE = 7, REQUIRED_MISSION = 1 };
+    game_state keyboard;
+    game_state controller;
+    game_state yes_no;
+    game_state restored;
+    game_input input = {0};
+    uint8_t payload[GAME_SAVE_BYTES];
+
+    if (!conversation_prepare(
+            &keyboard, PASSENGER_DIALOGUE,
+            GAME_TEXT_SPEED_INSTANT, true))
+        return false;
+    keyboard.mission_flags |= UINT32_C(1) << REQUIRED_MISSION;
+    keyboard.consequence_flags |= CHUM_CONSEQUENCE_OPTIONAL_OBJECTIVE;
+    if (!game_input_init(&input) ||
+        !matrix_ui_keyboard_press(&input, &keyboard, '2', NULL) ||
+        keyboard.mode != GAME_MODE_WORLD ||
+        game_dialogue_recorded_choice(
+            &keyboard, PASSENGER_DIALOGUE) != 2 ||
+        game_save_encode(&keyboard, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, payload, sizeof payload) ||
+        game_dialogue_recorded_choice(
+            &restored, PASSENGER_DIALOGUE) != 2) {
+        game_input_shutdown(&input);
+        return false;
+    }
+    game_input_shutdown(&input);
+
+    if (!conversation_prepare(
+            &controller, PASSENGER_DIALOGUE,
+            GAME_TEXT_SPEED_INSTANT, true))
+        return false;
+    controller.mission_flags |= UINT32_C(1) << REQUIRED_MISSION;
+    controller.consequence_flags |= CHUM_CONSEQUENCE_OPTIONAL_OBJECTIVE;
+    if (!game_input_init(&input) ||
+        !matrix_ui_controller_connect(&input) ||
+        !equipment_preview_controller_down(&input, &controller, NULL) ||
+        controller.dialogue_cursor != 2 ||
+        !matrix_ui_controller_button(&input, &controller, 0u, NULL) ||
+        controller.mode != GAME_MODE_WORLD ||
+        game_dialogue_recorded_choice(
+            &controller, PASSENGER_DIALOGUE) != 2) {
+        game_input_shutdown(&input);
+        return false;
+    }
+    game_input_shutdown(&input);
+
+    if (!conversation_prepare(
+            &yes_no, PASSENGER_DIALOGUE,
+            GAME_TEXT_SPEED_INSTANT, true))
+        return false;
+    yes_no.mission_flags |= UINT32_C(1) << REQUIRED_MISSION;
+    yes_no.consequence_flags |= CHUM_CONSEQUENCE_OPTIONAL_OBJECTIVE;
+    if (game_dialogue_choice(&yes_no, false) == GAME_EVENT_NONE ||
+        yes_no.mode != GAME_MODE_WORLD ||
+        game_dialogue_recorded_choice(
+            &yes_no, PASSENGER_DIALOGUE) != 2)
+        return false;
+    return true;
+}
+
 static int conversation_ui_test(const char *path)
 {
     game_state reveal;
@@ -6520,7 +6582,8 @@ static int conversation_ui_test(const char *path)
     if (!path ||
         !conversation_metadata_selftest(&portraits, &fallbacks) ||
         !conversation_text_speed_selftest(&reveal_gates) ||
-        !conversation_interrupt_selftest()) {
+        !conversation_interrupt_selftest() ||
+        !conversation_hidden_projection_selftest()) {
         (void)fprintf(
             stderr, "FAIL conversation UI semantic acceptance\n");
         return EXIT_FAILURE;
@@ -7236,14 +7299,15 @@ static int localization_test(const char *path)
         goto cleanup;
     }
     if (!game_prepare_input_mode_fixture(&world, GAME_MODE_WORLD) ||
-        !game_prepare_input_mode_fixture(
-            &dialogue, GAME_MODE_DIALOGUE) ||
+        !conversation_open(
+            &dialogue, 10, GAME_TEXT_SPEED_INSTANT, true) ||
         !game_prepare_input_mode_fixture(
             &terminal, GAME_MODE_TERMINAL)) {
         (void)fprintf(
             stderr, "FAIL localization fixture preparation\n");
         goto cleanup;
     }
+    dialogue.dialogue_cursor = 2;
     game_accessibility_complete_current_text(&dialogue);
     if (!accessibility_capture(
             &world, path, "world-small", 640, 400, &world_hash) ||

@@ -232,7 +232,12 @@ DIALOGUE_CHOICE_OPTIONAL_FIELDS = frozenset({
     "consume_key_item", "grant_key_item", "grant_clue", "grant_contact",
     "requires_dialogue", "requires_choice", "faction",
     "faction_reputation", "contact", "contact_reputation", "loyalty_crew",
-    "loyalty_delta",
+    "loyalty_delta", "attribute", "attribute_difficulty",
+    "requires_runner", "runner_state", "requires_mission",
+    "mission_outcome", "requires_route", "minimum_faction",
+    "minimum_faction_reputation",
+    "requires_optional_objective", "requires_alarm_history",
+    "hide_when_unavailable",
 })
 INTERLUDE_PAGE_FIELDS = frozenset({"speaker", "lines"})
 
@@ -409,6 +414,10 @@ def validate(root: object) -> dict[str, object]:
     dialogue_index = {
         dialogue["id"]: index
         for index, dialogue in enumerate(dialogues)
+    }
+    recruitable_runner_index = {
+        runner["id"]: index
+        for index, runner in enumerate(recruitable_runners)
     }
     dialogue_areas = [
         check_integer(
@@ -1318,6 +1327,14 @@ def validate(root: object) -> dict[str, object]:
     valid_dialogue_skills = {
         "firearms", "close-combat", "matrix", "social", "security", "magic"
     }
+    valid_dialogue_attributes = {
+        "power", "grit", "reflex", "logic", "will", "presence"
+    }
+    valid_runner_requirements = {"active", "surviving"}
+    valid_mission_requirements = {"completed", "matrix"}
+    valid_route_requirements = {
+        "quiet", "loud", "technical", "magical", "matrix", "escaped"
+    }
     valid_dialogue_outcomes = {"quiet", "loud", "alternate"}
     for index, dialogue in enumerate(dialogues):
         if not isinstance(dialogue, dict):
@@ -1331,6 +1348,10 @@ def validate(root: object) -> dict[str, object]:
         choices = dialogue.get("choices")
         if not isinstance(choices, list) or not 2 <= len(choices) <= 4:
             fail(f"dialogue {index} choices must contain 2-4 entries")
+        if len(choices) == 4 and index != len(dialogues) - 1:
+            fail(
+                f"dialogue {index} may not use the finale-only fourth choice"
+            )
         dialogue_has_three_routes |= len(choices) == 3
         unconditional = False
         for choice_index, choice in enumerate(choices):
@@ -1406,6 +1427,130 @@ def validate(root: object) -> dict[str, object]:
                         required_choice not in range(len(target_choices))):
                     fail(f"{label} requires_choice is invalid")
                 dialogue_features.add("callback")
+            has_attribute = "attribute" in choice
+            has_attribute_difficulty = "attribute_difficulty" in choice
+            attribute = choice.get("attribute")
+            attribute_difficulty = choice.get("attribute_difficulty")
+            if has_attribute != has_attribute_difficulty:
+                fail(
+                    f"{label} attribute and attribute_difficulty "
+                    "must both be active"
+                )
+            if has_attribute:
+                if (not isinstance(attribute, str) or
+                        attribute not in valid_dialogue_attributes):
+                    fail(f"{label} attribute is invalid")
+                check_integer(
+                    attribute_difficulty,
+                    f"{label} attribute_difficulty", 1, 8,
+                )
+                dialogue_features.add("attribute")
+            has_required_runner = "requires_runner" in choice
+            has_runner_state = "runner_state" in choice
+            required_runner = choice.get("requires_runner")
+            runner_state = choice.get("runner_state")
+            if has_required_runner != has_runner_state:
+                fail(
+                    f"{label} requires_runner and runner_state "
+                    "must both be active"
+                )
+            if has_required_runner:
+                if (not isinstance(required_runner, str) or
+                        required_runner not in recruitable_runner_index):
+                    fail(f"{label} requires_runner is unknown")
+                if (not isinstance(runner_state, str) or
+                        runner_state not in valid_runner_requirements):
+                    fail(f"{label} runner_state is invalid")
+                dialogue_features.add("runner")
+            has_required_mission = "requires_mission" in choice
+            has_mission_outcome = "mission_outcome" in choice
+            required_mission = choice.get("requires_mission")
+            mission_outcome = choice.get("mission_outcome")
+            if has_required_mission != has_mission_outcome:
+                fail(
+                    f"{label} requires_mission and mission_outcome "
+                    "must both be active"
+                )
+            if has_required_mission:
+                if (not isinstance(required_mission, str) or
+                        required_mission not in mission_index):
+                    fail(f"{label} requires_mission is unknown")
+                if mission_index[required_mission] >= index:
+                    fail(
+                        f"{label} requires_mission must reference "
+                        "an earlier mission"
+                    )
+                if (not isinstance(mission_outcome, str) or
+                        mission_outcome not in valid_mission_requirements):
+                    fail(f"{label} mission_outcome is invalid")
+                dialogue_features.add("mission")
+            required_route = choice.get("requires_route")
+            if "requires_route" in choice:
+                if (not isinstance(required_route, str) or
+                        required_route not in valid_route_requirements):
+                    fail(f"{label} requires_route is invalid")
+                dialogue_features.add("route")
+            has_minimum_faction = "minimum_faction" in choice
+            has_minimum_faction_reputation = (
+                "minimum_faction_reputation" in choice
+            )
+            minimum_faction = choice.get("minimum_faction")
+            minimum_faction_reputation = choice.get(
+                "minimum_faction_reputation"
+            )
+            if has_minimum_faction != has_minimum_faction_reputation:
+                fail(
+                    f"{label} minimum_faction and "
+                    "minimum_faction_reputation must both be active"
+                )
+            if has_minimum_faction:
+                if (not isinstance(minimum_faction, str) or
+                        minimum_faction not in faction_index):
+                    fail(f"{label} minimum_faction is unknown")
+                check_integer(
+                    minimum_faction_reputation,
+                    f"{label} minimum_faction_reputation", -10, 10,
+                )
+                dialogue_features.add("faction-gate")
+            requires_optional_objective = choice.get(
+                "requires_optional_objective", False
+            )
+            if type(requires_optional_objective) is not bool:
+                fail(f"{label} requires_optional_objective must be a boolean")
+            if ("requires_optional_objective" in choice and
+                    not requires_optional_objective):
+                fail(
+                    f"{label} requires_optional_objective must be true "
+                    "when authored"
+                )
+            if requires_optional_objective:
+                dialogue_features.add("optional-objective")
+            requires_alarm_history = choice.get(
+                "requires_alarm_history", False
+            )
+            if type(requires_alarm_history) is not bool:
+                fail(f"{label} requires_alarm_history must be a boolean")
+            if ("requires_alarm_history" in choice and
+                    not requires_alarm_history):
+                fail(
+                    f"{label} requires_alarm_history must be true "
+                    "when authored"
+                )
+            if requires_alarm_history:
+                dialogue_features.add("alarm-history")
+            hide_when_unavailable = choice.get(
+                "hide_when_unavailable", False
+            )
+            if type(hide_when_unavailable) is not bool:
+                fail(f"{label} hide_when_unavailable must be a boolean")
+            if ("hide_when_unavailable" in choice and
+                    not hide_when_unavailable):
+                fail(
+                    f"{label} hide_when_unavailable must be true "
+                    "when authored"
+                )
+            if hide_when_unavailable:
+                dialogue_features.add("hidden")
             faction = choice.get("faction")
             faction_delta = check_integer(
                 choice.get("faction_reputation", 0),
@@ -1452,15 +1597,25 @@ def validate(root: object) -> dict[str, object]:
                 fail(f"{label} starts_contract must be a boolean")
             if choice["starts_contract"]:
                 dialogue_features.add("contract")
-            if (skill is None and credit_delta >= 0 and
+            has_condition = not (
+                skill is None and attribute is None and credit_delta >= 0 and
                     required_clue is None and required_key_item is None and
-                    required_dialogue is None):
+                    required_dialogue is None and required_runner is None and
+                    required_mission is None and required_route is None and
+                    minimum_faction is None and
+                    not requires_optional_objective and
+                    not requires_alarm_history
+            )
+            if hide_when_unavailable and not has_condition:
+                fail(f"{label} cannot hide without a requirement")
+            if not has_condition and not hide_when_unavailable:
                 unconditional = True
         if not unconditional:
             fail(f"dialogue {index} has no unconditional affordable route")
     required_dialogue_features = {
         "skill", "payment", "item", "contact", "callback", "contract",
-        "knowledge",
+        "knowledge", "attribute", "runner", "mission", "faction-gate",
+        "route", "optional-objective", "alarm-history", "hidden",
     }
     if not dialogue_has_three_routes:
         fail("dialogues must include at least one three-route choice")
@@ -2628,6 +2783,38 @@ def emit(root: dict[str, object]) -> str:
         "security": 4,
         "magic": 5,
     }
+    attribute_ids = {
+        None: -1,
+        "power": "CHUM_ATTRIBUTE_POWER",
+        "grit": "CHUM_ATTRIBUTE_GRIT",
+        "reflex": "CHUM_ATTRIBUTE_REFLEX",
+        "logic": "CHUM_ATTRIBUTE_LOGIC",
+        "will": "CHUM_ATTRIBUTE_WILL",
+        "presence": "CHUM_ATTRIBUTE_PRESENCE",
+    }
+    runner_requirement_ids = {
+        None: "CHUM_RUNNER_REQUIRE_NONE",
+        "active": "CHUM_RUNNER_REQUIRE_ACTIVE",
+        "surviving": "CHUM_RUNNER_REQUIRE_SURVIVING",
+    }
+    mission_requirement_ids = {
+        None: "CHUM_MISSION_REQUIRE_NONE",
+        "completed": "CHUM_MISSION_REQUIRE_COMPLETED",
+        "matrix": "CHUM_MISSION_REQUIRE_MATRIX",
+    }
+    route_requirement_ids = {
+        None: "CHUM_ROUTE_REQUIRE_NONE",
+        "quiet": "CHUM_ROUTE_REQUIRE_QUIET",
+        "loud": "CHUM_ROUTE_REQUIRE_LOUD",
+        "technical": "CHUM_ROUTE_REQUIRE_TECHNICAL",
+        "magical": "CHUM_ROUTE_REQUIRE_MAGICAL",
+        "matrix": "CHUM_ROUTE_REQUIRE_MATRIX",
+        "escaped": "CHUM_ROUTE_REQUIRE_ESCAPED",
+    }
+    recruitable_runner_index = {
+        runner["id"]: index
+        for index, runner in enumerate(root["recruitable_runners"])
+    }
     outcome_ids = {
         "quiet": "CHUM_OUTCOME_QUIET",
         "loud": "CHUM_OUTCOME_LOUD",
@@ -2663,6 +2850,18 @@ def emit(root: dict[str, object]) -> str:
                 dialogue_index[choice["requires_dialogue"]]
                 if choice.get("requires_dialogue") is not None else -1
             )
+            required_runner = (
+                recruitable_runner_index[choice["requires_runner"]]
+                if choice.get("requires_runner") is not None else -1
+            )
+            required_mission = (
+                mission_index[choice["requires_mission"]]
+                if choice.get("requires_mission") is not None else -1
+            )
+            minimum_faction = (
+                faction_index[choice["minimum_faction"]]
+                if choice.get("minimum_faction") is not None else -1
+            )
             faction_id = (
                 faction_index[choice["faction"]]
                 if choice.get("faction") is not None else -1
@@ -2681,6 +2880,18 @@ def emit(root: dict[str, object]) -> str:
                 f"{'true' if choice.get('consume_key_item', False) else 'false'}, "
                 f"{grant_key_item}, {grant_clue}, {grant_contact}, "
                 f"{required_dialogue}, {choice.get('requires_choice', -1)}, "
+                f"{attribute_ids[choice.get('attribute')]}, "
+                f"{choice.get('attribute_difficulty', 0)}, "
+                f"{required_runner}, "
+                f"{runner_requirement_ids[choice.get('runner_state')]}, "
+                f"{required_mission}, "
+                f"{mission_requirement_ids[choice.get('mission_outcome')]}, "
+                f"{route_requirement_ids[choice.get('requires_route')]}, "
+                f"{minimum_faction}, "
+                f"{choice.get('minimum_faction_reputation', 0)}, "
+                f"{'true' if choice.get('requires_optional_objective', False) else 'false'}, "
+                f"{'true' if choice.get('requires_alarm_history', False) else 'false'}, "
+                f"{'true' if choice.get('hide_when_unavailable', False) else 'false'}, "
                 f"{faction_id}, {choice.get('faction_reputation', 0)}, "
                 f"{contact_id}, {choice.get('contact_reputation', 0)}, "
                 f"{choice.get('loyalty_crew', -1)}, "

@@ -123,6 +123,9 @@ static bool encounter_retreat_cell(
     const game_state *game, int x, int y);
 static bool find_scripted_fire_solution(
     const game_state *game, int *crew_index, int *enemy_index);
+static int dialogue_raw_choice_for_visible(
+    const game_state *game, const chum_dialogue *dialogue,
+    int visible_choice_index);
 
 static const char *const CREW_NAMES[CHUM_CREW_COUNT] = {
     "ROOK", "CIPHER", "PATCH"
@@ -1153,6 +1156,29 @@ static bool facility_active(const game_state *game)
            game_in_district(game, game->facility_area);
 }
 
+static void remember_facility_alert(game_state *game)
+{
+    if (game && game->facility_alert >= CHUM_ALERT_ALARMED)
+        game->consequence_flags |= CHUM_CONSEQUENCE_ALARM_HISTORY;
+}
+
+static void remember_facility_route(game_state *game)
+{
+    if (!game) return;
+    if (game->facility_route == CHUM_FACILITY_UNNOTICED ||
+        game->facility_route == CHUM_FACILITY_NEGOTIATED)
+        game->consequence_flags |= CHUM_CONSEQUENCE_ROUTE_QUIET;
+    else if (game->facility_route == CHUM_FACILITY_TACTICAL)
+        game->consequence_flags |= CHUM_CONSEQUENCE_ROUTE_LOUD;
+    else if (game->facility_route == CHUM_FACILITY_TECHNICAL)
+        game->consequence_flags |= CHUM_CONSEQUENCE_ROUTE_TECHNICAL;
+    else if (game->facility_route == CHUM_FACILITY_MAGICAL)
+        game->consequence_flags |= CHUM_CONSEQUENCE_ROUTE_MAGICAL;
+    else if (game->facility_route == CHUM_FACILITY_ESCAPED ||
+             game->facility_route == CHUM_FACILITY_FAILED)
+        game->consequence_flags |= CHUM_CONSEQUENCE_ROUTE_ESCAPED;
+}
+
 static void prepare_facility(game_state *game, int area_id)
 {
     if (!game || area_id < 0 || area_id >= CHUM_DISTRICT_COUNT) return;
@@ -1185,6 +1211,7 @@ static void refresh_facility_alert(game_state *game)
             (game->facility_awareness >= CHUM_AWARENESS_SUSPICIOUS ?
              CHUM_ALERT_SUSPICIOUS : CHUM_ALERT_UNAWARE));
     if (next > game->facility_alert) game->facility_alert = next;
+    remember_facility_alert(game);
 }
 
 static void facility_add_noise(game_state *game, int amount)
@@ -3012,6 +3039,7 @@ static void secure_facility_objective(
     if (!game || !facility_active(game)) return;
     game->facility_objective_secured = 1;
     game->facility_route = route;
+    remember_facility_route(game);
     game->stealth_mode = 0;
     if (route == CHUM_FACILITY_TACTICAL)
         objectives |= CHUM_OBJECTIVE_COMBAT;
@@ -3081,6 +3109,8 @@ static void restore_crew_after_failure(game_state *game)
         game->facility_noise = 100;
         game->escape_pressure++;
         game->stealth_mode = 0;
+        remember_facility_alert(game);
+        remember_facility_route(game);
     }
     if (game->reputation > 0) game->reputation--;
     if (game->generated_contract.state == CHUM_CONTRACT_ACTIVE)
@@ -5929,6 +5959,8 @@ static void complete_mission(game_state *game)
     int reward;
     chum_contract_outcome outcome;
     if (!mission || game->mission_phase < 4 || !game->extraction_ready) return;
+    remember_facility_alert(game);
+    remember_facility_route(game);
     reward = mission->reward;
     if ((game->consequence_flags & (UINT32_C(1) << (unsigned int)game->mission_id)) != 0u)
         reward += 25;
@@ -6403,6 +6435,12 @@ static game_event execute_area_action(
         }
         game->dialogue_id = action->target_id;
         game->dialogue_cursor = 0;
+        if (!game_dialogue_choice_visible(
+                game, &dialogue->choices[game->dialogue_cursor])) {
+            int first = dialogue_raw_choice_for_visible(game, dialogue, 0);
+            if (first < 0) return GAME_EVENT_NONE;
+            game->dialogue_cursor = first;
+        }
         game->mode = GAME_MODE_DIALOGUE;
         game_accessibility_reset_text(game);
         set_message(game, dialogue->prompt);
@@ -8065,58 +8103,422 @@ int game_dialogue_choice_score(const game_state *game,
     return derived.magic_score;
 }
 
+static void dialogue_requirement_record(
+    chum_dialogue_requirement_report *report, uint32_t requirement,
+    bool met)
+{
+    if (!report) return;
+    report->required_mask |= requirement;
+    report->required_count++;
+    if (met) {
+        report->met_mask |= requirement;
+        report->met_count++;
+    }
+}
+
+static bool dialogue_runner_requirement_met(
+    const game_state *game, const chum_dialogue_choice *choice)
+{
+    const chum_crew_member *member;
+    int slot;
+    if (!game || !choice || choice->required_runner < 0)
+        return false;
+    member = game_roster_member(game, choice->required_runner);
+    if (!member) return false;
+    if (choice->runner_requirement == CHUM_RUNNER_REQUIRE_SURVIVING)
+        return member->runner_state != CHUM_RUNNER_LOST;
+    if (choice->runner_requirement != CHUM_RUNNER_REQUIRE_ACTIVE)
+        return false;
+    slot = roster_slot_for_runner(game, choice->required_runner);
+    return slot >= 0 &&
+           game->crew[slot].runner_state == CHUM_RUNNER_ACTIVE;
+}
+
+static uint32_t dialogue_matrix_history_mask(void)
+{
+    return ((UINT32_C(1) << CHUM_MISSION_COUNT) - UINT32_C(1)) <<
+           CHUM_CONSEQUENCE_MATRIX_SHIFT;
+}
+
+static bool dialogue_mission_requirement_met(
+    const game_state *game, const chum_dialogue_choice *choice)
+{
+    uint32_t bit;
+    if (!game || !choice || choice->required_mission < 0 ||
+        choice->required_mission >= CHUM_MISSION_COUNT)
+        return false;
+    if (game->mission_stage <= choice->required_mission ||
+        (game->mission_flags &
+         (UINT32_C(1) <<
+          (unsigned int)choice->required_mission)) == 0u)
+        return false;
+    if (choice->mission_requirement == CHUM_MISSION_REQUIRE_COMPLETED)
+        return true;
+    if (choice->mission_requirement != CHUM_MISSION_REQUIRE_MATRIX)
+        return false;
+    bit = UINT32_C(1) <<
+          (CHUM_CONSEQUENCE_MATRIX_SHIFT +
+           (unsigned int)choice->required_mission);
+    return (game->consequence_flags & bit) != 0u;
+}
+
+static uint32_t dialogue_route_history_bit(
+    chum_dialogue_route_requirement requirement)
+{
+    if (requirement == CHUM_ROUTE_REQUIRE_QUIET)
+        return CHUM_CONSEQUENCE_ROUTE_QUIET;
+    if (requirement == CHUM_ROUTE_REQUIRE_LOUD)
+        return CHUM_CONSEQUENCE_ROUTE_LOUD;
+    if (requirement == CHUM_ROUTE_REQUIRE_TECHNICAL)
+        return CHUM_CONSEQUENCE_ROUTE_TECHNICAL;
+    if (requirement == CHUM_ROUTE_REQUIRE_MAGICAL)
+        return CHUM_CONSEQUENCE_ROUTE_MAGICAL;
+    if (requirement == CHUM_ROUTE_REQUIRE_ESCAPED)
+        return CHUM_CONSEQUENCE_ROUTE_ESCAPED;
+    return 0u;
+}
+
+static bool dialogue_route_requirement_met(
+    const game_state *game, const chum_dialogue_choice *choice)
+{
+    uint32_t bit;
+    if (!game || !choice ||
+        choice->route_requirement == CHUM_ROUTE_REQUIRE_NONE)
+        return false;
+    if (choice->route_requirement == CHUM_ROUTE_REQUIRE_MATRIX)
+        return (game->consequence_flags &
+                dialogue_matrix_history_mask()) != 0u;
+    bit = dialogue_route_history_bit(choice->route_requirement);
+    return bit != 0u && (game->consequence_flags & bit) != 0u;
+}
+
+bool game_dialogue_choice_requirements(
+    const game_state *game, const chum_dialogue_choice *choice,
+    chum_dialogue_requirement_report *report)
+{
+    chum_dialogue_requirement_report result = {0};
+    bool valid = game && choice &&
+        game->active_crew >= 0 && game->active_crew < CHUM_CREW_COUNT;
+    if (!valid) {
+        if (report) *report = result;
+        return false;
+    }
+    if (choice->skill >= 0)
+        dialogue_requirement_record(
+            &result, CHUM_DIALOGUE_REQUIRE_SKILL,
+            game_dialogue_choice_score(game, choice) >=
+                choice->difficulty);
+    if (choice->attribute >= 0)
+        dialogue_requirement_record(
+            &result, CHUM_DIALOGUE_REQUIRE_ATTRIBUTE,
+            choice->attribute < CHUM_ATTRIBUTE_COUNT &&
+            game->crew[game->active_crew].attributes[choice->attribute] >=
+                choice->attribute_difficulty);
+    if (choice->credit_delta < 0)
+        dialogue_requirement_record(
+            &result, CHUM_DIALOGUE_REQUIRE_CREDITS,
+            game->credits >= -choice->credit_delta);
+    if (choice->required_clue >= 0)
+        dialogue_requirement_record(
+            &result, CHUM_DIALOGUE_REQUIRE_CLUE,
+            (game->clue_mask &
+             (UINT32_C(1) <<
+              (unsigned int)choice->required_clue)) != 0u);
+    if (choice->required_key_item >= 0)
+        dialogue_requirement_record(
+            &result, CHUM_DIALOGUE_REQUIRE_KEY_ITEM,
+            (game->key_item_mask &
+             (UINT32_C(1) <<
+              (unsigned int)choice->required_key_item)) != 0u);
+    if (choice->required_dialogue >= 0)
+        dialogue_requirement_record(
+            &result, CHUM_DIALOGUE_REQUIRE_PRIOR_CHOICE,
+            game_dialogue_recorded_choice(
+                game, choice->required_dialogue) ==
+                choice->required_choice);
+    if (choice->required_runner >= 0)
+        dialogue_requirement_record(
+            &result, CHUM_DIALOGUE_REQUIRE_RUNNER,
+            dialogue_runner_requirement_met(game, choice));
+    if (choice->required_mission >= 0)
+        dialogue_requirement_record(
+            &result, CHUM_DIALOGUE_REQUIRE_MISSION,
+            dialogue_mission_requirement_met(game, choice));
+    if (choice->route_requirement != CHUM_ROUTE_REQUIRE_NONE)
+        dialogue_requirement_record(
+            &result, CHUM_DIALOGUE_REQUIRE_ROUTE,
+            dialogue_route_requirement_met(game, choice));
+    if (choice->minimum_faction >= 0)
+        dialogue_requirement_record(
+            &result, CHUM_DIALOGUE_REQUIRE_FACTION,
+            choice->minimum_faction < CHUM_FACTION_COUNT &&
+            game->faction_reputation[choice->minimum_faction] >=
+                choice->minimum_faction_reputation);
+    if (choice->requires_optional_objective)
+        dialogue_requirement_record(
+            &result, CHUM_DIALOGUE_REQUIRE_OPTIONAL_OBJECTIVE,
+            (game->consequence_flags &
+             CHUM_CONSEQUENCE_OPTIONAL_OBJECTIVE) != 0u);
+    if (choice->requires_alarm_history)
+        dialogue_requirement_record(
+            &result, CHUM_DIALOGUE_REQUIRE_ALARM_HISTORY,
+            (game->consequence_flags &
+             CHUM_CONSEQUENCE_ALARM_HISTORY) != 0u);
+    if (report) *report = result;
+    return result.met_count == result.required_count;
+}
+
+static const char *dialogue_requirement_token(
+    const chum_dialogue_choice *choice, uint32_t requirement)
+{
+    if (requirement == CHUM_DIALOGUE_REQUIRE_SKILL) return "SKILL";
+    if (requirement == CHUM_DIALOGUE_REQUIRE_ATTRIBUTE) return "ATTRIBUTE";
+    if (requirement == CHUM_DIALOGUE_REQUIRE_CREDITS) return "CREDITS";
+    if (requirement == CHUM_DIALOGUE_REQUIRE_CLUE) return "CLUE";
+    if (requirement == CHUM_DIALOGUE_REQUIRE_KEY_ITEM) return "KEY ITEM";
+    if (requirement == CHUM_DIALOGUE_REQUIRE_PRIOR_CHOICE)
+        return "PRIOR CHOICE";
+    if (requirement == CHUM_DIALOGUE_REQUIRE_RUNNER)
+        return choice && choice->runner_requirement ==
+               CHUM_RUNNER_REQUIRE_SURVIVING ?
+               "RUNNER SURVIVES" : "RUNNER ACTIVE";
+    if (requirement == CHUM_DIALOGUE_REQUIRE_MISSION)
+        return choice && choice->mission_requirement ==
+               CHUM_MISSION_REQUIRE_MATRIX ?
+               "MISSION MATRIX" : "MISSION DONE";
+    if (requirement == CHUM_DIALOGUE_REQUIRE_ROUTE) {
+        if (choice && choice->route_requirement == CHUM_ROUTE_REQUIRE_QUIET)
+            return "QUIET ROUTE";
+        if (choice && choice->route_requirement == CHUM_ROUTE_REQUIRE_LOUD)
+            return "LOUD ROUTE";
+        if (choice && choice->route_requirement ==
+            CHUM_ROUTE_REQUIRE_TECHNICAL)
+            return "TECH ROUTE";
+        if (choice && choice->route_requirement ==
+            CHUM_ROUTE_REQUIRE_MAGICAL)
+            return "MAGIC ROUTE";
+        if (choice && choice->route_requirement == CHUM_ROUTE_REQUIRE_MATRIX)
+            return "MATRIX ROUTE";
+        return "ESCAPE ROUTE";
+    }
+    if (requirement == CHUM_DIALOGUE_REQUIRE_FACTION) return "FACTION";
+    if (requirement == CHUM_DIALOGUE_REQUIRE_OPTIONAL_OBJECTIVE)
+        return "OPTIONAL";
+    return "ALARM";
+}
+
+static void dialogue_summary_append(
+    char *summary, size_t summary_size, const char *separator,
+    const char *token)
+{
+    size_t used;
+    if (!summary || summary_size == 0u || !token) return;
+    used = strlen(summary);
+    if (used >= summary_size - 1u) return;
+    (void)snprintf(
+        summary + used, summary_size - used, "%s%s",
+        separator ? separator : "", token);
+}
+
+bool game_dialogue_choice_requirement_summary(
+    const game_state *game, const chum_dialogue_choice *choice,
+    char *summary, size_t summary_size)
+{
+    static const uint32_t requirements[] = {
+        CHUM_DIALOGUE_REQUIRE_SKILL,
+        CHUM_DIALOGUE_REQUIRE_ATTRIBUTE,
+        CHUM_DIALOGUE_REQUIRE_CREDITS,
+        CHUM_DIALOGUE_REQUIRE_CLUE,
+        CHUM_DIALOGUE_REQUIRE_KEY_ITEM,
+        CHUM_DIALOGUE_REQUIRE_PRIOR_CHOICE,
+        CHUM_DIALOGUE_REQUIRE_RUNNER,
+        CHUM_DIALOGUE_REQUIRE_MISSION,
+        CHUM_DIALOGUE_REQUIRE_ROUTE,
+        CHUM_DIALOGUE_REQUIRE_FACTION,
+        CHUM_DIALOGUE_REQUIRE_OPTIONAL_OBJECTIVE,
+        CHUM_DIALOGUE_REQUIRE_ALARM_HISTORY
+    };
+    chum_dialogue_requirement_report report;
+    size_t index;
+    int listed = 0;
+    bool available = game_dialogue_choice_requirements(
+        game, choice, &report);
+    if (!summary || summary_size == 0u) return available;
+    summary[0] = '\0';
+    if (!game || !choice || game->active_crew < 0 ||
+        game->active_crew >= CHUM_CREW_COUNT) {
+        dialogue_summary_append(summary, summary_size, "", "INVALID");
+        return false;
+    }
+    if (report.required_count == 0) {
+        dialogue_summary_append(summary, summary_size, "", "READY");
+        return true;
+    }
+    dialogue_summary_append(summary, summary_size, "", "HAVE ");
+    for (index = 0u;
+         index < sizeof requirements / sizeof requirements[0]; ++index) {
+        uint32_t bit = requirements[index];
+        if ((report.required_mask & report.met_mask & bit) == 0u) continue;
+        dialogue_summary_append(
+            summary, summary_size, listed++ ? "+" : "",
+            dialogue_requirement_token(choice, bit));
+    }
+    if (listed == 0)
+        dialogue_summary_append(summary, summary_size, "", "NONE");
+    dialogue_summary_append(summary, summary_size, "", " // NEED ");
+    listed = 0;
+    for (index = 0u;
+         index < sizeof requirements / sizeof requirements[0]; ++index) {
+        uint32_t bit = requirements[index];
+        if ((report.required_mask & bit) == 0u ||
+            (report.met_mask & bit) != 0u)
+            continue;
+        dialogue_summary_append(
+            summary, summary_size, listed++ ? "+" : "",
+            dialogue_requirement_token(choice, bit));
+    }
+    if (listed == 0)
+        dialogue_summary_append(summary, summary_size, "", "NONE");
+    return available;
+}
+
 bool game_dialogue_choice_available(const game_state *game,
                                     const chum_dialogue_choice *choice,
                                     char *reason, size_t reason_size)
 {
+    chum_dialogue_requirement_report report = {0};
     const char *message = "READY";
-    if (!game || !choice) {
+    if (!game || !choice || game->active_crew < 0 ||
+        game->active_crew >= CHUM_CREW_COUNT) {
         message = "INVALID";
-    } else if (choice->skill >= 0 &&
-               game_dialogue_choice_score(game, choice) <
-                   choice->difficulty) {
+        if (reason && reason_size)
+            (void)snprintf(reason, reason_size, "%s", message);
+        return false;
+    } else {
+        (void)game_dialogue_choice_requirements(game, choice, &report);
+    }
+    if (game && choice &&
+        (report.required_mask & CHUM_DIALOGUE_REQUIRE_SKILL) != 0u &&
+        (report.met_mask & CHUM_DIALOGUE_REQUIRE_SKILL) == 0u) {
         message = "SKILL TOO LOW";
-    } else if (choice->credit_delta < 0 &&
-               game->credits < -choice->credit_delta) {
+    } else if (game && choice &&
+        (report.required_mask & CHUM_DIALOGUE_REQUIRE_ATTRIBUTE) != 0u &&
+        (report.met_mask & CHUM_DIALOGUE_REQUIRE_ATTRIBUTE) == 0u) {
+        message = "ATTRIBUTE TOO LOW";
+    } else if (game && choice &&
+        (report.required_mask & CHUM_DIALOGUE_REQUIRE_CREDITS) != 0u &&
+        (report.met_mask & CHUM_DIALOGUE_REQUIRE_CREDITS) == 0u) {
         message = "CREDITS TOO LOW";
-    } else if (choice->required_clue >= 0 &&
-               (game->clue_mask &
-                (UINT32_C(1) <<
-                 (unsigned int)choice->required_clue)) == 0u) {
+    } else if (game && choice &&
+        (report.required_mask & CHUM_DIALOGUE_REQUIRE_CLUE) != 0u &&
+        (report.met_mask & CHUM_DIALOGUE_REQUIRE_CLUE) == 0u) {
         message = "CLUE MISSING";
-    } else if (choice->required_key_item >= 0 &&
-               (game->key_item_mask &
-                (UINT32_C(1) <<
-                 (unsigned int)choice->required_key_item)) == 0u) {
+    } else if (game && choice &&
+        (report.required_mask & CHUM_DIALOGUE_REQUIRE_KEY_ITEM) != 0u &&
+        (report.met_mask & CHUM_DIALOGUE_REQUIRE_KEY_ITEM) == 0u) {
         message = "KEY ITEM MISSING";
-    } else if (choice->required_dialogue >= 0 &&
-               game_dialogue_recorded_choice(
-                   game, choice->required_dialogue) !=
-                   choice->required_choice) {
+    } else if (game && choice &&
+        (report.required_mask & CHUM_DIALOGUE_REQUIRE_PRIOR_CHOICE) != 0u &&
+        (report.met_mask & CHUM_DIALOGUE_REQUIRE_PRIOR_CHOICE) == 0u) {
         message = "PRIOR CHOICE LOCKED";
+    } else if (game && choice &&
+        (report.required_mask & CHUM_DIALOGUE_REQUIRE_RUNNER) != 0u &&
+        (report.met_mask & CHUM_DIALOGUE_REQUIRE_RUNNER) == 0u) {
+        message = choice->runner_requirement == CHUM_RUNNER_REQUIRE_SURVIVING ?
+                  "RUNNER NOT SURVIVING" : "RUNNER NOT ACTIVE";
+    } else if (game && choice &&
+        (report.required_mask & CHUM_DIALOGUE_REQUIRE_MISSION) != 0u &&
+        (report.met_mask & CHUM_DIALOGUE_REQUIRE_MISSION) == 0u) {
+        message = choice->mission_requirement == CHUM_MISSION_REQUIRE_MATRIX ?
+                  "MATRIX OUTCOME MISSING" : "MISSION INCOMPLETE";
+    } else if (game && choice &&
+        (report.required_mask & CHUM_DIALOGUE_REQUIRE_ROUTE) != 0u &&
+        (report.met_mask & CHUM_DIALOGUE_REQUIRE_ROUTE) == 0u) {
+        message = "ROUTE HISTORY MISSING";
+    } else if (game && choice &&
+        (report.required_mask & CHUM_DIALOGUE_REQUIRE_FACTION) != 0u &&
+        (report.met_mask & CHUM_DIALOGUE_REQUIRE_FACTION) == 0u) {
+        message = "FACTION TOO LOW";
+    } else if (game && choice &&
+        (report.required_mask &
+         CHUM_DIALOGUE_REQUIRE_OPTIONAL_OBJECTIVE) != 0u &&
+        (report.met_mask &
+         CHUM_DIALOGUE_REQUIRE_OPTIONAL_OBJECTIVE) == 0u) {
+        message = "OPTIONAL OUTCOME MISSING";
+    } else if (game && choice &&
+        (report.required_mask & CHUM_DIALOGUE_REQUIRE_ALARM_HISTORY) != 0u &&
+        (report.met_mask & CHUM_DIALOGUE_REQUIRE_ALARM_HISTORY) == 0u) {
+        message = "ALARM HISTORY MISSING";
     }
     if (reason && reason_size)
         (void)snprintf(reason, reason_size, "%s", message);
     return strcmp(message, "READY") == 0;
 }
 
+bool game_dialogue_choice_visible(
+    const game_state *game, const chum_dialogue_choice *choice)
+{
+    return game && choice &&
+           game->active_crew >= 0 &&
+           game->active_crew < CHUM_CREW_COUNT &&
+           (!choice->hide_when_unavailable ||
+            game_dialogue_choice_available(game, choice, NULL, 0u));
+}
+
+static int dialogue_raw_choice_for_visible(
+    const game_state *game, const chum_dialogue *dialogue,
+    int visible_choice_index)
+{
+    size_t raw;
+    int visible = 0;
+    if (!game || !dialogue || visible_choice_index < 0) return -1;
+    for (raw = 0u; raw < dialogue->choice_count; ++raw) {
+        if (!game_dialogue_choice_visible(game, &dialogue->choices[raw]))
+            continue;
+        if (visible == visible_choice_index) return (int)raw;
+        visible++;
+    }
+    return -1;
+}
+
 game_event game_dialogue_select(game_state *game, int direction)
 {
     const chum_dialogue *dialogue;
     const chum_dialogue_choice *choice;
-    char reason[32];
+    char reason[40];
+    char summary[CHUM_DIALOGUE_REQUIREMENT_SUMMARY_BYTES];
+    int offset;
     if (!game || game->mode != GAME_MODE_DIALOGUE ||
         !(dialogue = game_content_dialogue(game->dialogue_id)) ||
         dialogue->choice_count == 0u)
         return GAME_EVENT_NONE;
-    game->dialogue_cursor =
-        (game->dialogue_cursor + direction +
-         (int)dialogue->choice_count) % (int)dialogue->choice_count;
+    if (direction != 0) {
+        int step = direction < 0 ? -1 : 1;
+        for (offset = 1; offset <= (int)dialogue->choice_count; ++offset) {
+            int candidate =
+                (game->dialogue_cursor + step * offset) %
+                (int)dialogue->choice_count;
+            if (candidate < 0) candidate += (int)dialogue->choice_count;
+            if (game_dialogue_choice_visible(
+                    game, &dialogue->choices[candidate])) {
+                game->dialogue_cursor = candidate;
+                break;
+            }
+        }
+    } else if (!game_dialogue_choice_visible(
+                   game, &dialogue->choices[game->dialogue_cursor])) {
+        int first = dialogue_raw_choice_for_visible(game, dialogue, 0);
+        if (first < 0) return GAME_EVENT_NONE;
+        game->dialogue_cursor = first;
+    }
     choice = &dialogue->choices[game->dialogue_cursor];
     (void)game_dialogue_choice_available(
         game, choice, reason, sizeof reason);
-    (void)snprintf(game->message, sizeof game->message,
-                   "%s // %s", choice->label, reason);
+    (void)game_dialogue_choice_requirement_summary(
+        game, choice, summary, sizeof summary);
+    (void)snprintf(
+        game->message, sizeof game->message,
+        "%.24s // %.20s // %.39s", choice->label, reason, summary);
     return GAME_EVENT_CONFIRM;
 }
 
@@ -8146,12 +8548,23 @@ game_event game_dialogue_choose(game_state *game, int choice_index)
         return GAME_EVENT_CONFIRM;
     }
     choice = &dialogue->choices[choice_index];
+    if (!game_dialogue_choice_visible(game, choice)) {
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "That response is not visible under the current conditions.");
+        return GAME_EVENT_CONFIRM;
+    }
     if (!game_dialogue_choice_available(game, choice, NULL, 0u)) {
-        char reason[32];
+        char reason[40];
+        char summary[CHUM_DIALOGUE_REQUIREMENT_SUMMARY_BYTES];
         (void)game_dialogue_choice_available(
             game, choice, reason, sizeof reason);
-        (void)snprintf(game->message, sizeof game->message,
-                       "%s unavailable: %s.", choice->label, reason);
+        (void)game_dialogue_choice_requirement_summary(
+            game, choice, summary, sizeof summary);
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "%.20s unavailable: %.18s // %.38s.",
+            choice->label, reason, summary);
         return GAME_EVENT_CONFIRM;
     }
     snapshot = *game;
@@ -8256,9 +8669,22 @@ game_event game_dialogue_confirm(game_state *game)
            GAME_EVENT_NONE;
 }
 
+game_event game_dialogue_choose_visible(
+    game_state *game, int visible_choice_index)
+{
+    const chum_dialogue *dialogue;
+    int raw;
+    if (!game || game->mode != GAME_MODE_DIALOGUE ||
+        !(dialogue = game_content_dialogue(game->dialogue_id)))
+        return GAME_EVENT_NONE;
+    raw = dialogue_raw_choice_for_visible(
+        game, dialogue, visible_choice_index);
+    return raw >= 0 ? game_dialogue_choose(game, raw) : GAME_EVENT_NONE;
+}
+
 game_event game_dialogue_choice(game_state *game, bool supportive)
 {
-    return game_dialogue_choose(game, supportive ? 0 : 1);
+    return game_dialogue_choose_visible(game, supportive ? 0 : 1);
 }
 
 game_event game_action(game_state *game)
@@ -8825,6 +9251,7 @@ static game_event tactical_interact(game_state *game)
             facility_add_noise(game, 10);
             if (game->facility_alert < CHUM_ALERT_ALARMED)
                 game->facility_alert = CHUM_ALERT_ALARMED;
+            remember_facility_alert(game);
             set_message(
                 game,
                 "Terminal bypass fails; security confirms the intrusion.");
@@ -9484,6 +9911,7 @@ static void matrix_apply_physical_trace(game_state *game, bool forced)
         game->facility_noise, forced ? 60 : 35);
     game->sensors_disabled = 0;
     game->encounter_origin = CHUM_ENCOUNTER_MATRIX;
+    remember_facility_alert(game);
     if (!forced) return;
     if (game->mode == GAME_MODE_WORLD)
         (void)trigger_facility_encounter(
@@ -10013,6 +10441,12 @@ static game_event matrix_complete_objective(game_state *game)
         CHUM_OUTCOME_QUIET : CHUM_OUTCOME_LOUD;
     bool traced = game->matrix_trace_stage == CHUM_TRACE_LOCKED;
     game->matrix_progress = 2;
+    if (recovered_mission >= 0 &&
+        recovered_mission < CHUM_MISSION_COUNT)
+        game->consequence_flags |=
+            UINT32_C(1) <<
+            (CHUM_CONSEQUENCE_MATRIX_SHIFT +
+             (unsigned int)recovered_mission);
     if (facility_active(game)) {
         game->sensors_disabled = traced ? 0 : 1;
         game->facility_door_open = 1;
@@ -10026,8 +10460,6 @@ static game_event matrix_complete_objective(game_state *game)
     if (game->mission_id >= 0 && game->mission_phase >= 3) {
         game->mission_phase = 4;
         game->extraction_ready = 1;
-        game->mission_flags |= UINT32_C(1) <<
-            (unsigned int)(game->mission_id + 8);
         game_contract_story_objective(
             game, CHUM_OBJECTIVE_MATRIX, outcome);
     }
@@ -10049,6 +10481,7 @@ static game_event matrix_complete_objective(game_state *game)
         game, mission ? mission->matrix_success :
         "Matrix objective secured. Physical extraction is now live.");
     if (traced) matrix_apply_physical_trace(game, false);
+    remember_facility_alert(game);
     (void)start_mission_cinematic(
         game, recovered_mission, CHUM_STORY_TRIGGER_MATRIX);
     return GAME_EVENT_MATRIX_SUCCESS;
@@ -10365,6 +10798,8 @@ static game_event escape_encounter(game_state *game)
         game->facility_noise = maximum_int(game->facility_noise, 50);
         if (game->facility_alert < CHUM_ALERT_ALARMED)
             game->facility_alert = CHUM_ALERT_ALARMED;
+        remember_facility_alert(game);
+        remember_facility_route(game);
         game->stealth_mode = 0;
     }
     if (!secured && game->mission_phase == 2)
@@ -12402,6 +12837,26 @@ static void normalize_migrated_dialogue_choices(game_state *game)
     }
 }
 
+static void migrate_legacy_matrix_history(game_state *game)
+{
+    int mission;
+    if (!game) return;
+    /*
+     * The old mission+8 markers overlap completion bits 8..11. Preserve a
+     * marker only when its bit is outside the completion mask or campaign
+     * stage proves the later mission could not have completed yet.
+     */
+    for (mission = 0; mission < CHUM_MISSION_COUNT; ++mission) {
+        unsigned int legacy_shift = (unsigned int)mission + 8u;
+        uint32_t legacy_bit = UINT32_C(1) << legacy_shift;
+        bool unambiguous = legacy_shift >= CHUM_MISSION_COUNT ||
+            game->mission_stage <= (int)legacy_shift;
+        if (unambiguous && (game->mission_flags & legacy_bit) != 0u)
+            game->consequence_flags |= UINT32_C(1) <<
+                (CHUM_CONSEQUENCE_MATRIX_SHIFT + (unsigned int)mission);
+    }
+}
+
 static bool decode_production(game_state *game, const uint8_t *payload,
                               size_t payload_size, uint32_t version,
                               bool has_cinematics,
@@ -12908,6 +13363,23 @@ static bool decode_production(game_state *game, const uint8_t *payload,
     while (offset < wire_size) {
         if (!read_u32(payload, payload_size, &offset, &unused) || unused != 0u)
             return false;
+    }
+    if (has_matrix_state)
+        migrate_legacy_matrix_history(&restored);
+    if (restored.mode == GAME_MODE_DIALOGUE) {
+        const chum_dialogue *dialogue =
+            game_content_dialogue(restored.dialogue_id);
+        if (!dialogue || restored.dialogue_cursor < 0 ||
+            (size_t)restored.dialogue_cursor >= dialogue->choice_count)
+            return false;
+        if (!game_dialogue_choice_visible(
+                &restored,
+                &dialogue->choices[restored.dialogue_cursor])) {
+            int first = dialogue_raw_choice_for_visible(
+                &restored, dialogue, 0);
+            if (first < 0) return false;
+            restored.dialogue_cursor = first;
+        }
     }
     restored.quit = false;
     set_message(
@@ -16750,6 +17222,8 @@ bool game_infiltration_selftest(char *error, size_t error_size)
         game.mode != GAME_MODE_ENCOUNTER ||
         game.encounter_origin != CHUM_ENCOUNTER_WORLD ||
         game.facility_alert < CHUM_ALERT_ALARMED ||
+        (game.consequence_flags &
+         CHUM_CONSEQUENCE_ALARM_HISTORY) == 0u ||
         game.reinforcement_timer <= 0)
         return fail_test(
             error, error_size,
@@ -16848,6 +17322,29 @@ bool game_infiltration_selftest(char *error, size_t error_size)
         return fail_test(
             error, error_size,
             "battlefield hazard did not apply visible persistent damage");
+
+    if (!setup_infiltration_fixture(&game, &move_x, &move_y) ||
+        game_move(&game, move_x, move_y) != GAME_EVENT_ENCOUNTER ||
+        !place_active_near_encounter_feature(
+            &game, 't', NULL, NULL))
+        return fail_test(
+            error, error_size,
+            "failed tactical-terminal fixture was unreachable");
+    game.consequence_flags &= ~CHUM_CONSEQUENCE_ALARM_HISTORY;
+    game.facility_alert = CHUM_ALERT_SUSPICIOUS;
+    game.facility_awareness = CHUM_AWARENESS_SUSPICIOUS;
+    game.crew[game.active_crew].attributes[CHUM_ATTRIBUTE_REFLEX] = 1;
+    game.crew[game.active_crew].skills[CHUM_SKILL_SECURITY] = 0;
+    sync_member_derived(&game.crew[game.active_crew], false);
+    game.action_points = 3;
+    if (game_tactical_action(&game, CHUM_ACTION_INTERACT) ==
+            GAME_EVENT_NONE ||
+        game.facility_alert < CHUM_ALERT_ALARMED ||
+        (game.consequence_flags &
+         CHUM_CONSEQUENCE_ALARM_HISTORY) == 0u)
+        return fail_test(
+            error, error_size,
+            "failed tactical terminal did not persist alarm history");
 
     if (!setup_infiltration_fixture(&game, &move_x, &move_y) ||
         game_move(&game, move_x, move_y) != GAME_EVENT_ENCOUNTER ||
@@ -19448,6 +19945,7 @@ static bool replay_site_kit_route(
     uint8_t first[GAME_SAVE_BYTES];
     uint8_t second[GAME_SAVE_BYTES];
     chum_facility_route expected_route;
+    uint32_t expected_context;
     int move_x;
     int move_y;
     int objective_x;
@@ -19461,6 +19959,7 @@ static bool replay_site_kit_route(
     switch (route) {
     case CHUM_SITE_ROUTE_QUIET:
         expected_route = CHUM_FACILITY_UNNOTICED;
+        expected_context = CHUM_CONSEQUENCE_ROUTE_QUIET;
         if (game_toggle_stealth(&game) == GAME_EVENT_NONE ||
             game_move(&game, move_x, move_y) == GAME_EVENT_NONE)
             return fail_test(
@@ -19469,6 +19968,7 @@ static bool replay_site_kit_route(
         break;
     case CHUM_SITE_ROUTE_LOUD:
         expected_route = CHUM_FACILITY_TACTICAL;
+        expected_context = CHUM_CONSEQUENCE_ROUTE_LOUD;
         if (game_move(&game, move_x, move_y) != GAME_EVENT_ENCOUNTER ||
             !resolve_scripted_encounter(&game))
             return fail_test(
@@ -19477,6 +19977,7 @@ static bool replay_site_kit_route(
         break;
     case CHUM_SITE_ROUTE_TECHNICAL:
         expected_route = CHUM_FACILITY_TECHNICAL;
+        expected_context = CHUM_CONSEQUENCE_ROUTE_TECHNICAL;
         game.crew[0].attributes[CHUM_ATTRIBUTE_REFLEX] = 8;
         game.crew[0].skills[CHUM_SKILL_SECURITY] = 8;
         sync_member_derived(&game.crew[0], false);
@@ -19487,6 +19988,7 @@ static bool replay_site_kit_route(
         break;
     case CHUM_SITE_ROUTE_MAGICAL:
         expected_route = CHUM_FACILITY_MAGICAL;
+        expected_context = CHUM_CONSEQUENCE_ROUTE_MAGICAL;
         if (!apply_starter_archetype(
                 &game, CHUM_ARCHETYPE_EMBER_SEER))
             return fail_test(
@@ -19511,6 +20013,8 @@ static bool replay_site_kit_route(
         int required_program =
             objective ? (int)objective->required_effect : -1;
         expected_route = CHUM_FACILITY_MATRIX_ASSISTED;
+        expected_context = UINT32_C(1) <<
+            (CHUM_CONSEQUENCE_MATRIX_SHIFT + (unsigned int)site_id);
         if (!apply_starter_archetype(
                 &game, CHUM_ARCHETYPE_GHOST_WIRE) ||
             required_program < 0 ||
@@ -19572,6 +20076,7 @@ static bool replay_site_kit_route(
         (void)game_cinematic_advance(&game);
     if (game.mode != GAME_MODE_WORLD ||
         game.facility_route != expected_route ||
+        (game.consequence_flags & expected_context) == 0u ||
         !game.facility_objective_secured ||
         game.mission_phase != 4 ||
         !game.extraction_ready) {
@@ -19593,6 +20098,7 @@ static bool replay_site_kit_route(
         memcmp(first, second, sizeof first) != 0 ||
         restored.mission_id != site_id ||
         restored.facility_route != expected_route ||
+        (restored.consequence_flags & expected_context) == 0u ||
         !restored.facility_objective_secured)
         return fail_test(
             error, error_size,
@@ -21284,7 +21790,9 @@ bool game_matrix_selftest(char *error, size_t error_size)
         game.matrix_trace_stage = CHUM_TRACE_LOCKED;
         game.matrix_trace_consequence = 1;
         if (game_matrix_disconnect(&game, false) != GAME_EVENT_TRACE ||
-            game.facility_alert < CHUM_ALERT_ALARMED)
+            game.facility_alert < CHUM_ALERT_ALARMED ||
+            (game.consequence_flags &
+             CHUM_CONSEQUENCE_ALARM_HISTORY) == 0u)
             return fail_test(
                 error, error_size,
                 "locked trace did not survive voluntary disconnect");
@@ -21302,15 +21810,28 @@ bool game_matrix_selftest(char *error, size_t error_size)
         {
             const chum_matrix_objective *objective =
                 game_content_matrix_objective(game.matrix_objective_id);
+            int matrix_mission = game.mission_id;
+            uint32_t matrix_story_bit;
             chum_program required =
                 (chum_program)objective->required_effect;
+            if (matrix_mission < 0 ||
+                matrix_mission >= CHUM_MISSION_COUNT)
+                return fail_test(
+                    error, error_size,
+                    "traced success has no authored mission context");
+            matrix_story_bit = UINT32_C(1) <<
+                (CHUM_CONSEQUENCE_MATRIX_SHIFT +
+                 (unsigned int)matrix_mission);
             game.crew[game.matrix_operator].active_program_mask =
                 program_bit((int)required);
             game.crew[game.matrix_operator].
                 program_cooldown[(int)required] = 0;
             if (game_matrix_action(&game, required) !=
                     GAME_EVENT_MATRIX_SUCCESS ||
-                game.facility_alert < CHUM_ALERT_ALARMED)
+                game.facility_alert < CHUM_ALERT_ALARMED ||
+                (game.consequence_flags & matrix_story_bit) == 0u ||
+                (game.consequence_flags &
+                 CHUM_CONSEQUENCE_ALARM_HISTORY) == 0u)
                 return fail_test(
                     error, error_size,
                     "traced success did not apply source consequences");
@@ -21453,6 +21974,8 @@ bool game_dialogue_selftest(char *error, size_t error_size)
     const int free_runners = CHUM_FACTION_COUNT - 1;
     const int kestrel = 1;
     const int signal_union = 2;
+    const int cipher_runner = 1;
+    const int patch_runner = 2;
     const chum_dialogue *dialogue = game_content_dialogue(dialogue_id);
     const chum_dialogue *passenger_dialogue =
         game_content_dialogue(passenger_dialogue_id);
@@ -21468,6 +21991,8 @@ bool game_dialogue_selftest(char *error, size_t error_size)
     const chum_dialogue_choice *leverage;
     const chum_dialogue_choice *break_order;
     chum_dialogue_choice paid_fixture;
+    chum_dialogue_choice completion_fixture;
+    chum_dialogue_choice exhaustive_fixture;
     game_state low;
     game_state gated;
     game_state published;
@@ -21480,16 +22005,29 @@ bool game_dialogue_selftest(char *error, size_t error_size)
     game_state knowledge_restored;
     game_state passenger;
     game_state passenger_restored;
+    game_state private_route;
+    game_state private_restored;
     game_state repair;
     game_state choir;
     game_state names;
+    game_state names_restored;
+    game_state survival;
+    game_state survival_restored;
     game_state sold;
     game_state sold_restored;
     game_state ending;
+    game_state invalid;
+    game_state collision;
+    game_state exhaustive;
+    game_state legacy_matrix;
+    game_state legacy_matrix_restored;
     chum_contract contract_before;
     uint8_t payload[GAME_SAVE_BYTES];
     uint8_t legacy_payload[GAME_SAVE_BYTES];
-    char reason[32];
+    chum_dialogue_requirement_report requirement_report;
+    char reason[40];
+    char summary[256];
+    char exhaustive_summary[CHUM_DIALOGUE_REQUIREMENT_SUMMARY_BYTES];
     int faction_before[CHUM_FACTION_COUNT];
     int contact_before[CHUM_CONTACT_COUNT];
     int loyalty_before[CHUM_CREW_COUNT];
@@ -21526,6 +22064,135 @@ bool game_dialogue_selftest(char *error, size_t error_size)
     publish = &dialogue->choices[0];
     leverage = &dialogue->choices[1];
     break_order = &dialogue->choices[2];
+    if (!passenger_dialogue->choices[1].hide_when_unavailable ||
+        !passenger_dialogue->choices[2].hide_when_unavailable ||
+        passenger_dialogue->choices[2].required_mission != 1 ||
+        passenger_dialogue->choices[2].mission_requirement !=
+            CHUM_MISSION_REQUIRE_COMPLETED ||
+        !passenger_dialogue->choices[2].requires_optional_objective ||
+        repair_dialogue->choices[2].required_runner != patch_runner ||
+        repair_dialogue->choices[2].runner_requirement !=
+            CHUM_RUNNER_REQUIRE_ACTIVE ||
+        repair_dialogue->choices[2].route_requirement !=
+            CHUM_ROUTE_REQUIRE_TECHNICAL ||
+        choir_dialogue->choices[0].minimum_faction != signal_union ||
+        choir_dialogue->choices[0].minimum_faction_reputation != 2 ||
+        choir_dialogue->choices[0].route_requirement !=
+            CHUM_ROUTE_REQUIRE_QUIET ||
+        !choir_dialogue->choices[2].requires_alarm_history ||
+        names_dialogue->choices[2].attribute != CHUM_ATTRIBUTE_LOGIC ||
+        names_dialogue->choices[2].attribute_difficulty != 7 ||
+        names_dialogue->choices[2].required_mission != choir_dialogue_id ||
+        names_dialogue->choices[2].mission_requirement !=
+            CHUM_MISSION_REQUIRE_MATRIX ||
+        finale_dialogue->choices[1].required_runner != cipher_runner ||
+        finale_dialogue->choices[1].runner_requirement !=
+            CHUM_RUNNER_REQUIRE_SURVIVING)
+        return fail_test(
+            error, error_size,
+            "authored scene-context dialogue conditions drifted");
+
+    game_init(&invalid);
+    invalid.active_crew = -1;
+    (void)memset(&requirement_report, 0xa5, sizeof requirement_report);
+    if (game_dialogue_choice_requirements(
+            &invalid, publish, &requirement_report) ||
+        requirement_report.required_mask != 0u ||
+        requirement_report.met_mask != 0u ||
+        requirement_report.required_count != 0 ||
+        requirement_report.met_count != 0 ||
+        game_dialogue_choice_available(
+            &invalid, publish, reason, sizeof reason) ||
+        strcmp(reason, "INVALID") != 0 ||
+        game_dialogue_choice_requirement_summary(
+            &invalid, publish, summary, sizeof summary) ||
+        strcmp(summary, "INVALID") != 0 ||
+        game_dialogue_choice_visible(&invalid, publish))
+        return fail_test(
+            error, error_size,
+            "invalid dialogue actor state was not rejected safely");
+
+    game_init(&exhaustive);
+    exhaustive_fixture = *break_order;
+    exhaustive_fixture.skill = CHUM_SKILL_SOCIAL;
+    exhaustive_fixture.difficulty = 30;
+    exhaustive_fixture.credit_delta = -999;
+    exhaustive_fixture.required_clue = 0;
+    exhaustive_fixture.required_key_item = 0;
+    exhaustive_fixture.required_dialogue = 0;
+    exhaustive_fixture.required_choice = 2;
+    exhaustive_fixture.attribute = CHUM_ATTRIBUTE_LOGIC;
+    exhaustive_fixture.attribute_difficulty = 8;
+    exhaustive_fixture.required_runner = 0;
+    exhaustive_fixture.runner_requirement = CHUM_RUNNER_REQUIRE_ACTIVE;
+    exhaustive_fixture.required_mission = 0;
+    exhaustive_fixture.mission_requirement = CHUM_MISSION_REQUIRE_MATRIX;
+    exhaustive_fixture.route_requirement = CHUM_ROUTE_REQUIRE_ESCAPED;
+    exhaustive_fixture.minimum_faction = 0;
+    exhaustive_fixture.minimum_faction_reputation = 10;
+    exhaustive_fixture.requires_optional_objective = true;
+    exhaustive_fixture.requires_alarm_history = true;
+    (void)game_dialogue_choice_requirements(
+        &exhaustive, &exhaustive_fixture, &requirement_report);
+    (void)game_dialogue_choice_requirement_summary(
+        &exhaustive, &exhaustive_fixture,
+        exhaustive_summary, sizeof exhaustive_summary);
+    if (requirement_report.required_count != 12 ||
+        strlen(exhaustive_summary) < 5u ||
+        strcmp(
+            exhaustive_summary + strlen(exhaustive_summary) - 5u,
+            "ALARM") != 0)
+        return fail_test(
+            error, error_size,
+            "all-requirement dialogue summary was incomplete");
+
+    game_init(&collision);
+    completion_fixture = passenger_dialogue->choices[2];
+    completion_fixture.required_mission = 8;
+    completion_fixture.mission_requirement =
+        CHUM_MISSION_REQUIRE_COMPLETED;
+    collision.mission_stage = 8;
+    collision.mission_flags |= UINT32_C(1) << 8u;
+    if (dialogue_mission_requirement_met(
+            &collision, &completion_fixture))
+        return fail_test(
+            error, error_size,
+            "legacy Matrix marker impersonated mission completion");
+    collision.mission_stage = 9;
+    if (!dialogue_mission_requirement_met(
+            &collision, &completion_fixture))
+        return fail_test(
+            error, error_size,
+            "completed mission stage did not satisfy its callback");
+
+    game_init(&legacy_matrix);
+    legacy_matrix.mission_stage = 9;
+    legacy_matrix.mission_flags = UINT32_C(1) << 8u;
+    if (game_save_encode(&legacy_matrix, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(
+            &legacy_matrix_restored, payload, sizeof payload) ||
+        (legacy_matrix_restored.consequence_flags &
+         (UINT32_C(1) << CHUM_CONSEQUENCE_MATRIX_SHIFT)) != 0u)
+        return fail_test(
+            error, error_size,
+            "ambiguous legacy mission bit invented Matrix history");
+
+    game_init(&legacy_matrix);
+    legacy_matrix.mission_stage = 10;
+    legacy_matrix.mission_flags =
+        (UINT32_C(1) << 9u) | (UINT32_C(1) << 17u);
+    completion_fixture = names_dialogue->choices[2];
+    if (game_save_encode(&legacy_matrix, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(
+            &legacy_matrix_restored, payload, sizeof payload) ||
+        (legacy_matrix_restored.consequence_flags &
+         (UINT32_C(1) <<
+          (CHUM_CONSEQUENCE_MATRIX_SHIFT + 9u))) == 0u ||
+        !dialogue_mission_requirement_met(
+            &legacy_matrix_restored, &completion_fixture))
+        return fail_test(
+            error, error_size,
+            "unambiguous v17 Matrix history was not migrated");
 
     if (!prepare_dialogue_test_fixture(
             &low, dialogue_id, false, false, true))
@@ -21839,6 +22506,94 @@ bool game_dialogue_selftest(char *error, size_t error_size)
             error, error_size,
             "terminal clue inspection did not expose resolved provenance");
 
+    game_init(&private_route);
+    private_route.mission_stage = passenger_dialogue_id;
+    private_route.area_id = passenger_dialogue->area_id;
+    private_route.player_x =
+        game_content_area(private_route.area_id)->entry_x;
+    private_route.player_y =
+        game_content_area(private_route.area_id)->entry_y;
+    private_route.map_mask =
+        (UINT32_C(1) << CHUM_AREA_COUNT) - UINT32_C(1);
+    private_route.mode = GAME_MODE_DIALOGUE;
+    private_route.dialogue_id = passenger_dialogue_id;
+    private_route.dialogue_cursor = 2;
+    set_message(&private_route, passenger_dialogue->prompt);
+    game_accessibility_complete_current_text(&private_route);
+    if (game_dialogue_choice_visible(
+            &private_route, &passenger_dialogue->choices[2]) ||
+        game_dialogue_choice_requirements(
+            &private_route, &passenger_dialogue->choices[2],
+            &requirement_report) ||
+        requirement_report.required_count != 2 ||
+        requirement_report.met_count != 0 ||
+        game_dialogue_choice_requirement_summary(
+            &private_route, &passenger_dialogue->choices[2],
+            summary, sizeof summary) ||
+        strstr(summary, "NEED MISSION DONE+OPTIONAL") == NULL ||
+        game_save_encode(&private_route, payload) != GAME_SAVE_BYTES ||
+        game_dialogue_choose(&private_route, 2) != GAME_EVENT_CONFIRM ||
+        game_save_encode(&private_route, legacy_payload) != GAME_SAVE_BYTES ||
+        memcmp(payload, legacy_payload, sizeof payload) != 0 ||
+        game_dialogue_choose_visible(&private_route, 2) != GAME_EVENT_NONE)
+        return fail_test(
+            error, error_size,
+            "hidden compound route was exposed or mutated state");
+    private_route.dialogue_cursor = 2;
+    if (game_save_encode(&private_route, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&private_restored, payload, sizeof payload) ||
+        private_restored.dialogue_cursor != 0 ||
+        game_dialogue_choice_visible(
+            &private_restored, &passenger_dialogue->choices[1]) ||
+        game_dialogue_choice_visible(
+            &private_restored, &passenger_dialogue->choices[2]) ||
+        game_dialogue_select(&private_restored, 1) == GAME_EVENT_NONE ||
+        private_restored.dialogue_cursor != 0)
+        return fail_test(
+            error, error_size,
+            "hidden choice navigation or restored cursor was not normalized");
+    private_restored.mission_flags |= UINT32_C(1) << 1u;
+    if (game_dialogue_choice_visible(
+            &private_restored, &passenger_dialogue->choices[2]) ||
+        game_dialogue_choice_requirements(
+            &private_restored, &passenger_dialogue->choices[2],
+            &requirement_report) ||
+        requirement_report.met_count != 1)
+        return fail_test(
+            error, error_size,
+            "completed-mission callback bypassed its optional outcome");
+    private_restored.consequence_flags |=
+        CHUM_CONSEQUENCE_OPTIONAL_OBJECTIVE;
+    private_restored.dialogue_cursor = 0;
+    if (!game_dialogue_choice_visible(
+            &private_restored, &passenger_dialogue->choices[2]) ||
+        game_dialogue_choice_visible(
+            &private_restored, &passenger_dialogue->choices[1]) ||
+        !game_dialogue_choice_requirements(
+            &private_restored, &passenger_dialogue->choices[2],
+            &requirement_report) ||
+        requirement_report.met_count != requirement_report.required_count ||
+        game_dialogue_select(&private_restored, 1) == GAME_EVENT_NONE ||
+        private_restored.dialogue_cursor != 2 ||
+        game_dialogue_select(&private_restored, -1) == GAME_EVENT_NONE ||
+        private_restored.dialogue_cursor != 0)
+        return fail_test(
+            error, error_size,
+            "middle-hidden choice did not renumber navigation");
+    private_restored.dialogue_cursor = 2;
+    if (
+        game_save_encode(&private_restored, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&private_route, payload, sizeof payload) ||
+        private_route.dialogue_cursor != 2 ||
+        !game_dialogue_choice_visible(
+            &private_route, &passenger_dialogue->choices[2]) ||
+        game_dialogue_choose_visible(&private_route, 1) == GAME_EVENT_NONE ||
+        game_dialogue_recorded_choice(
+            &private_route, passenger_dialogue_id) != 2)
+        return fail_test(
+            error, error_size,
+            "mission/optional route did not reveal and survive save resolution");
+
     game_init(&repair);
     repair.mission_stage = repair_dialogue_id;
     repair.area_id = repair_dialogue->area_id;
@@ -21861,6 +22616,23 @@ bool game_dialogue_selftest(char *error, size_t error_size)
     repair.mode = GAME_MODE_DIALOGUE;
     repair.dialogue_id = repair_dialogue_id;
     repair.dialogue_cursor = 2;
+    repair.crew[2].runner_state = CHUM_RUNNER_AVAILABLE;
+    if (game_dialogue_choice_available(
+            &repair, &repair_dialogue->choices[2],
+            reason, sizeof reason) ||
+        strcmp(reason, "RUNNER NOT ACTIVE") != 0)
+        return fail_test(
+            error, error_size,
+            "manual-controller route did not require Patch on the crew");
+    repair.crew[2].runner_state = CHUM_RUNNER_ACTIVE;
+    if (game_dialogue_choice_available(
+            &repair, &repair_dialogue->choices[2],
+            reason, sizeof reason) ||
+        strcmp(reason, "ROUTE HISTORY MISSING") != 0)
+        return fail_test(
+            error, error_size,
+            "manual-controller route did not require a technical history");
+    repair.consequence_flags |= CHUM_CONSEQUENCE_ROUTE_TECHNICAL;
     credits_before = repair.credits;
     loyalty_before[2] = repair.crew[2].loyalty;
     if (!game_dialogue_choice_available(
@@ -21901,6 +22673,29 @@ bool game_dialogue_selftest(char *error, size_t error_size)
     choir.clue_mask |=
         UINT32_C(1) <<
         (unsigned int)choir_dialogue->choices[2].required_clue;
+    if (game_dialogue_choice_requirements(
+            &choir, &choir_dialogue->choices[0],
+            &requirement_report) ||
+        requirement_report.required_count != 2 ||
+        requirement_report.met_count != 0)
+        return fail_test(
+            error, error_size,
+            "allied Choir route did not expose both contextual gates");
+    choir.faction_reputation[signal_union] = 2;
+    if (game_dialogue_choice_available(
+            &choir, &choir_dialogue->choices[0],
+            reason, sizeof reason) ||
+        strcmp(reason, "ROUTE HISTORY MISSING") != 0)
+        return fail_test(
+            error, error_size,
+            "faction access bypassed the quiet-route callback");
+    choir.consequence_flags |= CHUM_CONSEQUENCE_ROUTE_QUIET;
+    if (!game_dialogue_choice_available(
+            &choir, &choir_dialogue->choices[0],
+            reason, sizeof reason))
+        return fail_test(
+            error, error_size,
+            "faction and quiet-route callback did not unlock allied access");
     if (game_dialogue_choice_available(
             &choir, &choir_dialogue->choices[2],
             reason, sizeof reason) ||
@@ -21910,6 +22705,14 @@ bool game_dialogue_selftest(char *error, size_t error_size)
             "Kestrel vault access did not require Field Order 71");
     choir.key_item_mask |=
         UINT32_C(1) << (unsigned int)order_id;
+    if (game_dialogue_choice_available(
+            &choir, &choir_dialogue->choices[2],
+            reason, sizeof reason) ||
+        strcmp(reason, "ALARM HISTORY MISSING") != 0)
+        return fail_test(
+            error, error_size,
+            "Kestrel vault access did not require an alarm callback");
+    choir.consequence_flags |= CHUM_CONSEQUENCE_ALARM_HISTORY;
     credits_before = choir.credits;
     loyalty_before[1] = choir.crew[1].loyalty;
     if (!game_dialogue_choice_available(
@@ -21952,26 +22755,73 @@ bool game_dialogue_selftest(char *error, size_t error_size)
     names.dialogue_id = names_dialogue_id;
     names.dialogue_cursor = 2;
     names.credits = 80;
-    if (game_dialogue_choice_available(
+    if (game_dialogue_choice_requirements(
+            &names, &names_dialogue->choices[2],
+            &requirement_report) ||
+        requirement_report.required_mask !=
+            (CHUM_DIALOGUE_REQUIRE_SKILL |
+             CHUM_DIALOGUE_REQUIRE_ATTRIBUTE |
+             CHUM_DIALOGUE_REQUIRE_CREDITS |
+             CHUM_DIALOGUE_REQUIRE_CLUE |
+             CHUM_DIALOGUE_REQUIRE_KEY_ITEM |
+             CHUM_DIALOGUE_REQUIRE_MISSION) ||
+        requirement_report.required_count != 6 ||
+        requirement_report.met_count != 2 ||
+        game_dialogue_choice_requirement_summary(
+            &names, &names_dialogue->choices[2],
+            summary, sizeof summary) ||
+        strstr(summary, "HAVE SKILL+ATTRIBUTE") == NULL ||
+        strstr(
+            summary,
+            "NEED CREDITS+CLUE+KEY ITEM+MISSION MATRIX") == NULL ||
+        game_dialogue_choice_available(
             &names, &names_dialogue->choices[2],
             reason, sizeof reason) ||
         strcmp(reason, "CREDITS TOO LOW") != 0)
         return fail_test(
             error, error_size,
-            "redacted release did not require technical funding");
+            "compound dialogue report omitted acquired or missing gates");
+    names.key_item_mask |=
+        UINT32_C(1) << (unsigned int)tones_id;
+    names.consequence_flags |=
+        UINT32_C(1) <<
+        (CHUM_CONSEQUENCE_MATRIX_SHIFT +
+         (unsigned int)choir_dialogue_id);
+    if (dialogue_mission_requirement_met(
+            &names, &names_dialogue->choices[2]))
+        return fail_test(
+            error, error_size,
+            "Matrix outcome bypassed mission completion");
+    names.mission_flags |=
+        UINT32_C(1) << (unsigned int)choir_dialogue_id;
+    if (game_save_encode(&names, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&names_restored, payload, sizeof payload) ||
+        game_dialogue_choice_requirements(
+            &names_restored, &names_dialogue->choices[2],
+            &requirement_report) ||
+        requirement_report.required_count != 6 ||
+        requirement_report.met_count != 4 ||
+        game_dialogue_choice_requirement_summary(
+            &names_restored, &names_dialogue->choices[2],
+            summary, sizeof summary) ||
+        strstr(summary, "NEED CREDITS+CLUE") == NULL)
+        return fail_test(
+            error, error_size,
+            "partial compound gates did not survive pre-resolution save");
+    names = names_restored;
     names.credits = 100;
     names.clue_mask |=
         UINT32_C(1) <<
         (unsigned int)names_dialogue->choices[2].required_clue;
+    names.crew[1].attributes[CHUM_ATTRIBUTE_LOGIC] = 6;
     if (game_dialogue_choice_available(
             &names, &names_dialogue->choices[2],
             reason, sizeof reason) ||
-        strcmp(reason, "KEY ITEM MISSING") != 0)
+        strcmp(reason, "ATTRIBUTE TOO LOW") != 0)
         return fail_test(
             error, error_size,
-            "redacted release did not require Crown access tones");
-    names.key_item_mask |=
-        UINT32_C(1) << (unsigned int)tones_id;
+            "redacted release did not enforce its explicit Logic gate");
+    names.crew[1].attributes[CHUM_ATTRIBUTE_LOGIC] = CHUM_ATTRIBUTE_MAX;
     credits_before = names.credits;
     loyalty_before[1] = names.crew[1].loyalty;
     if (!game_dialogue_choice_available(
@@ -21997,6 +22847,62 @@ bool game_dialogue_selftest(char *error, size_t error_size)
         return fail_test(
             error, error_size,
             "redacted evidence release route failed");
+
+    game_init(&survival);
+    survival.mission_stage = finale_dialogue_id;
+    survival.area_id = finale_dialogue->area_id;
+    survival.player_x = game_content_area(survival.area_id)->entry_x;
+    survival.player_y = game_content_area(survival.area_id)->entry_y;
+    survival.map_mask =
+        (UINT32_C(1) << CHUM_AREA_COUNT) - UINT32_C(1);
+    survival.active_crew = 2;
+    survival.crew[2].attributes[CHUM_ATTRIBUTE_REFLEX] =
+        CHUM_ATTRIBUTE_MAX;
+    survival.crew[2].skills[CHUM_SKILL_SECURITY] = CHUM_SKILL_MAX;
+    sync_member_derived(&survival.crew[2], true);
+    survival.clue_mask |=
+        UINT32_C(1) <<
+        (unsigned int)finale_dialogue->choices[1].required_clue;
+    survival.key_item_mask |=
+        UINT32_C(1) <<
+        (unsigned int)finale_dialogue->choices[1].required_key_item;
+    survival.mode = GAME_MODE_DIALOGUE;
+    survival.dialogue_id = finale_dialogue_id;
+    survival.dialogue_cursor = 1;
+    if (!game_dialogue_choice_available(
+            &survival, &finale_dialogue->choices[1],
+            reason, sizeof reason))
+        return fail_test(
+            error, error_size,
+            "surviving-runner callback rejected a living Cipher");
+    survival.crew[1].hp = 0;
+    survival.crew[1].stun = survival.crew[1].max_stun;
+    survival.crew[1].availability = 0;
+    survival.crew[1].runner_state = CHUM_RUNNER_LOST;
+    survival.runner_roster[cipher_runner] = survival.crew[1];
+    survival.consequence_flags |= CHUM_PERMANENT_LOSS_FLAG;
+    if (game_dialogue_choice_available(
+            &survival, &finale_dialogue->choices[1],
+            reason, sizeof reason) ||
+        strcmp(reason, "RUNNER NOT SURVIVING") != 0 ||
+        game_save_encode(&survival, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&survival_restored, payload, sizeof payload) ||
+        survival_restored.crew[1].runner_state != CHUM_RUNNER_LOST ||
+        game_dialogue_choice_available(
+            &survival_restored, &finale_dialogue->choices[1],
+            reason, sizeof reason))
+        return fail_test(
+            error, error_size,
+            "named runner loss did not persist into its story callback");
+    survival_restored.crew[1].runner_state = CHUM_RUNNER_CAPTURED;
+    survival_restored.runner_roster[cipher_runner] =
+        survival_restored.crew[1];
+    if (!game_dialogue_choice_available(
+            &survival_restored, &finale_dialogue->choices[1],
+            reason, sizeof reason))
+        return fail_test(
+            error, error_size,
+            "captured runner was incorrectly treated as a named death");
 
     game_init(&sold);
     sold.mission_stage = finale_dialogue_id;
@@ -22084,9 +22990,13 @@ bool game_dialogue_selftest(char *error, size_t error_size)
         !game_validate(&knowledge_restored, error, error_size) ||
         !game_validate(&passenger, error, error_size) ||
         !game_validate(&passenger_restored, error, error_size) ||
+        !game_validate(&private_route, error, error_size) ||
+        !game_validate(&private_restored, error, error_size) ||
         !game_validate(&repair, error, error_size) ||
         !game_validate(&choir, error, error_size) ||
         !game_validate(&names, error, error_size) ||
+        !game_validate(&names_restored, error, error_size) ||
+        !game_validate(&survival_restored, error, error_size) ||
         !game_validate(&sold, error, error_size))
         return false;
     if (error && error_size) error[0] = '\0';
@@ -26258,9 +27168,8 @@ static bool run_campaign_mission_script(
     const chum_dialogue *dialogue =
         game_content_dialogue(mission_index);
     const chum_mission *mission;
-    bool negotiated_site_route =
-        mission_index == CHUM_MISSION_COUNT - 1 &&
-        choice_index == 3;
+    bool negotiated_site_route;
+    int candidate;
     if (!dialogue) {
         set_message(game, "Campaign replay found no authored dialogue.");
         return false;
@@ -26276,9 +27185,31 @@ static bool run_campaign_mission_script(
         set_message(game, "Campaign replay could not reach its contact.");
         return false;
     }
-    if (game_action(game) == GAME_EVENT_NONE ||
+    if (game_action(game) == GAME_EVENT_NONE)
+        return false;
+    if (choice_index < 0 || choice_index >= (int)dialogue->choice_count ||
+        !game_dialogue_choice_visible(
+            game, &dialogue->choices[choice_index]) ||
+        !game_dialogue_choice_available(
+            game, &dialogue->choices[choice_index], NULL, 0u)) {
+        choice_index = -1;
+        for (candidate = 0;
+             candidate < (int)dialogue->choice_count; ++candidate) {
+            if (game_dialogue_choice_visible(
+                    game, &dialogue->choices[candidate]) &&
+                game_dialogue_choice_available(
+                    game, &dialogue->choices[candidate], NULL, 0u)) {
+                choice_index = candidate;
+                break;
+            }
+        }
+    }
+    if (choice_index < 0 ||
         game_dialogue_choose(game, choice_index) == GAME_EVENT_NONE)
         return false;
+    negotiated_site_route =
+        mission_index == CHUM_MISSION_COUNT - 1 &&
+        choice_index == 3;
     mission = game_content_mission(game->mission_id);
     if (!mission || !travel_to_area(game, mission->target_area))
         return false;
@@ -26374,6 +27305,9 @@ static bool run_campaign_route_script(
     for (mission_index = 0; mission_index < CHUM_MISSION_COUNT;
          ++mission_index) {
         int choice_index = mission_index == 1 ? 1 : 0;
+        if (mission_index + 2 == CHUM_MISSION_COUNT &&
+            profile->finale_choice == 3)
+            choice_index = 1;
         if (mission_index + 1 == CHUM_MISSION_COUNT) {
             int cycle;
             for (cycle = 0; cycle < profile->optional_cycles; ++cycle) {

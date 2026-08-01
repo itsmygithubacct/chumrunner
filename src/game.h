@@ -39,6 +39,7 @@
 #define CHUM_MISSION_COUNT 12
 #define CHUM_DIALOGUE_COUNT 12
 #define CHUM_DIALOGUE_CHOICE_MAX 4
+#define CHUM_DIALOGUE_REQUIREMENT_SUMMARY_BYTES 192u
 #define CHUM_INTERLUDE_COUNT 2
 #define CHUM_ITEM_COUNT 4
 #define CHUM_WEAPON_COUNT 16
@@ -100,6 +101,20 @@
 #define CHUM_CINEMATIC_MAX 32
 #define CHUM_CINEMATIC_CAPTION_LINES 2
 
+/*
+ * Durable story-context facts reuse previously reserved consequence bits so
+ * v17 saves remain wire-compatible. Dialogue outcome bits occupy 0..11 and
+ * permanent roster loss occupies bit 31.
+ */
+#define CHUM_CONSEQUENCE_MATRIX_SHIFT 12u
+#define CHUM_CONSEQUENCE_OPTIONAL_OBJECTIVE UINT32_C(0x01000000)
+#define CHUM_CONSEQUENCE_ALARM_HISTORY UINT32_C(0x02000000)
+#define CHUM_CONSEQUENCE_ROUTE_QUIET UINT32_C(0x04000000)
+#define CHUM_CONSEQUENCE_ROUTE_LOUD UINT32_C(0x08000000)
+#define CHUM_CONSEQUENCE_ROUTE_TECHNICAL UINT32_C(0x10000000)
+#define CHUM_CONSEQUENCE_ROUTE_MAGICAL UINT32_C(0x20000000)
+#define CHUM_CONSEQUENCE_ROUTE_ESCAPED UINT32_C(0x40000000)
+
 /* Updated only after deterministic release-gate output is reviewed. */
 #define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0xda90be1e)
 #define GAME_EXPECTED_ECONOMY_CRC UINT32_C(0x0c9af8d4)
@@ -130,16 +145,16 @@
 #define GAME_EXPECTED_HOSTILE_CATALOG_C_CRC UINT32_C(0x31788e7e)
 #define GAME_EXPECTED_HOSTILE_CATALOG_D_CRC UINT32_C(0xe1de7a14)
 #define GAME_EXPECTED_MARA_ACTOR_CRC UINT32_C(0x79d923ba)
-#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x39f48047)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0x69d70efd)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0x4f2f4c4f)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC UINT32_C(0x36980912)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0xfd0c54f2)
+#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0xee7cb35a)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0xbe5f3de0)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0xeddc0112)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC UINT32_C(0xe21f7f1e)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0xcd3ee17d)
 #define GAME_EXPECTED_ENCOUNTER_AWARENESS_CRC UINT32_C(0x18ad78bb)
 #define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0x39b09034)
 #define GAME_EXPECTED_WORLD_AMBIENT_RENDER_CRC UINT32_C(0x41e77cd1)
 #define GAME_EXPECTED_WORLD_OCCLUSION_RENDER_CRC UINT32_C(0x6b476bc7)
-#define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0xb585f6e2)
+#define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0x99ba6698)
 #define GAME_EXPECTED_MATRIX_RENDER_CRC UINT32_C(0x067017cc)
 #define GAME_EXPECTED_MATRIX_UI_KEYBOARD_CRC UINT32_C(0xb5440f00)
 #define GAME_EXPECTED_MATRIX_UI_CONTROLLER_CRC UINT32_C(0x0542e5e1)
@@ -155,9 +170,9 @@
 #define GAME_EXPECTED_EQUIPMENT_PREVIEW_WEAPON_CRC UINT32_C(0x44b9b4ed)
 #define GAME_EXPECTED_EQUIPMENT_PREVIEW_ARMOR_CRC UINT32_C(0x9c1dc321)
 #define GAME_EXPECTED_EQUIPMENT_PREVIEW_CYBERWARE_CRC UINT32_C(0xd1ab386e)
-#define GAME_EXPECTED_CONVERSATION_REVEAL_CRC UINT32_C(0x047674b4)
-#define GAME_EXPECTED_CONVERSATION_READY_CRC UINT32_C(0xfa1f8f7b)
-#define GAME_EXPECTED_CONVERSATION_PRINCIPAL_CRC UINT32_C(0x6a9a2a79)
+#define GAME_EXPECTED_CONVERSATION_REVEAL_CRC UINT32_C(0xe357ee7c)
+#define GAME_EXPECTED_CONVERSATION_READY_CRC UINT32_C(0xebcdced5)
+#define GAME_EXPECTED_CONVERSATION_PRINCIPAL_CRC UINT32_C(0x133ce1ee)
 #define GAME_EXPECTED_IDENTITY_ITEMS_CRC UINT32_C(0x98f1e26d)
 #define GAME_EXPECTED_IDENTITY_EQUIPMENT_CRC UINT32_C(0x1e7e4771)
 #define GAME_EXPECTED_IDENTITY_SPELL_SERVICE_CRC UINT32_C(0xe0e020a4)
@@ -390,6 +405,43 @@ typedef enum chum_runner_state {
     CHUM_RUNNER_CAPTURED = 4,
     CHUM_RUNNER_LOST = 5
 } chum_runner_state;
+
+typedef enum chum_dialogue_runner_requirement {
+    CHUM_RUNNER_REQUIRE_NONE = 0,
+    CHUM_RUNNER_REQUIRE_ACTIVE = 1,
+    CHUM_RUNNER_REQUIRE_SURVIVING = 2
+} chum_dialogue_runner_requirement;
+
+typedef enum chum_dialogue_mission_requirement {
+    CHUM_MISSION_REQUIRE_NONE = 0,
+    CHUM_MISSION_REQUIRE_COMPLETED = 1,
+    CHUM_MISSION_REQUIRE_MATRIX = 2
+} chum_dialogue_mission_requirement;
+
+typedef enum chum_dialogue_route_requirement {
+    CHUM_ROUTE_REQUIRE_NONE = 0,
+    CHUM_ROUTE_REQUIRE_QUIET = 1,
+    CHUM_ROUTE_REQUIRE_LOUD = 2,
+    CHUM_ROUTE_REQUIRE_TECHNICAL = 3,
+    CHUM_ROUTE_REQUIRE_MAGICAL = 4,
+    CHUM_ROUTE_REQUIRE_MATRIX = 5,
+    CHUM_ROUTE_REQUIRE_ESCAPED = 6
+} chum_dialogue_route_requirement;
+
+typedef enum chum_dialogue_requirement {
+    CHUM_DIALOGUE_REQUIRE_SKILL = 1u << 0,
+    CHUM_DIALOGUE_REQUIRE_ATTRIBUTE = 1u << 1,
+    CHUM_DIALOGUE_REQUIRE_CREDITS = 1u << 2,
+    CHUM_DIALOGUE_REQUIRE_CLUE = 1u << 3,
+    CHUM_DIALOGUE_REQUIRE_KEY_ITEM = 1u << 4,
+    CHUM_DIALOGUE_REQUIRE_PRIOR_CHOICE = 1u << 5,
+    CHUM_DIALOGUE_REQUIRE_RUNNER = 1u << 6,
+    CHUM_DIALOGUE_REQUIRE_MISSION = 1u << 7,
+    CHUM_DIALOGUE_REQUIRE_ROUTE = 1u << 8,
+    CHUM_DIALOGUE_REQUIRE_FACTION = 1u << 9,
+    CHUM_DIALOGUE_REQUIRE_OPTIONAL_OBJECTIVE = 1u << 10,
+    CHUM_DIALOGUE_REQUIRE_ALARM_HISTORY = 1u << 11
+} chum_dialogue_requirement;
 
 typedef enum chum_roster_loss_mode {
     CHUM_ROSTER_LOSS_RECOVERY = 0,
@@ -948,6 +1000,18 @@ typedef struct chum_dialogue_choice {
     int grant_contact;
     int required_dialogue;
     int required_choice;
+    int attribute;
+    int attribute_difficulty;
+    int required_runner;
+    chum_dialogue_runner_requirement runner_requirement;
+    int required_mission;
+    chum_dialogue_mission_requirement mission_requirement;
+    chum_dialogue_route_requirement route_requirement;
+    int minimum_faction;
+    int minimum_faction_reputation;
+    bool requires_optional_objective;
+    bool requires_alarm_history;
+    bool hide_when_unavailable;
     int faction_id;
     int faction_reputation;
     int contact_id;
@@ -957,6 +1021,13 @@ typedef struct chum_dialogue_choice {
     chum_contract_outcome outcome;
     bool starts_contract;
 } chum_dialogue_choice;
+
+typedef struct chum_dialogue_requirement_report {
+    uint32_t required_mask;
+    uint32_t met_mask;
+    int required_count;
+    int met_count;
+} chum_dialogue_requirement_report;
 
 typedef struct chum_dialogue {
     const char *id;
@@ -2149,9 +2220,19 @@ bool game_speaker_portrait_cell(
 bool game_dialogue_portrait_cell(int dialogue_id, int *column, int *row);
 int game_dialogue_choice_score(const game_state *game,
                                const chum_dialogue_choice *choice);
+bool game_dialogue_choice_requirements(
+    const game_state *game, const chum_dialogue_choice *choice,
+    chum_dialogue_requirement_report *report);
+bool game_dialogue_choice_requirement_summary(
+    const game_state *game, const chum_dialogue_choice *choice,
+    char *summary, size_t summary_size);
+bool game_dialogue_choice_visible(
+    const game_state *game, const chum_dialogue_choice *choice);
 bool game_dialogue_choice_available(const game_state *game,
                                     const chum_dialogue_choice *choice,
                                     char *reason, size_t reason_size);
+game_event game_dialogue_choose_visible(
+    game_state *game, int visible_choice_index);
 game_event game_tactical_action(game_state *game, chum_action action);
 game_event game_quick_action(game_state *game, chum_quick_action action);
 int game_standard_attack_raw_damage(game_state *game, int crew_index);

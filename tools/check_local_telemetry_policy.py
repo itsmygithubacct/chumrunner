@@ -190,7 +190,7 @@ EXPECTED_PRIVACY = {
     ],
 }
 EXPECTED_REPORT_SHA256 = (
-    "6e2fc3a3aaffb12545919ee723a72c89d68a9305fc8bb4fec11d857765c0acb0"
+    "a72d03aca06300188c697292d272d6d3015a0f624d97d22ada45bbf6b55be748"
 )
 EXPECTED_ACCEPTANCE = {
     "make_target": "test-local-telemetry",
@@ -266,7 +266,7 @@ EXPECTED_REPORT = {
         "save_version": 17,
         "save_bytes": 4096,
         "campaign_ticks": 50000,
-        "campaign_fingerprint": "39f48047",
+        "campaign_fingerprint": "ee7cb35a",
     },
     "failure": {
         "cases": 10,

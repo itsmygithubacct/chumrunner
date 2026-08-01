@@ -99,6 +99,7 @@
       "controller-command"
     ],
     "unfinished_choice_reveals_first": true,
+    "shortcut_projection": "visible-choice-order",
     "visible_states": [
       "REVEAL",
       "PICK"
@@ -149,7 +150,7 @@
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "047674b4"
+        "crc32": "e357ee7c"
       },
       {
         "id": "conversation-ready-controller",
@@ -157,7 +158,7 @@
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "fa1f8f7b"
+        "crc32": "ebcdced5"
       },
       {
         "id": "conversation-principal-keyboard",
@@ -165,7 +166,7 @@
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "6a9a2a79"
+        "crc32": "133ce1ee"
       }
     ]
   },

@@ -28,8 +28,8 @@ CATALOG = {
     "generator": "tools/generate_locale_catalog.py",
     "compiler": "tools/compile_localization.py",
     "locales": ["en-US", "qps-ploc"],
-    "entries": 3046,
-    "kinds": {"text": 2777, "format": 268, "plural": 1},
+    "entries": 3111,
+    "kinds": {"text": 2839, "format": 271, "plural": 1},
     "stable_authored_ids": 990,
     "source_inputs": 7,
 }
@@ -58,7 +58,7 @@ REQUIRED_CONTROLS = [
 ]
 CAPTURES = [
     {"id": "world-small", "crc32": "6dd4a592"},
-    {"id": "dialogue-medium", "crc32": "06211e41"},
+    {"id": "dialogue-medium", "crc32": "146fd6fa"},
     {"id": "terminal-large", "crc32": "23ed5c0e"},
     {"id": "glyph-repertoire", "crc32": "5a467744"},
 ]
@@ -82,13 +82,13 @@ NATIVE = {
     "command": "--localization-test",
     "make_target": "test-localization",
     "required_control_draws": 13,
-    "dynamic_fallbacks": 356,
+    "dynamic_fallbacks": 359,
 }
 EXPECTED_OUTPUT = (
-    "PASS localization locale=qps-ploc entries=3046 formats=1 "
+    "PASS localization locale=qps-ploc entries=3111 formats=1 "
     "plural-branches=2 glyphs=95 modes=13 viewports=3 renders=39 "
-    "required-draws=13 missing=0 clipped=0 unsupported=0 dynamic=356 "
-    "hashes=6599ac43,1dde0287,23ed5c0e,5a467744\n"
+    "required-draws=13 missing=0 clipped=0 unsupported=0 dynamic=359 "
+    "hashes=6599ac43,146fd6fa,23ed5c0e,5a467744\n"
 )
 ARCHIVE_PATHS = {
     "docs/localization.md",
@@ -263,10 +263,13 @@ def validate(
             "static int localization_test(",
             "--localization-test",
             "localization_glyph_capture",
+            "conversation_open(\n            &dialogue, 10",
+            "dialogue.dialogue_cursor = 2;",
         ),
         "renderer": (
             "game_l10n_source",
             "game_l10n_plural",
+            "draw_dialogue_summary_wrapped(",
             "ui.terminal.header",
             "ui.terminal.record-count",
         ),

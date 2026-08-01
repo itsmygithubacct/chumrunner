@@ -400,6 +400,8 @@ static int settle_contract(game_state *game, chum_contract *contract)
     }
     if (resolution == CHUM_CONTRACT_SUCCESS &&
         game_contract_optional_complete(contract)) {
+        game->consequence_flags |=
+            CHUM_CONSEQUENCE_OPTIONAL_OBJECTIVE;
         reward += contract_maximum(
             CHUM_OPTIONAL_OBJECTIVE_BONUS_MINIMUM,
             template ?
@@ -1191,12 +1193,23 @@ bool game_contract_selftest(char *error, size_t error_size,
                         outcomes[variant]) == GAME_EVENT_NONE)
                     return contract_test_fail(
                         error, error_size, "alternate objective failed");
+            if (game_contract_record_objective(
+                    variants[variant],
+                    game_contract_optional_mask(
+                        &variants[variant]->generated_contract),
+                    outcomes[variant]) == GAME_EVENT_NONE)
+                return contract_test_fail(
+                    error, error_size,
+                    "alternate optional objective failed");
             if (game_contract_resolve(
                     variants[variant], CHUM_CONTRACT_SUCCESS,
                     outcomes[variant]) == GAME_EVENT_NONE ||
-                game_contract_settle(variants[variant]) == GAME_EVENT_NONE)
+                game_contract_settle(variants[variant]) == GAME_EVENT_NONE ||
+                (variants[variant]->consequence_flags &
+                 CHUM_CONSEQUENCE_OPTIONAL_OBJECTIVE) == 0u)
                 return contract_test_fail(
-                    error, error_size, "alternate settlement failed");
+                    error, error_size,
+                    "alternate optional settlement did not persist context");
         }
         quiet_reward = quiet.generated_contract.settled_reward;
         loud_reward = loud.generated_contract.settled_reward;

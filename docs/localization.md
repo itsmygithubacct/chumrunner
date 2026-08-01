@@ -47,8 +47,11 @@ Run the replay directly with:
 ./chumrunner --localization-test build/localization
 ```
 
-It writes locked world, dialogue, terminal, and glyph PPM captures. Acceptance
-requires 39 successful mode/viewport renders, zero missing IDs, zero
+It writes locked world, dialogue, terminal, and glyph PPM captures. The dialogue
+capture selects Cipher's six-condition Redact Proof route so pseudolocale
+expansion exercises the wrapped `HAVE ... // NEED ...` presentation rather than
+an unconditional opening response. Acceptance requires 39 successful
+mode/viewport renders, zero missing IDs, zero
 unsupported glyphs, and zero clipped required controls. The catalog policy
 checker also verifies placeholder preservation, expansion pressure, stable
 authored IDs, capture hashes, and release-archive inclusion.

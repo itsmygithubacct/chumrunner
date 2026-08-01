@@ -6166,6 +6166,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.20s-unavailable-18s-38s.40ea4cc91d",
+      "kind": "format",
+      "source": "%.20s unavailable: %.18s // %.38s.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.24s-20s-39s.6cc8aea161",
+      "kind": "format",
+      "source": "%.24s // %.20s // %.39s",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.24s-64s.2cf10ec782",
       "kind": "format",
       "source": "%.24s: %.64s",
@@ -6748,6 +6760,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.alarm-history-missing.015a651741",
+      "kind": "text",
+      "source": "ALARM HISTORY MISSING",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.alarm-response-deploys-a-signal-sentry.252cb52afe",
       "kind": "text",
       "source": "Alarm response deploys a signal sentry.",
@@ -6757,6 +6775,12 @@
       "id": "source.alarm-timer-did-not-deploy-an-archetype-driven.fb3a849e80",
       "kind": "text",
       "source": "alarm timer did not deploy an archetype-driven reinforcement",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.alarm.30c6969b91",
+      "kind": "text",
+      "source": "ALARM",
       "context": "runtime-presentation"
     },
     {
@@ -6784,6 +6808,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.all-requirement-dialogue-summary-was-incomplete.67fa76f5d9",
+      "kind": "text",
+      "source": "all-requirement dialogue summary was incomplete",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.allied-choir-route-did-not-expose-both-contextual.97685a8a54",
+      "kind": "text",
+      "source": "allied Choir route did not expose both contextual gates",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.allied-manual-controller-route-failed.fd4669b889",
       "kind": "text",
       "source": "allied manual-controller route failed",
@@ -6799,6 +6835,12 @@
       "id": "source.alter.958ef1655f",
       "kind": "text",
       "source": "ALTER",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.ambiguous-legacy-mission-bit-invented-matrix-history.829bc29ba4",
+      "kind": "text",
+      "source": "ambiguous legacy mission bit invented Matrix history",
       "context": "runtime-presentation"
     },
     {
@@ -7324,6 +7366,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.attribute-too-low.e7aed19aa4",
+      "kind": "text",
+      "source": "ATTRIBUTE TOO LOW",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.attribute.57dc5083c3",
+      "kind": "text",
+      "source": "ATTRIBUTE",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.attributes-every-point-has-a-visible-effect.67e292f8bd",
       "kind": "text",
       "source": "ATTRIBUTES // EVERY POINT HAS A VISIBLE EFFECT",
@@ -7423,6 +7477,12 @@
       "id": "source.authored-runner-ai-roster-binding-differs.55c1159ef9",
       "kind": "text",
       "source": "authored runner AI roster binding differs",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.authored-scene-context-dialogue-conditions-drifted.b78f6c02a9",
+      "kind": "text",
+      "source": "authored scene-context dialogue conditions drifted",
       "context": "runtime-presentation"
     },
     {
@@ -7912,6 +7972,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.captured-runner-was-incorrectly-treated-as-a-named.d0d00f565a",
+      "kind": "text",
+      "source": "captured runner was incorrectly treated as a named death",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.captured-runner.30c9bdb1e6",
       "kind": "text",
       "source": "captured runner",
@@ -8326,6 +8392,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.clue.ccdaeee41b",
+      "kind": "text",
+      "source": "CLUE",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.clues.d9e79c4030",
       "kind": "text",
       "source": "CLUES",
@@ -8503,6 +8575,24 @@
       "id": "source.completed-campaign-invariant.c7cdc520de",
       "kind": "text",
       "source": "completed campaign invariant",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.completed-mission-callback-bypassed-its-optional-outcome.da31616267",
+      "kind": "text",
+      "source": "completed-mission callback bypassed its optional outcome",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.completed-mission-stage-did-not-satisfy-its-callback.78a7075083",
+      "kind": "text",
+      "source": "completed mission stage did not satisfy its callback",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.compound-dialogue-report-omitted-acquired-or-missing-gat.c580ef783f",
+      "kind": "text",
+      "source": "compound dialogue report omitted acquired or missing gates",
       "context": "runtime-presentation"
     },
     {
@@ -9202,6 +9292,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.credits.4325a27b45",
+      "kind": "text",
+      "source": "CREDITS",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.crew-advancement-is-invalid.565e1f4ed8",
       "kind": "text",
       "source": "crew advancement is invalid",
@@ -9481,6 +9577,12 @@
       "id": "source.cycle-weapon.a293a2970a",
       "kind": "text",
       "source": "CYCLE WEAPON",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.d-d-s.2c0186feb1",
+      "kind": "format",
+      "source": "%d/%d %s",
       "context": "runtime-presentation"
     },
     {
@@ -10552,6 +10654,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.escape-route.f3ba5daaf1",
+      "kind": "text",
+      "source": "ESCAPE ROUTE",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.escape-with-the-objective-lost-mission-state.368341baf1",
       "kind": "text",
       "source": "escape with the objective lost mission state",
@@ -10708,15 +10816,39 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.faction-access-bypassed-the-quiet-route-callback.6b04649b66",
+      "kind": "text",
+      "source": "faction access bypassed the quiet-route callback",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.faction-acquisition-rejection-setup-failed.9e59e54a48",
       "kind": "text",
       "source": "faction acquisition rejection setup failed",
       "context": "runtime-presentation"
     },
     {
+      "id": "source.faction-and-quiet-route-callback-did-not-unlock.b023e24844",
+      "kind": "text",
+      "source": "faction and quiet-route callback did not unlock allied access",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.faction-reputation-is-invalid.982db2546d",
       "kind": "text",
       "source": "faction reputation is invalid",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.faction-too-low.03ad42bbba",
+      "kind": "text",
+      "source": "FACTION TOO LOW",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.faction.390265ccbc",
+      "kind": "text",
+      "source": "FACTION",
       "context": "runtime-presentation"
     },
     {
@@ -10735,6 +10867,18 @@
       "id": "source.failed-social-access-did-not-transition-into-combat.e13ddfdbcb",
       "kind": "text",
       "source": "failed social access did not transition into combat",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.failed-tactical-terminal-did-not-persist-alarm-history.90c2624e99",
+      "kind": "text",
+      "source": "failed tactical terminal did not persist alarm history",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.failed-tactical-terminal-fixture-was-unreachable.5713419be3",
+      "kind": "text",
+      "source": "failed tactical-terminal fixture was unreachable",
       "context": "runtime-presentation"
     },
     {
@@ -11134,6 +11278,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.have-skill-attribute.50ba631f0e",
+      "kind": "text",
+      "source": "HAVE SKILL+ATTRIBUTE",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.have.c6fc282a44",
+      "kind": "text",
+      "source": "HAVE ",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.hazard-loss-missed-failed-route-recovery-or-its.69f4239170",
       "kind": "text",
       "source": "hazard loss missed failed-route recovery or its costs",
@@ -11197,6 +11353,18 @@
       "id": "source.held-movement-did-not-update-facing-on-the.6cb5a4a753",
       "kind": "text",
       "source": "held movement did not update facing on the input edge",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.hidden-choice-navigation-or-restored-cursor-was-not.48846f9173",
+      "kind": "text",
+      "source": "hidden choice navigation or restored cursor was not normalized",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.hidden-compound-route-was-exposed-or-mutated-state.acf1acfbcb",
+      "kind": "text",
+      "source": "hidden compound route was exposed or mutated state",
       "context": "runtime-presentation"
     },
     {
@@ -11560,6 +11728,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.invalid-dialogue-actor-state-was-not-rejected-safely.496df69283",
+      "kind": "text",
+      "source": "invalid dialogue actor state was not rejected safely",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.invalid.1ee01cc670",
       "kind": "text",
       "source": "INVALID",
@@ -11716,6 +11890,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.kestrel-vault-access-did-not-require-an-alarm.d65ae29a4b",
+      "kind": "text",
+      "source": "Kestrel vault access did not require an alarm callback",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.kestrel-vault-access-did-not-require-field-order.92fcfa5537",
       "kind": "text",
       "source": "Kestrel vault access did not require Field Order 71",
@@ -11779,6 +11959,12 @@
       "id": "source.key-item-missing.1b7ed67522",
       "kind": "text",
       "source": "KEY ITEM MISSING",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.key-item.4bc39a937c",
+      "kind": "text",
+      "source": "KEY ITEM",
       "context": "runtime-presentation"
     },
     {
@@ -12016,6 +12202,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.legacy-matrix-marker-impersonated-mission-completion.4e97ff365d",
+      "kind": "text",
+      "source": "legacy Matrix marker impersonated mission completion",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.legal-general.a520f321bd",
       "kind": "text",
       "source": "LEGAL/GENERAL",
@@ -12250,6 +12442,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.loud-route.199db84027",
+      "kind": "text",
+      "source": "LOUD ROUTE",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.low-social-dialogue-fixture-is-invalid.ede0762f23",
       "kind": "text",
       "source": "low-social dialogue fixture is invalid",
@@ -12421,6 +12619,18 @@
       "id": "source.manipulation.731eefc7c4",
       "kind": "text",
       "source": "MANIPULATION",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.manual-controller-route-did-not-require-a-technical.fa13b47025",
+      "kind": "text",
+      "source": "manual-controller route did not require a technical history",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.manual-controller-route-did-not-require-patch-on.656771c045",
+      "kind": "text",
+      "source": "manual-controller route did not require Patch on the crew",
       "context": "runtime-presentation"
     },
     {
@@ -12610,9 +12820,27 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.matrix-outcome-bypassed-mission-completion.8d7a1c9fd6",
+      "kind": "text",
+      "source": "Matrix outcome bypassed mission completion",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.matrix-outcome-missing.ed124fb0e5",
+      "kind": "text",
+      "source": "MATRIX OUTCOME MISSING",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.matrix-return-mode-is-invalid.5f0a369bad",
       "kind": "text",
       "source": "matrix return mode is invalid",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.matrix-route.c078210793",
+      "kind": "text",
+      "source": "MATRIX ROUTE",
       "context": "runtime-presentation"
     },
     {
@@ -12724,6 +12952,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.met.df1704ca26",
+      "kind": "text",
+      "source": "MET",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.mid-run-load-fixture-failed.cc6301a144",
       "kind": "text",
       "source": "mid-run load fixture failed",
@@ -12739,6 +12973,12 @@
       "id": "source.mid-run-program-load-did-not-cost-ap.1b2dd0f041",
       "kind": "text",
       "source": "mid-run program load did not cost AP and trace",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.middle-hidden-choice-did-not-renumber-navigation.8488b90700",
+      "kind": "text",
+      "source": "middle-hidden choice did not renumber navigation",
       "context": "runtime-presentation"
     },
     {
@@ -12784,6 +13024,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.mission-done.6eb181c303",
+      "kind": "text",
+      "source": "MISSION DONE",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.mission-incomplete.a35f6ae453",
+      "kind": "text",
+      "source": "MISSION INCOMPLETE",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.mission-instance-admitted-the-crew-without-an-active.16a7e87cda",
       "kind": "text",
       "source": "mission instance admitted the crew without an active mission",
@@ -12805,6 +13057,18 @@
       "id": "source.mission-instance-story-contract-did-not-initialize.95c9da4193",
       "kind": "text",
       "source": "mission-instance story contract did not initialize",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.mission-matrix.a75315abba",
+      "kind": "text",
+      "source": "MISSION MATRIX",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.mission-optional-route-did-not-reveal-and-survive.00873e2bc1",
+      "kind": "text",
+      "source": "mission/optional route did not reveal and survive save resolution",
       "context": "runtime-presentation"
     },
     {
@@ -12886,9 +13150,39 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.named-runner-loss-did-not-persist-into-its.7dd18487f8",
+      "kind": "text",
+      "source": "named runner loss did not persist into its story callback",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.native-object-atlas-dimensions-must-cover-every-catalog.1a2f268c8c",
       "kind": "text",
       "source": "native object atlas dimensions must cover every catalog cell",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.need-credits-clue-key-item-mission-matrix.f9afb7cbbf",
+      "kind": "text",
+      "source": "NEED CREDITS+CLUE+KEY ITEM+MISSION MATRIX",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.need-credits-clue.daff619b68",
+      "kind": "text",
+      "source": "NEED CREDITS+CLUE",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.need-mission-done-optional.131d4d2205",
+      "kind": "text",
+      "source": "NEED MISSION DONE+OPTIONAL",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.need.8e5b28459f",
+      "kind": "text",
+      "source": " // NEED ",
       "context": "runtime-presentation"
     },
     {
@@ -13342,6 +13636,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.optional-outcome-missing.bd1b58fe8b",
+      "kind": "text",
+      "source": "OPTIONAL OUTCOME MISSING",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.optional-physical-path.973f0d339c",
       "kind": "text",
       "source": "optional physical path",
@@ -13381,6 +13681,12 @@
       "id": "source.optional-travel.e0b66562bd",
       "kind": "text",
       "source": "optional travel",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.optional.ae26d4ac08",
+      "kind": "text",
+      "source": "OPTIONAL",
       "context": "runtime-presentation"
     },
     {
@@ -13555,6 +13861,12 @@
       "id": "source.paired-same-world-encounter-replay-diverged.dbb3171971",
       "kind": "text",
       "source": "paired same-world encounter replay diverged",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.partial-compound-gates-did-not-survive-pre-resolution.c0c481e9db",
+      "kind": "text",
+      "source": "partial compound gates did not survive pre-resolution save",
       "context": "runtime-presentation"
     },
     {
@@ -13978,6 +14290,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.prior-choice.5722e3f93e",
+      "kind": "text",
+      "source": "PRIOR CHOICE",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.probe-reveals-adjacent-roles-and-countermeasures.4aa96630f4",
       "kind": "text",
       "source": "Probe reveals adjacent roles and countermeasures.",
@@ -14224,6 +14542,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.quiet-route.ff3d2505a1",
+      "kind": "text",
+      "source": "QUIET ROUTE",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.quit.8577da2ea5",
       "kind": "text",
       "source": "quit",
@@ -14362,15 +14686,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.redacted-release-did-not-require-crown-access-tones.077fb38cda",
+      "id": "source.redacted-release-did-not-enforce-its-explicit-logic.79cdcf61d9",
       "kind": "text",
-      "source": "redacted release did not require Crown access tones",
-      "context": "runtime-presentation"
-    },
-    {
-      "id": "source.redacted-release-did-not-require-technical-funding.9fc986672b",
-      "kind": "text",
-      "source": "redacted release did not require technical funding",
+      "source": "redacted release did not enforce its explicit Logic gate",
       "context": "runtime-presentation"
     },
     {
@@ -14860,6 +15178,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.route-history-missing.b5188cd1c2",
+      "kind": "text",
+      "source": "ROUTE HISTORY MISSING",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.route-s.f4b5e9a42d",
       "kind": "format",
       "source": "> ROUTE %s",
@@ -14929,6 +15253,12 @@
       "id": "source.run1ap-load-dap-mem-d-d-store-d.1755d3b0c1",
       "kind": "format",
       "source": "RUN1AP LOAD%dAP MEM%d/%d STORE%d/%d",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.runner-active.f4031e14ce",
+      "kind": "text",
+      "source": "RUNNER ACTIVE",
       "context": "runtime-presentation"
     },
     {
@@ -15046,6 +15376,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.runner-not-active.058ca1e9da",
+      "kind": "text",
+      "source": "RUNNER NOT ACTIVE",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.runner-not-surviving.be34aa6981",
+      "kind": "text",
+      "source": "RUNNER NOT SURVIVING",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.runner-ownership-family-is-incomplete-or-invalid.367dca1556",
       "kind": "text",
       "source": "runner ownership family is incomplete or invalid",
@@ -15091,6 +15433,12 @@
       "id": "source.runner-state-inventory-access-differs-from-policy.cda7080bb2",
       "kind": "text",
       "source": "runner-state inventory access differs from policy",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.runner-survives.5607ede28a",
+      "kind": "text",
+      "source": "RUNNER SURVIVES",
       "context": "runtime-presentation"
     },
     {
@@ -15616,6 +15964,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.s-s.dbeaee0540",
+      "kind": "format",
+      "source": "%s%s",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.s-selected-enter-inspects-the-build.63775a8abf",
       "kind": "format",
       "source": "%s selected. Enter inspects the build.",
@@ -15685,12 +16039,6 @@
       "id": "source.s-transit-costs-d-credits-at-s-return.9f1adfe863",
       "kind": "format",
       "source": "%s transit costs %d credits at %s; return routes remain open.",
-      "context": "runtime-presentation"
-    },
-    {
-      "id": "source.s-unavailable-s.6f9ef60676",
-      "kind": "format",
-      "source": "%s unavailable: %s.",
       "context": "runtime-presentation"
     },
     {
@@ -16201,6 +16549,12 @@
       "id": "source.skill-upgrades-use-linked-attributes-as-prerequisites.ce319cb7b8",
       "kind": "text",
       "source": "Skill upgrades use linked attributes as prerequisites.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.skill.bf2c2ba27f",
+      "kind": "text",
+      "source": "SKILL",
       "context": "runtime-presentation"
     },
     {
@@ -16798,6 +17152,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.surviving-runner-callback-rejected-a-living-cipher.07e7b24b6f",
+      "kind": "text",
+      "source": "surviving-runner callback rejected a living Cipher",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.suspicious.a1541b415a",
       "kind": "text",
       "source": "SUSPICIOUS",
@@ -16942,6 +17302,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.tech-route.72202307c2",
+      "kind": "text",
+      "source": "TECH ROUTE",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.technical-build-route-failed.66f6ddc7ba",
       "kind": "text",
       "source": "technical build route failed",
@@ -17083,6 +17449,12 @@
       "id": "source.that-program-is-already-active.3f608a6e64",
       "kind": "text",
       "source": "That program is already active.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.that-response-is-not-visible-under-the-current.5ce523160e",
+      "kind": "text",
+      "source": "That response is not visible under the current conditions.",
       "context": "runtime-presentation"
     },
     {
@@ -17470,6 +17842,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.traced-success-has-no-authored-mission-context.ba5f5f6ae5",
+      "kind": "text",
+      "source": "traced success has no authored mission context",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.trade.458a9333bc",
       "kind": "text",
       "source": "TRADE",
@@ -17617,6 +17995,12 @@
       "id": "source.ui-terminal-record-count.98e15ba0a1",
       "kind": "text",
       "source": "ui.terminal.record-count",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.unambiguous-v17-matrix-history-was-not-migrated.0325f99f19",
+      "kind": "text",
+      "source": "unambiguous v17 Matrix history was not migrated",
       "context": "runtime-presentation"
     },
     {
@@ -18205,6 +18589,12 @@
       "id": "source.w-s-choice-enter-confirm-1-4-direct.de8e5a4d8b",
       "kind": "text",
       "source": "W/S CHOICE ENTER CONFIRM 1-4 DIRECT ESC BACK",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.wait-for-prompt.2fabc48b45",
+      "kind": "text",
+      "source": "WAIT FOR PROMPT",
       "context": "runtime-presentation"
     },
     {

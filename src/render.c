@@ -6358,6 +6358,61 @@ static size_t wrap_dialogue_prompt(
     return 2u;
 }
 
+static size_t wrap_dialogue_summary(
+    const char *summary, char wrapped[3][58], const char *lines[3])
+{
+    const char *cursor = summary;
+    size_t line_count = 0u;
+    if (!summary || !wrapped || !lines) return 0u;
+    while (*cursor != '\0' && line_count < 3u) {
+        size_t remaining = strlen(cursor);
+        size_t take = remaining < 57u ? remaining : 57u;
+        size_t next = take;
+        if (remaining > take) {
+            size_t split = take;
+            while (split > 0u && cursor[split] != ' ' &&
+                   cursor[split] != '+' && cursor[split] != '/')
+                split--;
+            if (split > 0u) {
+                take = split;
+                next = split;
+                while (cursor[next] == ' ' || cursor[next] == '+' ||
+                       cursor[next] == '/')
+                    next++;
+            }
+        }
+        (void)memcpy(wrapped[line_count], cursor, take);
+        wrapped[line_count][take] = '\0';
+        lines[line_count] = wrapped[line_count];
+        line_count++;
+        cursor += next;
+    }
+    return line_count;
+}
+
+#if defined(__GNUC__) || defined(__clang__)
+#define CHUM_RENDER_NOINLINE __attribute__((noinline))
+#else
+#define CHUM_RENDER_NOINLINE
+#endif
+
+static CHUM_RENDER_NOINLINE void draw_dialogue_summary_wrapped(
+    sr_canvas *canvas, const ki_td_view *view,
+    const char *summary, uint32_t color)
+{
+    char wrapped[3][58] = {{0}};
+    const char *lines[3] = {NULL, NULL, NULL};
+    size_t line_count = wrap_dialogue_summary(summary, wrapped, lines);
+    size_t index;
+    for (index = 0u; index < line_count; ++index)
+        text_at(
+            canvas, view, 12.0f,
+            211.0f - (float)(line_count - 1u - index) * 8.0f,
+            lines[index], color, 1);
+}
+
+#undef CHUM_RENDER_NOINLINE
+
 static const char *dialogue_text_speed_label(game_text_speed speed)
 {
     static const char *const labels[] = {
@@ -6592,8 +6647,11 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
     sr_canvas *canvas = ki_td_soft_canvas(renderer);
     char header[48];
     char controls[80];
+    char selected_summary[CHUM_DIALOGUE_REQUIREMENT_SUMMARY_BYTES] =
+        "WAIT FOR PROMPT";
     int portrait_column;
     int portrait_row;
+    int visible_index = 0;
     bool text_complete;
     size_t index;
     if (!dialogue) return;
@@ -6669,36 +6727,46 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
             GAME_PROFILE.text, 1);
     for (index = 0u; index < dialogue->choice_count; ++index) {
         const chum_dialogue_choice *choice = &dialogue->choices[index];
-        char reason[24];
+        chum_dialogue_requirement_report report;
+        char reason[40];
         char label[48];
         char gate[24];
-        float row_y = 158.0f + (float)index * 15.0f;
+        float row_y;
         bool selected = (int)index == game->dialogue_cursor;
-        bool available = game_dialogue_choice_available(
+        bool available;
+        if (!game_dialogue_choice_visible(game, choice)) continue;
+        row_y = 156.0f + (float)visible_index * 13.0f;
+        available = game_dialogue_choice_available(
             game, choice, reason, sizeof reason);
+        (void)game_dialogue_choice_requirements(game, choice, &report);
         ki_td_soft_fill_rect(
             renderer, world_view, 10.0f, row_y,
-            300.0f, 13.0f,
+            300.0f, 12.0f,
             selected ? palette->wall : UINT32_C(0x0c1419),
             selected ? 1.0f : 0.94f);
         if (selected) {
             ki_td_soft_fill_rect(
                 renderer, world_view, 10.0f, row_y,
-                3.0f, 13.0f,
+                3.0f, 12.0f,
                 available ? palette->warm : GAME_PROFILE.hazard,
                 1.0f);
             ki_td_soft_line(
                 renderer, world_view, 306.0f, row_y + 2.0f,
-                306.0f, row_y + 11.0f, 1.0f,
+                306.0f, row_y + 10.0f, 1.0f,
                 available ? palette->warm : GAME_PROFILE.hazard,
                 1.0f);
         }
         (void)snprintf(
             label, sizeof label, "%c%d %.22s",
-            selected ? '>' : ' ', (int)index + 1,
+            selected ? '>' : ' ', visible_index + 1,
             game_l10n_source(choice->label));
         if (!text_complete)
             (void)snprintf(gate, sizeof gate, "WAIT");
+        else if (report.required_count > 1)
+            (void)snprintf(
+                gate, sizeof gate, "%d/%d %s",
+                report.met_count, report.required_count,
+                available ? "READY" : "MET");
         else if (choice->skill >= 0 &&
             (available || strcmp(reason, "SKILL TOO LOW") == 0))
             (void)snprintf(
@@ -6722,7 +6790,20 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
             gate,
             available ? palette->warm : GAME_PROFILE.hazard,
             1);
+        if (selected && text_complete)
+            (void)game_dialogue_choice_requirement_summary(
+                game, choice, selected_summary,
+                sizeof selected_summary);
+        visible_index++;
     }
+    if (text_complete && strlen(selected_summary) > 57u)
+        draw_dialogue_summary_wrapped(
+            canvas, ui_view, selected_summary, GAME_PROFILE.text);
+    else
+        text_at(
+            canvas, ui_view, 12.0f, 210.0f,
+            selected_summary,
+            text_complete ? GAME_PROFILE.text : GAME_PROFILE.wall, 1);
     ki_td_soft_fill_rect(
         renderer, world_view, 0.0f, 220.0f, 320.0f, 20.0f,
         palette->wall_shadow, 1.0f);

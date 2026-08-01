@@ -71,6 +71,7 @@ ADVANCE = {
         "controller-command",
     ],
     "unfinished_choice_reveals_first": True,
+    "shortcut_projection": "visible-choice-order",
     "visible_states": ["REVEAL", "PICK"],
     "interrupt_devices": [
         "keyboard-escape",
@@ -116,7 +117,7 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "047674b4",
+        "crc32": "e357ee7c",
     },
     {
         "id": "conversation-ready-controller",
@@ -124,7 +125,7 @@ RENDERS = [
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "fa1f8f7b",
+        "crc32": "ebcdced5",
     },
     {
         "id": "conversation-principal-keyboard",
@@ -132,7 +133,7 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "6a9a2a79",
+        "crc32": "133ce1ee",
     },
 ]
 NATIVE = {
@@ -156,12 +157,12 @@ EXPECTED_OUTPUT = (
     "PASS conversation-ui layout=full dialogues=12 portraits=12 fallbacks=0 "
     "history=12 text-speeds=4 reveal-gates=8 interrupts=2 "
     "keyboard=7 controller=5 viewports=2 renders=3 "
-    "hashes=047674b4/fa1f8f7b/6a9a2a79\n"
+    "hashes=e357ee7c/ebcdced5/133ce1ee\n"
 )
 HASH_MACROS = {
-    "GAME_EXPECTED_CONVERSATION_REVEAL_CRC": "047674b4",
-    "GAME_EXPECTED_CONVERSATION_READY_CRC": "fa1f8f7b",
-    "GAME_EXPECTED_CONVERSATION_PRINCIPAL_CRC": "6a9a2a79",
+    "GAME_EXPECTED_CONVERSATION_REVEAL_CRC": "e357ee7c",
+    "GAME_EXPECTED_CONVERSATION_READY_CRC": "ebcdced5",
+    "GAME_EXPECTED_CONVERSATION_PRINCIPAL_CRC": "133ce1ee",
 }
 SUPPORT_PATHS = (
     "docs/conversation-ui.md",
@@ -378,6 +379,14 @@ def validate(
         "choice = &dialogue->choices[choice_index];"
     ):
         fail("accessible dialogue reveal occurs after choice activation")
+    shortcut_body = function_body(
+        game_source, "game_event game_dialogue_choice("
+    )
+    require_tokens(
+        shortcut_body,
+        ("game_dialogue_choose_visible(", "supportive ? 0 : 1"),
+        "supportive-pragmatic visible projection",
+    )
     back_body = function_body(game_source, "game_event game_back(")
     require_tokens(
         back_body,
@@ -430,6 +439,7 @@ def validate(
             '"DECISION %02d/%02d"',
             '"PORTRAIT VERIFIED"',
             '"CHOOSE A RESPONSE"',
+            "draw_dialogue_summary_wrapped(",
             '"A %s  B BACK  %s  H%d/%d"',
             '"ENTER %s  ESC BACK  %s  H%d/%d"',
             "portrait, 80, 80, 1.0f",
@@ -456,6 +466,7 @@ def validate(
             "conversation_metadata_selftest(",
             "conversation_text_speed_selftest(",
             "conversation_interrupt_selftest(",
+            "conversation_hidden_projection_selftest(",
             '"conversation-reveal-keyboard"',
             '"conversation-ready-controller"',
             '"conversation-principal-keyboard"',
@@ -467,6 +478,21 @@ def validate(
             '"PASS conversation-ui layout=full dialogues=12 portraits=12 fallbacks=0 "',
         ),
         "conversation native replay",
+    )
+    hidden_projection = function_body(
+        main_source, "static bool conversation_hidden_projection_selftest("
+    )
+    require_tokens(
+        hidden_projection,
+        (
+            "matrix_ui_keyboard_press(&input, &keyboard, '2', NULL)",
+            "equipment_preview_controller_down(&input, &controller, NULL)",
+            "controller.dialogue_cursor != 2",
+            "game_dialogue_choice(&yes_no, false)",
+            "game_dialogue_recorded_choice(",
+            "game_save_decode(&restored, payload, sizeof payload)",
+        ),
+        "middle-hidden dialogue projection",
     )
     require_tokens(
         main_source,
@@ -528,9 +554,9 @@ def validate(
             "Escape",
             "controller cancel",
             "stable two-bit choice record",
-            "047674b4",
-            "fa1f8f7b",
-            "6a9a2a79",
+            "e357ee7c",
+            "ebcdced5",
+            "133ce1ee",
         ),
         "conversation documentation",
     )

@@ -52,6 +52,51 @@ class ContentSchemaTests(unittest.TestCase):
         ):
             CONTENT_SCHEMA.cross_validate(campaign, cinematics)
 
+    def test_scene_aware_dialogue_gates_are_authored(self) -> None:
+        campaign = json.loads(CAMPAIGN.read_text(encoding="utf-8"))
+        choices = {
+            choice["label"]: choice
+            for dialogue in campaign["dialogues"]
+            for choice in dialogue["choices"]
+        }
+        expected = {
+            "RESTORE SELECTIVELY": {"hide_when_unavailable": True},
+            "PRIVATE EXTRACTION": {
+                "requires_mission": "ghost-carriage",
+                "mission_outcome": "completed",
+                "requires_optional_objective": True,
+                "hide_when_unavailable": True,
+            },
+            "BUILD MANUAL CONTROL": {
+                "requires_runner": "patch-recruit",
+                "runner_state": "active",
+                "requires_route": "technical",
+            },
+            "CALL IN THE CHOIR": {
+                "requires_route": "quiet",
+                "minimum_faction": "signal-union",
+                "minimum_faction_reputation": 2,
+            },
+            "ACCEPT KESTREL ACCESS": {"requires_alarm_history": True},
+            "REDACT PROOF": {
+                "attribute": "logic",
+                "attribute_difficulty": 7,
+                "requires_mission": "choir-of-locks",
+                "mission_outcome": "matrix",
+            },
+            "REBUILD OPT-IN": {
+                "requires_runner": "cipher-recruit",
+                "runner_state": "surviving",
+            },
+        }
+        for label, fields in expected.items():
+            with self.subTest(label=label):
+                self.assertIn(label, choices)
+                self.assertEqual(
+                    {field: choices[label].get(field) for field in fields},
+                    fields,
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

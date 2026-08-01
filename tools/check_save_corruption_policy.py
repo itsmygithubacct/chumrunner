@@ -66,7 +66,7 @@ TRANSACTIONALITY = {
 DETERMINISM = {
     "native_replays": 2,
     "archive_replays": 1,
-    "crc32": "815ff19e",
+    "crc32": "6eeeeff5",
     "package_prefix": "chumrunner-0.65.0",
 }
 ARCHIVE_SUPPORT = [
@@ -290,7 +290,7 @@ def validate(
             "44,048",
             "32,896",
             "4,112 truncated",
-            "`815ff19e`",
+            "`6eeeeff5`",
             DURABLE_RECORD["save_sha256"],
         ),
         "save-corruption guide",

@@ -114,6 +114,16 @@ class ConversationUiPolicyTests(unittest.TestCase):
         ):
             self.validate(game_source=source)
 
+    def test_rejects_raw_supportive_pragmatic_shortcut(self) -> None:
+        source = self.sources["game_source"].replace(
+            "return game_dialogue_choose_visible(game, supportive ? 0 : 1);",
+            "return game_dialogue_choose(game, supportive ? 0 : 1);",
+            1,
+        )
+        self.assertNotEqual(source, self.sources["game_source"])
+        with self.assertRaisesRegex(ValueError, "visible projection"):
+            self.validate(game_source=source)
+
     def test_rejects_missing_portrait_rendering(self) -> None:
         source = self.sources["render_source"].replace(
             "selected_portrait, localized_speaker);",

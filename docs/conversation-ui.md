@@ -24,14 +24,17 @@ the decision. Its fixed hierarchy is:
 - an 80×80 portrait well using the speaker's authored identity cell;
 - an identity and location field;
 - a two-line prompt panel;
-- four full-width response rows; and
+- up to four full-width response rows plus a selected requirement summary;
+  and
 - a 20-pixel input, reveal-state, text-speed, and history footer.
 
 The dialogue screen shows, without depending on color:
 
 - speaker identity and the progressively revealed prompt;
-- numbered choices, a `>` selection marker, and `READY` or a readable block
-  reason;
+- contiguously numbered visible choices, a `>` selection marker, a met/total
+  requirement count, and a complete `HAVE ... // NEED ...` summary; compound
+  summaries wrap across as many as three lines, and an unavailable compound row
+  reports `MET` rather than claiming it is `READY`;
 - `REVEAL` while text is incomplete and `PICK` after it is complete;
 - the active text-speed label and `Hn/12`, the number of recorded authored
   conversations.
@@ -49,6 +52,13 @@ controller command-strip choice. A second activation selects the choice. At
 `instant`, text is already complete and one activation can select.
 
 W/S or the controller vertical direction changes the highlighted choice.
+Choices authored as hidden are omitted until every requirement is met;
+navigation skips their raw slot, and number shortcuts plus the Y/N
+supportive-pragmatic shortcuts address the visible, contiguously numbered
+projection. The durable history still records the raw authored index.
+Acceptance replay includes a hidden middle raw slot: keyboard choice 2, N,
+and controller navigation all select the later visible route while the save
+retains authored raw index 2.
 Escape or controller cancel defers the conversation, returns to the world,
 and records no choice, consequence, or history. The contact can be used again
 while its conversation remains unsettled.
@@ -61,6 +71,10 @@ fourth-route representation. The history count is derived without mutation,
 is shown as `Hn/12`, survives save/load, and continues to drive later-choice
 callbacks. Interrupting a conversation leaves both the completion flags and
 choice history unchanged.
+
+Only the finale may author a fourth response. The compiler rejects a fourth
+choice elsewhere because non-finale histories use the stable two-bit
+`choice + 1` encoding.
 
 ## Automated acceptance
 
@@ -76,9 +90,9 @@ controller interruption, durable history, and three deterministic captures:
 
 | Capture | Size | Device | CRC-32 |
 |---|---:|---|---|
-| `conversation-reveal-keyboard` | 640×400 | keyboard | `047674b4` |
-| `conversation-ready-controller` | 960×540 | controller | `fa1f8f7b` |
-| `conversation-principal-keyboard` | 640×400 | keyboard | `6a9a2a79` |
+| `conversation-reveal-keyboard` | 640×400 | keyboard | `e357ee7c` |
+| `conversation-ready-controller` | 960×540 | controller | `ebcdced5` |
+| `conversation-principal-keyboard` | 640×400 | keyboard | `133ce1ee` |
 
 The policy in `packaging/conversation-ui-policy.json` locks these counts,
 mappings, controls, dimensions, and hashes. The checker also replays the

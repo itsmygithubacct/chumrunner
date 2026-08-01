@@ -102,9 +102,8 @@ NATIVE = {
     "roundtrips": 1,
 }
 EXPECTED_OUTPUT = (
-    "PASS dialogue story-routes=12 finale-routes=4 conditions=5 "
-    "callbacks=v11-v17 districts=revisited+unlocked+vault "
-    "knowledge=provenance+gates+derived-use save=v17\n"
+    "PASS dialogue story-routes=12 finale-routes=4 conditions=13 "
+    "callbacks=8 compound=reported hidden=transactional save=v17\n"
 )
 SUPPORT_PATHS = (
     "docs/knowledge-threads.md",
@@ -335,13 +334,27 @@ def validate(
         ),
         "derived clue resolution",
     )
+    requirements = function_body(
+        game_source, "bool game_dialogue_choice_requirements("
+    )
+    require_tokens(
+        requirements,
+        (
+            "choice->required_clue", "CHUM_DIALOGUE_REQUIRE_CLUE",
+            "game->clue_mask",
+        ),
+        "knowledge availability gate",
+    )
     available = function_body(
         game_source, "bool game_dialogue_choice_available("
     )
     require_tokens(
         available,
-        ("choice->required_clue", 'message = "CLUE MISSING";'),
-        "knowledge availability gate",
+        (
+            "game_dialogue_choice_requirements(",
+            "CHUM_DIALOGUE_REQUIRE_CLUE", 'message = "CLUE MISSING";',
+        ),
+        "knowledge availability feedback",
     )
     replay = function_body(game_source, "bool game_dialogue_selftest(")
     require_tokens(
@@ -383,7 +396,7 @@ def validate(
         (
             "static int dialogue_test(void)",
             'strcmp(argv[1], "--dialogue-test")',
-            "knowledge=provenance+gates+derived-use",
+            "callbacks=8 compound=reported hidden=transactional save=v17",
         ),
         "knowledge replay CLI",
     )

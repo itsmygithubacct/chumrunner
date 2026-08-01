@@ -39,7 +39,7 @@
   "determinism": {
     "native_replays": 2,
     "archive_replays": 1,
-    "crc32": "815ff19e",
+    "crc32": "6eeeeff5",
     "package_prefix": "chumrunner-0.65.0"
   },
   "archive_support": [

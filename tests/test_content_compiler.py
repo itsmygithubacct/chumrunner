@@ -153,6 +153,163 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign["dialogues"][0]["choices"][0]["difficulty"] = 0
         self.rejected(campaign, "skill and difficulty must both be active")
 
+    def test_rejects_incomplete_dialogue_attribute_gate(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["dialogues"][10]["choices"][2].pop("attribute_difficulty")
+        self.rejected(
+            campaign,
+            "attribute and attribute_difficulty must both be active",
+        )
+
+    def test_rejects_invalid_dialogue_attribute(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["dialogues"][10]["choices"][2]["attribute"] = "luck"
+        self.rejected(campaign, "attribute is invalid")
+
+    def test_rejects_out_of_range_dialogue_attribute_difficulty(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["dialogues"][10]["choices"][2][
+            "attribute_difficulty"
+        ] = 9
+        self.rejected(
+            campaign,
+            "attribute_difficulty must be an integer from 1 to 8",
+        )
+
+    def test_rejects_incomplete_dialogue_runner_gate(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["dialogues"][8]["choices"][2].pop("runner_state")
+        self.rejected(
+            campaign,
+            "requires_runner and runner_state must both be active",
+        )
+
+    def test_rejects_unknown_dialogue_runner(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["dialogues"][8]["choices"][2][
+            "requires_runner"
+        ] = "missing-runner"
+        self.rejected(campaign, "requires_runner is unknown")
+
+    def test_rejects_invalid_dialogue_runner_state(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["dialogues"][8]["choices"][2]["runner_state"] = "trusted"
+        self.rejected(campaign, "runner_state is invalid")
+
+    def test_rejects_incomplete_dialogue_mission_gate(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["dialogues"][7]["choices"][2].pop("mission_outcome")
+        self.rejected(
+            campaign,
+            "requires_mission and mission_outcome must both be active",
+        )
+
+    def test_rejects_unknown_dialogue_mission(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["dialogues"][7]["choices"][2][
+            "requires_mission"
+        ] = "missing-mission"
+        self.rejected(campaign, "requires_mission is unknown")
+
+    def test_rejects_forward_dialogue_mission_gate(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["dialogues"][7]["choices"][2][
+            "requires_mission"
+        ] = "all-our-names"
+        self.rejected(
+            campaign,
+            "requires_mission must reference an earlier mission",
+        )
+
+    def test_rejects_invalid_dialogue_mission_outcome(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["dialogues"][7]["choices"][2][
+            "mission_outcome"
+        ] = "failed"
+        self.rejected(campaign, "mission_outcome is invalid")
+
+    def test_rejects_invalid_dialogue_route_requirement(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["dialogues"][8]["choices"][2][
+            "requires_route"
+        ] = "stealth"
+        self.rejected(campaign, "requires_route is invalid")
+
+    def test_rejects_incomplete_dialogue_faction_gate(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["dialogues"][9]["choices"][0].pop(
+            "minimum_faction_reputation"
+        )
+        self.rejected(
+            campaign,
+            "minimum_faction and minimum_faction_reputation "
+            "must both be active",
+        )
+
+    def test_rejects_unknown_dialogue_minimum_faction(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["dialogues"][9]["choices"][0][
+            "minimum_faction"
+        ] = "missing-faction"
+        self.rejected(campaign, "minimum_faction is unknown")
+
+    def test_rejects_out_of_range_dialogue_minimum_reputation(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["dialogues"][9]["choices"][0][
+            "minimum_faction_reputation"
+        ] = 11
+        self.rejected(
+            campaign,
+            "minimum_faction_reputation must be an integer from -10 to 10",
+        )
+
+    def test_rejects_non_boolean_dialogue_context_gates(self) -> None:
+        cases = (
+            (7, 2, "requires_optional_objective"),
+            (9, 2, "requires_alarm_history"),
+            (7, 2, "hide_when_unavailable"),
+        )
+        for dialogue, choice, field in cases:
+            with self.subTest(field=field):
+                campaign = copy.deepcopy(self.campaign)
+                campaign["dialogues"][dialogue]["choices"][choice][field] = 1
+                self.rejected(campaign, f"{field} must be a boolean")
+
+    def test_rejects_false_dialogue_context_gates(self) -> None:
+        cases = (
+            (7, 2, "requires_optional_objective"),
+            (9, 2, "requires_alarm_history"),
+            (7, 2, "hide_when_unavailable"),
+        )
+        for dialogue, choice, field in cases:
+            with self.subTest(field=field):
+                campaign = copy.deepcopy(self.campaign)
+                campaign["dialogues"][dialogue]["choices"][choice][field] = False
+                self.rejected(campaign, f"{field} must be true when authored")
+
+    def test_rejects_non_string_dialogue_context_fields(self) -> None:
+        cases = (
+            (10, 2, "attribute", "attribute is invalid"),
+            (8, 2, "requires_runner", "requires_runner is unknown"),
+            (8, 2, "runner_state", "runner_state is invalid"),
+            (7, 2, "requires_mission", "requires_mission is unknown"),
+            (7, 2, "mission_outcome", "mission_outcome is invalid"),
+            (8, 2, "requires_route", "requires_route is invalid"),
+            (9, 0, "minimum_faction", "minimum_faction is unknown"),
+        )
+        for dialogue, choice, field, expected in cases:
+            with self.subTest(field=field):
+                campaign = copy.deepcopy(self.campaign)
+                campaign["dialogues"][dialogue]["choices"][choice][field] = []
+                self.rejected(campaign, expected)
+
+    def test_rejects_null_dialogue_context_pair(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        choice = campaign["dialogues"][10]["choices"][2]
+        choice["attribute"] = None
+        choice["attribute_difficulty"] = None
+        self.rejected(campaign, "attribute is invalid")
+
     def test_rejects_unknown_dialogue_contact(self) -> None:
         campaign = copy.deepcopy(self.campaign)
         campaign["dialogues"][0]["choices"][0]["grant_contact"] = "missing"
@@ -184,6 +341,68 @@ class CampaignCompilerTests(unittest.TestCase):
         for choice in campaign["dialogues"][0]["choices"]:
             choice["required_key_item"] = campaign["key_items"][0]["id"]
         self.rejected(campaign, "has no unconditional affordable route")
+
+    def test_rejects_dialogue_without_visible_fallback_route(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        for choice in campaign["dialogues"][0]["choices"]:
+            choice["required_key_item"] = campaign["key_items"][0]["id"]
+            choice["hide_when_unavailable"] = True
+        self.rejected(campaign, "has no unconditional affordable route")
+
+    def test_rejects_hidden_choice_without_requirement(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["dialogues"][0]["choices"][1][
+            "hide_when_unavailable"
+        ] = True
+        self.rejected(campaign, "cannot hide without a requirement")
+
+    def test_rejects_fourth_choice_outside_finale(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        while len(campaign["dialogues"][0]["choices"]) < 4:
+            campaign["dialogues"][0]["choices"].append(
+                copy.deepcopy(campaign["dialogues"][0]["choices"][0])
+            )
+        self.rejected(campaign, "finale-only fourth choice")
+
+    def test_rejects_missing_dialogue_condition_family(self) -> None:
+        removals = {
+            "attribute": ((10, 2, ("attribute", "attribute_difficulty")),),
+            "runner": (
+                (8, 2, ("requires_runner", "runner_state")),
+                (11, 1, ("requires_runner", "runner_state")),
+            ),
+            "mission": (
+                (7, 2, ("requires_mission", "mission_outcome")),
+                (10, 2, ("requires_mission", "mission_outcome")),
+            ),
+            "route": (
+                (8, 2, ("requires_route",)),
+                (9, 0, ("requires_route",)),
+            ),
+            "faction-gate": (
+                (9, 0, ("minimum_faction", "minimum_faction_reputation")),
+            ),
+            "optional-objective": (
+                (7, 2, ("requires_optional_objective",)),
+            ),
+            "alarm-history": ((9, 2, ("requires_alarm_history",)),),
+            "hidden": (
+                (7, 1, ("hide_when_unavailable",)),
+                (7, 2, ("hide_when_unavailable",)),
+            ),
+        }
+        for family, targets in removals.items():
+            with self.subTest(family=family):
+                campaign = copy.deepcopy(self.campaign)
+                for dialogue, choice, fields in targets:
+                    for field in fields:
+                        campaign["dialogues"][dialogue]["choices"][choice].pop(
+                            field
+                        )
+                self.rejected(
+                    campaign,
+                    "dialogues do not cover every choice condition/effect family",
+                )
 
     def test_rejects_unsupported_dialogue_outcome(self) -> None:
         campaign = copy.deepcopy(self.campaign)
@@ -662,6 +881,30 @@ class CampaignCompilerTests(unittest.TestCase):
         self.assertIn("extraction-data-double", output)
         self.assertIn("kestrel-ledger-annex", output)
         self.assertIn("tideglass-core-site", output)
+        self.assertIn(
+            "CHUM_MISSION_REQUIRE_COMPLETED, CHUM_ROUTE_REQUIRE_NONE, "
+            "-1, 0, true, false, true",
+            output,
+        )
+        self.assertIn(
+            "2, CHUM_RUNNER_REQUIRE_ACTIVE, -1, "
+            "CHUM_MISSION_REQUIRE_NONE, CHUM_ROUTE_REQUIRE_TECHNICAL",
+            output,
+        )
+        self.assertIn(
+            "CHUM_MISSION_REQUIRE_NONE, CHUM_ROUTE_REQUIRE_QUIET, 2, 2",
+            output,
+        )
+        self.assertIn(
+            "CHUM_ATTRIBUTE_LOGIC, 7, -1, CHUM_RUNNER_REQUIRE_NONE, 9, "
+            "CHUM_MISSION_REQUIRE_MATRIX",
+            output,
+        )
+        self.assertIn(
+            "1, CHUM_RUNNER_REQUIRE_SURVIVING, -1, "
+            "CHUM_MISSION_REQUIRE_NONE",
+            output,
+        )
         for objective in (
             "CHUM_OBJECTIVE_COMBAT",
             "CHUM_OBJECTIVE_MATRIX",

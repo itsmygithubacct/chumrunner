@@ -775,6 +775,7 @@ bool game_content_validate(char *error, size_t error_size)
         const chum_run_family *mission_family =
             mission ? game_content_run_family((int)mission->family) : NULL;
         size_t choice_index;
+        bool unconditional_visible = false;
         if (!dialogue || !mission_family ||
             !dialogue->id || !dialogue->speaker ||
             !dialogue->prompt || strlen(dialogue->prompt) > 64u ||
@@ -782,7 +783,9 @@ bool game_content_validate(char *error, size_t error_size)
             dialogue->area_id >= CHUM_DISTRICT_COUNT ||
             !dialogue->choices ||
             dialogue->choice_count < 2u ||
-            dialogue->choice_count > CHUM_DIALOGUE_CHOICE_MAX)
+            dialogue->choice_count > CHUM_DIALOGUE_CHOICE_MAX ||
+            (dialogue->choice_count == CHUM_DIALOGUE_CHOICE_MAX &&
+             index != CHUM_DIALOGUE_COUNT - 1))
             return content_fail(error, error_size,
                                 "compiled dialogue metadata invalid");
         for (choice_index = 0u;
@@ -816,6 +819,50 @@ bool game_content_validate(char *error, size_t error_size)
                           choice->required_dialogue)->choice_count)) ||
                 (choice->required_dialogue < 0 &&
                  choice->required_choice != -1) ||
+                choice->attribute < -1 ||
+                choice->attribute >= CHUM_ATTRIBUTE_COUNT ||
+                choice->attribute_difficulty < 0 ||
+                choice->attribute_difficulty > 8 ||
+                ((choice->attribute < 0) !=
+                 (choice->attribute_difficulty == 0)) ||
+                choice->required_runner < -1 ||
+                choice->required_runner >=
+                    CHUM_RECRUITABLE_RUNNER_COUNT ||
+                choice->runner_requirement < CHUM_RUNNER_REQUIRE_NONE ||
+                choice->runner_requirement >
+                    CHUM_RUNNER_REQUIRE_SURVIVING ||
+                ((choice->required_runner < 0) !=
+                 (choice->runner_requirement ==
+                  CHUM_RUNNER_REQUIRE_NONE)) ||
+                choice->required_mission < -1 ||
+                choice->required_mission >= CHUM_MISSION_COUNT ||
+                choice->mission_requirement <
+                    CHUM_MISSION_REQUIRE_NONE ||
+                choice->mission_requirement >
+                    CHUM_MISSION_REQUIRE_MATRIX ||
+                ((choice->required_mission < 0) !=
+                 (choice->mission_requirement ==
+                  CHUM_MISSION_REQUIRE_NONE)) ||
+                choice->route_requirement < CHUM_ROUTE_REQUIRE_NONE ||
+                choice->route_requirement > CHUM_ROUTE_REQUIRE_ESCAPED ||
+                choice->minimum_faction < -1 ||
+                choice->minimum_faction >= CHUM_FACTION_COUNT ||
+                choice->minimum_faction_reputation < -10 ||
+                choice->minimum_faction_reputation > 10 ||
+                (choice->minimum_faction < 0 &&
+                 choice->minimum_faction_reputation != 0) ||
+                (choice->hide_when_unavailable &&
+                 choice->skill < 0 && choice->attribute < 0 &&
+                 choice->credit_delta >= 0 &&
+                 choice->required_clue < 0 &&
+                 choice->required_key_item < 0 &&
+                 choice->required_dialogue < 0 &&
+                 choice->required_runner < 0 &&
+                 choice->required_mission < 0 &&
+                 choice->route_requirement == CHUM_ROUTE_REQUIRE_NONE &&
+                 choice->minimum_faction < 0 &&
+                 !choice->requires_optional_objective &&
+                 !choice->requires_alarm_history) ||
                 (choice->faction_id >= 0 &&
                  !game_content_faction(choice->faction_id)) ||
                 choice->faction_reputation < -5 ||
@@ -844,7 +891,24 @@ bool game_content_validate(char *error, size_t error_size)
                 return content_fail(
                     error, error_size,
                     "compiled dialogue choice metadata invalid");
+            if (choice->skill < 0 && choice->attribute < 0 &&
+                choice->credit_delta >= 0 &&
+                choice->required_clue < 0 &&
+                choice->required_key_item < 0 &&
+                choice->required_dialogue < 0 &&
+                choice->required_runner < 0 &&
+                choice->required_mission < 0 &&
+                choice->route_requirement == CHUM_ROUTE_REQUIRE_NONE &&
+                choice->minimum_faction < 0 &&
+                !choice->requires_optional_objective &&
+                !choice->requires_alarm_history &&
+                !choice->hide_when_unavailable)
+                unconditional_visible = true;
         }
+        if (!unconditional_visible)
+            return content_fail(
+                error, error_size,
+                "compiled dialogue has no visible fallback");
     }
     for (index = 0; index < CHUM_INTERLUDE_COUNT; ++index) {
         const chum_interlude *interlude = game_content_interlude(index);
