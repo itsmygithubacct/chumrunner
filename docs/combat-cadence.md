@@ -7,22 +7,21 @@ selected posture and hostiles move, attack, reload, retreat, or use their role
 behavior. Waiting is therefore a tactical choice, not a way to freeze the
 battle.
 
-The compact lower combat strip says `LIVE`, shows the current round and AP,
-and identifies either the selected target and condition or the current alert
-and hostile count. Its progress bar fills toward the next phase. Target and
-damaged-actor vital bars remain beside their bodies in the world. Player
-movement and commands respond immediately. The existing three-point AP budget
-remains the initiative and recovery budget: spending the last AP in live play
-advances the shared hostile/companion phase immediately. There is one
-movement, damage, armor, status, ammunition, and AI model.
+The compact footer in the off-playfield party rail says `LIVE`, shows the
+current round, AP, and facility noise, and fills a progress bar toward the next
+phase. Target and damaged-actor vital bars remain beside their bodies in the
+world. Player movement and commands respond immediately. The existing
+three-point AP budget remains the initiative and recovery budget: spending the
+last AP in live play advances the shared hostile/companion phase immediately.
+There is one movement, damage, armor, status, ammunition, and AI model.
 
 ## Tactical command pause
 
 Press `T`, or select `TACTICAL PAUSE` on the controller command strip, to hold
-the action clock. The strip changes to the text label `PAUSE` and an amber bar,
-so the state is not communicated by color alone. Commands still use normal AP,
-ammunition, line-of-sight, and consequence rules. The partial action window is
-preserved.
+the action clock. The party-rail footer changes to the text label `PAUSE` and
+an amber bar, so the state is not communicated by color alone. Commands still
+use normal AP, ammunition, line-of-sight, and consequence rules. The partial
+action window is preserved.
 
 Spending the last AP while paused returns the encounter to live cadence. The
 preserved window then reaches the same hostile/companion phase it would have

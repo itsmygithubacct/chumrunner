@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import importlib.util
 import json
+import os
 from pathlib import Path
 import unittest
 
@@ -55,10 +56,15 @@ class ControllerInputPolicyTests(unittest.TestCase):
             ROOT / "tools/verify_shared_link.sh"
         ).read_text(encoding="utf-8")
         cls.gitmodules = (ROOT / ".gitmodules").read_text(encoding="utf-8")
+        game_kit = Path(
+            os.environ.get(
+                "KILIX_GAME_KIT_DIR",
+                str(ROOT / "third_party/kilix-game-kit"),
+            )
+        )
         shared = (
-            ROOT
-            / "third_party/kilix-game-kit/third_party/"
-            "kitty-terminal-session/third_party/kitty-input"
+            game_kit
+            / "third_party/kitty-terminal-session/third_party/kitty-input"
         )
         cls.shared_input_header = (
             shared / "include/kitty_input.h"

@@ -792,7 +792,7 @@
       ],
       "entry_function": "draw_scrolling_world",
       "text_function": "text_at",
-      "closure_functions": 67,
+      "closure_functions": 70,
       "text_emitters": 0,
       "required_text_emitters": 0,
       "meets_threshold": true

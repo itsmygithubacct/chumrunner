@@ -136,10 +136,10 @@ class MissionSiteLandmarkPolicyTests(unittest.TestCase):
         ):
             self.validate(generator_source=changed)
 
-    def test_rejects_background_layer_removal(self) -> None:
+    def test_rejects_depth_collection_removal(self) -> None:
         changed = self.inputs["render_source"].replace(
-            "static void draw_native_mission_site_layer(",
-            "static void missing_native_mission_site_layer(",
+            "static void collect_native_mission_depth_items(",
+            "static void missing_native_mission_depth_items(",
             1,
         )
         with self.assertRaisesRegex(
@@ -147,18 +147,18 @@ class MissionSiteLandmarkPolicyTests(unittest.TestCase):
         ):
             self.validate(render_source=changed)
 
-    def test_rejects_encounter_foreground_regression(self) -> None:
+    def test_rejects_encounter_depth_regression(self) -> None:
         marker = "static void draw_tactical("
         offset = self.inputs["render_source"].index(marker)
         prefix = self.inputs["render_source"][:offset]
         suffix = self.inputs["render_source"][offset:].replace(
-            "draw_native_mission_site_foreground_layer(",
-            "missing_native_mission_site_foreground_layer(",
+            "draw_tactical_world_depth_layer(",
+            "missing_tactical_world_depth_layer(",
             1,
         )
         with self.assertRaisesRegex(
             ValueError,
-            "encounter mission-site foreground evidence is missing",
+            "encounter mission-site depth pass evidence is missing",
         ):
             self.validate(render_source=prefix + suffix)
 

@@ -119,7 +119,7 @@ class IdentityObjectArtPolicyTests(unittest.TestCase):
             self.validate(render_source=changed)
 
     def test_rejects_encounter_status_icon_regression(self) -> None:
-        marker = "static void draw_tactical("
+        marker = "static void draw_tactical_enemy_actor("
         offset = self.inputs["render_source"].index(marker)
         changed = (
             self.inputs["render_source"][:offset]

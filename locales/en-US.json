@@ -8204,6 +8204,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.blocked-full-step-did-not-use-the-half.9f0b88135f",
+      "kind": "text",
+      "source": "blocked full step did not use the half-step fallback",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.blocked-program-did-not-preserve-visible-cooldown-feedba.af61ea24c8",
       "kind": "text",
       "source": "blocked program did not preserve visible cooldown feedback",
@@ -11066,6 +11072,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.encounter-corner-nudge-fixture-did-not-start.cf05f8e373",
+      "kind": "text",
+      "source": "encounter corner-nudge fixture did not start",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.encounter-corner-nudge-fixture-was-not-open.b5a83fbc98",
+      "kind": "text",
+      "source": "encounter corner-nudge fixture was not open",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.encounter-did-not-start.465fb09830",
       "kind": "text",
       "source": "encounter did not start",
@@ -11087,6 +11105,12 @@
       "id": "source.encounter-interpolation-fixture-did-not-start.c059609ce6",
       "kind": "text",
       "source": "encounter interpolation fixture did not start",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.encounter-movement-did-not-share-the-corner-nudge.97a7573805",
+      "kind": "text",
+      "source": "encounter movement did not share the corner nudge fallback",
       "context": "runtime-presentation"
     },
     {
@@ -12122,9 +12146,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.hit-d-dmg-d-d-rng-d-d.d0a229a41f",
+      "id": "source.hit-d-d-d-d-ap-d.eac63d92ea",
       "kind": "format",
-      "source": "HIT %d%% DMG %d-%d RNG %d/%d AP%d N%d",
+      "source": "HIT %d%% D%d-%d AP%d",
       "context": "runtime-presentation"
     },
     {
@@ -15566,12 +15590,6 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.r-02d-ap-d.511af350b2",
-      "kind": "format",
-      "source": "R%02d AP%d",
-      "context": "runtime-presentation"
-    },
-    {
       "id": "source.r.454349e422",
       "kind": "text",
       "source": "r",
@@ -16832,6 +16850,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.s-r-02d-a-d-n-d.e2d26d0718",
+      "kind": "format",
+      "source": "%s R%02d A%d N%d",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.s-r-d-ap-d-alert-s-n.532cf3b381",
       "kind": "format",
       "source": "%s R%d AP%d  ALERT %s N%d H%d",
@@ -17591,6 +17615,12 @@
       "id": "source.sidearm.827941996e",
       "kind": "text",
       "source": "SIDEARM",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.single-direction-corner-probe-did-not-nudge-around.488161d159",
+      "kind": "text",
+      "source": "single-direction corner probe did not nudge around the wall",
       "context": "runtime-presentation"
     },
     {
@@ -19850,9 +19880,21 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.world-contact-did-not-expose-the-shared-feet.6ed37770c1",
+      "kind": "text",
+      "source": "world contact did not expose the shared feet-box boundary",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.world-contract-template-d-failed-at-s-mode.329d5e474c",
       "kind": "format",
       "source": "world contract template=%d failed at %s (mode=%d area=%d state=%d objectives=%02x/%02x): %.40s",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.world-depth-keys-require-an-integral-fixed-unit.8dafea1c4f",
+      "kind": "text",
+      "source": "world depth keys require an integral fixed-unit pixel",
       "context": "runtime-presentation"
     },
     {

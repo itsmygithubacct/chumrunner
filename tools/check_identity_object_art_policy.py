@@ -259,7 +259,7 @@ CAPTURES = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "98f1e26d",
+        "crc32": "1e7e4771",
     },
     {
         "id": "identity-equipment-controller",
@@ -275,7 +275,7 @@ CAPTURES = [
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "e0e020a4",
+        "crc32": "6a32c16a",
     },
     {
         "id": "identity-program-service",
@@ -291,7 +291,7 @@ CAPTURES = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "e6148bc7",
+        "crc32": "d2f3c874",
     },
     {
         "id": "identity-matrix-programs",
@@ -299,7 +299,7 @@ CAPTURES = [
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "8910b258",
+        "crc32": "d2f3c874",
     },
     {
         "id": "identity-encounter-effects",
@@ -307,7 +307,7 @@ CAPTURES = [
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "a5cd1eb8",
+        "crc32": "4d2772cf",
     },
     {
         "id": "identity-cinematic-speaker",
@@ -339,7 +339,7 @@ HASH_MACROS = {
     "GAME_EXPECTED_IDENTITY_PROGRAM_SERVICE_CRC": "6a32c16a",
     "GAME_EXPECTED_IDENTITY_RUNNER_SERVICE_CRC": "e6148bc7",
     "GAME_EXPECTED_IDENTITY_MATRIX_CRC": "8910b258",
-    "GAME_EXPECTED_IDENTITY_ENCOUNTER_CRC": "a5cd1eb8",
+    "GAME_EXPECTED_IDENTITY_ENCOUNTER_CRC": "5738b316",
     "GAME_EXPECTED_IDENTITY_CINEMATIC_CRC": "4d2772cf",
 }
 EXPECTED_OUTPUT = (
@@ -348,7 +348,7 @@ EXPECTED_OUTPUT = (
     "spells=18 statuses=5 system=6 object-cells=96 "
     "placements=8 viewports=2 renders=8 "
     "hashes=98f1e26d/1e7e4771/e0e020a4/6a32c16a/"
-    "e6148bc7/8910b258/a5cd1eb8/4d2772cf\n"
+    "e6148bc7/8910b258/5738b316/4d2772cf\n"
 )
 SPEAKER_TOKENS = (
     "ROOK",
@@ -958,8 +958,15 @@ def validate(
         ),
         (
             "static void draw_tactical(",
+            ("draw_tactical_world_depth_layer(",),
+        ),
+        (
+            "static void draw_tactical_crew_actor(",
+            ("spell_art_index(member->sustained_spell)",),
+        ),
+        (
+            "static void draw_tactical_enemy_actor(",
             (
-                "spell_art_index(member->sustained_spell)",
                 "status_art_index(enemy->status)",
             ),
         ),
@@ -1060,7 +1067,7 @@ def validate(
             "24×24",
             "40 portrait cells",
             "96 object cells",
-            "98f1e26d",
+            "1e7e4771",
             "4d2772cf",
         ),
         "identity/object documentation",

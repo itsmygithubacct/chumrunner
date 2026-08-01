@@ -32,7 +32,13 @@ CLOCK_KEYS = {
     "cardinal_speed",
     "diagonal_speed",
 }
-FOOTPRINT_KEYS = {"half_width", "half_height", "collision_basis"}
+FOOTPRINT_KEYS = {
+    "half_width",
+    "height",
+    "actor_foot_offset_y",
+    "contact_foot_offset_y",
+    "collision_basis",
+}
 RULE_KEYS = {
     "held_press_release",
     "immediate_facing",
@@ -40,6 +46,9 @@ RULE_KEYS = {
     "diagonal_speed_normalized",
     "axis_separated_collision",
     "feet_based_footprint",
+    "proposed_position_collision",
+    "full_half_corner_fallbacks",
+    "solid_world_contacts",
     "cell_entry_semantics_preserved",
     "input_intent_transient",
     "subcell_position_persistent",
@@ -76,9 +85,11 @@ EXPECTED_CLOCK = {
     "diagonal_speed": 362,
 }
 EXPECTED_FOOTPRINT = {
-    "half_width": 640,
-    "half_height": 384,
-    "collision_basis": "authored-walkability",
+    "half_width": 1344,
+    "height": 1024,
+    "actor_foot_offset_y": 1408,
+    "contact_foot_offset_y": 1792,
+    "collision_basis": "authored-walkability-and-solid-contacts",
 }
 EXPECTED_RULES = {key: True for key in RULE_KEYS}
 EXPECTED_RESTORE = {
@@ -91,7 +102,7 @@ EXPECTED_REPLAY = {
     "held_input_checks": 5,
     "opposite_input_checks": 2,
     "facing_checks": 3,
-    "footprint_checks": 2,
+    "footprint_checks": 5,
     "cell_entry_checks": 1,
     "deterministic_pairs": 1,
     "canonical_roundtrips": 2,
@@ -107,7 +118,7 @@ EXPECTED_ACCEPTANCE = {
 }
 EXPECTED_OUTPUT = (
     "PASS physical-movement hz=30 cardinal=512 diagonal=362 "
-    "held=5 opposite=2 facing=3 footprint=2 entries=1 "
+    "held=5 opposite=2 facing=3 footprint=5 entries=1 "
     "deterministic=1 roundtrips=2 keyboard=1 controller=2\n"
 )
 SUPPORT_PATHS = (
@@ -227,8 +238,10 @@ def validate(
             "#define CHUM_WORLD_POSITION_SCALE 4096",
             "#define CHUM_WORLD_MOVE_SPEED 512",
             "#define CHUM_WORLD_DIAGONAL_SPEED 362",
-            "#define CHUM_WORLD_FOOTPRINT_HALF_WIDTH 640",
-            "#define CHUM_WORLD_FOOTPRINT_HALF_HEIGHT 384",
+            "#define CHUM_WORLD_FOOTPRINT_HALF_WIDTH 1344",
+            "#define CHUM_WORLD_FOOTPRINT_HEIGHT 1024",
+            "#define CHUM_WORLD_ACTOR_FOOT_OFFSET_Y 1408",
+            "#define CHUM_WORLD_CONTACT_FOOT_OFFSET_Y 1792",
             "int player_offset_x;",
             "int player_offset_y;",
             "int movement_held;",
@@ -239,19 +252,41 @@ def validate(
         ),
         "physical movement API",
     )
-    footprint_body = function_body(
-        game_source, "static bool world_footprint_open("
+    collision_box_body = function_body(
+        game_source, "static chum_collision_box collision_box_at_foot("
     )
     require_tokens(
-        footprint_body,
+        collision_box_body,
         (
             "position_x - CHUM_WORLD_FOOTPRINT_HALF_WIDTH",
-            "position_x + CHUM_WORLD_FOOTPRINT_HALF_WIDTH - 1",
-            "position_y - CHUM_WORLD_FOOTPRINT_HALF_HEIGHT",
-            "position_y + CHUM_WORLD_FOOTPRINT_HALF_HEIGHT - 1",
-            "tile_walkable(game, x, y)",
+            "foot_y - CHUM_WORLD_FOOTPRINT_HEIGHT",
+            "position_x + CHUM_WORLD_FOOTPRINT_HALF_WIDTH",
+            "foot_y",
         ),
-        "feet-based collision",
+        "feet-based collision box",
+    )
+    actor_box_body = function_body(
+        game_source, "static chum_collision_box actor_collision_box("
+    )
+    require_tokens(
+        actor_box_body,
+        ("position_y + CHUM_WORLD_ACTOR_FOOT_OFFSET_Y",),
+        "actor foot anchor",
+    )
+    world_box_body = function_body(
+        game_source, "static bool world_box_open("
+    )
+    require_tokens(
+        world_box_body,
+        (
+            "box.right - 1",
+            "box.bottom - 1",
+            "tile_walkable(game, x, y)",
+            "world_tile(game, x, y) != 'N'",
+            "CHUM_WORLD_CONTACT_FOOT_OFFSET_Y",
+            "collision_boxes_intersect(box, contact)",
+        ),
+        "proposed world solidity",
     )
     input_body = function_body(
         game_source, "bool game_set_movement_input("
@@ -273,7 +308,8 @@ def validate(
         update_body,
         (
             "CHUM_WORLD_DIAGONAL_SPEED : CHUM_WORLD_MOVE_SPEED",
-            "world_footprint_open(game, candidate_x, candidate_y)",
+            "resolve_movement_axis(",
+            "world_movement_box_open",
             "enter_world_cell(",
             "game->player_offset_x = offset_x;",
             "game->player_offset_y = offset_y;",
@@ -281,11 +317,34 @@ def validate(
         "fixed-step movement update",
     )
     if (
-        update_body.count(
-            "world_footprint_open(game, candidate_x, candidate_y)"
-        ) != 2
+        update_body.count("resolve_movement_axis(") != 2
     ):
         fail("fixed-step movement update must resolve both axes")
+    fallback_body = function_body(
+        game_source, "static bool resolve_movement_axis("
+    )
+    require_tokens(
+        fallback_body,
+        (
+            "movement_position_open(",
+            "half_speed = speed / 2;",
+            "movement_corner_nudge(",
+        ),
+        "full, half-step, and corner movement fallbacks",
+    )
+    nudge_body = function_body(
+        game_source, "static bool movement_corner_nudge("
+    )
+    require_tokens(
+        nudge_body,
+        (
+            "first_blocked = !box_open(",
+            "second_blocked = !box_open(",
+            "first_blocked == second_blocked",
+            "first_blocked ? speed : -speed",
+        ),
+        "single-direction corner nudge",
+    )
     normalize_body = function_body(
         game_source, "static void normalize_save_boundary_transients("
     )
@@ -304,9 +363,14 @@ def validate(
             "CHUM_WORLD_MOVE_SPEED",
             "CHUM_WORLD_DIAGONAL_SPEED",
             "CHUM_WORLD_FOOTPRINT_HALF_WIDTH",
+            "CHUM_WORLD_CONTACT_FOOT_OFFSET_Y",
+            "blocked full step did not use the half-step fallback",
+            "single-direction corner probe did not nudge around the wall",
+            "world contact did not expose the shared feet-box boundary",
             "memcmp(first_payload, second_payload, GAME_SAVE_BYTES)",
             "GAME_V15_VERSION",
             "result.held_input_checks != 5",
+            "result.footprint_checks != 5",
             "result.canonical_roundtrips != 2",
         ),
         "native physical movement replay",
@@ -369,7 +433,10 @@ def validate(
             "30-update-per-second",
             "4,096 fixed units",
             "one map cell every eight updates",
-            "feet-centered rectangular footprint",
+            "21-by-8 logical-pixel rectangle",
+            "proposed position",
+            "corner nudge",
+            "solid actors",
             "Version-17 and version-16 saves",
             "make test-physical-movement",
             "./chumrunner --physical-movement-test",

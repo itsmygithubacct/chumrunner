@@ -109,6 +109,12 @@ class SpecialFeedbackPolicyTests(unittest.TestCase):
         ):
             self.validate(changed)
 
+    def test_rejects_unanchored_feedback_banner(self) -> None:
+        changed = copy.deepcopy(self.policy)
+        changed["visual_contract"]["target_anchored_banner"] = False
+        with self.assertRaisesRegex(ValueError, "must be target anchored"):
+            self.validate(changed)
+
     def test_rejects_missing_static_semantic_marker(self) -> None:
         source = self.sources["render_source"].replace(
             '                    "*",',

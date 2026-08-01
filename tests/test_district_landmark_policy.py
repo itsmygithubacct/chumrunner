@@ -113,10 +113,10 @@ class DistrictLandmarkPolicyTests(unittest.TestCase):
         ):
             self.validate(generator_source=changed)
 
-    def test_rejects_background_layer_removal(self) -> None:
+    def test_rejects_depth_collection_removal(self) -> None:
         changed = self.inputs["render_source"].replace(
-            "draw_native_area_landmark_layer(",
-            "missing_native_area_landmark_layer(",
+            "static void collect_native_area_depth_items(",
+            "static void missing_native_area_depth_items(",
             1,
         )
         with self.assertRaisesRegex(
@@ -124,17 +124,17 @@ class DistrictLandmarkPolicyTests(unittest.TestCase):
         ):
             self.validate(render_source=changed)
 
-    def test_rejects_encounter_foreground_regression(self) -> None:
+    def test_rejects_encounter_depth_regression(self) -> None:
         marker = "static void draw_tactical("
         offset = self.inputs["render_source"].index(marker)
         prefix = self.inputs["render_source"][:offset]
         suffix = self.inputs["render_source"][offset:].replace(
-            "draw_native_area_landmark_foreground_layer(",
-            "missing_native_area_landmark_foreground_layer(",
+            "draw_tactical_world_depth_layer(",
+            "missing_tactical_world_depth_layer(",
             1,
         )
         with self.assertRaisesRegex(
-            ValueError, "encounter landmark foreground evidence is missing"
+            ValueError, "encounter landmark depth pass evidence is missing"
         ):
             self.validate(render_source=prefix + suffix)
 

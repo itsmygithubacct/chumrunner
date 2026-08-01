@@ -209,15 +209,15 @@ SUPPORT_PATHS = (
     "packaging/special-feedback-policy.json",
 )
 HASH_MACROS = {
-    "GAME_EXPECTED_SPELL_RENDER_CRC": "922dfd6e",
-    "GAME_EXPECTED_SPELL_RESIST_RENDER_CRC": "007d3793",
-    "GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC": "4d1f1576",
-    "GAME_EXPECTED_CYBERWARE_RENDER_CRC": "3cbade51",
-    "GAME_EXPECTED_COOLDOWN_RENDER_CRC": "b5be59e5",
-    "GAME_EXPECTED_IMPACT_REACTION_RENDER_CRC": "acc30f6e",
-    "GAME_EXPECTED_RELOAD_RENDER_CRC": "bbd93103",
-    "GAME_EXPECTED_SUPPORT_RENDER_CRC": "19b47700",
-    "GAME_EXPECTED_ENEMY_DEFEATED_RENDER_CRC": "6cd852a4",
+    "GAME_EXPECTED_SPELL_RENDER_CRC": "2df0ee00",
+    "GAME_EXPECTED_SPELL_RESIST_RENDER_CRC": "199ce7b6",
+    "GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC": "7f15a58e",
+    "GAME_EXPECTED_CYBERWARE_RENDER_CRC": "56062e39",
+    "GAME_EXPECTED_COOLDOWN_RENDER_CRC": "744d656f",
+    "GAME_EXPECTED_IMPACT_REACTION_RENDER_CRC": "f7d372f7",
+    "GAME_EXPECTED_RELOAD_RENDER_CRC": "26804041",
+    "GAME_EXPECTED_SUPPORT_RENDER_CRC": "83056232",
+    "GAME_EXPECTED_ENEMY_DEFEATED_RENDER_CRC": "73fcc850",
 }
 
 
@@ -333,6 +333,7 @@ def validate(
     visual = exact_object(
         checked["visual_contract"],
         {
+            "target_anchored_banner",
             "semantic_markers",
             "color_independent",
             "reduced_effects",
@@ -342,6 +343,8 @@ def validate(
     )
     if visual["semantic_markers"] != MARKERS:
         fail("semantic marker contract differs")
+    if visual["target_anchored_banner"] is not True:
+        fail("special feedback banner must be target anchored")
     if visual["color_independent"] is not True:
         fail("visual contract must be color independent")
     if exact_object(
@@ -532,8 +535,25 @@ def validate(
             '                "+", GAME_PROFILE.text, 1);',
             "if (!reduced && have_source)",
             "if (!reduced)",
+            "draw_target_anchored_tag(",
+            "have_target ? target_x : source_x",
+            "have_target ? target_y : source_y",
         ),
         "color-independent reduced-effects renderer",
+    )
+    tag_body = function_body(
+        render_source, "static void draw_target_anchored_tag("
+    )
+    require_tokens(
+        tag_body,
+        (
+            "scrolling_world_camera(game, &camera);",
+            "anchor_x -= camera.origin_x;",
+            "anchor_y -= camera.origin_y;",
+            "WORLD_VIEW_WIDTH",
+            "WORLD_VIEW_HEIGHT",
+        ),
+        "target-anchored clamped feedback banner",
     )
     if render_body.count("if (!reduced && have_source)") != 2:
         fail("color-independent reduced-effects renderer guards differ")

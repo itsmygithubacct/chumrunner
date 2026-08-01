@@ -144,77 +144,77 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "b5440f00",
+        "crc32": "ac91a5f6",
     },
     {
         "id": "matrix-small-controller",
         "width": 640,
         "height": 400,
         "device": "controller",
-        "crc32": "0542e5e1",
+        "crc32": "ac91a5f6",
     },
     {
         "id": "matrix-workflow-controller",
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "d06e4dec",
+        "crc32": "030586be",
     },
     {
         "id": "matrix-travel",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "8effb746",
+        "crc32": "030586be",
     },
     {
         "id": "matrix-travel-reduced",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "a5c312d3",
+        "crc32": "23b0a5ce",
     },
     {
         "id": "matrix-ice-idle",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "7853dfe2",
+        "crc32": "23b0a5ce",
     },
     {
         "id": "matrix-ice-entrance",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "18da31d1",
+        "crc32": "e621d264",
     },
     {
         "id": "matrix-ice-attack",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "1b936a82",
+        "crc32": "e621d264",
     },
     {
         "id": "matrix-ice-block",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "eb36bec2",
+        "crc32": "6331137f",
     },
     {
         "id": "matrix-ice-damage",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "fc0c389b",
+        "crc32": "6331137f",
     },
     {
         "id": "matrix-ice-defeated",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "8e680fb1",
+        "crc32": "01537ae5",
     },
 ]
 NATIVE = {
@@ -237,21 +237,21 @@ EXPECTED_OUTPUT = (
     "PASS matrix-ui fields=9 cues=7 active=5+1 costs=3 "
     "keyboard=4 controller=21 viewports=2 renders=11 "
     "ice-states=30 travel=4 "
-    "hashes=b5440f00/0542e5e1/d06e4dec/8effb746/a5c312d3/"
-    "7853dfe2/18da31d1/1b936a82/eb36bec2/fc0c389b/8e680fb1\n"
+    "hashes=b5440f00/0542e5e1/d06e4dec/58e6fc92/eefaabd0/"
+    "7853dfe2/6253f21c/bdc2a848/2eef5870/38d26953/5ab000c9\n"
 )
 HASH_MACROS = {
     "GAME_EXPECTED_MATRIX_UI_KEYBOARD_CRC": "b5440f00",
     "GAME_EXPECTED_MATRIX_UI_CONTROLLER_CRC": "0542e5e1",
     "GAME_EXPECTED_MATRIX_UI_WORKFLOW_CRC": "d06e4dec",
-    "GAME_EXPECTED_MATRIX_TRAVEL_CRC": "8effb746",
-    "GAME_EXPECTED_MATRIX_TRAVEL_REDUCED_CRC": "a5c312d3",
+    "GAME_EXPECTED_MATRIX_TRAVEL_CRC": "58e6fc92",
+    "GAME_EXPECTED_MATRIX_TRAVEL_REDUCED_CRC": "eefaabd0",
     "GAME_EXPECTED_MATRIX_ICE_IDLE_CRC": "7853dfe2",
-    "GAME_EXPECTED_MATRIX_ICE_ENTRANCE_CRC": "18da31d1",
-    "GAME_EXPECTED_MATRIX_ICE_ATTACK_CRC": "1b936a82",
-    "GAME_EXPECTED_MATRIX_ICE_BLOCK_CRC": "eb36bec2",
-    "GAME_EXPECTED_MATRIX_ICE_DAMAGE_CRC": "fc0c389b",
-    "GAME_EXPECTED_MATRIX_ICE_DEFEATED_CRC": "8e680fb1",
+    "GAME_EXPECTED_MATRIX_ICE_ENTRANCE_CRC": "6253f21c",
+    "GAME_EXPECTED_MATRIX_ICE_ATTACK_CRC": "bdc2a848",
+    "GAME_EXPECTED_MATRIX_ICE_BLOCK_CRC": "2eef5870",
+    "GAME_EXPECTED_MATRIX_ICE_DAMAGE_CRC": "38d26953",
+    "GAME_EXPECTED_MATRIX_ICE_DEFEATED_CRC": "5ab000c9",
 }
 SUPPORT_PATHS = (
     "docs/matrix-ui.md",

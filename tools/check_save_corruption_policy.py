@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path, PurePosixPath
 import re
 import stat
@@ -145,10 +146,14 @@ def validate_policy(root: object) -> dict[str, Any]:
 
 
 def load_inputs(root: Path) -> dict[str, object]:
+    game_kit = Path(
+        os.environ.get(
+            "KILIX_GAME_KIT_DIR",
+            str(root / "third_party/kilix-game-kit"),
+        )
+    )
     state_source = (
-        root
-        / "third_party/kilix-game-kit/third_party/kilix-state/"
-        "src/kilix_state.c"
+        game_kit / "third_party/kilix-state/src/kilix_state.c"
     )
     return {
         "header": (

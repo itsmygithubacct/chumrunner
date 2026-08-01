@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -623,8 +624,13 @@ def git_revision(path: Path) -> str:
 
 
 def checked_out_revisions(project: Path) -> dict[str, str]:
-    game_sdk = project / "third_party/kilix-game-sdk"
-    game_kit = game_sdk / "kilix-game-kit"
+    game_kit = Path(
+        os.environ.get(
+            "KILIX_GAME_KIT_DIR",
+            str(project / "third_party/kilix-game-kit"),
+        )
+    )
+    game_sdk = game_kit.parent
     session = game_kit / "third_party/kitty-terminal-session"
     input_root = session / "third_party/kitty-input"
     return {
@@ -649,10 +655,14 @@ def main() -> int:
     )
     args = parser.parse_args()
     project = args.project_root.resolve()
+    game_kit = Path(
+        os.environ.get(
+            "KILIX_GAME_KIT_DIR",
+            str(project / "third_party/kilix-game-kit"),
+        )
+    )
     shared = (
-        project
-        / "third_party/kilix-game-kit/third_party/kitty-terminal-session"
-        / "third_party/kitty-input"
+        game_kit / "third_party/kitty-terminal-session/third_party/kitty-input"
     )
     try:
         result = validate(

@@ -13,12 +13,20 @@ within one fixed unit of cardinal speed. Opposite directions cancel on their
 shared axis. Releasing one of them immediately resumes the remaining held
 direction and updates facing.
 
-The party collides through a feet-centered rectangular footprint rather than
-the full sprite image. Every cell touched by that footprint must be walkable.
+The party collides through a 21-by-8 logical-pixel rectangle rather than the
+full 28-by-32 sprite image. The box is anchored at the actor's rendered feet,
+so it covers about three quarters of the body width and one quarter of its
+height. Every authored cell touched by the box must be walkable, and world
+contacts use the same box currency as solid actors. All collision queries use
+the proposed position before it is accepted; ordinary movement never enters
+solidity and then pushes the actor back out.
+
 Horizontal and vertical candidates are resolved separately, so a diagonal
-approach slides along an open edge instead of snagging or crossing a solid
-corner. Entering a new logical cell still invokes the existing authored step,
-travel, facility-awareness, prompt, encounter, and campaign-time rules once.
+approach slides along an open edge. A blocked axis tries a deterministic half
+step, then compares the two quarters of its leading edge; exactly one blocked
+quarter produces one perpendicular full-speed corner nudge. Entering a new
+logical cell still invokes the existing authored step, travel,
+facility-awareness, prompt, encounter, and campaign-time rules once.
 
 The renderer, party formation, occlusion tests, and scrolling camera consume
 the same subcell position. The actor and camera therefore move together
@@ -46,11 +54,12 @@ make test-physical-movement
 ```
 
 The native replay proves held press/release behavior, opposing-direction
-cancellation, normalized diagonals, immediate facing, footprint blocking,
-open-axis sliding, logical cell entry, byte-identical simulations, current and
-previous-version save paths, keyboard input, controller input, and release-all
-handling. It runs before graphics initialization and is repeated under two
-distinct process environments.
+cancellation, normalized diagonals, immediate facing, proposed-position
+footprint blocking, open-axis sliding, half-step fallback, single-direction
+corner nudging, solid-contact boundaries, logical cell entry, byte-identical
+simulations, current and previous-version save paths, keyboard input,
+controller input, and release-all handling. It runs before graphics
+initialization and is repeated under two distinct process environments.
 
 `packaging/physical-movement-policy.json` locks the runtime, input, collision,
 render, save, documentation, and release wiring. `make test-package` compares

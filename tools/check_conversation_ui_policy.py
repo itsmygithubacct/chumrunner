@@ -117,7 +117,7 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "e357ee7c",
+        "crc32": "ebcdced5",
     },
     {
         "id": "conversation-ready-controller",
@@ -554,7 +554,7 @@ def validate(
             "Escape",
             "controller cancel",
             "stable two-bit choice record",
-            "e357ee7c",
+            "ebcdced5",
             "ebcdced5",
             "133ce1ee",
         ),

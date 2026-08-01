@@ -192,9 +192,10 @@ does not own game data or runtime logic.
   native landmark atlas. The seven exterior routes after Null Market add two
   larger landmarks apiece, all eight districts show a local resident at work,
   and interiors select from four story-prop clusters. These cells use their
-  authored world coordinates in exploration and live encounters, with depth
-  sorting for residents and railings and a reduced-motion freeze for optional
-  activity. The complete contract is in `docs/district-landmarks.md` and
+  authored world coordinates in exploration and live encounters. Every cell
+  joins props and actors in one stable ground-contact-Y depth pass, while
+  optional resident activity freezes under reduced motion. The complete
+  contract is in `docs/district-landmarks.md` and
   `packaging/district-landmark-policy.json`. Run
   `make test-district-landmarks` or
   `./chumrunner --district-landmarks-test build/district-landmarks` to replay
@@ -202,8 +203,8 @@ does not own game data or runtime logic.
 - Every authored story run adds its own objective, security, and extraction
   fixtures to the active target district. The thirty-six original 64x64 cells
   cover all twelve site kits, retain the same coordinates under live combat,
-  sort in front of actors when appropriate, and mark a ready extraction with
-  a fixed shape. The complete contract is in
+  share the stable ground-contact-Y pass with actors, and mark a ready
+  extraction with a fixed shape. The complete contract is in
   `docs/mission-site-landmarks.md` and
   `packaging/mission-site-landmark-policy.json`. Run
   `make test-mission-sites` or
@@ -599,15 +600,19 @@ in `docs/combat-cadence.md`.
 World traversal is continuous on the same 30-update-per-second clock. Holding
 WASD, an arrow key, or the controller stick moves every fixed update; facing
 changes on the input edge, opposing directions cancel, and diagonal speed is
-normalized. A feet-centered collision footprint slides along open edges while
-preserving authored step, travel, prompt, and encounter behavior. The party
-formation and scrolling camera use the same subcell position. The exact
-contract is documented in `docs/physical-movement.md`.
+normalized. A 21-by-8 feet box tests proposed positions against authored
+solidity and world contacts. Separated axes, half steps, and single-direction
+corner nudges preserve sliding while keeping authored step, travel, prompt,
+and encounter behavior. The party formation and scrolling camera use the same
+subcell position. The exact contract is documented in
+`docs/physical-movement.md`.
 Encounters retain that world, camera, collision, and fixed-point position
 instead of switching to a separate tactical board. Authored cover, hazards,
-doors, terminals, objectives, exits, props, and foreground occlusion remain
-spatially authoritative; companion and hostile cell decisions interpolate at
-actor scale. The exact contract is documented in
+doors, terminals, objectives, exits, and props remain spatially authoritative;
+scenery and actors share one stable ground-contact-Y pass, while companion and
+hostile cell decisions interpolate at actor scale. Tactical forecasts anchor
+to their target, and persistent controls remain outside the playfield. The
+exact contract is documented in
 `docs/same-world-encounters.md`.
 Confirmed crew attacks show a short muzzle trace and direction-aware recoil;
 hostile attacks expose their source, target, projectile path, hit response,
@@ -1049,8 +1054,10 @@ recognizable prop silhouettes, a fixed 64-pixel party rail, and all three
 active runners visible in formation. Every district resolves its own row of a
 project-generated 32-pixel material atlas, with distinct floors, frontage,
 terminals, cover, hazards, walls, and doors. District decals, weather, service
-badges, vendor fixtures, contact silhouettes, restricted-floor markings, and
-foreground occlusion add scene depth without changing collision or simulation.
+badges, vendor fixtures, contact silhouettes, and restricted-floor markings
+add scene identity. Tall scenery, contacts, residents, and actors share one
+stable ground-contact-Y pass for deterministic occlusion without changing
+simulation.
 Null Market's canonical route adds an amber safehouse canopy, a parcel-hung
 courier spine and sorting pedestal, a three-symbol ferry arcade beneath a
 dock crane, four working residents, and route-specific cables, scrap, steam,

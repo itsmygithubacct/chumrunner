@@ -84,11 +84,12 @@ PLACEMENT_KEYS = {
 RUNTIME_KEYS = {
     "mapping",
     "activation",
-    "background_layer",
-    "foreground_layer",
+    "depth_layer",
     "exploration_and_encounter",
     "same_world_coordinates",
-    "actor_aware_foreground_depth",
+    "ground_contact_y_sorted",
+    "stable_tie_break",
+    "complete_part_coverage",
     "extraction_ready_marker",
     "runtime_size",
     "runtime_scale",
@@ -156,24 +157,9 @@ COORDINATES = [
     [[528, 208], [464, 64], [560, 144]],
     [[464, 208], [176, 128], [560, 144]],
 ]
-WORLD_CRCS = [
-    "caf776ec", "67204195", "42b572c5", "42d1cb5f", "147cdb3f",
-    "c1a618ae", "fb5916be", "1efc76ad", "e3946dd2", "54b78a4e",
-    "b32c66a9", "7990dfe1", "1e3fe7ac", "de0f5eb6", "a7ec2d60",
-    "b91ad256", "de69a2ac", "b40d9d8a", "98d8093b", "c765674c",
-    "9d8b8da8", "f5c66e63", "e60271ca", "b502dcf4", "4f0f9f78",
-    "27f65783", "1022186a", "c8e6a087", "80e2dd32", "84649cd1",
-    "ced20534", "ac71b42b", "0a78fca4", "93b53f68", "9c0a7096",
-    "35dc2071",
-]
-ENCOUNTER_CRCS = [
-    "5374bbdc", "0a0eeebe", "d3c136b9", "3f4702e2",
-    "6dea5a67", "7304cf40", "149eb4b8", "9686c649",
-    "e78bd84f", "ee941788", "6a331226", "04ca3c52",
-]
-INSTANCE_CRCS = [
-    "4e7556ab", "9cb60a34", "cc010998", "a6ba93cb",
-]
+WORLD_CRCS = ["3d5686f9", "c10e72df", "42b572c5", "42d1cb5f", "5dfe4221", "a4197192", "53b91e5d", "d1bcb162", "e3946dd2", "58750844", "74c56469", "7990dfe1", "efff9413", "5e4e88da", "562c5edf", "b91ad256", "3620dc2c", "b40d9d8a", "c1244066", "12b8cb24", "9d8b8da8", "2b60964a", "8638797e", "41e9ffd7", "36766876", "a18ddbf3", "1022186a", "f74307ba", "e598d8e4", "5b6f7b7a", "942c6efd", "eba2f847", "39f09230", "ac109855", "c7d20f27", "35dc2071"]
+ENCOUNTER_CRCS = ["b794c25a", "49c716d8", "8a87540e", "64afb648", "cd6d7737", "3b24a3ef", "574c18d9", "6e0240ec", "5dfa0241", "502ca1f9", "cd5f2812", "ba728a23"]
+INSTANCE_CRCS = ["f35a5c2b", "c8f5ec89", "cc010998", "344c5311"]
 ATLAS_SHA256 = (
     "caaefc85e4cb63b5c5fbb61827874526331653e9cd6783e9598eab155ccd7f51"
 )
@@ -200,11 +186,12 @@ EXPECTED_COVERAGE = {
 EXPECTED_RUNTIME = {
     "mapping": "stable-authored-mission-index-times-three-plus-part",
     "activation": "active-story-contract-on-target-area-or-authored-instance",
-    "background_layer": "draw_native_mission_site_layer",
-    "foreground_layer": "draw_native_mission_site_foreground_layer",
+    "depth_layer": "draw_scrolling_world_depth_layer",
     "exploration_and_encounter": True,
     "same_world_coordinates": True,
-    "actor_aware_foreground_depth": True,
+    "ground_contact_y_sorted": True,
+    "stable_tie_break": "kind-then-authored-identity",
+    "complete_part_coverage": True,
     "extraction_ready_marker": True,
     "runtime_size": [64, 64],
     "runtime_scale": "one-source-pixel-per-logical-pixel",
@@ -215,7 +202,7 @@ EXPECTED_CAPTURES = {
     "world_crc32": WORLD_CRCS,
     "encounter_crc32": ENCOUNTER_CRCS,
     "instance_crc32": INSTANCE_CRCS,
-    "aggregate_crc32": "b3b18faa",
+    "aggregate_crc32": "9fdd4d8d",
 }
 EXPECTED_ACCEPTANCE = {
     "make_target": "test-mission-sites",
@@ -232,7 +219,7 @@ EXPECTED_OUTPUT = (
     f"world-crcs={','.join(WORLD_CRCS)} "
     f"encounter-crcs={','.join(ENCOUNTER_CRCS)} "
     f"instance-crcs={','.join(INSTANCE_CRCS)} "
-    "aggregate=b3b18faa\n"
+    "aggregate=9fdd4d8d\n"
 )
 
 
@@ -680,34 +667,47 @@ def validate(
         ),
         "native mission-site activation",
     )
-    layer_body = function_body(
+    collector_body = function_body(
         render_source,
-        "static void draw_native_mission_site_layer(",
+        "static void collect_native_mission_depth_items(",
     )
     require_tokens(
-        layer_body,
+        collector_body,
         (
             "profile->objective_x",
             "profile->security_x",
             "profile->extraction_x",
-            "game->extraction_ready",
-            "game->mission_phase >= 4",
-            "draw_native_mission_site_cell(",
+            "MISSION_SITE_ART_PARTS",
+            "push_world_depth_item(",
+            "world_depth_key_for_pixel(",
         ),
-        "native mission-site background mapping",
+        "native mission-site depth mapping",
     )
-    foreground_body = function_body(
+    draw_body = function_body(
         render_source,
-        "static void draw_native_mission_site_foreground_layer(",
+        "static void draw_static_world_depth_item(",
     )
     require_tokens(
-        foreground_body,
+        draw_body,
         (
-            "native_landmark_overlaps_actors(",
-            "MISSION_SITE_ART_PARTS",
+            "case WORLD_DEPTH_NATIVE_MISSION:",
             "draw_native_mission_site_cell(",
+            "game->extraction_ready",
+            "game->mission_phase >= 4",
         ),
-        "native mission-site foreground mapping",
+        "native mission-site depth drawing",
+    )
+    order_body = function_body(
+        render_source, "static bool world_depth_item_before("
+    )
+    require_tokens(
+        order_body,
+        (
+            "first->ground_y != second->ground_y",
+            "first->kind != second->kind",
+            "first->stable_key < second->stable_key",
+        ),
+        "stable ground-contact depth order",
     )
     environment_body = function_body(
         render_source,
@@ -716,8 +716,6 @@ def validate(
     require_tokens(
         environment_body,
         (
-            "draw_native_area_landmark_layer(",
-            "draw_native_mission_site_layer(",
             "draw_district_ambient_layer(",
         ),
         "scrolling-world mission-site layer",
@@ -728,15 +726,16 @@ def validate(
     tactical_body = function_body(
         render_source, "static void draw_tactical("
     )
-    for body, label in (
-        (world_body, "exploration mission-site foreground"),
-        (tactical_body, "encounter mission-site foreground"),
-    ):
-        require_tokens(
-            body,
-            ("draw_native_mission_site_foreground_layer(",),
-            label,
-        )
+    require_tokens(
+        world_body,
+        ("draw_scrolling_world_depth_layer(",),
+        "exploration mission-site depth pass",
+    )
+    require_tokens(
+        tactical_body,
+        ("draw_tactical_world_depth_layer(",),
+        "encounter mission-site depth pass",
+    )
 
     fixture_body = function_body(
         main_source, "static bool prepare_mission_site_fixture("
@@ -833,8 +832,10 @@ def validate(
             "36 final-resolution 64×64 cells",
             "objective, security, and extraction",
             "one source pixel per logical world pixel",
-            "draw_native_mission_site_layer",
-            "draw_native_mission_site_foreground_layer",
+            "collect_native_mission_depth_items",
+            "draw_scrolling_world_depth_layer",
+            "ground-contact Y",
+            "explicit kind and",
             "make test-mission-sites",
             "52 fixtures at 960×540",
             "release archive",

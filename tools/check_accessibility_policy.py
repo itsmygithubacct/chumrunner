@@ -143,18 +143,18 @@ EXPECTED_FEATURES = {
     },
 }
 EXPECTED_GOLDENS = [
-    {"id": "small", "size": [640, 400], "crc32": "65d9eed4"},
-    {"id": "medium", "size": [960, 540], "crc32": "39b09034"},
-    {"id": "large", "size": [1280, 800], "crc32": "1736b633"},
+    {"id": "small", "size": [640, 400], "crc32": "672786be"},
+    {"id": "medium", "size": [960, 540], "crc32": "808cb877"},
+    {"id": "large", "size": [1280, 800], "crc32": "a27b550b"},
     {
         "id": "tactical-symbols",
         "size": [960, 540],
-        "crc32": "6202fa94",
+        "crc32": "1b8db873",
     },
     {
         "id": "reduced-effects",
         "size": [960, 540],
-        "crc32": "7a8cd8ea",
+        "crc32": "e693bcd9",
     },
 ]
 EXPECTED_AUTOMATED = {
@@ -400,9 +400,10 @@ def validate(
             '"district-native"',
             "draw_district_environment_tile(",
             "draw_district_ambient_layer(",
-            "draw_null_market_landmark_layer(",
+            "collect_null_market_depth_items(",
             "draw_null_market_resident(",
-            "draw_null_market_foreground_layer(",
+            "draw_scrolling_world_depth_layer(",
+            "draw_tactical_world_depth_layer(",
             "district_ambient_phase(",
             "physical_actor_cell(",
             "portrait_cell(",

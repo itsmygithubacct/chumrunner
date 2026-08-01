@@ -220,8 +220,8 @@ class AccessibilityPolicyTests(unittest.TestCase):
 
     def test_rejects_null_market_depth_layer_removal(self) -> None:
         changed = self.render_source.replace(
-            "draw_null_market_foreground_layer(",
-            "missing_null_market_foreground_layer(",
+            "draw_scrolling_world_depth_layer(",
+            "missing_scrolling_world_depth_layer(",
         )
         with self.assertRaisesRegex(
             ValueError, "accessible rendering evidence is missing"
@@ -230,8 +230,8 @@ class AccessibilityPolicyTests(unittest.TestCase):
 
     def test_rejects_null_market_landmark_layer_removal(self) -> None:
         changed = self.render_source.replace(
-            "draw_null_market_landmark_layer(",
-            "missing_null_market_landmark_layer(",
+            "collect_null_market_depth_items(",
+            "missing_null_market_depth_items(",
         )
         with self.assertRaisesRegex(
             ValueError, "accessible rendering evidence is missing"

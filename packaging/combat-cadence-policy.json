@@ -32,6 +32,14 @@
     "matrix_host_trace_synchronizes": true,
     "matrix_final_ap_objective_survives_physical_victory": true
   },
+  "presentation": {
+    "location": "off-playfield-party-rail",
+    "semantic_mode_label": true,
+    "phase_progress_meter": true,
+    "round_and_action_points": true,
+    "facility_noise": true,
+    "target_vitals_anchored": true
+  },
   "restore": {
     "cadence_ticks": "transient-reset-zero",
     "tactical_pause": "transient-reset-live",

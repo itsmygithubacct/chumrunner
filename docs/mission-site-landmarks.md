@@ -48,12 +48,14 @@ instance. That instance has its own objective, security, and extraction
 coordinates, while retaining the same mission identity and active-contract
 guard.
 
-`draw_native_mission_site_layer` anchors all three landmarks to world
-coordinates before actors. `draw_native_mission_site_foreground_layer`
-restores the front portion of a landmark when a runner or hostile passes
-behind it. Exploration and encounters therefore use the same placement,
-camera, and collision context. Once extraction is ready, the extraction
-fixture also receives a fixed shape marker.
+`collect_native_mission_depth_items` anchors all three landmarks to world
+coordinates in the shared depth queue. `draw_scrolling_world_depth_layer`
+sorts them together with actors and other tall scenery by integer
+ground-contact Y, then by explicit kind and authored identity keys. Every
+mission-site cell can therefore occlude a runner or hostile behind it without
+an overlap-specific redraw. Exploration and encounters use the same
+placement, camera, collision context, and stable ordering. Once extraction is
+ready, the extraction fixture also receives a fixed shape marker.
 
 ## Deterministic acceptance
 
@@ -70,5 +72,5 @@ ward-instance views. All 52 captures must be byte-distinct and match the
 committed CRC inventory. The checker also
 locks campaign and site-kit order, all five route types, security tiers,
 atlas geometry, palette, alpha, nonempty and unique cells, runtime placement,
-foreground depth, generator reproducibility, repeated process output, and
+ground-contact depth, generator reproducibility, repeated process output, and
 the release archive replay.

@@ -13,7 +13,10 @@ combat hazard, cover remains cover, restricted doors follow their unlocked
 state, job and extraction cells remain objectives, and terminal or interior
 markers retain their authored visual identity. Hostiles and companions are
 placed into legal nearby world cells instead of fixed deployment coordinates.
-All actors are anchored at their feet in 32-pixel world cells.
+All actors are anchored at their feet in 32-pixel world cells. Actors, props,
+residents, and tall landmarks share one ground-contact-Y depth queue with
+explicit stable kind and identity tie-breaks, so exploration and combat keep
+the same deterministic occlusion.
 
 ## Canonical landmark route
 
@@ -35,8 +38,8 @@ the spatial authority.
 The deterministic renderer locks `null-market-landmarks` and
 `null-market-landmarks-encounter` at the same courier-spine camera position,
 plus `null-market-ferry` at the arcade. The encounter capture preserves the
-landmark, resident, story-prop, and foreground layers while adding only
-same-world combat actors and cues.
+landmark, resident, and story-prop art in the shared depth queue while adding
+only same-world combat actors and cues.
 
 ## Movement and combat
 
@@ -44,16 +47,19 @@ Live encounters use the same deterministic 30-update-per-second fixed-point
 clock as world traversal. Holding a keyboard direction or controller axis
 moves the active runner at actor scale. Cardinal movement advances 512 of the
 4,096 fixed units in a cell per update; diagonals use 362 units per axis.
-Feet-centered collision and separated axes preserve sliding along authored
-walls. Crossing a cell spends one action point and applies that cell's cover,
-noise, hazard, and exit rules.
+The same proposed-position feet box and separated-axis resolver used during
+travel preserve sliding along authored walls. A blocked full step tries a
+half step and then a single-direction corner nudge. Crossing a cell spends one
+action point and applies that cell's cover, noise, hazard, and exit rules.
 
 The tactical pause remains available for deliberate commands. A paused
 directional command moves one authored cell and spends one action point.
 Companion and hostile cell decisions are authoritative immediately, while
 their sprites interpolate across the cell at the same actor-scale speed. Aim
 lines, attacks, spell feedback, target brackets, shadows, and the scrolling
-camera all consume those shared world positions.
+camera all consume those shared world positions. Aim forecasts use a compact
+target-anchored tag; round, action-point, and noise state lives in the party
+rail, and command text stays in the off-playfield message strip.
 
 ## Physical retreat and continuity
 
@@ -90,12 +96,13 @@ make test-same-world-encounters
 ```
 
 The native replay proves origin continuity, held actor-scale movement,
-feet-based collision, eight authored tile semantics, companion and hostile
-interpolation, Escape behavior, physical exit retreat, post-combat position
-continuity, deterministic paired simulation, current-version round trips,
-version-16 migration, keyboard input, controller input, and release-all
-handling. It runs before graphics initialization and is repeated in distinct
-process environments.
+feet-based proposed-position collision, the shared corner-nudge fallback,
+eight authored tile semantics, companion and hostile interpolation, Escape
+behavior, physical exit retreat, post-combat position continuity,
+deterministic paired simulation, current-version round trips, version-16
+migration, keyboard input, controller input, and release-all handling. It runs
+before graphics initialization and is repeated in distinct process
+environments.
 
 `packaging/same-world-encounter-policy.json` locks the runtime, render, input,
 save, documentation, build, and release-package wiring. `make test-package`

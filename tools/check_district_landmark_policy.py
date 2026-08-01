@@ -64,8 +64,10 @@ RUNTIME_KEYS = {
     "exterior_mapping",
     "resident_mapping",
     "story_mapping",
-    "background_layer",
-    "foreground_layer",
+    "depth_layer",
+    "ground_contact_y_sorted",
+    "stable_tie_break",
+    "complete_authored_cell_coverage",
     "exploration_and_encounter",
     "same_world_coordinates",
     "runtime_size",
@@ -157,23 +159,28 @@ STORY_LABELS = [
     "foreground-railing",
 ]
 AREA_CRCS = [
-    "27149513", "5d3e3e1f", "e0914574", "824f6dcf", "e34e790e",
-    "feeeac36", "d6c5a929", "d6a9402d", "fab2c7c3", "cf03896e",
-    "51ceb223", "0a702d1e", "8ddefda4", "d2340459", "3d49191e",
-    "5fdc8d3c", "ca24dfff", "2e361ccf", "30b2b198", "b5516fa7",
-    "66e6047d", "fcdbdb9b", "d8b37417", "2e48dea7", "4f754348",
-    "1f832737", "dc998a5a", "dacfa1f9", "75df5317", "1474afb2",
+    "0b52a8f2", "51959655", "8bd2a76c", "46f46552",
+    "5b88a109", "56c4effd", "95c3f948", "d009b433",
+    "5fa7959a", "cf03896e", "51ceb223", "0a702d1e",
+    "8ddefda4", "d2340459", "3d49191e", "5fdc8d3c",
+    "ca24dfff", "2e361ccf", "30b2b198", "b5516fa7",
+    "66e6047d", "fd766abb", "d8b37417", "2e48dea7",
+    "4f754348", "1f832737", "dc998a5a", "dacfa1f9",
+    "75df5317", "1474afb2",
 ]
 EXTERIOR_CRCS = [
-    "a083276a", "56fba358", "976742d6", "a4286005", "9c345e22",
-    "934227db", "2ac67157", "c58612aa", "9d90fc8e", "d2e37524",
-    "b0f0b1f1", "09eeb186", "676c7991", "79f8a5aa",
+    "8542f3d1", "c0d03579", "9d35d805", "a4286005",
+    "158445fd", "bc6c2696", "2cf5708e", "bb1aaf1d",
+    "9d90fc8e", "1f8a6006", "b0f0b1f1", "8037aff1",
+    "e6427250", "c60d1919",
 ]
 RESIDENT_CRCS = [
-    "097d44b9", "2fa82e3f", "b133c697", "f52212ce",
-    "e3fdf61e", "e4186357", "015ddcaa", "d6c1af81",
+    "cfc66c9a", "26a676d6", "07bad569", "4c6cb8d1",
+    "0108fe65", "185c08e7", "77a9ca74", "a9c4d094",
 ]
-STORY_CRCS = ["71d9c632", "e760eeeb", "84b5bf2a", "8a87debd"]
+STORY_CRCS = [
+    "9ed71acd", "e05b9cfd", "b834b327", "f563b52e",
+]
 ATLAS_SHA256 = (
     "d59e78697aa90e92af3c87e142594994d5ff8a63cc822cfe228aa85d8047dc6f"
 )
@@ -199,8 +206,10 @@ EXPECTED_RUNTIME = {
     "exterior_mapping": "two-per-non-null-market-district",
     "resident_mapping": "one-per-exterior-district",
     "story_mapping": "semantic-interior-profile",
-    "background_layer": "draw_native_area_landmark_layer",
-    "foreground_layer": "draw_native_area_landmark_foreground_layer",
+    "depth_layer": "draw_scrolling_world_depth_layer",
+    "ground_contact_y_sorted": True,
+    "stable_tie_break": "kind-then-authored-identity",
+    "complete_authored_cell_coverage": True,
     "exploration_and_encounter": True,
     "same_world_coordinates": True,
     "runtime_size": [64, 64],
@@ -223,8 +232,8 @@ EXPECTED_CAPTURES = {
     "exterior_crc32": EXTERIOR_CRCS,
     "resident_crc32": RESIDENT_CRCS,
     "story_crc32": STORY_CRCS,
-    "reduced_crc32": "5d3e3e1f",
-    "aggregate_crc32": "d630dbbb",
+    "reduced_crc32": "51959655",
+    "aggregate_crc32": "d5efc626",
 }
 EXPECTED_OUTPUT = (
     "PASS district-landmarks areas=30 exterior=14 residents=8 "
@@ -233,7 +242,7 @@ EXPECTED_OUTPUT = (
     f"exterior-crcs={','.join(EXTERIOR_CRCS)} "
     f"resident-crcs={','.join(RESIDENT_CRCS)} "
     f"story-crcs={','.join(STORY_CRCS)} "
-    "reduced=5d3e3e1f aggregate=d630dbbb\n"
+    "reduced=51959655 aggregate=d5efc626\n"
 )
 
 
@@ -573,33 +582,45 @@ def validate(
         ),
         "native landmark graphics loading",
     )
-    layer_body = function_body(
-        render_source, "static void draw_native_area_landmark_layer("
+    collector_body = function_body(
+        render_source, "static void collect_native_area_depth_items("
     )
     require_tokens(
-        layer_body,
+        collector_body,
         (
-            "draw_native_landmark_cell(",
+            "profile->signature_y",
             "LANDMARK_EXTERIOR_CELL_START",
             "LANDMARK_RESIDENT_CELL_START",
             "native_resident_bob(game)",
-            "area_profile->story_cell",
+            "profile->story_cell",
+            "push_world_depth_item(",
+            "world_depth_key_for_pixel(",
         ),
-        "native landmark background mapping",
+        "native landmark depth mapping",
     )
-    foreground_body = function_body(
+    draw_body = function_body(
         render_source,
-        "static void draw_native_area_landmark_foreground_layer(",
+        "static void draw_static_world_depth_item(",
     )
     require_tokens(
-        foreground_body,
+        draw_body,
         (
-            "native_landmark_overlaps_actors(",
-            "LANDMARK_RESIDENT_CELL_START",
-            "area_profile->story_cell == 55",
+            "case WORLD_DEPTH_NATIVE_AREA:",
             "draw_native_landmark_cell(",
         ),
-        "native landmark foreground mapping",
+        "native landmark depth drawing",
+    )
+    order_body = function_body(
+        render_source, "static bool world_depth_item_before("
+    )
+    require_tokens(
+        order_body,
+        (
+            "first->ground_y != second->ground_y",
+            "first->kind != second->kind",
+            "first->stable_key < second->stable_key",
+        ),
+        "stable ground-contact depth order",
     )
     reduced_body = function_body(
         render_source, "static int native_resident_bob("
@@ -620,7 +641,6 @@ def validate(
         environment_body,
         (
             "draw_area_identity_layer(",
-            "draw_native_area_landmark_layer(",
             "draw_district_ambient_layer(",
         ),
         "scrolling-world landmark layer",
@@ -631,15 +651,16 @@ def validate(
     tactical_body = function_body(
         render_source, "static void draw_tactical("
     )
-    for body, label in (
-        (world_body, "exploration landmark foreground"),
-        (tactical_body, "encounter landmark foreground"),
-    ):
-        require_tokens(
-            body,
-            ("draw_native_area_landmark_foreground_layer(",),
-            label,
-        )
+    require_tokens(
+        world_body,
+        ("draw_scrolling_world_depth_layer(",),
+        "exploration landmark depth pass",
+    )
+    require_tokens(
+        tactical_body,
+        ("draw_tactical_world_depth_layer(",),
+        "encounter landmark depth pass",
+    )
 
     test_body = function_body(
         main_source, "static int district_landmarks_test("
@@ -715,8 +736,10 @@ def validate(
             "56 final-resolution 64×64 cells",
             "One authored signature for each campaign area",
             "one source pixel per logical world pixel",
-            "draw_native_area_landmark_layer",
-            "draw_native_area_landmark_foreground_layer",
+            "collect_native_area_depth_items",
+            "draw_scrolling_world_depth_layer",
+            "ground-contact Y",
+            "explicit kind and",
             "make test-district-landmarks",
             "57 fixtures at 960×540",
             "release archive",

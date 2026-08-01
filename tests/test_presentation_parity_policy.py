@@ -333,7 +333,8 @@ class PresentationParityPolicyTests(unittest.TestCase):
     def test_rejects_text_leaking_into_the_world_layer(self) -> None:
         original = (
             "    draw_scrolling_world_environment(renderer, view, game);\n"
-            "    draw_scrolling_party(renderer, view, game);\n"
+            "    draw_scrolling_world_depth_layer(\n"
+            "        renderer, view, game, area, palette);\n"
         )
         self.assertIn(original, self.inputs["render_source"])
         render = self.inputs["render_source"].replace(

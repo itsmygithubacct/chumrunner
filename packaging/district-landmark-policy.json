@@ -1,6 +1,10 @@
 {
   "schema_version": 1,
-  "requirement_ids": ["CR-WORLD-001", "CR-WORLD-003", "CR-WORLD-004"],
+  "requirement_ids": [
+    "CR-WORLD-001",
+    "CR-WORLD-003",
+    "CR-WORLD-004"
+  ],
   "command": "--district-landmarks-test",
   "document": "docs/district-landmarks.md",
   "atlas": {
@@ -15,7 +19,10 @@
     "cell_width": 64,
     "cell_height": 64,
     "palette_colors_maximum": 16,
-    "alpha_values": [0, 255],
+    "alpha_values": [
+      0,
+      255
+    ],
     "area_labels": [
       "null-market",
       "azure-transit",
@@ -98,39 +105,91 @@
     "exterior_mapping": "two-per-non-null-market-district",
     "resident_mapping": "one-per-exterior-district",
     "story_mapping": "semantic-interior-profile",
-    "background_layer": "draw_native_area_landmark_layer",
-    "foreground_layer": "draw_native_area_landmark_foreground_layer",
+    "depth_layer": "draw_scrolling_world_depth_layer",
+    "ground_contact_y_sorted": true,
+    "stable_tie_break": "kind-then-authored-identity",
+    "complete_authored_cell_coverage": true,
     "exploration_and_encounter": true,
     "same_world_coordinates": true,
-    "runtime_size": [64, 64],
+    "runtime_size": [
+      64,
+      64
+    ],
     "runtime_scale": "one-source-pixel-per-logical-pixel",
     "reduced_motion_freezes_optional_resident_bob": true,
     "procedural_fallbacks_retained": true
   },
   "captures": {
-    "size": [960, 540],
+    "size": [
+      960,
+      540
+    ],
     "area_crc32": [
-      "27149513", "5d3e3e1f", "e0914574", "824f6dcf", "e34e790e",
-      "feeeac36", "d6c5a929", "d6a9402d", "fab2c7c3", "cf03896e",
-      "51ceb223", "0a702d1e", "8ddefda4", "d2340459", "3d49191e",
-      "5fdc8d3c", "ca24dfff", "2e361ccf", "30b2b198", "b5516fa7",
-      "66e6047d", "fcdbdb9b", "d8b37417", "2e48dea7", "4f754348",
-      "1f832737", "dc998a5a", "dacfa1f9", "75df5317", "1474afb2"
+      "0b52a8f2",
+      "51959655",
+      "8bd2a76c",
+      "46f46552",
+      "5b88a109",
+      "56c4effd",
+      "95c3f948",
+      "d009b433",
+      "5fa7959a",
+      "cf03896e",
+      "51ceb223",
+      "0a702d1e",
+      "8ddefda4",
+      "d2340459",
+      "3d49191e",
+      "5fdc8d3c",
+      "ca24dfff",
+      "2e361ccf",
+      "30b2b198",
+      "b5516fa7",
+      "66e6047d",
+      "fd766abb",
+      "d8b37417",
+      "2e48dea7",
+      "4f754348",
+      "1f832737",
+      "dc998a5a",
+      "dacfa1f9",
+      "75df5317",
+      "1474afb2"
     ],
     "exterior_crc32": [
-      "a083276a", "56fba358", "976742d6", "a4286005", "9c345e22",
-      "934227db", "2ac67157", "c58612aa", "9d90fc8e", "d2e37524",
-      "b0f0b1f1", "09eeb186", "676c7991", "79f8a5aa"
+      "8542f3d1",
+      "c0d03579",
+      "9d35d805",
+      "a4286005",
+      "158445fd",
+      "bc6c2696",
+      "2cf5708e",
+      "bb1aaf1d",
+      "9d90fc8e",
+      "1f8a6006",
+      "b0f0b1f1",
+      "8037aff1",
+      "e6427250",
+      "c60d1919"
     ],
     "resident_crc32": [
-      "097d44b9", "2fa82e3f", "b133c697", "f52212ce",
-      "e3fdf61e", "e4186357", "015ddcaa", "d6c1af81"
+      "cfc66c9a",
+      "26a676d6",
+      "07bad569",
+      "4c6cb8d1",
+      "0108fe65",
+      "185c08e7",
+      "77a9ca74",
+      "a9c4d094"
     ],
     "story_crc32": [
-      "71d9c632", "e760eeeb", "84b5bf2a", "8a87debd"
+      "9ed71acd",
+      "e05b9cfd",
+      "b834b327",
+      "f563b52e"
     ],
-    "reduced_crc32": "5d3e3e1f",
-    "aggregate_crc32": "d630dbbb"
+    "reduced_crc32": "51959655",
+    "aggregate_crc32": "d5efc626"
   },
   "acceptance": {
     "make_target": "test-district-landmarks",

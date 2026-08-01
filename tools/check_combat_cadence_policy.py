@@ -21,6 +21,7 @@ ROOT_KEYS = {
     "document",
     "clock",
     "rules",
+    "presentation",
     "restore",
     "replay",
     "acceptance",
@@ -53,6 +54,14 @@ RULE_KEYS = {
     "matrix_dumpshock_event_propagates",
     "matrix_host_trace_synchronizes",
     "matrix_final_ap_objective_survives_physical_victory",
+}
+PRESENTATION_KEYS = {
+    "location",
+    "semantic_mode_label",
+    "phase_progress_meter",
+    "round_and_action_points",
+    "facility_noise",
+    "target_vitals_anchored",
 }
 RESTORE_KEYS = {
     "cadence_ticks",
@@ -111,6 +120,14 @@ EXPECTED_RULES = {
     "matrix_dumpshock_event_propagates": True,
     "matrix_host_trace_synchronizes": True,
     "matrix_final_ap_objective_survives_physical_victory": True,
+}
+EXPECTED_PRESENTATION = {
+    "location": "off-playfield-party-rail",
+    "semantic_mode_label": True,
+    "phase_progress_meter": True,
+    "round_and_action_points": True,
+    "facility_noise": True,
+    "target_vitals_anchored": True,
 }
 EXPECTED_RESTORE = {
     "cadence_ticks": "transient-reset-zero",
@@ -237,6 +254,10 @@ def validate(
 
     clock = exact_object(root["clock"], CLOCK_KEYS, "combat clock")
     rules = exact_object(root["rules"], RULE_KEYS, "combat cadence rules")
+    presentation = exact_object(
+        root["presentation"], PRESENTATION_KEYS,
+        "combat cadence presentation",
+    )
     restore = exact_object(
         root["restore"], RESTORE_KEYS, "combat cadence restore"
     )
@@ -250,6 +271,8 @@ def validate(
         fail("combat clock contract differs")
     if rules != EXPECTED_RULES:
         fail("combat cadence rule contract differs")
+    if presentation != EXPECTED_PRESENTATION:
+        fail("combat cadence presentation contract differs")
     if restore != EXPECTED_RESTORE:
         fail("combat cadence restore contract differs")
     if replay != EXPECTED_REPLAY:
@@ -554,11 +577,9 @@ def validate(
         render_source,
         (
             'game->combat_paused ? "PAUSE" : "LIVE"',
-            '"%s R%d AP%d  T%d %s HP%d/%d  H%d"',
-            '"%s R%d AP%d  ALERT %s N%d H%d"',
-            '"WASD MOVE/EXIT  ENTER FIRE  T PAUSE"',
+            '"%s R%02d A%d N%d"',
             "draw_actor_vital_bar(",
-            "game->combat_cadence_ticks /",
+            "(int)game->combat_cadence_ticks",
             "CHUM_COMBAT_CADENCE_TICKS",
             "game->matrix_return_mode == GAME_MODE_ENCOUNTER",
             '"HOST EXPOSED %.8s %d/%d TRACE %d%%"',

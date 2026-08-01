@@ -66,15 +66,15 @@
       "updates": 36000,
       "simulated_seconds": 1200,
       "checks": "0000003f",
-      "world_updates": 5075,
-      "encounter_updates": 30925,
+      "world_updates": 571,
+      "encounter_updates": 35429,
       "matrix_updates": 0,
       "other_updates": 0,
-      "mode_transitions": 171,
+      "mode_transitions": 15,
       "save_roundtrips": 4,
       "durable_saves": 2,
       "log_records": 4,
-      "crc32": "a2d65ebc"
+      "crc32": "62636da9"
     },
     "clean_install_commands": [
       {
@@ -131,7 +131,7 @@
           "checks=0000003f",
           "updates=36000",
           "seconds=1200",
-          "hash=a2d65ebc"
+          "hash=62636da9"
         ]
       }
     ],

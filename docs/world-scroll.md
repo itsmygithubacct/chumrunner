@@ -61,7 +61,7 @@ the camera.
 | west | hold left to the authored wall | 0, 0 |
 | north | hold up to the authored wall | 0, 0 |
 | east | hold right along the north lane | 384, 0 |
-| south | hold left, then hold down | 0, 236 |
+| south | hold left, then hold down | 0, 228 |
 | centre | hold up, hold right, then a short diagonal | 200, 84 |
 
 The final leg is diagonal on purpose. Cardinal traversal advances 512
@@ -75,8 +75,8 @@ subcell position whose raw camera is fractional. The replay reports
 ## What the route proves, and what it does not
 
 Across the five stops the camera origin ranges over 0..384 horizontally
-and 0..236 vertically: 384 px is 1.50 viewport widths of travel and 236
-px is 1.05 viewport heights. Both exceed one whole viewport, so the
+and 0..228 vertically: 384 px is 1.50 viewport widths of travel and 228
+px is 1.01 viewport heights. Both exceed one whole viewport, so the
 declared extent is camera-reachable rather than merely declared, and the
 horizontal maximum lands exactly on the 384 px clamp.
 
@@ -94,7 +94,7 @@ whose map is not exactly `WORLD_W` x `WORLD_H` cells; the checker asserts
 those constants still match the derived 20 x 16 geometry, so no area can
 ship smaller than the one the camera route measured.
 
-The vertical maximum, 236, stops 52 px short of the 288 px clamp,
+The vertical maximum, 228, stops 60 px short of the 288 px clamp,
 because rows 11-14 are authored `#` and `~` scenery rather than walkable
 ground. That boundary is deliberate and was chosen from measurement, not
 convenience. Opening row 11 raises the camera maximum to 268 and opening
@@ -122,7 +122,7 @@ make test-world-scroll
 The binary prints exactly one line:
 
 ```
-PASS world-scroll world=640x512 view=256x224 extent=2.50x2.28 clamp=384x288 stops=5 camera-x=0..384 camera-y=0..236 travel=384x236 views=1.50x1.05 integer=5 clamped=5 subcell=1
+PASS world-scroll world=640x512 view=256x224 extent=2.50x2.28 clamp=384x288 stops=5 camera-x=0..384 camera-y=0..228 travel=384x228 views=1.50x1.01 integer=5 clamped=5 subcell=1
 ```
 
 `tools/check_world_scroll_policy.py` mirrors every value in

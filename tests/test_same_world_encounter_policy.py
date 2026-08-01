@@ -65,7 +65,7 @@ class SameWorldEncounterPolicyTests(unittest.TestCase):
     def test_current_policy_locks_runtime_and_release_evidence(self) -> None:
         self.assertEqual(
             self.validate(),
-            {"rules": 13, "replay": 26, "support": 2},
+            {"rules": 18, "replay": 27, "support": 2},
         )
 
     def test_rejects_unknown_policy_fields(self) -> None:
@@ -92,8 +92,8 @@ class SameWorldEncounterPolicyTests(unittest.TestCase):
 
     def test_rejects_missing_landmark_render_evidence(self) -> None:
         changed = self.sources["render_source"].replace(
-            "draw_null_market_landmark_layer(",
-            "missing_null_market_landmark_layer(",
+            "collect_null_market_depth_items(",
+            "missing_null_market_depth_items(",
         )
         self.assertNotEqual(changed, self.sources["render_source"])
         with self.assertRaisesRegex(

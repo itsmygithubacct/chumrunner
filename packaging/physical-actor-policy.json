@@ -121,7 +121,7 @@
         960,
         540
       ],
-      "crc32": "c1dee894"
+      "crc32": "63d3a180"
     },
     {
       "id": "physical-direction-left",
@@ -129,7 +129,7 @@
         960,
         540
       ],
-      "crc32": "8bd4f899"
+      "crc32": "70102b58"
     },
     {
       "id": "physical-direction-right",
@@ -137,7 +137,7 @@
         960,
         540
       ],
-      "crc32": "c41464ed"
+      "crc32": "26e744b4"
     },
     {
       "id": "physical-direction-up",
@@ -145,7 +145,7 @@
         960,
         540
       ],
-      "crc32": "32664a42"
+      "crc32": "1bbb4755"
     },
     {
       "id": "physical-runners-a",
@@ -153,7 +153,7 @@
         960,
         540
       ],
-      "crc32": "85eeed1a"
+      "crc32": "1ffbb336"
     },
     {
       "id": "physical-runners-b",
@@ -161,7 +161,7 @@
         960,
         540
       ],
-      "crc32": "81d1ec47"
+      "crc32": "416e970f"
     },
     {
       "id": "physical-runners-c",
@@ -169,7 +169,7 @@
         960,
         540
       ],
-      "crc32": "9cfa1038"
+      "crc32": "3b36066e"
     },
     {
       "id": "physical-runners-d",
@@ -177,7 +177,7 @@
         960,
         540
       ],
-      "crc32": "7a1590de"
+      "crc32": "d1369d4d"
     },
     {
       "id": "physical-hostiles-a",
@@ -185,7 +185,7 @@
         960,
         540
       ],
-      "crc32": "cc7deca2"
+      "crc32": "8f7e8d74"
     },
     {
       "id": "physical-hostiles-b",
@@ -193,7 +193,7 @@
         960,
         540
       ],
-      "crc32": "48483d17"
+      "crc32": "082e7bce"
     },
     {
       "id": "physical-hostiles-c",
@@ -201,7 +201,7 @@
         960,
         540
       ],
-      "crc32": "31788e7e"
+      "crc32": "97fa3a9a"
     },
     {
       "id": "physical-hostiles-d",
@@ -209,7 +209,7 @@
         960,
         540
       ],
-      "crc32": "e1de7a14"
+      "crc32": "7affbd4f"
     },
     {
       "id": "physical-mara",

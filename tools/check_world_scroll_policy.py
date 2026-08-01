@@ -145,11 +145,11 @@ EXPECTED_MEASURED = {
     "camera_min_x": 0,
     "camera_max_x": 384,
     "camera_min_y": 0,
-    "camera_max_y": 236,
+    "camera_max_y": 228,
     "travel_x": 384,
-    "travel_y": 236,
+    "travel_y": 228,
     "travel_x_centi": 150,
-    "travel_y_centi": 105,
+    "travel_y_centi": 101,
     "integer_samples": 5,
     "clamped_samples": 5,
     "subcell_samples": 1,
@@ -176,8 +176,8 @@ EXPECTED_ACCEPTANCE = {
 }
 EXPECTED_OUTPUT = (
     "PASS world-scroll world=640x512 view=256x224 extent=2.50x2.28 "
-    "clamp=384x288 stops=5 camera-x=0..384 camera-y=0..236 "
-    "travel=384x236 views=1.50x1.05 integer=5 clamped=5 subcell=1\n"
+    "clamp=384x288 stops=5 camera-x=0..384 camera-y=0..228 "
+    "travel=384x228 views=1.50x1.01 integer=5 clamped=5 subcell=1\n"
 )
 BOGUS_ASSET_DIRECTORY = "no-such-asset-root"
 

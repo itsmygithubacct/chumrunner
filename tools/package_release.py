@@ -7,6 +7,7 @@ import argparse
 import gzip
 import hashlib
 import io
+import os
 from pathlib import Path, PurePosixPath
 import re
 import tarfile
@@ -185,6 +186,14 @@ DEBUG_SECTION_MARKERS = (
     b".strtab",
     b".symtab",
 )
+DEPENDENCY_ROOT_ENVIRONMENT = {
+    "third_party/kilix-game-kit": "KILIX_GAME_KIT_DIR",
+    "third_party/kilix-top-down-engine": "KILIX_TOP_DOWN_DIR",
+    "third_party/kilix-world": "KILIX_WORLD_DIR",
+    "third_party/kilix-assets": "KILIX_ASSETS_DIR",
+    "third_party/kilix-ui": "KILIX_UI_DIR",
+    "third_party/kilix-story": "KILIX_STORY_DIR",
+}
 
 
 def archive_prefix(output: Path) -> PurePosixPath:
@@ -214,11 +223,33 @@ def audit_public_binary(data: bytes, source_root: Path | None = None) -> None:
         raise ValueError("release ELF contains debug or static-symbol sections")
 
 
+def source_dependency_path(root: Path, value: str) -> Path:
+    if root.resolve() == Path.cwd().resolve():
+        for prefix, variable in DEPENDENCY_ROOT_ENVIRONMENT.items():
+            if value == prefix or value.startswith(prefix + "/"):
+                configured = os.environ.get(variable)
+                if configured:
+                    suffix = value[len(prefix):].lstrip("/")
+                    return Path(configured) / suffix
+    return root / value
+
+
+def source_path_is_allowed(root: Path, source: Path) -> bool:
+    allowed_roots = [root.resolve()]
+    if root.resolve() == Path.cwd().resolve():
+        for variable in DEPENDENCY_ROOT_ENVIRONMENT.values():
+            configured = os.environ.get(variable)
+            if configured:
+                allowed_roots.append(Path(configured).resolve(strict=True))
+    resolved = source.resolve(strict=True)
+    return any(resolved.is_relative_to(allowed) for allowed in allowed_roots)
+
+
 def package_files(root: Path, binary: Path) -> list[tuple[Path, PurePosixPath, int]]:
     files = [(binary, PurePosixPath("chumrunner"), 0o755)]
     files.extend((root / name, PurePosixPath(name), 0o644) for name in STATIC_FILES)
     files.extend(
-        (root / source, PurePosixPath(destination), 0o644)
+        (source_dependency_path(root, source), PurePosixPath(destination), 0o644)
         for source, destination in LICENSE_FILES
     )
     audio_roots = (
@@ -246,9 +277,13 @@ def package_files(root: Path, binary: Path) -> list[tuple[Path, PurePosixPath, i
         if not source.is_file() or source.is_symlink():
             raise ValueError(f"release input is missing, non-regular, or a link: {source}")
         try:
-            source.resolve(strict=True).relative_to(root)
-        except ValueError as error:
-            raise ValueError(f"release input escapes the source root: {source}") from error
+            allowed = source_path_is_allowed(root, source)
+        except (OSError, RuntimeError) as error:
+            raise ValueError(
+                f"release input cannot be resolved safely: {source}"
+            ) from error
+        if not allowed:
+            raise ValueError(f"release input escapes the source root: {source}")
     if sum(archive.suffix == ".wav" for _, archive, _ in files) < 10:
         raise ValueError("release must contain the reviewed runtime WAV bank")
     if sum(archive.suffix == ".png" for _, archive, _ in files) < 11:

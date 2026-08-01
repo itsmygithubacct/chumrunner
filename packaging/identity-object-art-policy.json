@@ -171,7 +171,7 @@
       "width": 640,
       "height": 400,
       "device": "keyboard",
-      "crc32": "98f1e26d"
+      "crc32": "1e7e4771"
     },
     {
       "id": "identity-equipment-controller",
@@ -187,7 +187,7 @@
       "width": 960,
       "height": 540,
       "device": "keyboard",
-      "crc32": "e0e020a4"
+      "crc32": "6a32c16a"
     },
     {
       "id": "identity-program-service",
@@ -203,7 +203,7 @@
       "width": 640,
       "height": 400,
       "device": "keyboard",
-      "crc32": "e6148bc7"
+      "crc32": "d2f3c874"
     },
     {
       "id": "identity-matrix-programs",
@@ -211,7 +211,7 @@
       "width": 960,
       "height": 540,
       "device": "keyboard",
-      "crc32": "8910b258"
+      "crc32": "d2f3c874"
     },
     {
       "id": "identity-encounter-effects",
@@ -219,7 +219,7 @@
       "width": 960,
       "height": 540,
       "device": "keyboard",
-      "crc32": "a5cd1eb8"
+      "crc32": "4d2772cf"
     },
     {
       "id": "identity-cinematic-speaker",

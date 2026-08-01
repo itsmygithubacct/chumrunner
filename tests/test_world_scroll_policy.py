@@ -76,7 +76,7 @@ class WorldScrollPolicyTests(unittest.TestCase):
                 "extent_y_centi": 228,
                 "stops": 5,
                 "travel_x": 384,
-                "travel_y": 236,
+                "travel_y": 228,
                 "subcell": 1,
                 "support": 2,
             },

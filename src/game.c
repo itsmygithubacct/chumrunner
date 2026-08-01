@@ -1603,7 +1603,8 @@ static void settle_player_on_walkable_world_cell(game_state *game)
     int x;
     int y;
     if (!game ||
-        tile_walkable(game, game->player_x, game->player_y))
+        (tile_walkable(game, game->player_x, game->player_y) &&
+         world_tile(game, game->player_x, game->player_y) != 'N'))
         return;
     for (distance = 1;
          distance < GAME_WORLD_COLUMNS + GAME_WORLD_ROWS;
@@ -1612,7 +1613,8 @@ static void settle_player_on_walkable_world_cell(game_state *game)
             for (x = 0; x < GAME_WORLD_COLUMNS; ++x) {
                 if (absolute_int(x - game->player_x) +
                         absolute_int(y - game->player_y) != distance ||
-                    !tile_walkable(game, x, y))
+                    !tile_walkable(game, x, y) ||
+                    world_tile(game, x, y) == 'N')
                     continue;
                 game->player_x = x;
                 game->player_y = y;
@@ -1629,24 +1631,75 @@ static int world_cell_for_position(int position)
            position / CHUM_WORLD_POSITION_SCALE : -1;
 }
 
+typedef struct chum_collision_box {
+    int left;
+    int top;
+    int right;
+    int bottom;
+} chum_collision_box;
+
+static chum_collision_box collision_box_at_foot(
+    int position_x, int foot_y)
+{
+    return (chum_collision_box){
+        position_x - CHUM_WORLD_FOOTPRINT_HALF_WIDTH,
+        foot_y - CHUM_WORLD_FOOTPRINT_HEIGHT,
+        position_x + CHUM_WORLD_FOOTPRINT_HALF_WIDTH,
+        foot_y
+    };
+}
+
+static chum_collision_box actor_collision_box(
+    int position_x, int position_y)
+{
+    return collision_box_at_foot(
+        position_x, position_y + CHUM_WORLD_ACTOR_FOOT_OFFSET_Y);
+}
+
+static bool collision_boxes_intersect(
+    chum_collision_box first, chum_collision_box second)
+{
+    return first.left < second.right && first.right > second.left &&
+           first.top < second.bottom && first.bottom > second.top;
+}
+
+static bool world_box_open(
+    const game_state *game, chum_collision_box box)
+{
+    int first_x = world_cell_for_position(box.left);
+    int last_x = world_cell_for_position(box.right - 1);
+    int first_y = world_cell_for_position(box.top);
+    int last_y = world_cell_for_position(box.bottom - 1);
+    int x;
+    int y;
+    if (!game || box.left >= box.right || box.top >= box.bottom)
+        return false;
+    for (y = first_y; y <= last_y; ++y) {
+        for (x = first_x; x <= last_x; ++x) {
+            chum_collision_box contact;
+            int contact_x;
+            int contact_y;
+            if (!tile_walkable(game, x, y)) return false;
+            if (world_tile(game, x, y) != 'N') continue;
+            contact_x =
+                x * CHUM_WORLD_POSITION_SCALE +
+                CHUM_WORLD_POSITION_SCALE / 2;
+            contact_y =
+                y * CHUM_WORLD_POSITION_SCALE +
+                CHUM_WORLD_POSITION_SCALE / 2 +
+                CHUM_WORLD_CONTACT_FOOT_OFFSET_Y;
+            contact = collision_box_at_foot(contact_x, contact_y);
+            if (collision_boxes_intersect(box, contact)) return false;
+        }
+    }
+    return true;
+}
+
 static bool world_footprint_open(
     const game_state *game, int position_x, int position_y)
 {
-    int first_x = world_cell_for_position(
-        position_x - CHUM_WORLD_FOOTPRINT_HALF_WIDTH);
-    int last_x = world_cell_for_position(
-        position_x + CHUM_WORLD_FOOTPRINT_HALF_WIDTH - 1);
-    int first_y = world_cell_for_position(
-        position_y - CHUM_WORLD_FOOTPRINT_HALF_HEIGHT);
-    int last_y = world_cell_for_position(
-        position_y + CHUM_WORLD_FOOTPRINT_HALF_HEIGHT - 1);
-    int x;
-    int y;
-    for (y = first_y; y <= last_y; ++y)
-        for (x = first_x; x <= last_x; ++x)
-            if (!tile_walkable(game, x, y))
-                return false;
-    return true;
+    return world_box_open(
+        game, actor_collision_box(position_x, position_y));
 }
 
 static bool find_world_tile(const game_state *game, char wanted,
@@ -6890,6 +6943,128 @@ bool game_set_movement_input(
     return true;
 }
 
+typedef bool (*movement_box_open_fn)(
+    const game_state *game, int actor_index, chum_collision_box box);
+
+static bool world_movement_box_open(
+    const game_state *game, int actor_index, chum_collision_box box)
+{
+    (void)actor_index;
+    return world_box_open(game, box);
+}
+
+static bool movement_position_open(
+    const game_state *game, int actor_index,
+    int position_x, int position_y,
+    movement_box_open_fn box_open)
+{
+    return box_open && box_open(
+        game, actor_index,
+        actor_collision_box(position_x, position_y));
+}
+
+static bool movement_corner_nudge(
+    const game_state *game, int actor_index,
+    int direction_x, int direction_y, int speed,
+    int *position_x, int *position_y,
+    movement_box_open_fn box_open)
+{
+    chum_collision_box current;
+    chum_collision_box proposed;
+    chum_collision_box first_probe;
+    chum_collision_box second_probe;
+    int next_x;
+    int next_y;
+    bool first_blocked;
+    bool second_blocked;
+    if (!game || !position_x || !position_y || !box_open || speed <= 0 ||
+        absolute_int(direction_x) + absolute_int(direction_y) != 1)
+        return false;
+    current = actor_collision_box(*position_x, *position_y);
+    proposed = actor_collision_box(
+        *position_x + direction_x * speed,
+        *position_y + direction_y * speed);
+    if (direction_x != 0) {
+        int quarter = (current.bottom - current.top) / 4;
+        first_probe = (chum_collision_box){
+            direction_x > 0 ? current.right : proposed.left,
+            proposed.top,
+            direction_x > 0 ? proposed.right : current.left,
+            proposed.top + quarter
+        };
+        second_probe = (chum_collision_box){
+            first_probe.left,
+            proposed.bottom - quarter,
+            first_probe.right,
+            proposed.bottom
+        };
+    } else {
+        int quarter = (current.right - current.left) / 4;
+        first_probe = (chum_collision_box){
+            proposed.left,
+            direction_y > 0 ? current.bottom : proposed.top,
+            proposed.left + quarter,
+            direction_y > 0 ? proposed.bottom : current.top
+        };
+        second_probe = (chum_collision_box){
+            proposed.right - quarter,
+            first_probe.top,
+            proposed.right,
+            first_probe.bottom
+        };
+    }
+    first_blocked = !box_open(game, actor_index, first_probe);
+    second_blocked = !box_open(game, actor_index, second_probe);
+    if (first_blocked == second_blocked) return false;
+    next_x = *position_x;
+    next_y = *position_y;
+    if (direction_x != 0)
+        next_y += first_blocked ? speed : -speed;
+    else
+        next_x += first_blocked ? speed : -speed;
+    if (!movement_position_open(
+            game, actor_index, next_x, next_y, box_open))
+        return false;
+    *position_x = next_x;
+    *position_y = next_y;
+    return true;
+}
+
+static bool resolve_movement_axis(
+    const game_state *game, int actor_index,
+    int direction_x, int direction_y, int speed,
+    bool allow_corner_nudge,
+    int *position_x, int *position_y,
+    movement_box_open_fn box_open)
+{
+    int next_x;
+    int next_y;
+    int half_speed;
+    if (!game || !position_x || !position_y || !box_open || speed <= 0 ||
+        absolute_int(direction_x) + absolute_int(direction_y) != 1)
+        return false;
+    next_x = *position_x + direction_x * speed;
+    next_y = *position_y + direction_y * speed;
+    if (movement_position_open(
+            game, actor_index, next_x, next_y, box_open)) {
+        *position_x = next_x;
+        *position_y = next_y;
+        return true;
+    }
+    half_speed = speed / 2;
+    next_x = *position_x + direction_x * half_speed;
+    next_y = *position_y + direction_y * half_speed;
+    if (half_speed > 0 && movement_position_open(
+            game, actor_index, next_x, next_y, box_open)) {
+        *position_x = next_x;
+        *position_y = next_y;
+        return true;
+    }
+    return allow_corner_nudge && movement_corner_nudge(
+        game, actor_index, direction_x, direction_y, speed,
+        position_x, position_y, box_open);
+}
+
 static void update_world_movement(game_state *game)
 {
     int intent_x;
@@ -6910,13 +7085,18 @@ static void update_world_movement(game_state *game)
             CHUM_WORLD_DIAGONAL_SPEED : CHUM_WORLD_MOVE_SPEED;
     position_x = game_player_world_position_x(game);
     position_y = game_player_world_position_y(game);
-    candidate_x = position_x + intent_x * speed;
+    candidate_x = position_x;
     candidate_y = position_y;
-    if (!world_footprint_open(game, candidate_x, candidate_y))
-        candidate_x = position_x;
-    candidate_y = position_y + intent_y * speed;
-    if (!world_footprint_open(game, candidate_x, candidate_y))
-        candidate_y = position_y;
+    if (intent_x != 0)
+        (void)resolve_movement_axis(
+            game, -1, intent_x, 0, speed,
+            intent_y == 0, &candidate_x, &candidate_y,
+            world_movement_box_open);
+    if (intent_y != 0)
+        (void)resolve_movement_axis(
+            game, -1, 0, intent_y, speed,
+            intent_x == 0, &candidate_x, &candidate_y,
+            world_movement_box_open);
     if (candidate_x == position_x && candidate_y == position_y)
         return;
     next_x = world_cell_for_position(candidate_x);
@@ -6939,39 +7119,49 @@ static void update_world_movement(game_state *game)
     game->walk_ticks = 2u;
 }
 
-static bool encounter_footprint_open(
+static bool encounter_box_open(
     const game_state *game, int crew_index,
-    int position_x, int position_y)
+    chum_collision_box box)
 {
-    int first_x = world_cell_for_position(
-        position_x - CHUM_WORLD_FOOTPRINT_HALF_WIDTH);
-    int last_x = world_cell_for_position(
-        position_x + CHUM_WORLD_FOOTPRINT_HALF_WIDTH - 1);
-    int first_y = world_cell_for_position(
-        position_y - CHUM_WORLD_FOOTPRINT_HALF_HEIGHT);
-    int last_y = world_cell_for_position(
-        position_y + CHUM_WORLD_FOOTPRINT_HALF_HEIGHT - 1);
+    int first_x = world_cell_for_position(box.left);
+    int last_x = world_cell_for_position(box.right - 1);
+    int first_y = world_cell_for_position(box.top);
+    int last_y = world_cell_for_position(box.bottom - 1);
     int index;
     int x;
     int y;
     (void)crew_index;
+    if (!game || box.left >= box.right || box.top >= box.bottom)
+        return false;
     for (y = first_y; y <= last_y; ++y)
         for (x = first_x; x <= last_x; ++x)
             if (!battle_tile_open(game, x, y))
                 return false;
     for (index = 0; index < game->enemy_count; ++index) {
+        chum_collision_box enemy_box;
         if (!enemy_active(&game->enemies[index])) continue;
-        if (absolute_int(
-                position_x -
-                game_enemy_encounter_position_x(game, index)) <
-                CHUM_WORLD_FOOTPRINT_HALF_WIDTH * 2 &&
-            absolute_int(
-                position_y -
-                game_enemy_encounter_position_y(game, index)) <
-                CHUM_WORLD_FOOTPRINT_HALF_HEIGHT * 2)
+        enemy_box = actor_collision_box(
+            game_enemy_encounter_position_x(game, index),
+            game_enemy_encounter_position_y(game, index));
+        if (collision_boxes_intersect(box, enemy_box))
             return false;
     }
     return true;
+}
+
+static bool encounter_footprint_open(
+    const game_state *game, int crew_index,
+    int position_x, int position_y)
+{
+    return encounter_box_open(
+        game, crew_index,
+        actor_collision_box(position_x, position_y));
+}
+
+static bool encounter_movement_box_open(
+    const game_state *game, int crew_index, chum_collision_box box)
+{
+    return encounter_box_open(game, crew_index, box);
 }
 
 static void update_encounter_movement(game_state *game)
@@ -7006,15 +7196,18 @@ static void update_encounter_movement(game_state *game)
         game_crew_encounter_position_x(game, game->active_crew);
     position_y =
         game_crew_encounter_position_y(game, game->active_crew);
-    candidate_x = position_x + intent_x * speed;
+    candidate_x = position_x;
     candidate_y = position_y;
-    if (!encounter_footprint_open(
-            game, game->active_crew, candidate_x, candidate_y))
-        candidate_x = position_x;
-    candidate_y = position_y + intent_y * speed;
-    if (!encounter_footprint_open(
-            game, game->active_crew, candidate_x, candidate_y))
-        candidate_y = position_y;
+    if (intent_x != 0)
+        (void)resolve_movement_axis(
+            game, game->active_crew, intent_x, 0, speed,
+            intent_y == 0, &candidate_x, &candidate_y,
+            encounter_movement_box_open);
+    if (intent_y != 0)
+        (void)resolve_movement_axis(
+            game, game->active_crew, 0, intent_y, speed,
+            intent_x == 0, &candidate_x, &candidate_y,
+            encounter_movement_box_open);
     if (candidate_x == position_x && candidate_y == position_y)
         return;
     next_x = world_cell_for_position(candidate_x);
@@ -20025,6 +20218,54 @@ bool game_physical_movement_selftest(
             "footprint collision did not slide along the open axis");
     result.footprint_checks++;
 
+    setup_physical_movement_fixture(&first, 2, 3);
+    first.player_offset_x = 448;
+    start_x = game_player_world_position_x(&first);
+    start_y = game_player_world_position_y(&first);
+    (void)game_set_movement_input(&first, 1, 0, true);
+    game_update(&first);
+    (void)game_set_movement_input(&first, 1, 0, false);
+    if (game_player_world_position_x(&first) - start_x !=
+            CHUM_WORLD_MOVE_SPEED / 2 ||
+        game_player_world_position_y(&first) != start_y)
+        return fail_test(
+            error, error_size,
+            "blocked full step did not use the half-step fallback");
+    result.footprint_checks++;
+
+    setup_physical_movement_fixture(&first, 2, 3);
+    first.player_offset_x = 704;
+    first.player_offset_y = 964;
+    start_x = game_player_world_position_x(&first);
+    start_y = game_player_world_position_y(&first);
+    (void)game_set_movement_input(&first, 1, 0, true);
+    game_update(&first);
+    (void)game_set_movement_input(&first, 1, 0, false);
+    if (game_player_world_position_x(&first) != start_x ||
+        game_player_world_position_y(&first) - start_y !=
+            CHUM_WORLD_MOVE_SPEED)
+        return fail_test(
+            error, error_size,
+            "single-direction corner probe did not nudge around the wall");
+    result.footprint_checks++;
+
+    setup_physical_movement_fixture(&first, 3, 1);
+    start_x =
+        4 * CHUM_WORLD_POSITION_SCALE +
+        CHUM_WORLD_POSITION_SCALE / 2 -
+        CHUM_WORLD_FOOTPRINT_HALF_WIDTH * 2;
+    start_y =
+        CHUM_WORLD_POSITION_SCALE +
+        CHUM_WORLD_POSITION_SCALE / 2 +
+        CHUM_WORLD_CONTACT_FOOT_OFFSET_Y -
+        CHUM_WORLD_ACTOR_FOOT_OFFSET_Y;
+    if (!world_footprint_open(&first, start_x, start_y) ||
+        world_footprint_open(&first, start_x + 1, start_y))
+        return fail_test(
+            error, error_size,
+            "world contact did not expose the shared feet-box boundary");
+    result.footprint_checks++;
+
     setup_physical_movement_fixture(&first, 10, 5);
     setup_physical_movement_fixture(&second, 10, 5);
     (void)game_set_movement_input(&first, 1, 0, true);
@@ -20087,7 +20328,7 @@ bool game_physical_movement_selftest(
         result.held_input_checks != 5 ||
         result.opposite_input_checks != 2 ||
         result.facing_checks != 3 ||
-        result.footprint_checks != 2 ||
+        result.footprint_checks != 5 ||
         result.cell_entry_checks != 1 ||
         result.deterministic_pairs != 1 ||
         result.canonical_roundtrips != 2)
@@ -20265,6 +20506,35 @@ bool game_same_world_encounter_selftest(
         return fail_test(
             error, error_size,
             "encounter footprint crossed authored solid terrain");
+    result.footprint_checks++;
+
+    if (!setup_same_world_encounter_fixture(
+            &first, 10, 5, GAME_PLAYER_RIGHT))
+        return fail_test(
+            error, error_size,
+            "encounter corner-nudge fixture did not start");
+    active = first.active_crew;
+    first.enemy_count = 0;
+    set_crew_encounter_cell(&first, active, 2, 3, false);
+    first.encounter_crew_offset_x[active] = 704;
+    first.encounter_crew_offset_y[active] = 964;
+    sync_player_to_active_encounter(&first);
+    start_x = game_crew_encounter_position_x(&first, active);
+    start_y = game_crew_encounter_position_y(&first, active);
+    if (!encounter_footprint_open(
+            &first, active, start_x, start_y) ||
+        !game_set_movement_input(&first, 1, 0, true))
+        return fail_test(
+            error, error_size,
+            "encounter corner-nudge fixture was not open");
+    game_update(&first);
+    (void)game_set_movement_input(&first, 1, 0, false);
+    if (game_crew_encounter_position_x(&first, active) != start_x ||
+        game_crew_encounter_position_y(&first, active) - start_y !=
+            CHUM_WORLD_MOVE_SPEED)
+        return fail_test(
+            error, error_size,
+            "encounter movement did not share the corner nudge fallback");
     result.footprint_checks++;
 
     if (!setup_same_world_encounter_fixture(
@@ -20494,7 +20764,7 @@ bool game_same_world_encounter_selftest(
         result.rows != GAME_WORLD_ROWS ||
         result.origin_checks != 2 ||
         result.held_input_checks != 2 ||
-        result.footprint_checks != 1 ||
+        result.footprint_checks != 2 ||
         result.world_semantic_checks != 8 ||
         result.interpolation_checks != 2 ||
         result.retreat_checks != 2 ||

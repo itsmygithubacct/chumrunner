@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path, PurePosixPath
 import re
 import sys
@@ -230,13 +231,32 @@ def check_assertions(document: object, record: dict[str, Any]) -> None:
             fail(f"{label} length assertion failed: {'.'.join(assertion['path'])}")
 
 
+def source_dependency_path(root: Path, value: str) -> Path:
+    roots = {
+        "third_party/kilix-game-kit": "KILIX_GAME_KIT_DIR",
+        "third_party/kilix-top-down-engine": "KILIX_TOP_DOWN_DIR",
+        "third_party/kilix-world": "KILIX_WORLD_DIR",
+        "third_party/kilix-assets": "KILIX_ASSETS_DIR",
+        "third_party/kilix-ui": "KILIX_UI_DIR",
+        "third_party/kilix-story": "KILIX_STORY_DIR",
+    }
+    if root.resolve() == Path.cwd().resolve():
+        for prefix, variable in roots.items():
+            if value == prefix or value.startswith(prefix + "/"):
+                configured = os.environ.get(variable)
+                if configured:
+                    suffix = value[len(prefix):].lstrip("/")
+                    return Path(configured) / suffix
+    return root / value
+
+
 def check_source(root: Path, policy: dict[str, Any]) -> dict[str, int]:
     files = collect_source_files(root, policy["scan_roots"])
     for path in files:
         relative = PurePosixPath(path.relative_to(root).as_posix())
         scan_blob(relative, path.read_bytes(), policy["forbidden"])
     for license_entry in policy["licenses"]:
-        path = root / license_entry["source_path"]
+        path = source_dependency_path(root, license_entry["source_path"])
         if not path.is_file() or path.is_symlink():
             fail(f"license source is missing: {license_entry['source_path']}")
         try:

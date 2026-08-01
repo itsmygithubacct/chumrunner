@@ -42,6 +42,9 @@ cell in the authored defeated pose instead of disappearing.
 
 ## Accessibility behavior
 
+The compact numeric banner is anchored above its target (or source when there
+is no target), converted through the scrolling camera, and clamped to the
+playfield edge. It no longer occupies a fixed panel over unrelated action.
 Reduced-motion mode removes animated pulses and spell beams. Reduced-flash mode
 removes screen shake. Both modes retain the static marker, numeric
 banner, explicit outcome word, message text, and semantic audio route.

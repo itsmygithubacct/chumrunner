@@ -57,6 +57,7 @@
     "checks": 4
   },
   "visual_contract": {
+    "target_anchored_banner": true,
     "semantic_markers": [
       {
         "kind": "spell",

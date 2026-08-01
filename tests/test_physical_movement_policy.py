@@ -79,8 +79,8 @@ class PhysicalMovementPolicyTests(unittest.TestCase):
                 "update_hz": 30,
                 "cardinal_speed": 512,
                 "diagonal_speed": 362,
-                "rule_checks": 10,
-                "replay_checks": 19,
+                "rule_checks": 13,
+                "replay_checks": 22,
                 "archive_support": 2,
             },
         )
@@ -96,11 +96,11 @@ class PhysicalMovementPolicyTests(unittest.TestCase):
 
     def test_rejects_collision_footprint_removal(self) -> None:
         changed = self.game_source.replace(
-            "position_x - CHUM_WORLD_FOOTPRINT_HALF_WIDTH",
-            "position_x",
+            "foot_y - CHUM_WORLD_FOOTPRINT_HEIGHT",
+            "foot_y",
         )
         with self.assertRaisesRegex(
-            ValueError, "feet-based collision evidence is missing"
+            ValueError, "feet-based collision box evidence is missing"
         ):
             self.validate(game_source=changed)
 

@@ -86,8 +86,8 @@ class PhysicalActorPolicyTests(unittest.TestCase):
 
     def test_rejects_runtime_hostile_row_regression(self) -> None:
         changed = self.inputs["render_source"].replace(
-            "int visual_row = archetype ? (int)archetype->ai : 0;",
-            "int visual_row = archetype ? archetype->visual_row : 0;",
+            "visual_row = archetype ? (int)archetype->ai : 0;",
+            "visual_row = archetype ? archetype->visual_row : 0;",
             1,
         )
         with self.assertRaisesRegex(

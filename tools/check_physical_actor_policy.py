@@ -187,29 +187,29 @@ EXPECTED_RUNTIME = {
 }
 EXPECTED_CAPTURES = [
     {"id": "physical-direction-down", "size": [960, 540],
-     "crc32": "c1dee894"},
+     "crc32": "63d3a180"},
     {"id": "physical-direction-left", "size": [960, 540],
-     "crc32": "8bd4f899"},
+     "crc32": "70102b58"},
     {"id": "physical-direction-right", "size": [960, 540],
-     "crc32": "c41464ed"},
+     "crc32": "26e744b4"},
     {"id": "physical-direction-up", "size": [960, 540],
-     "crc32": "32664a42"},
+     "crc32": "1bbb4755"},
     {"id": "physical-runners-a", "size": [960, 540],
-     "crc32": "85eeed1a"},
+     "crc32": "1ffbb336"},
     {"id": "physical-runners-b", "size": [960, 540],
-     "crc32": "81d1ec47"},
+     "crc32": "416e970f"},
     {"id": "physical-runners-c", "size": [960, 540],
-     "crc32": "9cfa1038"},
+     "crc32": "3b36066e"},
     {"id": "physical-runners-d", "size": [960, 540],
-     "crc32": "7a1590de"},
+     "crc32": "d1369d4d"},
     {"id": "physical-hostiles-a", "size": [960, 540],
-     "crc32": "cc7deca2"},
+     "crc32": "8f7e8d74"},
     {"id": "physical-hostiles-b", "size": [960, 540],
-     "crc32": "48483d17"},
+     "crc32": "082e7bce"},
     {"id": "physical-hostiles-c", "size": [960, 540],
-     "crc32": "31788e7e"},
+     "crc32": "97fa3a9a"},
     {"id": "physical-hostiles-d", "size": [960, 540],
-     "crc32": "e1de7a14"},
+     "crc32": "7affbd4f"},
     {"id": "physical-mara", "size": [960, 540],
      "crc32": "79d923ba"},
 ]
@@ -230,10 +230,10 @@ EXPECTED_ACCEPTANCE = {
 EXPECTED_OUTPUT = (
     "PASS physical-actors runners=10 principal=1 hostiles=12 "
     "directions=4 states=9 renders=13 "
-    "down=c1dee894 left=8bd4f899 right=c41464ed up=32664a42 "
-    "runner-a=85eeed1a runner-b=81d1ec47 runner-c=9cfa1038 "
-    "runner-d=7a1590de hostile-a=cc7deca2 hostile-b=48483d17 "
-    "hostile-c=31788e7e hostile-d=e1de7a14 mara=79d923ba\n"
+    "down=63d3a180 left=70102b58 right=26e744b4 up=1bbb4755 "
+    "runner-a=1ffbb336 runner-b=416e970f runner-c=3b36066e "
+    "runner-d=d1369d4d hostile-a=8f7e8d74 hostile-b=082e7bce "
+    "hostile-c=97fa3a9a hostile-d=7affbd4f mara=79d923ba\n"
 )
 
 
@@ -576,32 +576,61 @@ def validate(
     )
     require_tokens(
         tactical_body,
+        ("draw_tactical_world_depth_layer(",),
+        "same-scale tactical actor mapping",
+    )
+    depth_body = function_body(
+        render_source, "static void draw_tactical_world_depth_layer("
+    )
+    require_tokens(
+        depth_body,
+        (
+            "draw_tactical_crew_actor(",
+            "draw_tactical_enemy_actor(",
+        ),
+        "same-scale tactical actor mapping",
+    )
+    tactical_crew_body = function_body(
+        render_source, "static void draw_tactical_crew_actor("
+    )
+    require_tokens(
+        tactical_crew_body,
         (
             "runner_id = crew_runner_identity(game, index);",
             "encounter_crew_direction(game, index)",
             "encounter_crew_state(game, index, down, hurt)",
             "WORLD_ACTOR_WIDTH, WORLD_ACTOR_HEIGHT",
-            "int visual_row = archetype ? (int)archetype->ai : 0;",
+        ),
+        "same-scale tactical actor mapping",
+    )
+    tactical_enemy_body = function_body(
+        render_source, "static void draw_tactical_enemy_actor("
+    )
+    require_tokens(
+        tactical_enemy_body,
+        (
+            "visual_row = archetype ? (int)archetype->ai : 0;",
             "hostile_cell(",
             "encounter_enemy_direction(game, index)",
             "encounter_enemy_state(",
+            "WORLD_ACTOR_WIDTH, WORLD_ACTOR_HEIGHT",
         ),
         "same-scale tactical actor mapping",
     )
 
     macro_tokens = (
-        ("ACTOR_DIRECTION_DOWN", "c1dee894"),
-        ("ACTOR_DIRECTION_LEFT", "8bd4f899"),
-        ("ACTOR_DIRECTION_RIGHT", "c41464ed"),
-        ("ACTOR_DIRECTION_UP", "32664a42"),
-        ("RUNNER_CATALOG_A", "85eeed1a"),
-        ("RUNNER_CATALOG_B", "81d1ec47"),
-        ("RUNNER_CATALOG_C", "9cfa1038"),
-        ("RUNNER_CATALOG_D", "7a1590de"),
-        ("HOSTILE_CATALOG_A", "cc7deca2"),
-        ("HOSTILE_CATALOG_B", "48483d17"),
-        ("HOSTILE_CATALOG_C", "31788e7e"),
-        ("HOSTILE_CATALOG_D", "e1de7a14"),
+        ("ACTOR_DIRECTION_DOWN", "63d3a180"),
+        ("ACTOR_DIRECTION_LEFT", "70102b58"),
+        ("ACTOR_DIRECTION_RIGHT", "26e744b4"),
+        ("ACTOR_DIRECTION_UP", "1bbb4755"),
+        ("RUNNER_CATALOG_A", "1ffbb336"),
+        ("RUNNER_CATALOG_B", "416e970f"),
+        ("RUNNER_CATALOG_C", "3b36066e"),
+        ("RUNNER_CATALOG_D", "d1369d4d"),
+        ("HOSTILE_CATALOG_A", "8f7e8d74"),
+        ("HOSTILE_CATALOG_B", "082e7bce"),
+        ("HOSTILE_CATALOG_C", "97fa3a9a"),
+        ("HOSTILE_CATALOG_D", "7affbd4f"),
         ("MARA_ACTOR", "79d923ba"),
     )
     require_tokens(

@@ -83,8 +83,8 @@ processes and writes eight deterministic captures:
 | `identity-spell-service` | 960×540 | `e0e020a4` |
 | `identity-program-service` | 960×540 | `6a32c16a` |
 | `identity-runner-service` | 640×400 | `e6148bc7` |
-| `identity-matrix-programs` | 960×540 | `8910b258` |
-| `identity-encounter-effects` | 960×540 | `a5cd1eb8` |
+| `identity-matrix-programs` | 960×540 | `d2f3c874` |
+| `identity-encounter-effects` | 960×540 | `71e9d098` |
 | `identity-cinematic-speaker` | 960×540 | `4d2772cf` |
 
 `packaging/identity-object-art-policy.json` also locks both atlas digests,

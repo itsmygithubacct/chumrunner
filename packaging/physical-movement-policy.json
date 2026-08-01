@@ -10,9 +10,11 @@
     "diagonal_speed": 362
   },
   "footprint": {
-    "half_width": 640,
-    "half_height": 384,
-    "collision_basis": "authored-walkability"
+    "half_width": 1344,
+    "height": 1024,
+    "actor_foot_offset_y": 1408,
+    "contact_foot_offset_y": 1792,
+    "collision_basis": "authored-walkability-and-solid-contacts"
   },
   "rules": {
     "held_press_release": true,
@@ -21,6 +23,9 @@
     "diagonal_speed_normalized": true,
     "axis_separated_collision": true,
     "feet_based_footprint": true,
+    "proposed_position_collision": true,
+    "full_half_corner_fallbacks": true,
+    "solid_world_contacts": true,
     "cell_entry_semantics_preserved": true,
     "input_intent_transient": true,
     "subcell_position_persistent": true,
@@ -36,7 +41,7 @@
     "held_input_checks": 5,
     "opposite_input_checks": 2,
     "facing_checks": 3,
-    "footprint_checks": 2,
+    "footprint_checks": 5,
     "cell_entry_checks": 1,
     "deterministic_pairs": 1,
     "canonical_roundtrips": 2,

@@ -38,10 +38,15 @@ RULE_KEYS = {
     "live_held_movement",
     "action_point_cell_crossings",
     "feet_based_collision",
+    "proposed_position_collision",
+    "full_half_corner_fallbacks",
     "authored_tile_semantics",
     "actor_scale_interpolation",
     "camera_uses_active_actor_position",
     "foreground_occlusion_preserved",
+    "ground_y_sorted_depth",
+    "stable_depth_ties",
+    "target_anchored_tactical_prompts",
     "bespoke_landmarks_preserved",
     "ambient_residents_preserved",
     "retreat_requires_authored_exit",
@@ -94,7 +99,7 @@ EXPECTED_RESTORE = {
 EXPECTED_REPLAY = {
     "origin_checks": 2,
     "held_input_checks": 2,
-    "footprint_checks": 1,
+    "footprint_checks": 2,
     "world_semantic_checks": 8,
     "interpolation_checks": 2,
     "retreat_checks": 2,
@@ -114,7 +119,7 @@ EXPECTED_ACCEPTANCE = {
 }
 EXPECTED_OUTPUT = (
     "PASS same-world-encounter hz=30 grid=20x16 "
-    "origin=2 held=2 footprint=1 semantics=8 "
+    "origin=2 held=2 footprint=2 semantics=8 "
     "interpolation=2 retreats=2 continuity=2 migrations=1 "
     "deterministic=1 roundtrips=2 keyboard=1 controller=2\n"
 )
@@ -271,14 +276,15 @@ def validate(
         movement_body,
         (
             "CHUM_WORLD_DIAGONAL_SPEED : CHUM_WORLD_MOVE_SPEED",
-            "encounter_footprint_open(",
+            "resolve_movement_axis(",
+            "encounter_movement_box_open",
             "sync_player_to_active_encounter(game);",
             "encounter_retreat_cell(game, next_x, next_y)",
             "spend_action_points(game, 1);",
         ),
         "actor-scale encounter movement",
     )
-    if movement_body.count("encounter_footprint_open(") != 2:
+    if movement_body.count("resolve_movement_axis(") != 2:
         fail("encounter movement must resolve both collision axes")
     back_body = function_body(game_source, "game_event game_back(")
     require_tokens(
@@ -299,6 +305,9 @@ def validate(
             "result.columns = CHUM_ENCOUNTER_COLUMNS;",
             "result.world_semantic_checks += 6;",
             "result.interpolation_checks++;",
+            "encounter corner-nudge fixture did not start",
+            "encounter movement did not share the corner nudge fallback",
+            "result.footprint_checks != 2",
             "game_back(&first)",
             "GAME_V16_VERSION",
             "memcmp(first_payload, second_payload, GAME_SAVE_BYTES)",
@@ -334,9 +343,13 @@ def validate(
             "draw_encounter_retreat_routes(",
             "crew_encounter_center_x(",
             "enemy_encounter_center_x(",
-            "draw_null_market_landmark_layer(",
+            "collect_null_market_depth_items(",
             "draw_null_market_resident(",
-            "draw_null_market_foreground_layer(",
+            "draw_tactical_world_depth_layer(",
+            "world_depth_item_before(",
+            "stable_key",
+            "draw_target_anchored_tag(",
+            '"HIT %d%% D%d-%d AP%d"',
             "configure_scrolling_world_view(",
         ),
         "same-world encounter rendering",
@@ -375,6 +388,10 @@ def validate(
             "safehouse canopy",
             "courier spine",
             "ferry arcade",
+            "ground-contact-Y depth queue",
+            "single-direction corner nudge",
+            "target-anchored tag",
+            "off-playfield message strip",
             "make test-same-world-encounters",
             "./chumrunner --same-world-encounter-test",
             "packaged executable",

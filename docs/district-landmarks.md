@@ -51,11 +51,13 @@ removing the resident or changing the scene when reduced motion is enabled.
 
 ## Runtime composition
 
-`draw_native_area_landmark_layer` draws signatures, route landmarks,
-residents, and story clusters in the real scrolling-world environment before
-actors. `draw_native_area_landmark_foreground_layer` restores depth for nearby
-resident and railing pixels after actors. Both exploration and same-world
-encounters use the same coordinates and the same atlas cells.
+`collect_native_area_depth_items` places every signature, route landmark,
+resident, and story cluster in the real scrolling world's shared depth queue.
+`draw_scrolling_world_depth_layer` sorts those cells together with props,
+contacts, and actors by integer ground-contact Y, then by explicit kind and
+authored identity keys. A runner behind any tall authored cell is therefore
+occluded; a runner in front is not. Exploration and same-world encounters use
+the same coordinates, atlas cells, and stable ordering contract.
 
 Existing procedural materials and semantic fixtures remain available as
 fallbacks. The native landmark layer adds authored identity without replacing

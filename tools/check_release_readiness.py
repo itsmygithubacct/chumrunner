@@ -55,7 +55,7 @@ EXPECTED_COMMANDS = [
             "checks=0000003f",
             "updates=36000",
             "seconds=1200",
-            "hash=a2d65ebc",
+            "hash=62636da9",
         ],
     ),
 ]
@@ -65,15 +65,15 @@ EXPECTED_READINESS = {
     "updates": 36000,
     "simulated_seconds": 1200,
     "checks": "0000003f",
-    "world_updates": 5075,
-    "encounter_updates": 30925,
+    "world_updates": 571,
+    "encounter_updates": 35429,
     "matrix_updates": 0,
     "other_updates": 0,
-    "mode_transitions": 171,
+    "mode_transitions": 15,
     "save_roundtrips": 4,
     "durable_saves": 2,
     "log_records": 4,
-    "crc32": "a2d65ebc",
+    "crc32": "62636da9",
 }
 
 LOG_PATTERN = re.compile(
@@ -217,7 +217,7 @@ def validate(
             "#define CHUM_RELEASE_QUICK_UPDATES UINT32_C(36000)",
             "#define CHUM_RELEASE_SAVE_VERSION UINT32_C(17)",
             "#define CHUM_RELEASE_QUICK_EXPECTED_CRC "
-            "UINT32_C(0xa2d65ebc)",
+            "UINT32_C(0x62636da9)",
             "typedef struct chum_runtime_log",
             "typedef struct chum_release_readiness_report",
         ],
@@ -344,7 +344,7 @@ def validate(
             "uninstall",
             "SIGTERM",
             "36,000",
-            "`a2d65ebc`",
+            "`62636da9`",
         ],
         "release checklist",
     )
@@ -377,6 +377,12 @@ def validate(
 
 
 def load_inputs(root: Path) -> dict[str, object]:
+    game_kit = Path(
+        os.environ.get(
+            "KILIX_GAME_KIT_DIR",
+            str(root / "third_party/kilix-game-kit"),
+        )
+    )
     return {
         "release_header": (root / "src/release.h").read_text(encoding="utf-8"),
         "release_source": (root / "src/release.c").read_text(encoding="utf-8"),
@@ -384,9 +390,7 @@ def load_inputs(root: Path) -> dict[str, object]:
         "audio_source": (root / "src/audio.c").read_text(encoding="utf-8"),
         "game_source": (root / "src/game.c").read_text(encoding="utf-8"),
         "state_source": (
-            root
-            / "third_party/kilix-game-kit/third_party/kilix-state"
-            / "src/kilix_state.c"
+            game_kit / "third_party/kilix-state/src/kilix_state.c"
         ).read_text(encoding="utf-8"),
         "makefile": (root / "Makefile").read_text(encoding="utf-8"),
         "readme": (root / "README.md").read_text(encoding="utf-8"),
