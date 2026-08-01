@@ -86,6 +86,13 @@
 #define CHUM_STANDARD_ATTACK_TICKS 12
 #define CHUM_FEEDBACK_LATENCY_TICKS 2
 #define CHUM_MELEE_BASE_DAMAGE 5
+#define CHUM_AMBUSH_DAMAGE_NUMERATOR 5
+#define CHUM_AMBUSH_DAMAGE_DENOMINATOR 2
+#define CHUM_WAKE_NOISE_DIVISOR 4
+#define CHUM_ATTACK_NO_WEAPON_NOISE 8
+#define CHUM_PANIC_DAMAGE_DIVISOR 4
+#define CHUM_KILLZONE_DEFEAT_THRESHOLD 2
+#define CHUM_KILLZONE_RADIUS 1
 #define CHUM_ENEMY_ATTACK_TICKS 12
 #define CHUM_SPECIAL_FEEDBACK_TICKS 18
 #define CHUM_MATRIX_COLUMNS 7
@@ -123,11 +130,12 @@
 #define GAME_EXPECTED_HOSTILE_CATALOG_C_CRC UINT32_C(0x31788e7e)
 #define GAME_EXPECTED_HOSTILE_CATALOG_D_CRC UINT32_C(0xe1de7a14)
 #define GAME_EXPECTED_MARA_ACTOR_CRC UINT32_C(0x79d923ba)
-#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x2b8b1a1e)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0x7ba894a4)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0xfe877fef)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC UINT32_C(0x271f7649)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0x74bd4dd6)
+#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x39f48047)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0x69d70efd)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0x4f2f4c4f)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC UINT32_C(0x36980912)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0xfd0c54f2)
+#define GAME_EXPECTED_ENCOUNTER_AWARENESS_CRC UINT32_C(0x18ad78bb)
 #define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0x39b09034)
 #define GAME_EXPECTED_WORLD_AMBIENT_RENDER_CRC UINT32_C(0x41e77cd1)
 #define GAME_EXPECTED_WORLD_OCCLUSION_RENDER_CRC UINT32_C(0x6b476bc7)
@@ -1660,6 +1668,17 @@ typedef struct chum_combat_cadence_report {
     int canonical_roundtrips;
 } chum_combat_cadence_report;
 
+typedef struct chum_encounter_awareness_report {
+    uint32_t replay_hash;
+    int ambush_checks;
+    int preview_checks;
+    int wake_checks;
+    int panic_checks;
+    int killzone_checks;
+    int deterministic_replays;
+    int canonical_roundtrips;
+} chum_encounter_awareness_report;
+
 typedef struct chum_physical_movement_report {
     int update_hz;
     int cardinal_speed;
@@ -2306,6 +2325,9 @@ bool game_combat_choice_selftest(
 bool game_combat_cadence_selftest(
     char *error, size_t error_size,
     chum_combat_cadence_report *report);
+bool game_encounter_awareness_selftest(
+    char *error, size_t error_size,
+    chum_encounter_awareness_report *report);
 bool game_physical_movement_selftest(
     char *error, size_t error_size,
     chum_physical_movement_report *report);

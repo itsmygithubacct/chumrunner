@@ -2852,7 +2852,7 @@ static bool battle_enemy_occupied(
     if (!game) return false;
     for (index = 0; index < game->enemy_count; ++index)
         if (index != ignored_enemy &&
-            enemy_active(&game->enemies[index]) &&
+            game->enemies[index].hp > 0 &&
             game->enemies[index].x == x &&
             game->enemies[index].y == y)
             return true;
@@ -2892,6 +2892,25 @@ static bool battle_los(const game_state *game, int x0, int y0, int x1, int y1)
 static int battle_distance(int x0, int y0, int x1, int y1)
 {
     return absolute_int(x1 - x0) + absolute_int(y1 - y0);
+}
+
+static bool battle_cell_killzone(
+    const game_state *game, int x, int y)
+{
+    int defeated = 0;
+    int index;
+    if (!game) return false;
+    for (index = 0; index < game->enemy_count; ++index) {
+        const chum_enemy *enemy = &game->enemies[index];
+        if (enemy->hp != 0 || enemy->surrendered ||
+            battle_distance(x, y, enemy->x, enemy->y) >
+                CHUM_KILLZONE_RADIUS)
+            continue;
+        defeated++;
+        if (defeated >= CHUM_KILLZONE_DEFEAT_THRESHOLD)
+            return true;
+    }
+    return false;
 }
 
 static void set_crew_encounter_cell(
@@ -3222,6 +3241,60 @@ static bool damage_enemy(game_state *game, int enemy_index, int raw_damage,
     return false;
 }
 
+static void wake_hostiles_near(
+    game_state *game, int target_x, int target_y, int noise)
+{
+    int radius = maximum_int(1, noise / CHUM_WAKE_NOISE_DIVISOR);
+    int index;
+    if (!game) return;
+    for (index = 0; index < game->enemy_count; ++index) {
+        chum_enemy *enemy = &game->enemies[index];
+        if (enemy_active(enemy) &&
+            battle_distance(
+                target_x, target_y, enemy->x, enemy->y) <= radius)
+            enemy->alert = 1;
+    }
+}
+
+static bool damage_enemy_from_crew(
+    game_state *game, int enemy_index, int raw_damage,
+    bool armor_piercing)
+{
+    bool unaware;
+    bool ended;
+    if (!game || enemy_index < 0 || enemy_index >= game->enemy_count ||
+        !enemy_active(&game->enemies[enemy_index]))
+        return false;
+    unaware = game->enemies[enemy_index].alert == 0;
+    if (unaware)
+        raw_damage = raw_damage * CHUM_AMBUSH_DAMAGE_NUMERATOR /
+                     CHUM_AMBUSH_DAMAGE_DENOMINATOR;
+    ended = damage_enemy(
+        game, enemy_index, raw_damage, armor_piercing);
+    if (enemy_index < game->enemy_count &&
+        game->enemies[enemy_index].hp > 0)
+        game->enemies[enemy_index].alert = 1;
+    return ended;
+}
+
+static bool resolve_crew_attack_damage(
+    game_state *game, int enemy_index, int raw_damage,
+    bool armor_piercing, int noise)
+{
+    int target_x;
+    int target_y;
+    bool ended;
+    if (!game || enemy_index < 0 || enemy_index >= game->enemy_count ||
+        !enemy_active(&game->enemies[enemy_index]))
+        return false;
+    target_x = game->enemies[enemy_index].x;
+    target_y = game->enemies[enemy_index].y;
+    ended = damage_enemy_from_crew(
+        game, enemy_index, raw_damage, armor_piercing);
+    wake_hostiles_near(game, target_x, target_y, noise);
+    return ended;
+}
+
 static int nearest_living_crew(const game_state *game, int x, int y)
 {
     int best = -1;
@@ -3288,7 +3361,8 @@ static bool trigger_overwatch(game_state *game, int enemy_index)
             facility_add_noise(game, weapon->noise);
             damage = member_weapon_damage(member) + 3;
             start_impact_feedback(game, index, enemy_index, damage);
-            if (damage_enemy(game, enemy_index, damage, false))
+            if (resolve_crew_attack_damage(
+                    game, enemy_index, damage, false, weapon->noise))
                 return true;
             enemy->status = CHUM_STATUS_SUPPRESSED;
             return false;
@@ -3315,9 +3389,30 @@ static void move_enemy_toward(game_state *game, int enemy_index, int target)
     int tail = 0;
     int goal_x = -1;
     int goal_y = -1;
+    int current_distance;
+    int improving_candidates = 0;
+    int improving_killzones = 0;
     int index;
 
     if (!archetype) return;
+    current_distance = battle_distance(
+        enemy->x, enemy->y, member->battle_x, member->battle_y);
+    for (index = 0; index < 4; ++index) {
+        int next_x = enemy->x + directions[index][0];
+        int next_y = enemy->y + directions[index][1];
+        if (!battle_tile_open(game, next_x, next_y) ||
+            battle_occupied(game, next_x, next_y, -1, enemy_index) ||
+            battle_distance(
+                next_x, next_y,
+                member->battle_x, member->battle_y) >= current_distance)
+            continue;
+        improving_candidates++;
+        if (battle_cell_killzone(game, next_x, next_y))
+            improving_killzones++;
+    }
+    if (improving_candidates > 0 &&
+        improving_candidates == improving_killzones)
+        return;
     queue_x[tail] = enemy->x;
     queue_y[tail] = enemy->y;
     tail++;
@@ -3343,7 +3438,8 @@ static void move_enemy_toward(game_state *game, int enemy_index, int target)
                 next_y < 0 || next_y >= CHUM_ENCOUNTER_ROWS ||
                 visited[next_y][next_x] ||
                 !battle_tile_open(game, next_x, next_y) ||
-                battle_occupied(game, next_x, next_y, -1, enemy_index))
+                battle_occupied(game, next_x, next_y, -1, enemy_index) ||
+                battle_cell_killzone(game, next_x, next_y))
                 continue;
             visited[next_y][next_x] = true;
             previous_x[next_y][next_x] = x;
@@ -3604,7 +3700,8 @@ static bool companion_fire(game_state *game, int crew_index, int enemy_index)
     {
         int damage = member_weapon_damage(member) + 1;
         start_impact_feedback(game, crew_index, enemy_index, damage);
-        (void)damage_enemy(game, enemy_index, damage, false);
+        (void)resolve_crew_attack_damage(
+            game, enemy_index, damage, false, weapon->noise);
     }
     return true;
 }
@@ -3866,6 +3963,20 @@ static void add_reinforcement(game_state *game)
     set_message(game, "Alarm response deploys a signal sentry.");
 }
 
+static int panic_fire_damage(
+    const chum_enemy_archetype *archetype,
+    const chum_enemy *enemy, int raw_damage)
+{
+    int morale;
+    if (!archetype || !enemy || archetype->morale <= 0)
+        return raw_damage;
+    morale = clamp_int(enemy->morale, 0, archetype->morale);
+    raw_damage -=
+        raw_damage * (archetype->morale - morale) /
+        (CHUM_PANIC_DAMAGE_DIVISOR * archetype->morale);
+    return raw_damage;
+}
+
 static void enemy_turn(game_state *game)
 {
     int index;
@@ -3989,11 +4100,12 @@ static void enemy_turn(game_state *game)
             if (distance > 1) {
                 move_enemy_toward(game, index, target);
             } else {
+                int damage = archetype->damage + 1 +
+                    (archetype->tactic == CHUM_ENEMY_PRESSURE ? 1 : 0);
                 enemy->magazine--;
-                damage_crew(
-                    game, index, target,
-                    archetype->damage + 1 +
-                    (archetype->tactic == CHUM_ENEMY_PRESSURE ? 1 : 0));
+                damage = panic_fire_damage(
+                    archetype, enemy, damage);
+                damage_crew(game, index, target, damage);
             }
             if (!crew_alive(game)) {
                 restore_crew_after_failure(game);
@@ -4032,6 +4144,10 @@ static void enemy_turn(game_state *game)
             if (archetype->ai == CHUM_AI_HUNTER &&
                 target == CHUM_ROLE_DECKER)
                 damage += 3;
+            if (archetype->ai == CHUM_AI_ADEPT)
+                damage += 1;
+            damage = panic_fire_damage(
+                archetype, enemy, damage);
             if (archetype->ai == CHUM_AI_CONTROLLER) {
                 int stun = 2;
                 bool down = add_stun(game, target, stun);
@@ -4045,7 +4161,7 @@ static void enemy_turn(game_state *game)
             } else if (archetype->ai == CHUM_AI_ADEPT) {
                 bool down = add_stun(game, target, 1);
                 if (!down)
-                    damage_crew(game, index, target, damage + 1);
+                    damage_crew(game, index, target, damage);
             } else {
                 damage_crew(game, index, target, damage);
                 if (archetype->ai == CHUM_AI_SUPPRESSOR) {
@@ -4291,14 +4407,18 @@ game_event game_spell_cast(game_state *game, int crew_index)
     if (spell->role == CHUM_SPELL_OFFENSIVE) {
         if (!resisted) {
             int target_index = game->target_enemy;
-            bool ended = damage_enemy(
-                game, target_index, spell->potency + rating / 2, true);
+            bool ended = resolve_crew_attack_damage(
+                game, target_index, spell->potency + rating / 2, true,
+                CHUM_ATTACK_NO_WEAPON_NOISE);
             if (ended) return GAME_EVENT_HIT;
             (void)snprintf(
                 game->message, sizeof game->message,
                 "%s pierces armor: force %d beats resistance %d; drain %d.",
                 spell->name, attack, resistance, drain);
         } else {
+            wake_hostiles_near(
+                game, enemy->x, enemy->y,
+                CHUM_ATTACK_NO_WEAPON_NOISE);
             (void)snprintf(
                 game->message, sizeof game->message,
                 "%s is resisted %d/%d; the caster still takes %d Stun.",
@@ -8273,6 +8393,12 @@ bool game_standard_attack_preview(const game_state *game, int crew_index,
         raw_min -= 2;
         raw_max -= 2;
     }
+    if (target->alert == 0) {
+        raw_min = raw_min * CHUM_AMBUSH_DAMAGE_NUMERATOR /
+                  CHUM_AMBUSH_DAMAGE_DENOMINATOR;
+        raw_max = raw_max * CHUM_AMBUSH_DAMAGE_NUMERATOR /
+                  CHUM_AMBUSH_DAMAGE_DENOMINATOR;
+    }
     modifier = -target->armor -
                (preview->target_in_cover ? 2 : 0) +
                (target->status == CHUM_STATUS_MARKED ? 3 : 0) +
@@ -8534,11 +8660,13 @@ static game_event use_tactical_item(game_state *game)
                     game->enemies[index].x,
                     game->enemies[index].y) > 1)
                 continue;
-            if (damage_enemy(
+            if (damage_enemy_from_crew(
                     game, index, game_content_item(1)->power, true))
                 break;
             game->enemies[index].status = CHUM_STATUS_BURNING;
         }
+        wake_hostiles_near(
+            game, target_x, target_y, CHUM_ATTACK_NO_WEAPON_NOISE);
         if (friendly_hits > 0)
             (void)snprintf(
                 game->message, sizeof game->message,
@@ -8549,11 +8677,16 @@ static game_event use_tactical_item(game_state *game)
                 game,
                 "Frag charge saturates the target zone; blast noise reaches security.");
     } else if (actor->inventory[2] > 0 && game->target_enemy >= 0) {
+        const chum_equipment *weapon =
+            game_content_equipment(actor->weapon_id);
         int target = game->target_enemy;
+        int noise = weapon ?
+            weapon->noise : CHUM_ATTACK_NO_WEAPON_NOISE;
         actor->inventory[2]--;
-        if (damage_enemy(game, target,
-                         member_weapon_damage(actor) +
-                         game_content_item(2)->power, true))
+        if (resolve_crew_attack_damage(
+                game, target,
+                member_weapon_damage(actor) +
+                game_content_item(2)->power, true, noise))
             return GAME_EVENT_HIT;
         set_message(game, "AP magazine punches through hostile armor.");
     } else if (actor->inventory[3] > 0) {
@@ -8831,6 +8964,7 @@ game_event game_tactical_action(game_state *game, chum_action action)
             game_content_equipment(actor->weapon_id);
         int distance = battle_distance(
             actor->battle_x, actor->battle_y, target->x, target->y);
+        int attack_noise = CHUM_ATTACK_NO_WEAPON_NOISE;
         int score;
         clear_special_feedback(game);
         if (action == CHUM_ACTION_MELEE) {
@@ -8862,6 +8996,9 @@ game_event game_tactical_action(game_state *game, chum_action action)
             target->status = CHUM_STATUS_SUPPRESSED;
             start_impact_feedback(
                 game, game->active_crew, game->target_enemy, pressure);
+            wake_hostiles_near(
+                game, target->x, target->y,
+                CHUM_ATTACK_NO_WEAPON_NOISE);
             if (target->morale == 0) {
                 surrender_enemy(game, game->target_enemy);
                 if (game->mode != GAME_MODE_ENCOUNTER)
@@ -8881,6 +9018,7 @@ game_event game_tactical_action(game_state *game, chum_action action)
         if (close_weapon &&
             close_weapon->weapon_role == CHUM_WEAPON_MELEE &&
             actor->weapon_ammo[actor->weapon_id] > 0) {
+            attack_noise = close_weapon->noise;
             actor->weapon_ammo[actor->weapon_id]--;
             facility_add_noise(
                 game, maximum_int(1, close_weapon->noise));
@@ -8891,7 +9029,8 @@ game_event game_tactical_action(game_state *game, chum_action action)
         }
         start_impact_feedback(
             game, game->active_crew, game->target_enemy, damage);
-        if (damage_enemy(game, game->target_enemy, damage, false))
+        if (resolve_crew_attack_damage(
+                game, game->target_enemy, damage, false, attack_noise))
             return GAME_EVENT_MELEE_HIT;
         (void)snprintf(
             game->message, sizeof game->message,
@@ -8950,6 +9089,8 @@ game_event game_tactical_action(game_state *game, chum_action action)
             game->crew[aimed_actor].weapon_id]--;
         facility_add_noise(game, preview.noise);
         if (roll > preview.hit_chance) {
+            wake_hostiles_near(
+                game, target->x, target->y, preview.noise);
             (void)snprintf(
                 game->message, sizeof game->message,
                 "%s misses %s: roll %d exceeds %d%%; noise %d.",
@@ -8967,6 +9108,8 @@ game_event game_tactical_action(game_state *game, chum_action action)
             target->status = CHUM_STATUS_SUPPRESSED;
             start_impact_feedback(
                 game, aimed_actor, aimed_target, pressure);
+            wake_hostiles_near(
+                game, target->x, target->y, preview.noise);
             if (target->morale == 0) {
                 surrender_enemy(game, aimed_target);
                 if (game->mode != GAME_MODE_ENCOUNTER)
@@ -8989,12 +9132,13 @@ game_event game_tactical_action(game_state *game, chum_action action)
                         target->x, target->y,
                         other->x, other->y) > 1)
                     continue;
-                (void)damage_enemy(
+                (void)damage_enemy_from_crew(
                     game, splash, maximum_int(1, damage / 2), false);
             }
         }
         start_impact_feedback(game, aimed_actor, aimed_target, damage);
-        if (damage_enemy(game, aimed_target, damage, false))
+        if (resolve_crew_attack_damage(
+                game, aimed_target, damage, false, preview.noise))
             return GAME_EVENT_HIT;
         (void)snprintf(game->message, sizeof game->message,
                        "%s hits: roll %d/%d, raw %d, armor %d, noise %d.",
@@ -9037,7 +9181,10 @@ game_event game_tactical_action(game_state *game, chum_action action)
                     game_content_equipment(actor->weapon_id)->noise + 3);
                 damage = 11 + derived.firearm_score / 2 +
                          member_cyberware(actor) + actor->loyalty / 3;
-                if (damage_enemy(game, game->target_enemy, damage, true))
+                if (resolve_crew_attack_damage(
+                        game, game->target_enemy, damage, true,
+                        game_content_equipment(
+                            actor->weapon_id)->noise))
                     return GAME_EVENT_HIT;
                 target->status = CHUM_STATUS_MARKED;
                 set_message(
@@ -9050,7 +9197,9 @@ game_event game_tactical_action(game_state *game, chum_action action)
                 facility_add_noise(game, 4);
                 damage = 6 + derived.matrix_score +
                          member_cyberware(actor);
-                if (damage_enemy(game, game->target_enemy, damage, true))
+                if (resolve_crew_attack_damage(
+                        game, game->target_enemy, damage, true,
+                        CHUM_ATTACK_NO_WEAPON_NOISE))
                     return GAME_EVENT_HIT;
                 target->status = CHUM_STATUS_JAMMED;
                 game->enemy_disabled_turns = 1;
@@ -9068,7 +9217,9 @@ game_event game_tactical_action(game_state *game, chum_action action)
                         "Channeling drops the last runner. The crew wakes at the safehouse.");
                     return GAME_EVENT_ATTACK;
                 }
-                if (damage_enemy(game, game->target_enemy, damage, true))
+                if (resolve_crew_attack_damage(
+                        game, game->target_enemy, damage, true,
+                        CHUM_ATTACK_NO_WEAPON_NOISE))
                     return GAME_EVENT_HIT;
                 target->status = CHUM_STATUS_SUPPRESSED;
                 set_message(
@@ -9080,22 +9231,30 @@ game_event game_tactical_action(game_state *game, chum_action action)
             game->trace = minimum_int(100, game->trace + 20);
             facility_add_noise(game, 4);
             damage = 8 + member_cyberware(actor) * 2 + actor->loyalty / 3;
-            if (damage_enemy(game, game->target_enemy, damage, true))
+            if (resolve_crew_attack_damage(
+                    game, game->target_enemy, damage, true,
+                    CHUM_ATTACK_NO_WEAPON_NOISE))
                 return GAME_EVENT_HIT;
             target->status = CHUM_STATUS_JAMMED;
             game->enemy_disabled_turns = 1;
             set_message(game, "Ghost Hack jams the target and spoofs hostile telemetry.");
         } else {
             int index;
+            int target_x = target->x;
+            int target_y = target->y;
             start_cyberware_feedback(game, game->active_crew);
             facility_add_noise(game, 7);
             for (index = 0; index < game->enemy_count; ++index) {
                 if (game->enemies[index].hp <= 0) continue;
-                if (damage_enemy(game, index,
-                                 9 + member_cyberware(actor) +
-                                 actor->loyalty / 3, false))
+                if (damage_enemy_from_crew(
+                        game, index,
+                        9 + member_cyberware(actor) +
+                        actor->loyalty / 3, false))
                     return GAME_EVENT_HIT;
             }
+            wake_hostiles_near(
+                game, target_x, target_y,
+                CHUM_ATTACK_NO_WEAPON_NOISE);
             game->cover = 2;
             set_message(game, "Drone Swarm suppresses the formation and screens the crew.");
         }
@@ -17544,6 +17703,533 @@ bool game_combat_cadence_selftest(
     return true;
 }
 
+static int encounter_awareness_breacher(void)
+{
+    int index;
+    for (index = 0; index < CHUM_ENEMY_ARCHETYPE_COUNT; ++index) {
+        const chum_enemy_archetype *archetype =
+            game_content_enemy(index);
+        if (archetype && archetype->ai == CHUM_AI_BREACHER &&
+            archetype->tactic == CHUM_ENEMY_PRESSURE)
+            return index;
+    }
+    return -1;
+}
+
+static bool encounter_awareness_open_block(
+    const game_state *game, int *block_x, int *block_y)
+{
+    int x;
+    int y;
+    int cell_x;
+    int cell_y;
+    for (y = 1; y + 3 < CHUM_ENCOUNTER_ROWS; ++y) {
+        for (x = 1; x + 5 < CHUM_ENCOUNTER_COLUMNS; ++x) {
+            bool open = true;
+            for (cell_y = y; open && cell_y < y + 4; ++cell_y) {
+                for (cell_x = x; cell_x < x + 6; ++cell_x) {
+                    if (!battle_tile_open(game, cell_x, cell_y) ||
+                        battle_tile(game, cell_x, cell_y) == 'h') {
+                        open = false;
+                        break;
+                    }
+                }
+            }
+            if (!open) continue;
+            if (block_x) *block_x = x;
+            if (block_y) *block_y = y;
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool setup_encounter_awareness_fixture(
+    game_state *game, int *block_x, int *block_y)
+{
+    const chum_enemy_archetype *archetype;
+    int archetype_id = encounter_awareness_breacher();
+    int origin_x;
+    int origin_y;
+    int index;
+    if (!game || archetype_id < 0) return false;
+    archetype = game_content_enemy(archetype_id);
+    game_init(game);
+    if (!archetype ||
+        game_begin_encounter(game) != GAME_EVENT_ENCOUNTER ||
+        !encounter_awareness_open_block(
+            game, &origin_x, &origin_y))
+        return false;
+    game->facility_area = -1;
+    game->facility_alert = CHUM_ALERT_UNAWARE;
+    game->facility_awareness = 0;
+    game->facility_noise = 0;
+    game->reinforcement_timer = 0;
+    game->reinforcement_waves = 0;
+    game->escape_pressure = 0;
+    game->active_crew = 0;
+    game->action_points = CHUM_MAX_ACTION_POINTS;
+    game->target_enemy = 0;
+    game->enemy_count = CHUM_ENEMY_MAX;
+    game->cover = 0;
+    clear_encounter_offsets(game);
+    set_crew_encounter_cell(
+        game, 0, origin_x, origin_y + 1, false);
+    game->crew[0].status = CHUM_STATUS_CLEAR;
+    game->crew[0].magic_barrier = 0;
+    for (index = 0; index < CHUM_CREW_COUNT; ++index) {
+        game->crew_posture[index] = CHUM_POSTURE_HOLD;
+        game->crew[index].overwatch = 0;
+        game->crew[index].weapon_ammo[
+            game->crew[index].weapon_id] = 0;
+        if (index > 0)
+            game->crew[index].runner_state = CHUM_RUNNER_AVAILABLE;
+    }
+    for (index = 0; index < CHUM_ENEMY_MAX; ++index) {
+        game->enemies[index] = (chum_enemy){
+            archetype_id, 200, 200, 0, CHUM_STATUS_CLEAR,
+            origin_x + 2 + index, origin_y + 1,
+            1, 3, 6, archetype->morale, 0
+        };
+    }
+    game->standard_aim_actor = -1;
+    game->standard_aim_target = -1;
+    game->combat_cadence_ticks = 0u;
+    game->combat_paused = 0;
+    if (block_x) *block_x = origin_x;
+    if (block_y) *block_y = origin_y;
+    return game_validate(game, NULL, 0u);
+}
+
+static bool encounter_awareness_replay_first(game_state *game)
+{
+    int target_x;
+    int target_y;
+    if (!game || game->enemy_count != CHUM_ENEMY_MAX)
+        return false;
+    target_x = game->enemies[0].x;
+    target_y = game->enemies[0].y;
+    if (resolve_crew_attack_damage(
+            game, 0, 12, false, 1))
+        return false;
+    return game->enemies[0].alert == 1 &&
+           game->enemies[1].alert == 1 &&
+           game->enemies[2].alert == 0 &&
+           battle_distance(
+               target_x, target_y,
+               game->enemies[2].x, game->enemies[2].y) == 2;
+}
+
+static bool encounter_awareness_replay_finish(
+    game_state *game, int block_x, int block_y)
+{
+    int start_x;
+    int start_y;
+    if (!game || resolve_crew_attack_damage(
+            game, 0, 4, false, CHUM_ATTACK_NO_WEAPON_NOISE) ||
+        game->enemies[2].alert != 1)
+        return false;
+    enemy_turn(game);
+    if (game->mode != GAME_MODE_ENCOUNTER ||
+        game->enemy_attack_actor != 2 ||
+        game->enemy_attack_damage < 1)
+        return false;
+    game->enemies[0].hp = 0;
+    game->enemies[0].status = CHUM_STATUS_CLEAR;
+    game->enemies[0].x = block_x + 2;
+    game->enemies[0].y = block_y;
+    game->enemies[1].hp = 0;
+    game->enemies[1].status = CHUM_STATUS_CLEAR;
+    game->enemies[1].x = block_x + 2;
+    game->enemies[1].y = block_y + 2;
+    game->enemies[2].x = block_x + 1;
+    game->enemies[2].y = block_y + 1;
+    set_crew_encounter_cell(
+        game, 0, block_x + 5, block_y + 1, false);
+    game->target_enemy = 2;
+    start_x = game->enemies[2].x;
+    start_y = game->enemies[2].y;
+    move_enemy_toward(game, 2, 0);
+    return game->enemies[2].x == start_x &&
+           game->enemies[2].y == start_y &&
+           game_validate(game, NULL, 0u);
+}
+
+bool game_encounter_awareness_selftest(
+    char *error, size_t error_size,
+    chum_encounter_awareness_report *report)
+{
+    chum_encounter_awareness_report result = {0};
+    const chum_enemy_archetype *archetype;
+    const chum_equipment *weapon;
+    chum_derived_stats derived;
+    chum_shot_preview preview;
+    game_state game;
+    game_state first;
+    game_state second;
+    game_state restored;
+    uint8_t first_payload[GAME_SAVE_BYTES];
+    uint8_t second_payload[GAME_SAVE_BYTES];
+    uint8_t midpoint_payload[GAME_SAVE_BYTES];
+    int archetype_id = encounter_awareness_breacher();
+    int block_x;
+    int block_y;
+    int first_block_x;
+    int first_block_y;
+    int second_block_x;
+    int second_block_y;
+    int raw_min;
+    int raw_max;
+    int modifier;
+    int expected;
+    int hp_before;
+    int current_distance;
+    int morale;
+    int raw_damage;
+    int index;
+    if (report) (void)memset(report, 0, sizeof *report);
+    archetype = game_content_enemy(archetype_id);
+    if (archetype_id < 0 || !archetype)
+        return fail_test(
+            error, error_size,
+            "encounter awareness breacher fixture is unavailable");
+
+    if (!setup_encounter_awareness_fixture(
+            &game, &block_x, &block_y))
+        return fail_test(
+            error, error_size,
+            "encounter awareness ambush fixture did not start");
+    weapon = game_content_equipment(game.crew[0].weapon_id);
+    if (!weapon || !game_derive_stats(&game.crew[0], &derived))
+        return fail_test(
+            error, error_size,
+            "encounter awareness weapon fixture is unavailable");
+    game.crew[0].battle_x = block_x;
+    game.crew[0].battle_y = block_y + 1;
+    game.crew[0].weapon_ammo[game.crew[0].weapon_id] = 2;
+    game.enemies[0].x = block_x + 5;
+    game.enemies[0].y = block_y + 1;
+    game.enemies[0].armor = 8;
+    game.enemies[0].alert = 0;
+    game.enemies[0].morale = 100;
+    if (!game_standard_attack_preview(&game, 0, 0, &preview))
+        return fail_test(
+            error, error_size,
+            "unaware shot preview was unavailable");
+    raw_min = member_weapon_damage(&game.crew[0]) +
+              derived.firearm_score / 8;
+    raw_max = raw_min + 3;
+    modifier = -game.enemies[0].armor -
+               (battle_cover_at(
+                    &game, game.enemies[0].x,
+                    game.enemies[0].y) ? 2 : 0) +
+               preview.range_modifier / 4;
+    if (preview.damage_min != maximum_int(
+            1, raw_min * CHUM_AMBUSH_DAMAGE_NUMERATOR /
+                   CHUM_AMBUSH_DAMAGE_DENOMINATOR + modifier) ||
+        preview.damage_max != maximum_int(
+            1, raw_max * CHUM_AMBUSH_DAMAGE_NUMERATOR /
+                   CHUM_AMBUSH_DAMAGE_DENOMINATOR + modifier))
+        return fail_test(
+            error, error_size,
+            "unaware shot preview omitted the ambush multiplier");
+    result.preview_checks++;
+    hp_before = game.enemies[0].hp;
+    expected = maximum_int(
+        1, raw_min * CHUM_AMBUSH_DAMAGE_NUMERATOR /
+               CHUM_AMBUSH_DAMAGE_DENOMINATOR -
+           game.enemies[0].armor -
+           (battle_cover_at(
+                &game, game.enemies[0].x,
+                game.enemies[0].y) ? 2 : 0));
+    if (resolve_crew_attack_damage(
+            &game, 0, raw_min, false, weapon->noise) ||
+        hp_before - game.enemies[0].hp != expected ||
+        expected < preview.damage_min || expected > preview.damage_max ||
+        game.enemies[0].alert != 1)
+        return fail_test(
+            error, error_size,
+            "ambush damage did not resolve once before armor");
+    result.ambush_checks += 2;
+    hp_before = game.enemies[0].hp;
+    expected = maximum_int(
+        1, raw_min - game.enemies[0].armor -
+           (battle_cover_at(
+                &game, game.enemies[0].x,
+                game.enemies[0].y) ? 2 : 0));
+    if (resolve_crew_attack_damage(
+            &game, 0, raw_min, false, weapon->noise) ||
+        hp_before - game.enemies[0].hp != expected)
+        return fail_test(
+            error, error_size,
+            "alert hostile received a repeated ambush multiplier");
+    result.ambush_checks++;
+    game.enemies[0].hp = 200;
+    game.enemies[0].morale = 100;
+    game.enemies[0].alert = 0;
+    hp_before = game.enemies[0].hp;
+    if (damage_enemy(&game, 0, raw_min, false) ||
+        hp_before - game.enemies[0].hp != expected ||
+        game.enemies[0].alert != 0)
+        return fail_test(
+            error, error_size,
+            "damage-over-time entered the crew ambush path");
+    result.ambush_checks++;
+
+    if (!setup_encounter_awareness_fixture(
+            &game, &block_x, &block_y))
+        return fail_test(
+            error, error_size,
+            "encounter awareness wake fixture did not start");
+    game.enemies[0].x = block_x + 2;
+    game.enemies[1].x = block_x + 3;
+    game.enemies[2].x = block_x + 4;
+    for (index = 0; index < CHUM_ENEMY_MAX; ++index) {
+        game.enemies[index].y = block_y + 1;
+        game.enemies[index].alert = 0;
+    }
+    if (resolve_crew_attack_damage(&game, 0, 1, true, 1) ||
+        game.enemies[0].alert != 1 ||
+        game.enemies[1].alert != 1 ||
+        game.enemies[2].alert != 0)
+        return fail_test(
+            error, error_size,
+            "quiet attack wake radius exceeded its neighborhood");
+    result.wake_checks++;
+    if (resolve_crew_attack_damage(
+            &game, 0, 1, true,
+            CHUM_ATTACK_NO_WEAPON_NOISE) ||
+        game.enemies[2].alert != 1)
+        return fail_test(
+            error, error_size,
+            "loud attack did not wake the full radius");
+    result.wake_checks++;
+
+    for (index = 0; index < 2; ++index) {
+        if (!setup_encounter_awareness_fixture(
+                &game, &block_x, &block_y))
+            return fail_test(
+                error, error_size,
+                "encounter awareness panic fixture did not start");
+        game.enemy_count = 1;
+        game.target_enemy = 0;
+        game.crew[0].battle_x = block_x + 2;
+        game.crew[0].battle_y = block_y + 1;
+        game.crew[0].status = CHUM_STATUS_CLEAR;
+        game.enemies[0].x = block_x + 3;
+        game.enemies[0].y = block_y + 1;
+        game.enemies[0].alert = 1;
+        morale = index == 0 ?
+            archetype->morale : maximum_int(13, archetype->morale / 5);
+        game.enemies[0].morale = morale;
+        raw_damage = archetype->damage + 1 +
+            (archetype->tactic == CHUM_ENEMY_PRESSURE ? 1 : 0);
+        expected = raw_damage -
+            raw_damage * (archetype->morale -
+                clamp_int(morale, 0, archetype->morale)) /
+            (CHUM_PANIC_DAMAGE_DIVISOR * archetype->morale);
+        expected -= member_armor(&game.crew[0]);
+        expected -= derived.defense / 8;
+        if (battle_cover_at(
+                &game, game.crew[0].battle_x,
+                game.crew[0].battle_y))
+            expected -= 2;
+        expected = maximum_int(1, expected);
+        hp_before = game.crew[0].hp;
+        enemy_turn(&game);
+        if (game.enemy_attack_damage != expected ||
+            hp_before - game.crew[0].hp != expected ||
+            (index == 0 && panic_fire_damage(
+                archetype, &game.enemies[0], raw_damage) != raw_damage) ||
+            (index == 1 && expected >= raw_damage))
+            return fail_test(
+                error, error_size,
+                "hostile panic fire damage differed from its morale loss");
+        result.panic_checks++;
+    }
+
+    if (!setup_encounter_awareness_fixture(
+            &game, &block_x, &block_y))
+        return fail_test(
+            error, error_size,
+            "encounter awareness killzone fixture did not start");
+    game.enemies[0].hp = 0;
+    game.enemies[0].x = block_x + 2;
+    game.enemies[0].y = block_y;
+    game.enemies[1].hp = 0;
+    game.enemies[1].x = block_x + 2;
+    game.enemies[1].y = block_y + 2;
+    game.enemies[2].x = block_x + 1;
+    game.enemies[2].y = block_y + 1;
+    game.crew[0].battle_x = block_x + 5;
+    game.crew[0].battle_y = block_y + 1;
+    game.target_enemy = 2;
+    if (!battle_cell_killzone(
+            &game, block_x + 2, block_y + 1))
+        return fail_test(
+            error, error_size,
+            "two defeats did not define the choke killzone");
+    move_enemy_toward(&game, 2, 0);
+    if (game.enemies[2].x != block_x + 1 ||
+        game.enemies[2].y != block_y + 1)
+        return fail_test(
+            error, error_size,
+            "hostile entered an all-killzone approach");
+    result.killzone_checks++;
+
+    if (!setup_encounter_awareness_fixture(
+            &game, &block_x, &block_y))
+        return fail_test(
+            error, error_size,
+            "encounter awareness alternate route fixture did not start");
+    game.enemies[0].hp = 0;
+    game.enemies[0].x = block_x + 2;
+    game.enemies[0].y = block_y;
+    game.enemies[1].hp = 0;
+    game.enemies[1].x = block_x + 3;
+    game.enemies[1].y = block_y + 1;
+    game.enemies[2].x = block_x + 1;
+    game.enemies[2].y = block_y + 1;
+    game.crew[0].battle_x = block_x + 4;
+    game.crew[0].battle_y = block_y + 3;
+    game.target_enemy = 2;
+    current_distance = battle_distance(
+        game.enemies[2].x, game.enemies[2].y,
+        game.crew[0].battle_x, game.crew[0].battle_y);
+    if (!battle_cell_killzone(
+            &game, block_x + 2, block_y + 1) ||
+        battle_cell_killzone(
+            &game, block_x + 1, block_y + 2))
+        return fail_test(
+            error, error_size,
+            "killzone alternate route fixture was malformed");
+    move_enemy_toward(&game, 2, 0);
+    if (battle_distance(
+            game.enemies[2].x, game.enemies[2].y,
+            game.crew[0].battle_x, game.crew[0].battle_y) >=
+            current_distance ||
+        battle_cell_killzone(
+            &game, game.enemies[2].x, game.enemies[2].y))
+        return fail_test(
+            error, error_size,
+            "hostile did not take its clear improving route");
+    result.killzone_checks++;
+
+    if (!setup_encounter_awareness_fixture(
+            &first, &first_block_x, &first_block_y) ||
+        !setup_encounter_awareness_fixture(
+            &second, &second_block_x, &second_block_y))
+        return fail_test(
+            error, error_size,
+            "encounter awareness deterministic fixtures did not start");
+    first.enemies[0].armor = 4;
+    second.enemies[0].armor = 4;
+    first.enemies[0].status = CHUM_STATUS_JAMMED;
+    first.enemies[1].status = CHUM_STATUS_JAMMED;
+    second.enemies[0].status = CHUM_STATUS_JAMMED;
+    second.enemies[1].status = CHUM_STATUS_JAMMED;
+    first.enemies[2].morale = maximum_int(
+        13, archetype->morale / 5);
+    second.enemies[2].morale = first.enemies[2].morale;
+    set_crew_encounter_cell(
+        &first, 0, first_block_x + 5, first_block_y + 1, false);
+    set_crew_encounter_cell(
+        &second, 0, second_block_x + 5, second_block_y + 1, false);
+    for (index = 0; index < CHUM_ENEMY_MAX; ++index) {
+        first.enemies[index].x = first_block_x + 2 + index;
+        first.enemies[index].y = first_block_y + 1;
+        first.enemies[index].alert = 0;
+        second.enemies[index].x = second_block_x + 2 + index;
+        second.enemies[index].y = second_block_y + 1;
+        second.enemies[index].alert = 0;
+    }
+    if (!encounter_awareness_replay_first(&first) ||
+        !encounter_awareness_replay_first(&second) ||
+        !encounter_awareness_replay_finish(
+            &first, first_block_x, first_block_y) ||
+        !encounter_awareness_replay_finish(
+            &second, second_block_x, second_block_y) ||
+        game_save_encode(&first, first_payload) != GAME_SAVE_BYTES ||
+        game_save_encode(&second, second_payload) != GAME_SAVE_BYTES ||
+        memcmp(first_payload, second_payload, GAME_SAVE_BYTES) != 0)
+        return fail_test(
+            error, error_size,
+            "encounter awareness repeated replay diverged");
+    result.deterministic_replays++;
+    result.replay_hash = kilixstate_crc32(
+        first_payload, sizeof first_payload);
+
+    if (!setup_encounter_awareness_fixture(
+            &first, &first_block_x, &first_block_y))
+        return fail_test(
+            error, error_size,
+            "encounter awareness round-trip fixture did not start");
+    first.enemies[0].armor = 4;
+    first.enemies[0].status = CHUM_STATUS_JAMMED;
+    first.enemies[1].status = CHUM_STATUS_JAMMED;
+    first.enemies[2].morale = maximum_int(
+        13, archetype->morale / 5);
+    set_crew_encounter_cell(
+        &first, 0, first_block_x + 5, first_block_y + 1, false);
+    for (index = 0; index < CHUM_ENEMY_MAX; ++index) {
+        first.enemies[index].x = first_block_x + 2 + index;
+        first.enemies[index].y = first_block_y + 1;
+        first.enemies[index].alert = 0;
+    }
+    if (!encounter_awareness_replay_first(&first))
+        return fail_test(
+            error, error_size,
+            "encounter awareness midpoint action failed");
+    if (game_save_encode(
+            &first, midpoint_payload) != GAME_SAVE_BYTES)
+        return fail_test(
+            error, error_size,
+            "encounter awareness midpoint did not encode");
+    if (!game_save_decode(
+            &restored, midpoint_payload, sizeof midpoint_payload))
+        return fail_test(
+            error, error_size,
+            "encounter awareness midpoint did not decode");
+    if (!encounter_awareness_replay_finish(
+            &first, first_block_x, first_block_y) ||
+        !encounter_awareness_replay_finish(
+            &restored, first_block_x, first_block_y) ||
+        game_save_encode(&first, first_payload) != GAME_SAVE_BYTES ||
+        game_save_encode(&restored, second_payload) != GAME_SAVE_BYTES)
+        return fail_test(
+            error, error_size,
+            "encounter awareness restored replay did not finish");
+    if (memcmp(first_payload, second_payload, GAME_SAVE_BYTES) != 0 ||
+        kilixstate_crc32(first_payload, sizeof first_payload) !=
+            result.replay_hash) {
+        size_t difference = 0u;
+        while (difference < GAME_SAVE_BYTES &&
+               first_payload[difference] == second_payload[difference])
+            difference++;
+        if (error && error_size)
+            (void)snprintf(
+                error, error_size,
+                "encounter awareness restore differs at byte %zu",
+                difference);
+        return false;
+    }
+    result.canonical_roundtrips++;
+
+    if (result.ambush_checks != 4 ||
+        result.preview_checks != 1 ||
+        result.wake_checks != 2 ||
+        result.panic_checks != 2 ||
+        result.killzone_checks != 2 ||
+        result.deterministic_replays != 1 ||
+        result.canonical_roundtrips != 1)
+        return fail_test(
+            error, error_size,
+            "encounter awareness acceptance coverage is incomplete");
+    if (report) *report = result;
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
 static void setup_physical_movement_fixture(
     game_state *game, int x, int y)
 {
@@ -25237,9 +25923,40 @@ static bool prepare_campaign_route_crew(game_state *game)
     int owner;
     if (!prepare_campaign_crew(game) ||
         !travel_to_area(game, 0) ||
+        !route_world_to(game, 'N') ||
+        game_open_vendor(game) == GAME_EVENT_NONE ||
+        game->mode != GAME_MODE_VENDOR)
+        return false;
+    for (owner = 0; owner < CHUM_CREW_COUNT; ++owner) {
+        chum_crew_member *member = &game->crew[owner];
+        if (!member_on_active_roster(member)) continue;
+        while (member->inventory[0] < 2) {
+            int before = member->inventory[0];
+            if (game_vendor_buy(
+                    game, owner, CHUM_INVENTORY_ITEMS, 0) ==
+                    GAME_EVENT_NONE ||
+                member->inventory[0] <= before)
+                return false;
+        }
+    }
+    if (game_back(game) == GAME_EVENT_NONE ||
         !route_world_to(game, 'P') ||
         game_open_services(game) == GAME_EVENT_NONE)
         return false;
+    for (owner = 0; owner < CHUM_CREW_COUNT; ++owner) {
+        if (member_on_active_roster(&game->crew[owner]) &&
+            game->crew[owner].runner_state != CHUM_RUNNER_ACTIVE) {
+            if (game_service_purchase(
+                    game, CHUM_SERVICE_REST,
+                    game->active_crew) == GAME_EVENT_NONE)
+                return false;
+            break;
+        }
+    }
+    for (owner = 0; owner < CHUM_CREW_COUNT; ++owner)
+        if (member_on_active_roster(&game->crew[owner]) &&
+            game->crew[owner].runner_state != CHUM_RUNNER_ACTIVE)
+            return false;
     for (owner = 0; owner < CHUM_CREW_COUNT; ++owner)
         if (member_on_active_roster(&game->crew[owner]) &&
             game_service_purchase(

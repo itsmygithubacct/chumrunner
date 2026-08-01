@@ -340,7 +340,7 @@ def validate(
         "battle_distance(",
         "friendly_damage",
         "CHUM_LOYALTY_FRIENDLY_HARM",
-        "damage_enemy(",
+        "damage_enemy_from_crew(",
         "game_content_item(1)->power",
     ):
         if token not in area_runtime:

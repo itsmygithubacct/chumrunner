@@ -63,10 +63,10 @@
     "soak_ticks_per_route": 4096,
     "soak_ticks_total": 12288,
     "ending_variants": 3,
-    "low_hash": "7ba894a4",
-    "median_hash": "fe877fef",
-    "high_hash": "271f7649",
-    "aggregate_hash": "74bd4dd6"
+    "low_hash": "69d70efd",
+    "median_hash": "4f2f4c4f",
+    "high_hash": "36980912",
+    "aggregate_hash": "fd0c54f2"
   },
   "acceptance": {
     "make_target": "test-campaign-routes",

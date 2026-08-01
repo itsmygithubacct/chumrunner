@@ -214,6 +214,36 @@ static int combat_cadence_test(void)
     return EXIT_SUCCESS;
 }
 
+static int encounter_awareness_test(void)
+{
+    char error[192];
+    chum_encounter_awareness_report report = {0};
+    if (!game_encounter_awareness_selftest(
+            error, sizeof error, &report)) {
+        (void)fprintf(
+            stderr, "FAIL encounter awareness: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (report.replay_hash !=
+        GAME_EXPECTED_ENCOUNTER_AWARENESS_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL encounter awareness hash expected=%08x actual=%08x\n",
+            GAME_EXPECTED_ENCOUNTER_AWARENESS_CRC,
+            report.replay_hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS encounter-awareness ambush=%d preview=%d wake=%d "
+        "panic=%d killzones=%d deterministic=%d roundtrips=%d "
+        "hash=%08x\n",
+        report.ambush_checks, report.preview_checks,
+        report.wake_checks, report.panic_checks,
+        report.killzone_checks, report.deterministic_replays,
+        report.canonical_roundtrips, report.replay_hash);
+    return EXIT_SUCCESS;
+}
+
 static int physical_movement_test(void)
 {
     char error[192];
@@ -7650,6 +7680,7 @@ static void usage(const char *program)
         "--campaign-routes-test | "
         "--campaign-cadence-test | "
         "--combat-cadence-test | "
+        "--encounter-awareness-test | "
         "--physical-movement-test | "
         "--same-world-encounter-test | "
         "--run-resolution-test | "
@@ -7710,6 +7741,9 @@ int main(int argc, char **argv)
     if (argc == 2 &&
         strcmp(argv[1], "--combat-cadence-test") == 0)
         return combat_cadence_test();
+    if (argc == 2 &&
+        strcmp(argv[1], "--encounter-awareness-test") == 0)
+        return encounter_awareness_test();
     if (argc == 2 &&
         strcmp(argv[1], "--physical-movement-test") == 0)
         return physical_movement_test();

@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-COMBAT-011",
+  "tuning": {
+    "ambush_multiplier": {
+      "numerator": 5,
+      "denominator": 2
+    },
+    "wake_bubble": {
+      "noise_divisor": 4,
+      "minimum_radius": 1,
+      "no_weapon_noise": 8
+    },
+    "panic_fire": {
+      "morale_divisor": 4
+    },
+    "killzone": {
+      "defeat_threshold": 2,
+      "radius": 1
+    }
+  },
+  "rules": {
+    "crew_damage_only": true,
+    "surviving_target_alerts": true,
+    "unaware_preview_matches": true,
+    "wake_uses_target_cell": true,
+    "facility_noise_gate_preserved": true,
+    "panic_clamps_morale": true,
+    "minimum_damage_preserved": true,
+    "defeats_remain_anchored": true,
+    "surrenders_excluded": true,
+    "retreat_unaffected": true,
+    "new_persistent_fields": 0,
+    "next_random_calls": 6
+  },
+  "native_test": {
+    "function": "game_encounter_awareness_selftest",
+    "command": "--encounter-awareness-test",
+    "make_target": "test-encounter-awareness",
+    "ambush_checks": 4,
+    "preview_checks": 1,
+    "wake_checks": 2,
+    "panic_checks": 2,
+    "killzone_checks": 2,
+    "deterministic_replays": 1,
+    "roundtrips": 1,
+    "replay_digest": "18ad78bb"
+  }
+}

@@ -31,6 +31,13 @@ use Support. Generated runners select one of the same ordered profiles with
 `seed % 3`; seeds 0, 1, and 2 therefore provide a stable fixture for every
 specialty.
 
+Autonomous companion shots use the same encounter-awareness rules as commands
+from the active runner: an unaware target takes the one-time ambush multiplier,
+a survivor becomes alert, and weapon noise wakes hostiles around the target
+cell. Hostile killzone routing does not change companion profile order or
+retreat decisions; it changes only hostile approach candidates during the
+shared encounter phase.
+
 Run `./chumrunner --runner-ai-test` to execute the native replay. It compares
 authored, repeated, and generated decisions in the same battlefield state,
 expects Overwatch, Regroup, and Withdraw as three distinct specialty results,

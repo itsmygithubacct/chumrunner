@@ -42,6 +42,14 @@ disabled, and defeated poses. `!` marks impact, `=` marks reload, and `+`
 connects field support to its recipient; every marker also has an explicit
 text label. Defeated hostiles remain anchored to their final encounter cell.
 
+Those anchored defeats now shape later approach movement. Two defeated,
+non-surrendered hostiles within one step mark a killzone cell; an advancing
+hostile routes around a clear alternative or holds when every improving step
+is a killzone. Retreat movement remains available. The same shared phase also
+applies morale-based panic fire, while crew attacks resolve ambush damage and
+their local wake radius immediately rather than waiting for the next cadence
+deadline.
+
 The deliberate, normal, and fast battle-speed settings affect attack and
 feedback presentation only. Equal update counts always produce equal combat
 outcomes.

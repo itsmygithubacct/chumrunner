@@ -6766,6 +6766,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.alert-hostile-received-a-repeated-ambush-multiplier.28ab9c418f",
+      "kind": "text",
+      "source": "alert hostile received a repeated ambush multiplier",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.alert-level.a3d4583134",
       "kind": "text",
       "source": "alert level",
@@ -6793,6 +6799,12 @@
       "id": "source.alter.958ef1655f",
       "kind": "text",
       "source": "ALTER",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.ambush-damage-did-not-resolve-once-before-armor.09eb82951f",
+      "kind": "text",
+      "source": "ambush damage did not resolve once before armor",
       "context": "runtime-presentation"
     },
     {
@@ -9526,6 +9538,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.damage-over-time-entered-the-crew-ambush-path.ef8acdf0a0",
+      "kind": "text",
+      "source": "damage-over-time entered the crew ambush path",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.damage-routing-fixture-failed.32c8ce6a89",
       "kind": "text",
       "source": "damage-routing fixture failed",
@@ -10123,6 +10141,102 @@
       "id": "source.encoded-state-did-not-restore.2144e616f1",
       "kind": "text",
       "source": "encoded state did not restore",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.encounter-awareness-acceptance-coverage-is-incomplete.198561354c",
+      "kind": "text",
+      "source": "encounter awareness acceptance coverage is incomplete",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.encounter-awareness-alternate-route-fixture-did-not-star.fa426bac4e",
+      "kind": "text",
+      "source": "encounter awareness alternate route fixture did not start",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.encounter-awareness-ambush-fixture-did-not-start.6ceea524e8",
+      "kind": "text",
+      "source": "encounter awareness ambush fixture did not start",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.encounter-awareness-breacher-fixture-is-unavailable.4a58843330",
+      "kind": "text",
+      "source": "encounter awareness breacher fixture is unavailable",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.encounter-awareness-deterministic-fixtures-did-not-start.2f111b94ec",
+      "kind": "text",
+      "source": "encounter awareness deterministic fixtures did not start",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.encounter-awareness-killzone-fixture-did-not-start.dd4007ce4b",
+      "kind": "text",
+      "source": "encounter awareness killzone fixture did not start",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.encounter-awareness-midpoint-action-failed.4a39ce36cc",
+      "kind": "text",
+      "source": "encounter awareness midpoint action failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.encounter-awareness-midpoint-did-not-decode.9ece1945df",
+      "kind": "text",
+      "source": "encounter awareness midpoint did not decode",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.encounter-awareness-midpoint-did-not-encode.3d078c02e2",
+      "kind": "text",
+      "source": "encounter awareness midpoint did not encode",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.encounter-awareness-panic-fixture-did-not-start.772b22e264",
+      "kind": "text",
+      "source": "encounter awareness panic fixture did not start",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.encounter-awareness-repeated-replay-diverged.471f315f7a",
+      "kind": "text",
+      "source": "encounter awareness repeated replay diverged",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.encounter-awareness-restore-differs-at-byte-zu.a0b9af4204",
+      "kind": "format",
+      "source": "encounter awareness restore differs at byte %zu",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.encounter-awareness-restored-replay-did-not-finish.6638776c3a",
+      "kind": "text",
+      "source": "encounter awareness restored replay did not finish",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.encounter-awareness-round-trip-fixture-did-not-start.1e40a52528",
+      "kind": "text",
+      "source": "encounter awareness round-trip fixture did not start",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.encounter-awareness-wake-fixture-did-not-start.d627926c77",
+      "kind": "text",
+      "source": "encounter awareness wake fixture did not start",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.encounter-awareness-weapon-fixture-is-unavailable.9c7b322ecd",
+      "kind": "text",
+      "source": "encounter awareness weapon fixture is unavailable",
       "context": "runtime-presentation"
     },
     {
@@ -11140,6 +11254,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.hostile-did-not-take-its-clear-improving-route.14a896d376",
+      "kind": "text",
+      "source": "hostile did not take its clear improving route",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.hostile-entered-an-all-killzone-approach.378efac32e",
+      "kind": "text",
+      "source": "hostile entered an all-killzone approach",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.hostile-interpolation-found-no-adjacent-authored-cell.2638467b56",
       "kind": "text",
       "source": "hostile interpolation found no adjacent authored cell",
@@ -11155,6 +11281,12 @@
       "id": "source.hostile-occupies-blocked-tactical-terrain.77e7ef176f",
       "kind": "text",
       "source": "hostile occupies blocked tactical terrain",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.hostile-panic-fire-damage-differed-from-its-morale.6872d11cc7",
+      "kind": "text",
+      "source": "hostile panic fire damage differed from its morale loss",
       "context": "runtime-presentation"
     },
     {
@@ -11764,6 +11896,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.killzone-alternate-route-fixture-was-malformed.568c6aecda",
+      "kind": "text",
+      "source": "killzone alternate route fixture was malformed",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.known-prepare.dcb43a2270",
       "kind": "text",
       "source": "KNOWN/PREPARE",
@@ -12079,6 +12217,12 @@
       "id": "source.lost.9d50beb43f",
       "kind": "text",
       "source": "LOST",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.loud-attack-did-not-wake-the-full-radius.0e5ed4a04e",
+      "kind": "text",
+      "source": "loud attack did not wake the full radius",
       "context": "runtime-presentation"
     },
     {
@@ -14041,6 +14185,12 @@
       "id": "source.quick.22c72aa82c",
       "kind": "text",
       "source": "quick",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.quiet-attack-wake-radius-exceeded-its-neighborhood.adb5bb967e",
+      "kind": "text",
+      "source": "quiet attack wake radius exceeded its neighborhood",
       "context": "runtime-presentation"
     },
     {
@@ -17410,6 +17560,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.two-defeats-did-not-define-the-choke-killzone.5abb5fdeb5",
+      "kind": "text",
+      "source": "two defeats did not define the choke killzone",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.two-way-matrix-fixture-failed.6bf3ff2953",
       "kind": "text",
       "source": "two-way Matrix fixture failed",
@@ -17443,6 +17599,18 @@
       "id": "source.unavailable-dialogue-route-mutated-loyalty.3552f3638b",
       "kind": "text",
       "source": "unavailable dialogue route mutated loyalty",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.unaware-shot-preview-omitted-the-ambush-multiplier.fff37899c5",
+      "kind": "text",
+      "source": "unaware shot preview omitted the ambush multiplier",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.unaware-shot-preview-was-unavailable.e132bda892",
+      "kind": "text",
+      "source": "unaware shot preview was unavailable",
       "context": "runtime-presentation"
     },
     {
