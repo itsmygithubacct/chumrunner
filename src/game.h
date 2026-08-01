@@ -139,7 +139,7 @@
 #define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0x39b09034)
 #define GAME_EXPECTED_WORLD_AMBIENT_RENDER_CRC UINT32_C(0x41e77cd1)
 #define GAME_EXPECTED_WORLD_OCCLUSION_RENDER_CRC UINT32_C(0x6b476bc7)
-#define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0x9aa6154a)
+#define GAME_EXPECTED_DIALOGUE_RENDER_CRC UINT32_C(0xb585f6e2)
 #define GAME_EXPECTED_MATRIX_RENDER_CRC UINT32_C(0x067017cc)
 #define GAME_EXPECTED_MATRIX_UI_KEYBOARD_CRC UINT32_C(0xb5440f00)
 #define GAME_EXPECTED_MATRIX_UI_CONTROLLER_CRC UINT32_C(0x0542e5e1)
@@ -940,6 +940,7 @@ typedef struct chum_dialogue_choice {
     int skill;
     int difficulty;
     int credit_delta;
+    int required_clue;
     int required_key_item;
     bool consume_key_item;
     int grant_key_item;
@@ -1122,6 +1123,8 @@ typedef struct chum_clue {
     const char *id;
     const char *title;
     const char *summary;
+    const char *use;
+    int source_contact_id;
     int contact_id;
     int unlock_area;
 } chum_clue;
@@ -2140,6 +2143,7 @@ game_event game_dialogue_confirm(game_state *game);
 game_event game_dialogue_choose(game_state *game, int choice_index);
 int game_dialogue_recorded_choice(const game_state *game, int dialogue_id);
 int game_dialogue_history_count(const game_state *game);
+int game_clue_resolved_dialogue(const game_state *game, int clue_id);
 bool game_speaker_portrait_cell(
     const char *speaker, bool high_stakes, int *column, int *row);
 bool game_dialogue_portrait_cell(int dialogue_id, int *column, int *row);

@@ -1798,6 +1798,8 @@
       "id": "payroll-ghost",
       "title": "PAYROLL GHOST",
       "summary": "Mara's erased payment route points through Azure Transit into Kestrel Lab.",
+      "use": "Show the erased route to Static to trace the payroll handoff.",
+      "source_contact": "mara-velle-contact",
       "contact": "uncle-static-contact",
       "unlock_area": 2
     },
@@ -1805,6 +1807,8 @@
       "id": "passenger-zero",
       "title": "PASSENGER ZERO",
       "summary": "Static's missing passenger record names a clinic source inside Kestrel Lab.",
+      "use": "Use the missing record to restore selected passenger identities.",
+      "source_contact": "uncle-static-contact",
       "contact": "doctor-pale-contact",
       "unlock_area": 2
     },
@@ -1812,6 +1816,8 @@
       "id": "relay-debt",
       "title": "RELAY DEBT",
       "summary": "Doctor Pale's witness marks Nix Bell's flooded relay as the next live handoff.",
+      "use": "Use the witness mark to build a clean manual swarm controller.",
+      "source_contact": "doctor-pale-contact",
       "contact": "nix-bell-contact",
       "unlock_area": 3
     },
@@ -1819,6 +1825,8 @@
       "id": "borrowed-panic",
       "title": "BORROWED PANIC",
       "summary": "Nix traces a manufactured emergency through Edda Moss and the Sump vote.",
+      "use": "Bring the emergency trace to Edda before the cooperative vote.",
+      "source_contact": "nix-bell-contact",
       "contact": "edda-moss-contact",
       "unlock_area": 4
     },
@@ -1826,6 +1834,8 @@
       "id": "escrow-teeth",
       "title": "ESCROW TEETH",
       "summary": "Edda's vote ledger exposes Finch's contract escrow in the Cinder Steps.",
+      "use": "Follow the vote ledger into Finch's protected contract escrow.",
+      "source_contact": "edda-moss-contact",
       "contact": "morrow-finch-contact",
       "unlock_area": 5
     },
@@ -1833,6 +1843,8 @@
       "id": "last-good-order",
       "title": "LAST GOOD ORDER",
       "summary": "Finch's archive leaves a live lead in the Whisper Ledger.",
+      "use": "Use Finch's surviving order to leverage Senn without burning the record.",
+      "source_contact": "morrow-finch-contact",
       "contact": "whisper-ledger",
       "unlock_area": 6
     },
@@ -1840,6 +1852,8 @@
       "id": "razor-credit",
       "title": "RAZOR CREDIT",
       "summary": "A supplier token opens Razor Sato's protected counter.",
+      "use": "Present the paid-run token when requesting restricted equipment.",
+      "source_contact": "mara-velle-contact",
       "contact": "razor-sato",
       "unlock_area": 1
     },
@@ -1847,6 +1861,8 @@
       "id": "operator-handshake",
       "title": "OPERATOR HANDSHAKE",
       "summary": "A rotating handshake identifies Operator Nine as a Matrix-work source.",
+      "use": "Authenticate with Nine before requesting protected Matrix work.",
+      "source_contact": "uncle-static-contact",
       "contact": "operator-nine",
       "unlock_area": 2
     },
@@ -1854,6 +1870,8 @@
       "id": "fabricated-evacuation-order",
       "title": "FABRICATED ORDER",
       "summary": "Field Order 71 links Kestrel's false evacuation to the Pale Quarter clearance.",
+      "use": "Pair the order with Kestrel credentials to open a sanctioned vault route.",
+      "source_contact": "dr-anja-lo-contact",
       "contact": "mara-velle-contact",
       "unlock_area": 6
     },
@@ -1861,6 +1879,8 @@
       "id": "relationship-sensor-swarm",
       "title": "RELATIONSHIP SENSORS",
       "summary": "The erased passenger archive exposes Kestrel sensors hidden in Brine Ward's repair swarm.",
+      "use": "Use the sensor map to reclaim or replace the compromised swarm.",
+      "source_contact": "uncle-static-contact",
       "contact": "patch-runner",
       "unlock_area": 3
     },
@@ -1868,6 +1888,8 @@
       "id": "three-lock-chorus",
       "title": "THREE-LOCK CHORUS",
       "summary": "The clean swarm controller reveals TIDEGLASS's physical, mesh, and Wake locks in Glassbank.",
+      "use": "Combine the three-lock map with access tones to redact Crown Array proof.",
+      "source_contact": "patch-runner",
       "contact": "operator-nine",
       "unlock_area": 7
     },
@@ -1875,6 +1897,8 @@
       "id": "crown-array-open",
       "title": "CROWN ARRAY OPEN",
       "summary": "The opened outer vault exposes Crown Array's relationship archive and the path to its core.",
+      "use": "Carry the open-vault route into Crown Array and secure the relationship archive.",
+      "source_contact": "operator-nine",
       "contact": "operator-nine",
       "unlock_area": 7
     },
@@ -1882,6 +1906,8 @@
       "id": "low-tide-hour",
       "title": "LOW TIDE HOUR",
       "summary": "Signed TIDEGLASS orders prove LOW TIDE will enter full operation within one hour.",
+      "use": "Use the signed deadline when rebuilding the core as an opt-in service.",
+      "source_contact": "cipher-runner",
       "contact": "operator-nine",
       "unlock_area": 7
     },
@@ -1889,6 +1915,8 @@
       "id": "low-tide-live",
       "title": "LOW TIDE LIVE",
       "summary": "TIDEGLASS has issued simultaneous relocation, transit, clinic, and floodgate orders.",
+      "use": "Preserve the live-order record as the final account of TIDEGLASS.",
+      "source_contact": "sera-voss-contact",
       "contact": "mara-velle-contact",
       "unlock_area": 7
     }
@@ -2828,6 +2856,7 @@
           "label": "LEVERAGE SENN",
           "result": "Senn clears the block quietly; Rook knows the old record remains a weapon.",
           "credit_delta": 25,
+          "required_clue": "last-good-order",
           "required_key_item": "escrow-provenance",
           "grant_key_item": "field-order-71",
           "grant_clue": "fabricated-evacuation-order",
@@ -2879,6 +2908,7 @@
           "result": "The Conductors and legal aid return identities without exposing the passengers in hiding.",
           "skill": "matrix",
           "difficulty": 9,
+          "required_clue": "passenger-zero",
           "grant_clue": "relationship-sensor-swarm",
           "grant_contact": "patch-runner",
           "requires_dialogue": "uncle-static",
@@ -2950,6 +2980,7 @@
           "skill": "security",
           "difficulty": 8,
           "credit_delta": -60,
+          "required_clue": "relay-debt",
           "grant_clue": "three-lock-chorus",
           "grant_contact": "operator-nine",
           "requires_dialogue": "nix-bell",
@@ -3005,6 +3036,7 @@
           "label": "ACCEPT KESTREL ACCESS",
           "result": "Field Order 71 opens a sanctioned path and gives Kestrel leverage over the breach.",
           "credit_delta": 80,
+          "required_clue": "fabricated-evacuation-order",
           "required_key_item": "field-order-71",
           "grant_clue": "crown-array-open",
           "grant_contact": "operator-nine",
@@ -3059,6 +3091,7 @@
           "skill": "matrix",
           "difficulty": 12,
           "credit_delta": -90,
+          "required_clue": "three-lock-chorus",
           "required_key_item": "three-access-tones",
           "grant_clue": "low-tide-hour",
           "grant_contact": "operator-nine",
@@ -3098,6 +3131,7 @@
           "result": "Storm forecasting survives without identities, relationship data, or a master key.",
           "skill": "security",
           "difficulty": 11,
+          "required_clue": "low-tide-hour",
           "required_key_item": "signed-operational-orders",
           "grant_clue": "low-tide-live",
           "grant_contact": "mara-velle-contact",

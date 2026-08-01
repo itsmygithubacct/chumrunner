@@ -534,6 +534,13 @@ Enter advances an offer, settles an outcome, or inspects a file. In the Files
 category, `T` transfers to the next runner, `G` deletes transferable data, and
 `Z` sells it. `H` makes a hard bid while an offer is being negotiated, and
 `T` or Escape closes the terminal outside the Files category.
+Each clue record now shows its source, related contact, destination, intended
+use, and whether the crew has left the thread `OPEN` or put it to `USED`
+effect. Six optional dialogue routes require that learned information and
+combine it with skills, key items, funding, or an earlier choice; absent
+knowledge reports `CLUE MISSING` without mutating the campaign. The complete
+contract and replay are in `docs/knowledge-threads.md`; run
+`make test-knowledge-threads` to audit them.
 
 On a fresh save, left/right selects a starter archetype and Enter advances the
 stat explanations. The common drill accepts `1` for Combat, `2` for Matrix,
@@ -687,6 +694,8 @@ Conductors-gated Azure restoration route, and Brine Ward's allied manual
 controller route, plus Glassbank's Field Order-gated Kestrel access; it checks
 visible Social, Matrix, and Security thresholds. It also executes the
 skill-, funding-, and access-tone-gated redacted evidence route in Crown Array.
+Those optional routes now name their required clue in authored data, and the
+replay proves that terminal `USED` status is derived from saved choice history.
 The finale replay covers all four TIDEGLASS settlements and proves that each
 route reaches its intended epilogue, including the loyalty- and prior-choice
 gates on the hopeful ending.

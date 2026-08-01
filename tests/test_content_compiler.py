@@ -614,6 +614,18 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign["clues"][0]["contact"] = "missing-contact"
         self.rejected(campaign, "clue 0 contact is unknown")
 
+    def test_rejects_unknown_clue_source_contact(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["clues"][0]["source_contact"] = "missing-contact"
+        self.rejected(campaign, "clue 0 source_contact is unknown")
+
+    def test_rejects_unknown_required_clue(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["dialogues"][6]["choices"][1][
+            "required_clue"
+        ] = "missing-clue"
+        self.rejected(campaign, "required_clue is unknown")
+
     def test_rejects_unknown_mission_run_family(self) -> None:
         campaign = copy.deepcopy(self.campaign)
         campaign["missions"][0]["family"] = "missing-family"
@@ -645,6 +657,7 @@ class CampaignCompilerTests(unittest.TestCase):
         self.assertIn("CHUM_GENERATED_RUN_FAMILIES", output)
         self.assertIn("CHUM_GENERATED_RUN_TEMPLATES", output)
         self.assertIn("CHUM_GENERATED_SITE_KITS", output)
+        self.assertIn("Use Finch's surviving order", output)
         self.assertIn("bodyguard-live-shadow", output)
         self.assertIn("extraction-data-double", output)
         self.assertIn("kestrel-ledger-annex", output)

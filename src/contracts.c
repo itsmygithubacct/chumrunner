@@ -946,6 +946,25 @@ game_event game_terminal_action(game_state *game)
         contract_message(game, "No deck file is selected.");
         return GAME_EVENT_CONFIRM;
     }
+    if (game->terminal_section == CHUM_TERMINAL_CLUES) {
+        int clue_id;
+        int ordinal = 0;
+        for (clue_id = 0; clue_id < CHUM_CLUE_COUNT; ++clue_id) {
+            const chum_clue *clue;
+            if ((game->clue_mask & contract_bit(clue_id)) == 0u)
+                continue;
+            if (ordinal++ != game->terminal_cursor) continue;
+            clue = game_content_clue(clue_id);
+            (void)snprintf(
+                game->message, sizeof game->message,
+                "%s // %s // %s.", clue->title,
+                game_clue_resolved_dialogue(game, clue_id) >= 0 ?
+                "USED" : "OPEN LEAD", clue->summary);
+            return GAME_EVENT_CONFIRM;
+        }
+        contract_message(game, "No clue is selected.");
+        return GAME_EVENT_CONFIRM;
+    }
     if (game->terminal_section != CHUM_TERMINAL_ACTIVE) {
         contract_message(game,
                          "Terminal record inspected; directional input changes entries.");

@@ -630,6 +630,8 @@ bool game_content_validate(char *error, size_t error_size)
     for (index = 0; index < CHUM_CLUE_COUNT; ++index) {
         const chum_clue *clue = game_content_clue(index);
         if (!clue || !clue->id || !clue->title || !clue->summary ||
+            !clue->use ||
+            !game_content_contact(clue->source_contact_id) ||
             !game_content_contact(clue->contact_id) ||
             !game_content_area(clue->unlock_area))
             return content_fail(error, error_size,
@@ -793,6 +795,8 @@ bool game_content_validate(char *error, size_t error_size)
                 ((choice->skill < 0) != (choice->difficulty == 0)) ||
                 choice->credit_delta < -999 ||
                 choice->credit_delta > 999 ||
+                (choice->required_clue >= 0 &&
+                 !game_content_clue(choice->required_clue)) ||
                 (choice->required_key_item >= 0 &&
                  !game_content_key_item(choice->required_key_item)) ||
                 (choice->consume_key_item &&

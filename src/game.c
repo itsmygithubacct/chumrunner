@@ -7940,6 +7940,27 @@ int game_dialogue_history_count(const game_state *game)
     return count;
 }
 
+int game_clue_resolved_dialogue(const game_state *game, int clue_id)
+{
+    int dialogue_id;
+    if (!game || clue_id < 0 || clue_id >= CHUM_CLUE_COUNT ||
+        (game->clue_mask &
+         (UINT32_C(1) << (unsigned int)clue_id)) == 0u)
+        return -1;
+    for (dialogue_id = 0;
+         dialogue_id < CHUM_DIALOGUE_COUNT; ++dialogue_id) {
+        const chum_dialogue *dialogue =
+            game_content_dialogue(dialogue_id);
+        int choice_id =
+            game_dialogue_recorded_choice(game, dialogue_id);
+        if (dialogue && choice_id >= 0 &&
+            (size_t)choice_id < dialogue->choice_count &&
+            dialogue->choices[choice_id].required_clue == clue_id)
+            return dialogue_id;
+    }
+    return -1;
+}
+
 bool game_speaker_portrait_cell(
     const char *speaker, bool high_stakes, int *column, int *row)
 {
@@ -8058,6 +8079,11 @@ bool game_dialogue_choice_available(const game_state *game,
     } else if (choice->credit_delta < 0 &&
                game->credits < -choice->credit_delta) {
         message = "CREDITS TOO LOW";
+    } else if (choice->required_clue >= 0 &&
+               (game->clue_mask &
+                (UINT32_C(1) <<
+                 (unsigned int)choice->required_clue)) == 0u) {
+        message = "CLUE MISSING";
     } else if (choice->required_key_item >= 0 &&
                (game->key_item_mask &
                 (UINT32_C(1) <<
@@ -21453,6 +21479,7 @@ bool game_dialogue_selftest(char *error, size_t error_size)
     game_state knowledge;
     game_state knowledge_restored;
     game_state passenger;
+    game_state passenger_restored;
     game_state repair;
     game_state choir;
     game_state names;
@@ -21563,6 +21590,13 @@ bool game_dialogue_selftest(char *error, size_t error_size)
                          "key-item dialogue condition did not gate");
     gated.key_item_mask |=
         UINT32_C(1) << (unsigned int)escrow_id;
+    if (game_dialogue_choice_available(
+            &gated, leverage, reason, sizeof reason) ||
+        strcmp(reason, "CLUE MISSING") != 0)
+        return fail_test(error, error_size,
+                         "learned clue did not gate its dialogue route");
+    gated.clue_mask |=
+        UINT32_C(1) << (unsigned int)leverage->required_clue;
     if (game_dialogue_choice_available(
             &gated, leverage, reason, sizeof reason) ||
         strcmp(reason, "PRIOR CHOICE LOCKED") != 0)
@@ -21686,6 +21720,8 @@ bool game_dialogue_selftest(char *error, size_t error_size)
         UINT32_C(1) << (unsigned int)callback.area_id;
     callback.key_item_mask |=
         UINT32_C(1) << (unsigned int)escrow_id;
+    callback.clue_mask |=
+        UINT32_C(1) << (unsigned int)leverage->required_clue;
     callback.mode = GAME_MODE_DIALOGUE;
     callback.dialogue_id = dialogue_id;
     callback.dialogue_cursor = 1;
@@ -21695,6 +21731,8 @@ bool game_dialogue_selftest(char *error, size_t error_size)
             &callback, leverage, reason, sizeof reason) ||
         game_dialogue_confirm(&callback) != GAME_EVENT_REWARD ||
         game_dialogue_recorded_choice(&callback, dialogue_id) != 1 ||
+        game_clue_resolved_dialogue(
+            &callback, leverage->required_clue) != dialogue_id ||
         callback.credits != credits_before + 25 ||
         callback.faction_reputation[kestrel] != 1 ||
         callback.crew[0].loyalty != loyalty_before[0] - 2 ||
@@ -21741,6 +21779,9 @@ bool game_dialogue_selftest(char *error, size_t error_size)
     passenger.crew[1].attributes[CHUM_ATTRIBUTE_LOGIC] =
         CHUM_ATTRIBUTE_MAX;
     passenger.crew[1].skills[CHUM_SKILL_MATRIX] = CHUM_SKILL_MAX;
+    passenger.clue_mask |=
+        UINT32_C(1) <<
+        (unsigned int)passenger_dialogue->choices[1].required_clue;
     if (!route_world_to(&passenger, 'N') ||
         game_action(&passenger) == GAME_EVENT_NONE ||
         passenger.mode != GAME_MODE_DIALOGUE ||
@@ -21763,6 +21804,10 @@ bool game_dialogue_selftest(char *error, size_t error_size)
         game_dialogue_choose(&passenger, 1) == GAME_EVENT_NONE ||
         game_dialogue_recorded_choice(
             &passenger, passenger_dialogue_id) != 1 ||
+        game_clue_resolved_dialogue(
+            &passenger,
+            passenger_dialogue->choices[1].required_clue) !=
+            passenger_dialogue_id ||
         passenger.mission_id != passenger_dialogue_id ||
         passenger.story_contract.state != CHUM_CONTRACT_ACTIVE ||
         passenger.story_contract.target_area != 1 ||
@@ -21774,6 +21819,25 @@ bool game_dialogue_selftest(char *error, size_t error_size)
         return fail_test(
             error, error_size,
             "selective passenger restoration route failed");
+    if (game_save_encode(&passenger, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(
+            &passenger_restored, payload, sizeof payload) ||
+        game_clue_resolved_dialogue(
+            &passenger_restored,
+            passenger_dialogue->choices[1].required_clue) !=
+            passenger_dialogue_id ||
+        game_open_terminal(&passenger_restored) == GAME_EVENT_NONE)
+        return fail_test(
+            error, error_size,
+            "used clue did not derive from restored dialogue history");
+    passenger_restored.terminal_section = CHUM_TERMINAL_CLUES;
+    passenger_restored.terminal_cursor = 0;
+    if (game_terminal_action(&passenger_restored) == GAME_EVENT_NONE ||
+        strstr(passenger_restored.message, "PASSENGER ZERO") == NULL ||
+        strstr(passenger_restored.message, "USED") == NULL)
+        return fail_test(
+            error, error_size,
+            "terminal clue inspection did not expose resolved provenance");
 
     game_init(&repair);
     repair.mission_stage = repair_dialogue_id;
@@ -21787,6 +21851,9 @@ bool game_dialogue_selftest(char *error, size_t error_size)
     repair.crew[2].attributes[CHUM_ATTRIBUTE_REFLEX] =
         CHUM_ATTRIBUTE_MAX;
     repair.crew[2].skills[CHUM_SKILL_SECURITY] = CHUM_SKILL_MAX;
+    repair.clue_mask |=
+        UINT32_C(1) <<
+        (unsigned int)repair_dialogue->choices[2].required_clue;
     sync_member_derived(&repair.crew[2], true);
     repair.dialogue_flags |=
         UINT32_C(1) << (unsigned int)repair_prior_dialogue;
@@ -21802,6 +21869,9 @@ bool game_dialogue_selftest(char *error, size_t error_size)
         game_dialogue_confirm(&repair) == GAME_EVENT_NONE ||
         game_dialogue_recorded_choice(
             &repair, repair_dialogue_id) != 2 ||
+        game_clue_resolved_dialogue(
+            &repair, repair_dialogue->choices[2].required_clue) !=
+            repair_dialogue_id ||
         repair.credits != credits_before - 60 ||
         repair.mission_id != repair_dialogue_id ||
         repair.story_contract.state != CHUM_CONTRACT_ACTIVE ||
@@ -21828,6 +21898,9 @@ bool game_dialogue_selftest(char *error, size_t error_size)
     choir.mode = GAME_MODE_DIALOGUE;
     choir.dialogue_id = choir_dialogue_id;
     choir.dialogue_cursor = 2;
+    choir.clue_mask |=
+        UINT32_C(1) <<
+        (unsigned int)choir_dialogue->choices[2].required_clue;
     if (game_dialogue_choice_available(
             &choir, &choir_dialogue->choices[2],
             reason, sizeof reason) ||
@@ -21845,6 +21918,9 @@ bool game_dialogue_selftest(char *error, size_t error_size)
         game_dialogue_confirm(&choir) != GAME_EVENT_REWARD ||
         game_dialogue_recorded_choice(
             &choir, choir_dialogue_id) != 2 ||
+        game_clue_resolved_dialogue(
+            &choir, choir_dialogue->choices[2].required_clue) !=
+            choir_dialogue_id ||
         choir.credits != credits_before + 80 ||
         choir.mission_id != choir_dialogue_id ||
         choir.story_contract.state != CHUM_CONTRACT_ACTIVE ||
@@ -21884,6 +21960,9 @@ bool game_dialogue_selftest(char *error, size_t error_size)
             error, error_size,
             "redacted release did not require technical funding");
     names.credits = 100;
+    names.clue_mask |=
+        UINT32_C(1) <<
+        (unsigned int)names_dialogue->choices[2].required_clue;
     if (game_dialogue_choice_available(
             &names, &names_dialogue->choices[2],
             reason, sizeof reason) ||
@@ -21901,6 +21980,9 @@ bool game_dialogue_selftest(char *error, size_t error_size)
         game_dialogue_confirm(&names) == GAME_EVENT_NONE ||
         game_dialogue_recorded_choice(
             &names, names_dialogue_id) != 2 ||
+        game_clue_resolved_dialogue(
+            &names, names_dialogue->choices[2].required_clue) !=
+            names_dialogue_id ||
         names.credits != credits_before - 90 ||
         names.mission_id != names_dialogue_id ||
         names.story_contract.state != CHUM_CONTRACT_ACTIVE ||
@@ -22001,6 +22083,7 @@ bool game_dialogue_selftest(char *error, size_t error_size)
         !game_validate(&callback, error, error_size) ||
         !game_validate(&knowledge_restored, error, error_size) ||
         !game_validate(&passenger, error, error_size) ||
+        !game_validate(&passenger_restored, error, error_size) ||
         !game_validate(&repair, error, error_size) ||
         !game_validate(&choir, error, error_size) ||
         !game_validate(&names, error, error_size) ||

@@ -62,6 +62,12 @@ RELATION_CASES: tuple[RelationCase, ...] = (
         "clue 0 contact is unknown",
     ),
     (
+        "clue-source-contact",
+        "campaign",
+        ((("clues", 0, "source_contact"), "missing-contact"),),
+        "clue 0 source_contact is unknown",
+    ),
+    (
         "clue-unlock-area",
         "campaign",
         ((("clues", 0, "unlock_area"), 99),),
@@ -145,6 +151,13 @@ RELATION_CASES: tuple[RelationCase, ...] = (
         ((("dialogues", 0, "choices", 0, "required_key_item"),
           "missing-key"),),
         "required_key_item is unknown",
+    ),
+    (
+        "dialogue-required-clue",
+        "campaign",
+        ((("dialogues", 6, "choices", 1, "required_clue"),
+          "missing-clue"),),
+        "required_clue is unknown",
     ),
     (
         "dialogue-granted-key-item",

@@ -8793,18 +8793,47 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
         }
     } else if (game->terminal_section == CHUM_TERMINAL_CLUES) {
         int count = 0;
+        int known = terminal_mask_count(
+            game->clue_mask, CHUM_CLUE_COUNT);
+        int first = game->terminal_cursor > 3 ?
+                    game->terminal_cursor - 3 : 0;
+        if (first + 8 > known) first = known > 8 ? known - 8 : 0;
         for (index = 0; index < CHUM_CLUE_COUNT; ++index) {
             const chum_clue *clue;
+            const chum_contact *source;
+            const chum_contact *related;
+            const chum_area *area;
             bool selected;
+            int ordinal;
+            int resolved_dialogue;
             float row_y;
             if ((game->clue_mask &
                  (UINT32_C(1) << (unsigned int)index)) == 0u)
                 continue;
             clue = game_content_clue(index);
-            selected = count++ == game->terminal_cursor;
+            source = game_content_contact(clue->source_contact_id);
+            related = game_content_contact(clue->contact_id);
+            area = game_content_area(clue->unlock_area);
+            resolved_dialogue = game_clue_resolved_dialogue(game, index);
+            ordinal = count++;
+            selected = ordinal == game->terminal_cursor;
+            if (ordinal < first || ordinal >= first + 8) {
+                if (selected)
+                    (void)snprintf(
+                        detail, sizeof detail,
+                        "SRC %.14s > %.14s / %.14s // %s // %.42s",
+                        source ? source->name : "UNKNOWN",
+                        related ? related->name : "UNKNOWN",
+                        area ? area->name : "UNKNOWN",
+                        resolved_dialogue >= 0 ? "USED" : "OPEN",
+                        clue->use);
+                continue;
+            }
             row_y = 35.0f + (float)row * 14.0f;
-            (void)snprintf(line, sizeof line, "%c %s",
-                           selected ? '>' : ' ', clue->title);
+            (void)snprintf(
+                line, sizeof line, "%c %-21.21s %s",
+                selected ? '>' : ' ', clue->title,
+                resolved_dialogue >= 0 ? "USED" : "OPEN");
             draw_workstation_row(
                 renderer, view, row_y, selected, true, accent);
             text_at(canvas, view, 85.0f, row_y,
@@ -8812,7 +8841,14 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
                                      GAME_PROFILE.text, 1);
             row++;
             if (selected)
-                (void)snprintf(detail, sizeof detail, "%.70s", clue->summary);
+                (void)snprintf(
+                    detail, sizeof detail,
+                    "SRC %.14s > %.14s / %.14s // %s // %.42s",
+                    source ? source->name : "UNKNOWN",
+                    related ? related->name : "UNKNOWN",
+                    area ? area->name : "UNKNOWN",
+                    resolved_dialogue >= 0 ? "USED" : "OPEN",
+                    clue->use);
         }
     } else if (game->terminal_section == CHUM_TERMINAL_CONTACTS) {
         int count = 0;

@@ -55,7 +55,10 @@ RECORD_SCHEMAS = {
         frozenset(),
     ),
     "clues": (
-        frozenset({"id", "title", "summary", "contact", "unlock_area"}),
+        frozenset({
+            "id", "title", "summary", "use", "source_contact",
+            "contact", "unlock_area",
+        }),
         frozenset(),
     ),
     "run_families": (
@@ -224,7 +227,8 @@ DIALOGUE_CHOICE_REQUIRED_FIELDS = frozenset({
     "label", "result", "outcome", "starts_contract",
 })
 DIALOGUE_CHOICE_OPTIONAL_FIELDS = frozenset({
-    "skill", "difficulty", "credit_delta", "required_key_item",
+    "skill", "difficulty", "credit_delta", "required_clue",
+    "required_key_item",
     "consume_key_item", "grant_key_item", "grant_clue", "grant_contact",
     "requires_dialogue", "requires_choice", "faction",
     "faction_reputation", "contact", "contact_reputation", "loyalty_crew",
@@ -681,6 +685,9 @@ def validate(root: object) -> dict[str, object]:
             fail(f"clue {index} must be an object")
         check_text(clue.get("title"), f"clue {index} title", 32)
         check_text(clue.get("summary"), f"clue {index} summary", 95)
+        check_text(clue.get("use"), f"clue {index} use", 95)
+        if clue.get("source_contact") not in contact_index:
+            fail(f"clue {index} source_contact is unknown")
         if clue.get("contact") not in contact_index:
             fail(f"clue {index} contact is unknown")
         check_integer(
@@ -1352,6 +1359,12 @@ def validate(root: object) -> dict[str, object]:
             )
             if credit_delta != 0:
                 dialogue_features.add("payment")
+            required_clue = choice.get("required_clue")
+            if (required_clue is not None and
+                    required_clue not in clue_index):
+                fail(f"{label} required_clue is unknown")
+            if required_clue is not None:
+                dialogue_features.add("knowledge")
             required_key_item = choice.get("required_key_item")
             if (required_key_item is not None and
                     required_key_item not in key_item_index):
@@ -1440,12 +1453,14 @@ def validate(root: object) -> dict[str, object]:
             if choice["starts_contract"]:
                 dialogue_features.add("contract")
             if (skill is None and credit_delta >= 0 and
-                    required_key_item is None and required_dialogue is None):
+                    required_clue is None and required_key_item is None and
+                    required_dialogue is None):
                 unconditional = True
         if not unconditional:
             fail(f"dialogue {index} has no unconditional affordable route")
     required_dialogue_features = {
-        "skill", "payment", "item", "contact", "callback", "contract"
+        "skill", "payment", "item", "contact", "callback", "contract",
+        "knowledge",
     }
     if not dialogue_has_three_routes:
         fail("dialogues must include at least one three-route choice")
@@ -2539,6 +2554,8 @@ def emit(root: dict[str, object]) -> str:
         lines.append(
             f"    {{{c_string(clue['id'])}, {c_string(clue['title'])}, "
             f"{c_string(clue['summary'])}, "
+            f"{c_string(clue['use'])}, "
+            f"{contact_index[clue['source_contact']]}, "
             f"{contact_index[clue['contact']]}, {clue['unlock_area']}}},"
         )
     lines.extend(["};", ""])
@@ -2622,6 +2639,10 @@ def emit(root: dict[str, object]) -> str:
             f"CHUM_GENERATED_DIALOGUE_{dialogue_id}_CHOICES[] = {{"
         )
         for choice in dialogue["choices"]:
+            required_clue = (
+                clue_index[choice["required_clue"]]
+                if choice.get("required_clue") is not None else -1
+            )
             required_key_item = (
                 key_item_index[choice["required_key_item"]]
                 if choice.get("required_key_item") is not None else -1
@@ -2655,7 +2676,8 @@ def emit(root: dict[str, object]) -> str:
                 f"{c_string(choice['result'])}, "
                 f"{skill_ids[choice.get('skill')]}, "
                 f"{choice.get('difficulty', 0)}, "
-                f"{choice.get('credit_delta', 0)}, {required_key_item}, "
+                f"{choice.get('credit_delta', 0)}, {required_clue}, "
+                f"{required_key_item}, "
                 f"{'true' if choice.get('consume_key_item', False) else 'false'}, "
                 f"{grant_key_item}, {grant_clue}, {grant_contact}, "
                 f"{required_dialogue}, {choice.get('requires_choice', -1)}, "

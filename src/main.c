@@ -646,9 +646,9 @@ static int dialogue_test(void)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS dialogue story-routes=12 finale-routes=4 conditions=4 "
+        "PASS dialogue story-routes=12 finale-routes=4 conditions=5 "
         "callbacks=v11-v17 districts=revisited+unlocked+vault "
-        "knowledge=contact+map save=v17\n");
+        "knowledge=provenance+gates+derived-use save=v17\n");
     return EXIT_SUCCESS;
 }
 

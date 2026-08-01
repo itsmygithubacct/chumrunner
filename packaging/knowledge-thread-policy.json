@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-DIALOG-003",
+  "catalog_contract": {
+    "clues": 14,
+    "stable_ids": true,
+    "source_contacts": 14,
+    "related_contacts": 14,
+    "destination_districts": 7,
+    "authored_uses": 14
+  },
+  "choice_contract": {
+    "clue_gated_choices": 6,
+    "critical_routes_gated": 0,
+    "knowledge_is_permanent": true,
+    "readable_rejection": "CLUE MISSING",
+    "routes": [
+      {
+        "dialogue": "darrow-senn",
+        "choice": "LEVERAGE SENN",
+        "clue": "last-good-order",
+        "compound_with": ["key-item", "prior-choice"]
+      },
+      {
+        "dialogue": "static-passenger-loop",
+        "choice": "RESTORE SELECTIVELY",
+        "clue": "passenger-zero",
+        "compound_with": ["skill", "prior-choice"]
+      },
+      {
+        "dialogue": "patch-swarm-plan",
+        "choice": "BUILD MANUAL CONTROL",
+        "clue": "relay-debt",
+        "compound_with": ["skill", "credits", "prior-choice"]
+      },
+      {
+        "dialogue": "choir-nine-locks",
+        "choice": "ACCEPT KESTREL ACCESS",
+        "clue": "fabricated-evacuation-order",
+        "compound_with": ["key-item"]
+      },
+      {
+        "dialogue": "cipher-release-graph",
+        "choice": "REDACT PROOF",
+        "clue": "three-lock-chorus",
+        "compound_with": ["skill", "credits", "key-item"]
+      },
+      {
+        "dialogue": "voss-core-settlement",
+        "choice": "REBUILD OPT-IN",
+        "clue": "low-tide-hour",
+        "compound_with": ["skill", "key-item"]
+      }
+    ]
+  },
+  "terminal_contract": {
+    "section": "CLUES",
+    "visible_states": ["OPEN", "USED"],
+    "fields": ["source", "related-contact", "destination", "use"],
+    "visible_rows": 8,
+    "scrolls": true,
+    "inspect_repeats_summary": true,
+    "resolution_source": "saved-dialogue-choice-history"
+  },
+  "compatibility_contract": {
+    "save_version": 17,
+    "new_persistent_fields": 0,
+    "legacy_open_threads_remain_playable": true,
+    "unconditional_route_per_dialogue": true
+  },
+  "native_test": {
+    "function": "game_dialogue_selftest",
+    "command": "--dialogue-test",
+    "make_target": "test-knowledge-threads",
+    "source_contacts": 14,
+    "gated_choices": 6,
+    "compound_routes": 6,
+    "open_states": 1,
+    "used_states": 5,
+    "roundtrips": 1
+  }
+}

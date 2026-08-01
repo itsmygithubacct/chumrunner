@@ -7654,6 +7654,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.c-21-21s-s.4d897338f2",
+      "kind": "format",
+      "source": "%c %-21.21s %s",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.c-22s-03d.0eee8bca8a",
       "kind": "format",
       "source": "%c %-22s %03d",
@@ -8311,6 +8317,12 @@
       "id": "source.clue-did-not-persist-its-contact-and-destination.e7519e615e",
       "kind": "text",
       "source": "clue did not persist its contact and destination unlocks",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.clue-missing.a02b4f101d",
+      "kind": "text",
+      "source": "CLUE MISSING",
       "context": "runtime-presentation"
     },
     {
@@ -11935,6 +11947,12 @@
       "id": "source.lb-rb-command-x-36s.ce3853a844",
       "kind": "format",
       "source": "LB/RB COMMAND  X %.36s",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.learned-clue-did-not-gate-its-dialogue-route.e833f4f1a3",
+      "kind": "text",
+      "source": "learned clue did not gate its dialogue route",
       "context": "runtime-presentation"
     },
     {
@@ -16492,6 +16510,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.src-14s-14s-14s-s-42s.196102584e",
+      "kind": "format",
+      "source": "SRC %.14s > %.14s / %.14s // %s // %.42s",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.standard-attack-aim-is-invalid.b8e17ea745",
       "kind": "text",
       "source": "standard attack aim is invalid",
@@ -16957,6 +16981,12 @@
       "id": "source.terminal-bypass-fails-security-confirms-the-intrusion.8d0b02c288",
       "kind": "text",
       "source": "Terminal bypass fails; security confirms the intrusion.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.terminal-clue-inspection-did-not-expose-resolved-provena.dbf7950b1c",
+      "kind": "text",
+      "source": "terminal clue inspection did not expose resolved provenance",
       "context": "runtime-presentation"
     },
     {
@@ -17785,6 +17815,18 @@
       "id": "source.use-s.2caadbec71",
       "kind": "format",
       "source": "USE %s",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.used-clue-did-not-derive-from-restored-dialogue.a513dce32a",
+      "kind": "text",
+      "source": "used clue did not derive from restored dialogue history",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.used.f2ba62b091",
+      "kind": "text",
+      "source": "USED",
       "context": "runtime-presentation"
     },
     {
