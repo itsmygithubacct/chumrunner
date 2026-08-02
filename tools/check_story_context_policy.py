@@ -20,6 +20,7 @@ ROOT_KEYS = {
     "condition_schema",
     "authored_coverage",
     "callback_contract",
+    "safehouse_callback_contract",
     "presentation_contract",
     "persistence_contract",
     "native_test",
@@ -191,6 +192,45 @@ CALLBACK_CATEGORIES = {
     "optional-objective": ["static-passenger-loop::PRIVATE EXTRACTION"],
     "alarm-history": ["choir-nine-locks::ACCEPT KESTREL ACCESS"],
 }
+SAFEHOUSE_CALLBACK = {
+    "trigger": {
+        "interlude": "low-tide-reveal",
+        "completion_cinematic": "voss-calls",
+    },
+    "safehouse_actions": [
+        "null-market-safehouse", "mara-back-room-safehouse",
+    ],
+    "runner_field": "low_tide_callback",
+    "runner_ids": [
+        "rook-recruit", "cipher-recruit", "patch-recruit",
+        "moth-recruit", "latch-recruit", "tern-recruit",
+        "kilo-recruit", "canto-recruit", "oriel-recruit",
+        "knell-recruit",
+    ],
+    "eligibility": "active-and-conscious",
+    "ordering": "stable-runner-id",
+    "delivery": "one-per-safehouse-open",
+    "presentation": {
+        "delivery_surface": "services-modal-overlay",
+        "replay_surface": "runner-contract-act-i-archive",
+        "archive_selection": "all-runner-ids-0..9",
+        "render_crc32": "1b62455f",
+        "translation_columns_per_line": 35,
+        "translation_lines": 3,
+        "translation_max_columns": 105,
+        "acknowledgement_inputs": [
+            "navigation", "option", "confirm", "back",
+        ],
+    },
+    "persistence": {
+        "save_version": 17,
+        "new_persistent_fields": 0,
+        "storage": "dialogue_flags",
+        "dialogue_completion_bits": "0..11",
+        "seen_bits": "12..21",
+        "pending_bits": "22..31",
+    },
+}
 PRESENTATION = {
     "compound_operator": "all",
     "compound_summary": "reports-every-requirement",
@@ -220,6 +260,7 @@ NATIVE = {
     "make_target": "test-story-context",
     "conditions": 13,
     "callbacks": 8,
+    "safehouse_callbacks": 10,
     "compound": "reported",
     "hidden": "transactional",
     "save_version": 17,
@@ -231,7 +272,8 @@ SUPPORT_PATHS = [
 ]
 EXPECTED_OUTPUT = (
     "PASS dialogue story-routes=12 finale-routes=4 conditions=13 "
-    "callbacks=8 compound=reported hidden=transactional save=v17\n"
+    "callbacks=8 safehouse=10 compound=reported hidden=transactional "
+    "save=v17\n"
 )
 FEATURE_ORDER = (
     "skill",
@@ -520,6 +562,84 @@ def validate_campaign(
     return routes, categories, callbacks
 
 
+def validate_safehouse_callbacks(
+    content: object, cinematics: object,
+) -> int:
+    if not isinstance(content, dict):
+        fail("campaign content must be an object")
+    runners = content.get("recruitable_runners")
+    if not isinstance(runners, list) or len(runners) != len(
+        SAFEHOUSE_CALLBACK["runner_ids"]
+    ):
+        fail("safehouse callback runner catalog differs")
+    actual_runner_ids: list[str] = []
+    callbacks: set[str] = set()
+    for index, runner in enumerate(runners):
+        if not isinstance(runner, dict):
+            fail(f"safehouse callback runner {index} is invalid")
+        runner_id = runner.get("id")
+        callback = runner.get(SAFEHOUSE_CALLBACK["runner_field"])
+        if not isinstance(runner_id, str):
+            fail(f"safehouse callback runner {index} has no stable ID")
+        if not isinstance(callback, str) or not callback.strip() or len(
+            callback
+        ) > 95:
+            fail(f"runner {runner_id} has an invalid LOW TIDE callback")
+        actual_runner_ids.append(runner_id)
+        callbacks.add(callback)
+    if actual_runner_ids != SAFEHOUSE_CALLBACK["runner_ids"]:
+        fail("safehouse callback runner order differs")
+    if len(callbacks) != len(runners):
+        fail("safehouse runner callbacks must be unique")
+
+    interludes = content.get("interludes")
+    if not isinstance(interludes, list):
+        fail("campaign interlude catalog is missing")
+    trigger = next(
+        (
+            interlude for interlude in interludes
+            if isinstance(interlude, dict)
+            and interlude.get("id") ==
+            SAFEHOUSE_CALLBACK["trigger"]["interlude"]
+        ),
+        None,
+    )
+    if not trigger or trigger.get("trigger_after_mission") != 2 or trigger.get(
+        "next_cinematic"
+    ) != 9:
+        fail("LOW TIDE safehouse callback trigger differs")
+
+    if not isinstance(cinematics, dict):
+        fail("cinematic index must be an object")
+    scenes = cinematics.get("scenes")
+    if not isinstance(scenes, list) or len(scenes) <= 9 or not isinstance(
+        scenes[9], dict
+    ) or scenes[9].get("id") != SAFEHOUSE_CALLBACK["trigger"][
+        "completion_cinematic"
+    ]:
+        fail("safehouse callback completion cinematic differs")
+
+    action_ids: list[str] = []
+    areas = content.get("areas")
+    if not isinstance(areas, list):
+        fail("campaign area catalog is missing")
+    for area in areas:
+        if not isinstance(area, dict):
+            continue
+        actions = area.get("actions")
+        if not isinstance(actions, list):
+            continue
+        for action in actions:
+            if not isinstance(action, dict) or action.get("effect") != "safehouse":
+                continue
+            action_id = action.get("id")
+            if isinstance(action_id, str):
+                action_ids.append(action_id)
+    if action_ids != SAFEHOUSE_CALLBACK["safehouse_actions"]:
+        fail("safehouse callback action inventory differs")
+    return len(runners)
+
+
 def route_map(routes: object, label: str) -> dict[str, dict[str, Any]]:
     if not isinstance(routes, list):
         fail(f"{label} must be a list")
@@ -551,12 +671,14 @@ def validate(
     policy: object,
     *,
     content: object,
+    cinematics: object,
     header: str,
     game_source: str,
     contract_source: str,
     render_source: str,
     main_source: str,
     compiler_source: str,
+    locale_generator_source: str,
     makefile: str,
     readme: str,
     document: str,
@@ -597,6 +719,8 @@ def validate(
     )
     if policy_callbacks != expected_callbacks:
         fail("callback categories differ")
+    if root["safehouse_callback_contract"] != SAFEHOUSE_CALLBACK:
+        fail("safehouse callback contract differs")
     if root["presentation_contract"] != PRESENTATION:
         fail("presentation contract differs")
     if root["persistence_contract"] != PERSISTENCE:
@@ -609,6 +733,7 @@ def validate(
     actual_routes, actual_categories, actual_callbacks = validate_campaign(
         content
     )
+    safehouse_callbacks = validate_safehouse_callbacks(content, cinematics)
     actual_route_map = route_map(actual_routes, "campaign story-context routes")
     if actual_route_map != expected_routes:
         fail("campaign story-context route inventory differs")
@@ -653,6 +778,15 @@ def validate(
             "CHUM_CONSEQUENCE_ROUTE_TECHNICAL UINT32_C(0x10000000)",
             "CHUM_CONSEQUENCE_ROUTE_MAGICAL UINT32_C(0x20000000)",
             "CHUM_CONSEQUENCE_ROUTE_ESCAPED UINT32_C(0x40000000)",
+            "CHUM_DIALOGUE_COMPLETION_MASK UINT32_C(0x00000fff)",
+            "CHUM_SAFEHOUSE_CALLBACK_SEEN_SHIFT 12u",
+            "CHUM_SAFEHOUSE_CALLBACK_SEEN_MASK UINT32_C(0x003ff000)",
+            "CHUM_SAFEHOUSE_CALLBACK_PENDING_SHIFT 22u",
+            "CHUM_SAFEHOUSE_CALLBACK_PENDING_MASK UINT32_C(0xffc00000)",
+            "game_safehouse_callback_pending_runner",
+            "game_safehouse_callback_seen",
+            "GAME_EXPECTED_SAFEHOUSE_CALLBACK_RENDER_CRC "
+            "UINT32_C(0x1b62455f)",
         ),
         "story-context public contract",
     )
@@ -665,6 +799,7 @@ def validate(
     forbidden_state_fields = (
         "story_context", "route_history", "mission_matrix_history",
         "optional_objective_history", "alarm_history",
+        "safehouse_callback", "hub_callback",
     )
     if any(field in state_struct for field in forbidden_state_fields):
         fail("story context added a persistent state field")
@@ -788,6 +923,111 @@ def validate(
         ),
         "story-context save persistence",
     )
+    pending_accessor = function_body(
+        game_source, "int game_safehouse_callback_pending_runner("
+    )
+    require_tokens(
+        pending_accessor,
+        (
+            "CHUM_SAFEHOUSE_CALLBACK_PENDING_MASK",
+            "CHUM_SAFEHOUSE_CALLBACK_PENDING_SHIFT",
+            "pending & (pending - UINT32_C(1))",
+        ),
+        "safehouse callback pending accessor",
+    )
+    reveal_gate = function_body(
+        game_source, "static bool safehouse_callback_reveal_seen("
+    )
+    require_tokens(
+        reveal_gate,
+        (
+            "game_content_interlude(CHUM_LOW_TIDE_INTERLUDE)",
+            "cinematic_bit(interlude->next_cinematic)",
+            "game->cinematic_seen_mask",
+        ),
+        "safehouse callback reveal gate",
+    )
+    callback_selector = function_body(
+        game_source, "static int next_safehouse_callback_runner("
+    )
+    require_tokens(
+        callback_selector,
+        (
+            "runner_id = 0", "CHUM_RECRUITABLE_RUNNER_COUNT",
+            "game->mission_stage < runner->unlock_stage",
+            "game_safehouse_callback_seen(game, runner_id)",
+            "game->crew_runner_ids[slot] == runner_id",
+            "member_conscious(&game->crew[slot])",
+        ),
+        "safehouse callback stable active-runner selection",
+    )
+    callback_queue = function_body(
+        game_source, "static void queue_safehouse_callback("
+    )
+    require_tokens(
+        callback_queue,
+        (
+            "safehouse_access(game)",
+            "next_safehouse_callback_runner(game)",
+            "runner->low_tide_callback",
+            "CHUM_SAFEHOUSE_CALLBACK_PENDING_SHIFT",
+        ),
+        "safehouse callback queue",
+    )
+    callback_ack = function_body(
+        game_source,
+        "static game_event acknowledge_safehouse_callback(game_state *game)\n{",
+    )
+    require_tokens(
+        callback_ack,
+        (
+            "CHUM_SAFEHOUSE_CALLBACK_PENDING_SHIFT",
+            "CHUM_SAFEHOUSE_CALLBACK_SEEN_SHIFT",
+            "game->dialogue_flags &= ~pending_bit",
+            "GAME_EVENT_CONFIRM",
+        ),
+        "safehouse callback acknowledgement",
+    )
+    services_open = function_body(
+        game_source, "game_event game_open_services("
+    )
+    require_tokens(
+        services_open,
+        ("queue_safehouse_callback(game);", "game->service_option = 0;"),
+        "safehouse callback services bridge",
+    )
+    for marker in (
+        "game_event game_economy_move(",
+        "game_event game_service_option_move(",
+        "game_event game_service_purchase(",
+        "game_event game_back(",
+    ):
+        require_tokens(
+            function_body(game_source, marker),
+            (
+                "game_safehouse_callback_pending_runner(game)",
+                "acknowledge_safehouse_callback(game)",
+            ),
+            "safehouse callback modal input gate",
+        )
+    validation = function_body(game_source, "bool game_validate(")
+    require_tokens(
+        validation,
+        (
+            "seen_callback_flags != 0u",
+            'message = "safehouse callback history precedes its reveal"',
+            '"safehouse callback history precedes runner unlock"',
+            "CHUM_SAFEHOUSE_CALLBACK_PENDING_MASK",
+            "game_safehouse_callback_pending_runner(game)",
+            "game->mission_stage < pending_runner->unlock_stage",
+            "game->mode != GAME_MODE_SERVICES",
+            "!safehouse_access(game)",
+            "!safehouse_callback_reveal_seen(game)",
+            "!member_conscious(&game->crew[pending_slot])",
+            "game_safehouse_callback_seen(",
+        ),
+        "safehouse callback state validation",
+    )
     summary = function_body(
         game_source, "bool game_dialogue_choice_requirement_summary("
     )
@@ -841,6 +1081,96 @@ def validate(
         ),
         "dialogue context presentation",
     )
+    callback_render = function_body(
+        render_source, "static void draw_safehouse_callback("
+    )
+    require_tokens(
+        callback_render,
+        (
+            "game_safehouse_callback_pending_runner(game)",
+            "portrait_cell(runner_id, 1, &portrait)",
+            "runner->low_tide_callback, 35u, 3, 14.0f",
+            '"CREW CHANNEL // LOW TIDE RESPONSE"',
+            '"NO COST // NO CLOCK // NO CONTRACT MUTATION"',
+        ),
+        "safehouse callback modal presentation",
+    )
+    callback_wrapper = function_body(
+        render_source, "float line_step, uint32_t color)\n{"
+    )
+    require_tokens(
+        callback_wrapper,
+        (
+            "game_l10n_source(source)", "localized_text_at(",
+            "future_capacity", "minimum_take",
+            "maximum_lines >= 3",
+            "split + 1u >= minimum_take",
+        ),
+        "single-pass localized callback wrapping",
+    )
+    contract_options = function_body(
+        game_source, "game_event game_service_option_move("
+    )
+    require_tokens(
+        contract_options,
+        (
+            "selected < 0",
+            "selected + direction + CHUM_RECRUITABLE_RUNNER_COUNT",
+            "CHUM_RECRUITABLE_RUNNER_COUNT;",
+        ),
+        "all-runner archive selection",
+    )
+    contract_action = function_body(
+        game_source, "static game_event runner_contract_service("
+    )
+    require_tokens(
+        contract_action,
+        (
+            "player_contract_selected",
+            "game->service_cursor == CHUM_SERVICE_RUNNER_CONTRACT",
+            "game->service_option == 0",
+            "if (player_contract_selected) {",
+            '"Rook\'s player contract cannot be changed."',
+        ),
+        "Rook archive action guard",
+    )
+    services_render = function_body(
+        render_source, "static void draw_services("
+    )
+    require_tokens(
+        services_render,
+        (
+            "game_service_available(game, CHUM_SERVICE_REST)",
+            "game->service_option >= 0",
+            "game_safehouse_callback_seen(game, runner_id)",
+            '"ACT I ARCHIVE // LOW TIDE RESPONSE"',
+            "runner->low_tide_callback, 35u, 3, 10.0f",
+            "draw_safehouse_callback(renderer, view, game, accent)",
+        ),
+        "safehouse callback services and archive presentation",
+    )
+    if services_render.count("game->service_option >= 0") < 2 or (
+        "price = game->service_option == 0 ? 0" not in services_render
+    ):
+        fail("Rook archive presentation is not consistently read-only")
+    require_tokens(
+        render_source,
+        (
+            "CHUM_DIALOGUE_COMPLETION_MASK",
+        ),
+        "safehouse callback render regression contract",
+    )
+    require_tokens(
+        locale_generator_source,
+        (
+            '    "low_tide_callback",',
+            'field == "low_tide_callback"',
+            'entry["max_columns"] = 105',
+            '"ui.safehouse-callback.controller-controls"',
+            '"ui.safehouse-callback.keyboard-controls"',
+        ),
+        "safehouse callback localization catalog",
+    )
     compiler_tokens = tuple(f'"{field}"' for field in CONTEXT_FIELDS) + (
         '"active"', '"surviving"', '"completed"', '"matrix"',
         '"quiet"', '"technical"',
@@ -860,15 +1190,48 @@ def validate(
             "CHUM_CONSEQUENCE_ALARM_HISTORY",
             "unambiguous v17 Matrix history was not migrated",
             "ambiguous legacy mission bit invented Matrix history",
+            "safehouse_callback_selftest(error, error_size)",
         ),
         "story-context native replay",
+    )
+    callback_replay = function_body(
+        game_source, "static bool safehouse_callback_selftest("
+    )
+    require_tokens(
+        callback_replay,
+        (
+            '"low-tide-reveal"', '"null-market-safehouse"',
+            '"mara-back-room-safehouse"',
+            "game_safehouse_callback_pending_runner(",
+            "CHUM_SAFEHOUSE_CALLBACK_SEEN_MASK",
+            "game_save_encode(", "game_save_decode(",
+            "game_economy_move(", "game_service_option_move(",
+            "game_service_purchase(", "game_action(", "game_back(",
+            "dialogue.cinematic_seen_mask |=",
+            "game_validate(&dialogue, error, error_size)",
+            "Rook's archived callback was not safely selectable",
+            "restored.economy_owner = 1;",
+            "future runner safehouse callback history validated",
+            "restored.mission_stage = 4;",
+            "dialogue transaction erased safehouse callback history",
+            "seen safehouse callback validated before reveal",
+        ),
+        "safehouse callback native replay",
     )
     require_tokens(
         main_source,
         (
             "static int dialogue_test(void)",
             'strcmp(argv[1], "--dialogue-test")',
-            '"callbacks=8 compound=reported hidden=transactional save=v17\\n"',
+            '"callbacks=8 safehouse=10 compound=reported hidden=transactional "',
+            '"safehouse-callback"',
+            '"safehouse-callback-controller-medium"',
+            '"safehouse-callback-archive-medium"',
+            "safehouse_callback_archive.mission_stage = CHUM_MISSION_COUNT;",
+            "game_recruit_available(&safehouse_callback_archive, 9)",
+            "game_safehouse_callback_seen(&safehouse_callback_archive, 9)",
+            "safehouse_callback_archive.service_option = 9;",
+            "GAME_EXPECTED_SAFEHOUSE_CALLBACK_RENDER_CRC",
         ),
         "story-context replay CLI",
     )
@@ -907,6 +1270,11 @@ def validate(
             "`minimum_faction`", "`requires_optional_objective`",
             "`requires_alarm_history`", "`hide_when_unavailable`",
             "AND", "consequence_flags", "legacy Matrix markers",
+            "LOW TIDE", "VOSS CALLS", "active and conscious",
+            "bits 12-21", "bits 22-31", "one response",
+            "runner-contract archive", "controller modal",
+            "acknowledged archive", "`LOST` is irreversible",
+            "35-by-3", "105 columns", "including Rook",
             "make test-story-context",
         ),
         "story-context guide",
@@ -915,7 +1283,8 @@ def validate(
         readme,
         (
             "scene-context dialogue", "compound requirements",
-            "hidden choices", "make test-story-context",
+            "hidden choices", "LOW TIDE", "safehouse response",
+            "make test-story-context",
             "docs/story-context-dialogue.md",
         ),
         "README story-context summary",
@@ -958,6 +1327,7 @@ def validate(
         "conditions": len(structural_conditions),
         "compound": len(actual_categories["compound-requirements"]),
         "hidden": len(actual_categories["hidden-choice"]),
+        "safehouse_callbacks": safehouse_callbacks,
         "archive_support": len(SUPPORT_PATHS),
     }
 
@@ -971,12 +1341,14 @@ def load_inputs(root: Path) -> dict[str, Any]:
 
     return {
         "content": data("content/campaign.json"),
+        "cinematics": data("assets/graphics/cinematics/index.json"),
         "header": text("src/game.h"),
         "game_source": text("src/game.c"),
         "contract_source": text("src/contracts.c"),
         "render_source": text("src/render.c"),
         "main_source": text("src/main.c"),
         "compiler_source": text("tools/compile_game_content.py"),
+        "locale_generator_source": text("tools/generate_locale_catalog.py"),
         "makefile": text("Makefile"),
         "readme": text("README.md"),
         "document": text("docs/story-context-dialogue.md"),

@@ -552,6 +552,15 @@ field or migration was added. The exact authoring and callback contract is in
 `docs/story-context-dialogue.md`; run `make test-story-context` to audit the
 campaign inventory, native replay, and release wiring.
 
+After the Act I LOW TIDE reveal and the completed VOSS CALLS handoff, each
+active, conscious crew member can post one safehouse response. Null Market and
+Mara's back room surface one unseen response per services open in stable runner
+order; the modal consumes no money or campaign time, acknowledges before any
+menu action, remains save-safe in version 17, and leaves services open. Seen
+responses remain readable from that runner's contract archive. The same
+story-context gate audits all ten authored reactions, both safehouses,
+localization, rendering, input isolation, and pending/acknowledged save replays.
+
 Every authored job now carries a stable, progressively revealed goal chain.
 Briefing choices start the chain; arrival, combat, Matrix, package, protection,
 and extraction events advance the contract facts already written to the
@@ -917,7 +926,8 @@ proves six normal or atomic-rejection transfers, protects mission-bound data,
 migrates the v6 ownership boundary, and canonically saves every state.
 
 `packaging/controller-input-policy.json` locks 43 semantic actions, all 13
-mode walks, keyboard/controller equivalence, the command strip, hot-plug
+mode walks, keyboard/controller equivalence, the command strip,
+both safehouse modal command-cycle gates, hot-plug
 release, prompt switching, remapping, dead-zone behavior, repeat timing, and
 the four-layout device matrix. `make controller-input-policy` audits the
 source, shared runtime revisions, controls file, prompts, documentation, and

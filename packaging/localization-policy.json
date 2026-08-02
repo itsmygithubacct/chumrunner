@@ -9,13 +9,13 @@
       "en-US",
       "qps-ploc"
     ],
-    "entries": 3232,
+    "entries": 3298,
     "kinds": {
-      "text": 2956,
-      "format": 275,
+      "text": 3019,
+      "format": 278,
       "plural": 1
     },
-    "stable_authored_ids": 1070,
+    "stable_authored_ids": 1080,
     "source_inputs": 7
   },
   "glyph_contract": {
@@ -42,6 +42,8 @@
       "ui.cinematic.missing-art",
       "ui.journal.keyboard-controls",
       "ui.new-game.title",
+      "ui.safehouse-callback.controller-controls",
+      "ui.safehouse-callback.keyboard-controls",
       "ui.terminal.controller-controls",
       "ui.terminal.header",
       "ui.terminal.keyboard-footer",
@@ -74,7 +76,19 @@
       },
       {
         "id": "terminal-large",
-        "crc32": "23ed5c0e"
+        "crc32": "f8216c98"
+      },
+      {
+        "id": "safehouse-callback-medium",
+        "crc32": "24d0a556"
+      },
+      {
+        "id": "safehouse-callback-controller-medium",
+        "crc32": "39dae7e7"
+      },
+      {
+        "id": "safehouse-callback-archive-medium",
+        "crc32": "8b0c5c94"
       },
       {
         "id": "glyph-repertoire",
@@ -88,7 +102,7 @@
     "function": "localization_test",
     "command": "--localization-test",
     "make_target": "test-localization",
-    "required_control_draws": 13,
-    "dynamic_fallbacks": 359
+    "required_control_draws": 15,
+    "dynamic_fallbacks": 385
   }
 }

@@ -72,6 +72,7 @@
 #define CHUM_CINEMATIC_PRICE_OF_FRIENDS 14
 #define CHUM_CINEMATIC_BREAKWATER 16
 #define CHUM_CINEMATIC_GLASS_HARBOR 17
+#define CHUM_LOW_TIDE_INTERLUDE 0
 #define CHUM_MOVEMENT_UP (1 << 0)
 #define CHUM_MOVEMENT_DOWN (1 << 1)
 #define CHUM_MOVEMENT_LEFT (1 << 2)
@@ -85,6 +86,7 @@ static uint32_t spell_bit(int spell_id);
 static uint32_t program_bit(int program_id);
 static uint32_t matrix_file_bit(int file_id);
 static bool safehouse_access(const game_state *game);
+static game_event acknowledge_safehouse_callback(game_state *game);
 static int member_armor_carry_bonus(const chum_crew_member *member);
 static int member_armor_stealth_modifier(const chum_crew_member *member);
 static int vendor_price(const game_state *game, const chum_vendor *vendor,
@@ -126,6 +128,8 @@ static bool find_scripted_fire_solution(
 static int dialogue_raw_choice_for_visible(
     const game_state *game, const chum_dialogue *dialogue,
     int visible_choice_index);
+static const chum_area_action *area_action_by_id(
+    int area_id, const char *action_id);
 
 static const char *const CREW_NAMES[CHUM_CREW_COUNT] = {
     "ROOK", "CIPHER", "PATCH"
@@ -2548,6 +2552,9 @@ game_event game_open_inventory(game_state *game)
         (game->mode != GAME_MODE_WORLD &&
          game->mode != GAME_MODE_SERVICES))
         return GAME_EVENT_NONE;
+    if (game->mode == GAME_MODE_SERVICES &&
+        game_safehouse_callback_pending_runner(game) >= 0)
+        return acknowledge_safehouse_callback(game);
     stash = game_service_available(game, CHUM_SERVICE_STASH);
     game->mode = GAME_MODE_INVENTORY;
     game->economy_owner = stash ? -1 : game->active_crew;
@@ -2617,6 +2624,9 @@ game_event game_economy_move(game_state *game, int dx, int dy)
          game->mode != GAME_MODE_VENDOR &&
          game->mode != GAME_MODE_SERVICES))
         return GAME_EVENT_NONE;
+    if (game->mode == GAME_MODE_SERVICES &&
+        game_safehouse_callback_pending_runner(game) >= 0)
+        return acknowledge_safehouse_callback(game);
     if (dx != 0) {
         if (game->mode == GAME_MODE_INVENTORY &&
             game_service_available(game, CHUM_SERVICE_STASH)) {
@@ -2636,8 +2646,7 @@ game_event game_economy_move(game_state *game, int dx, int dy)
         if (game->mode == GAME_MODE_SERVICES &&
             game->service_cursor == CHUM_SERVICE_RUNNER_CONTRACT)
             game->service_option =
-                maximum_int(1,
-                    game->crew_runner_ids[game->economy_owner]);
+                game->crew_runner_ids[game->economy_owner];
         return GAME_EVENT_CONFIRM;
     }
     if (game->mode == GAME_MODE_SERVICES) {
@@ -2654,8 +2663,7 @@ game_event game_economy_move(game_state *game, int dx, int dy)
             game->service_option = 0;
         if (game->service_cursor == CHUM_SERVICE_RUNNER_CONTRACT)
             game->service_option =
-                maximum_int(1,
-                    game->crew_runner_ids[game->economy_owner]);
+                game->crew_runner_ids[game->economy_owner];
         if (game->service_cursor == CHUM_SERVICE_DECK_UPGRADE &&
             game->service_option >= CHUM_CYBERDECK_COUNT)
             game->service_option = 0;
@@ -4790,6 +4798,109 @@ int game_inventory_load(const game_state *game, int owner)
 static bool safehouse_access(const game_state *game)
 {
     return nearby_area_effect(game, CHUM_AREA_EFFECT_SAFEHOUSE);
+}
+
+static uint32_t safehouse_callback_bit(int runner_id, unsigned int shift)
+{
+    return runner_id >= 0 && runner_id < CHUM_RECRUITABLE_RUNNER_COUNT ?
+           UINT32_C(1) << (shift + (unsigned int)runner_id) : 0u;
+}
+
+bool game_safehouse_callback_seen(const game_state *game, int runner_id)
+{
+    uint32_t bit = safehouse_callback_bit(
+        runner_id, CHUM_SAFEHOUSE_CALLBACK_SEEN_SHIFT);
+    return game && bit != 0u && (game->dialogue_flags & bit) != 0u;
+}
+
+int game_safehouse_callback_pending_runner(const game_state *game)
+{
+    uint32_t pending;
+    int runner_id;
+    if (!game) return -1;
+    pending =
+        (game->dialogue_flags & CHUM_SAFEHOUSE_CALLBACK_PENDING_MASK) >>
+        CHUM_SAFEHOUSE_CALLBACK_PENDING_SHIFT;
+    if (pending == 0u ||
+        (pending & (pending - UINT32_C(1))) != 0u)
+        return -1;
+    for (runner_id = 0;
+         runner_id < CHUM_RECRUITABLE_RUNNER_COUNT; ++runner_id)
+        if ((pending &
+             (UINT32_C(1) << (unsigned int)runner_id)) != 0u)
+            return runner_id;
+    return -1;
+}
+
+static bool safehouse_callback_reveal_seen(const game_state *game)
+{
+    const chum_interlude *interlude =
+        game_content_interlude(CHUM_LOW_TIDE_INTERLUDE);
+    return game && interlude &&
+           (game->cinematic_seen_mask &
+            cinematic_bit(interlude->next_cinematic)) != 0u;
+}
+
+static int next_safehouse_callback_runner(const game_state *game)
+{
+    int runner_id;
+    int slot;
+    if (!game || !safehouse_callback_reveal_seen(game)) return -1;
+    for (runner_id = 0;
+         runner_id < CHUM_RECRUITABLE_RUNNER_COUNT; ++runner_id) {
+        const chum_recruitable_runner *runner =
+            game_content_recruitable_runner(runner_id);
+        if (!runner || game->mission_stage < runner->unlock_stage)
+            continue;
+        if (game_safehouse_callback_seen(game, runner_id)) continue;
+        for (slot = 0; slot < CHUM_CREW_COUNT; ++slot)
+            if (game->crew_runner_ids[slot] == runner_id &&
+                member_conscious(&game->crew[slot]))
+                return runner_id;
+    }
+    return -1;
+}
+
+static void queue_safehouse_callback(game_state *game)
+{
+    int runner_id;
+    const chum_recruitable_runner *runner;
+    if (!game || !safehouse_access(game) ||
+        (game->dialogue_flags &
+         CHUM_SAFEHOUSE_CALLBACK_PENDING_MASK) != 0u)
+        return;
+    runner_id = next_safehouse_callback_runner(game);
+    runner = game_content_recruitable_runner(runner_id);
+    if (!runner || !runner->low_tide_callback ||
+        runner->low_tide_callback[0] == '\0')
+        return;
+    game->dialogue_flags |= safehouse_callback_bit(
+        runner_id, CHUM_SAFEHOUSE_CALLBACK_PENDING_SHIFT);
+    game_accessibility_reset_text(game);
+    (void)snprintf(
+        game->message, sizeof game->message,
+        "%s posts a LOW TIDE response; acknowledge to continue services.",
+        runner->name);
+}
+
+static game_event acknowledge_safehouse_callback(game_state *game)
+{
+    int runner_id = game_safehouse_callback_pending_runner(game);
+    const chum_recruitable_runner *runner =
+        game_content_recruitable_runner(runner_id);
+    uint32_t pending_bit;
+    if (!game || runner_id < 0 || !runner) return GAME_EVENT_NONE;
+    pending_bit = safehouse_callback_bit(
+        runner_id, CHUM_SAFEHOUSE_CALLBACK_PENDING_SHIFT);
+    game->dialogue_flags &= ~pending_bit;
+    game->dialogue_flags |= safehouse_callback_bit(
+        runner_id, CHUM_SAFEHOUSE_CALLBACK_SEEN_SHIFT);
+    game_accessibility_reset_text(game);
+    (void)snprintf(
+        game->message, sizeof game->message,
+        "%s's LOW TIDE response archived; safehouse services remain open.",
+        runner->name);
+    return GAME_EVENT_CONFIRM;
 }
 
 static bool transit_stop_access(const game_state *game)
@@ -7113,7 +7224,9 @@ game_event game_open_services(game_state *game)
 {
     int service;
     if (!game || game->mode != GAME_MODE_WORLD ||
-        !service_access(game))
+        !service_access(game) ||
+        (game->dialogue_flags &
+         CHUM_SAFEHOUSE_CALLBACK_PENDING_MASK) != 0u)
         return GAME_EVENT_NONE;
     game->mode = GAME_MODE_SERVICES;
     game->economy_owner = game->active_crew;
@@ -7131,6 +7244,7 @@ game_event game_open_services(game_state *game)
         transit_stop_access(game) ?
         "Transit kiosk open; only paid district routes are available." :
         "Service counter open; only its authored options are available.");
+    queue_safehouse_callback(game);
     return GAME_EVENT_CONFIRM;
 }
 
@@ -7290,8 +7404,11 @@ game_event game_deck_upgrade(game_state *game, int owner, int deck_id)
     const chum_cyberdeck *current;
     const chum_cyberdeck *candidate;
     if (!game || game->mode != GAME_MODE_SERVICES ||
-        !game_service_available(game, CHUM_SERVICE_DECK_UPGRADE) ||
         owner < 0 || owner >= CHUM_CREW_COUNT)
+        return GAME_EVENT_NONE;
+    if (game_safehouse_callback_pending_runner(game) >= 0)
+        return acknowledge_safehouse_callback(game);
+    if (!game_service_available(game, CHUM_SERVICE_DECK_UPGRADE))
         return GAME_EVENT_NONE;
     member = &game->crew[owner];
     current = game_content_cyberdeck(member->deck_id);
@@ -7399,13 +7516,23 @@ static game_event runner_contract_service(game_state *game, int owner)
     int selected_runner;
     int assigned_slot;
     int contract_cost;
+    bool player_contract_selected;
     if (owner < 0 || owner >= CHUM_CREW_COUNT) return GAME_EVENT_NONE;
     member = &game->crew[owner];
     current_runner = game->crew_runner_ids[owner];
+    player_contract_selected =
+        game->service_cursor == CHUM_SERVICE_RUNNER_CONTRACT &&
+        game->service_option == 0;
     selected_runner = game->service_option;
-    if (selected_runner <= 0 ||
+    if (selected_runner < 0 ||
         selected_runner >= CHUM_RECRUITABLE_RUNNER_COUNT)
-        selected_runner = current_runner > 0 ? current_runner : 1;
+        selected_runner = current_runner;
+    if (selected_runner == 0 && !player_contract_selected)
+        selected_runner = current_runner;
+    if (player_contract_selected) {
+        set_message(game, "Rook's player contract cannot be changed.");
+        return GAME_EVENT_CONFIRM;
+    }
     if (member->runner_state == CHUM_RUNNER_CAPTURED) {
         bool debt;
         int recovery_cost = game_runner_recovery_cost(game, owner);
@@ -7578,8 +7705,11 @@ game_event game_cyberware_install(game_state *game, int owner,
     int capacity;
     const int cost = 20;
     if (!game || game->mode != GAME_MODE_SERVICES ||
-        !game_service_available(game, CHUM_SERVICE_CYBERWARE_INSTALL) ||
         owner < 0 || owner >= CHUM_CREW_COUNT)
+        return GAME_EVENT_NONE;
+    if (game_safehouse_callback_pending_runner(game) >= 0)
+        return acknowledge_safehouse_callback(game);
+    if (!game_service_available(game, CHUM_SERVICE_CYBERWARE_INSTALL))
         return GAME_EVENT_NONE;
     member = &game->crew[owner];
     equipment = game_content_equipment(equipment_id);
@@ -7633,8 +7763,11 @@ game_event game_cyberware_remove(game_state *game, int owner,
     int index;
     const int cost = 10;
     if (!game || game->mode != GAME_MODE_SERVICES ||
-        !game_service_available(game, CHUM_SERVICE_CYBERWARE_INSTALL) ||
         owner < 0 || owner >= CHUM_CREW_COUNT)
+        return GAME_EVENT_NONE;
+    if (game_safehouse_callback_pending_runner(game) >= 0)
+        return acknowledge_safehouse_callback(game);
+    if (!game_service_available(game, CHUM_SERVICE_CYBERWARE_INSTALL))
         return GAME_EVENT_NONE;
     member = &game->crew[owner];
     equipment = game_content_equipment(equipment_id);
@@ -7676,8 +7809,11 @@ game_event game_spell_learn(game_state *game, int owner, int spell_id)
     const chum_spell *spell;
     uint32_t bit;
     if (!game || game->mode != GAME_MODE_SERVICES ||
-        !game_service_available(game, CHUM_SERVICE_SPELL_TRAINING) ||
         owner < 0 || owner >= CHUM_CREW_COUNT)
+        return GAME_EVENT_NONE;
+    if (game_safehouse_callback_pending_runner(game) >= 0)
+        return acknowledge_safehouse_callback(game);
+    if (!game_service_available(game, CHUM_SERVICE_SPELL_TRAINING))
         return GAME_EVENT_NONE;
     member = &game->crew[owner];
     spell = game_content_spell(spell_id);
@@ -7729,10 +7865,13 @@ game_event game_program_toggle(game_state *game, int owner,
     uint32_t bit;
     bool owned;
     if (!game || game->mode != GAME_MODE_SERVICES ||
-        !game_service_available(game, CHUM_SERVICE_PROGRAM_LOADOUT) ||
         owner < 0 || owner >= CHUM_CREW_COUNT ||
         program_id < CHUM_PROGRAM_SPOOF ||
         program_id > CHUM_PROGRAM_PURGE)
+        return GAME_EVENT_NONE;
+    if (game_safehouse_callback_pending_runner(game) >= 0)
+        return acknowledge_safehouse_callback(game);
+    if (!game_service_available(game, CHUM_SERVICE_PROGRAM_LOADOUT))
         return GAME_EVENT_NONE;
     member = &game->crew[owner];
     deck = game_content_cyberdeck(member->deck_id);
@@ -7948,17 +8087,17 @@ game_event game_service_option_move(game_state *game, int direction)
     if (!game || game->mode != GAME_MODE_SERVICES ||
         (direction != -1 && direction != 1))
         return GAME_EVENT_NONE;
+    if (game_safehouse_callback_pending_runner(game) >= 0)
+        return acknowledge_safehouse_callback(game);
     member = &game->crew[game->economy_owner];
     if (game->service_cursor == CHUM_SERVICE_RUNNER_CONTRACT) {
         int selected = game->service_option;
-        if (selected <= 0 ||
+        if (selected < 0 ||
             selected >= CHUM_RECRUITABLE_RUNNER_COUNT)
-            selected = maximum_int(
-                1, game->crew_runner_ids[game->economy_owner]);
+            selected = game->crew_runner_ids[game->economy_owner];
         selected =
-            (selected - 1 + direction +
-             (CHUM_RECRUITABLE_RUNNER_COUNT - 1)) %
-            (CHUM_RECRUITABLE_RUNNER_COUNT - 1) + 1;
+            (selected + direction + CHUM_RECRUITABLE_RUNNER_COUNT) %
+            CHUM_RECRUITABLE_RUNNER_COUNT;
         game->service_option = selected;
         return GAME_EVENT_CONFIRM;
     }
@@ -8010,8 +8149,11 @@ static game_event cyberware_service(game_state *game, int owner)
 game_event game_service_purchase(game_state *game, chum_service service,
                                  int owner)
 {
-    if (!game || game->mode != GAME_MODE_SERVICES ||
-        !service_access(game) ||
+    if (!game || game->mode != GAME_MODE_SERVICES)
+        return GAME_EVENT_NONE;
+    if (game_safehouse_callback_pending_runner(game) >= 0)
+        return acknowledge_safehouse_callback(game);
+    if (!service_access(game) ||
         service < CHUM_SERVICE_STASH || service >= CHUM_SERVICE_COUNT)
         return GAME_EVENT_NONE;
     if (!game_service_available(game, service)) {
@@ -11075,6 +11217,9 @@ game_event game_back(game_state *game)
         set_message(game, "Character sheet closed; purchases remain final.");
         return GAME_EVENT_CONFIRM;
     }
+    if (game->mode == GAME_MODE_SERVICES &&
+        game_safehouse_callback_pending_runner(game) >= 0)
+        return acknowledge_safehouse_callback(game);
     if (game->mode == GAME_MODE_INVENTORY ||
         game->mode == GAME_MODE_VENDOR ||
         game->mode == GAME_MODE_SERVICES) {
@@ -11361,6 +11506,9 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
         (UINT32_C(1) << CHUM_AREA_COUNT) - UINT32_C(1);
     uint32_t valid_key_item_mask =
         (UINT32_C(1) << CHUM_KEY_ITEM_COUNT) - UINT32_C(1);
+    uint32_t seen_callback_flags = 0u;
+    uint32_t pending_callback_flags = 0u;
+    int pending_callback_runner = -1;
     valid_cinematic_mask =
         cinematic_count >= 32 ? UINT32_MAX :
         (UINT32_C(1) << (unsigned int)cinematic_count) - UINT32_C(1);
@@ -11409,6 +11557,50 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
     if (!message && (game->dialogue_id < -1 ||
                      game->dialogue_id >= CHUM_DIALOGUE_COUNT))
         message = "dialogue state is invalid";
+    if (!message) {
+        seen_callback_flags =
+            game->dialogue_flags & CHUM_SAFEHOUSE_CALLBACK_SEEN_MASK;
+        if (seen_callback_flags != 0u &&
+            !safehouse_callback_reveal_seen(game))
+            message = "safehouse callback history precedes its reveal";
+        for (index = 0;
+             !message && index < CHUM_RECRUITABLE_RUNNER_COUNT;
+             ++index) {
+            const chum_recruitable_runner *runner =
+                game_content_recruitable_runner(index);
+            if ((seen_callback_flags & safehouse_callback_bit(
+                    index, CHUM_SAFEHOUSE_CALLBACK_SEEN_SHIFT)) != 0u &&
+                (!runner || game->mission_stage < runner->unlock_stage))
+                message =
+                    "safehouse callback history precedes runner unlock";
+        }
+    }
+    if (!message) {
+        const chum_recruitable_runner *pending_runner;
+        int pending_slot;
+        pending_callback_flags =
+            game->dialogue_flags &
+            CHUM_SAFEHOUSE_CALLBACK_PENDING_MASK;
+        pending_callback_runner =
+            game_safehouse_callback_pending_runner(game);
+        pending_runner = pending_callback_runner >= 0 ?
+            game_content_recruitable_runner(pending_callback_runner) :
+            NULL;
+        pending_slot = pending_callback_runner >= 0 ?
+            roster_slot_for_runner(game, pending_callback_runner) : -1;
+        if (pending_callback_flags != 0u &&
+            (pending_callback_runner < 0 ||
+             !pending_runner ||
+             game->mission_stage < pending_runner->unlock_stage ||
+             game->mode != GAME_MODE_SERVICES ||
+             !safehouse_access(game) ||
+             !safehouse_callback_reveal_seen(game) ||
+             pending_slot < 0 ||
+             !member_conscious(&game->crew[pending_slot]) ||
+             game_safehouse_callback_seen(
+                 game, pending_callback_runner)))
+            message = "safehouse callback state is invalid";
+    }
     if (!message &&
         (game->dialogue_cursor < 0 ||
          game->dialogue_cursor >= CHUM_DIALOGUE_CHOICE_MAX ||
@@ -22860,6 +23052,402 @@ static bool prepare_dialogue_test_fixture(
     return game_validate(game, NULL, 0u);
 }
 
+static bool prepare_safehouse_callback_fixture(
+    game_state *game, int area_id)
+{
+    const chum_interlude *interlude =
+        game_content_interlude(CHUM_LOW_TIDE_INTERLUDE);
+    const chum_area_action *action = area_action_by_id(
+        area_id,
+        area_id == 0 ?
+        "null-market-safehouse" : "mara-back-room-safehouse");
+    if (!game || !interlude || !action ||
+        action->effect != CHUM_AREA_EFFECT_SAFEHOUSE)
+        return false;
+    game_init(game);
+    game->area_id = area_id;
+    game->map_mask |= UINT32_C(1) << (unsigned int)area_id;
+    game->player_x = action->x;
+    game->player_y = action->y;
+    game->mission_stage = interlude->trigger_after_mission + 1;
+    game->cinematic_seen_mask |=
+        cinematic_bit(interlude->next_cinematic);
+    return safehouse_access(game) && game_validate(game, NULL, 0u);
+}
+
+static bool safehouse_callback_selftest(char *error, size_t error_size)
+{
+    static const char *const runner_ids[CHUM_RECRUITABLE_RUNNER_COUNT] = {
+        "rook-recruit", "cipher-recruit", "patch-recruit",
+        "moth-recruit", "latch-recruit", "tern-recruit",
+        "kilo-recruit", "canto-recruit", "oriel-recruit",
+        "knell-recruit"
+    };
+    static const char *const callbacks[CHUM_RECRUITABLE_RUNNER_COUNT] = {
+        "No one becomes a line item while Rook still has a vote.",
+        "The machine predicts obedience; Cipher intends to give it noise.",
+        "Patch can fix a gate, not a city that agrees to forget its people.",
+        "LOW TIDE cannot erase a name that Moth carries into the Wake.",
+        "Every perfect cage still has a hinge; Latch only needs one.",
+        "Tern has seen efficient triage; this is murder wearing a clinic badge.",
+        "Kilo knows demolition charges; LOW TIDE is one with a committee.",
+        "Canto can imitate authority, but not consent from the disappeared.",
+        "A ward protects life; LOW TIDE protects a ledger from the living.",
+        "Knell offers surrender to people; LOW TIDE offers silence to statistics."
+    };
+    const chum_interlude *interlude =
+        game_content_interlude(CHUM_LOW_TIDE_INTERLUDE);
+    const chum_area_action *null_market =
+        area_action_by_id(0, "null-market-safehouse");
+    const chum_area_action *mara =
+        area_action_by_id(CHUM_PUBLIC_INTERIOR_AREA,
+                          "mara-back-room-safehouse");
+    const chum_area_action *generic_service =
+        area_action_by_id(27, "voss-liaison-office-service");
+    game_state game;
+    game_state restored;
+    game_state snapshot;
+    game_state invalid;
+    game_state dialogue;
+    uint8_t first[GAME_SAVE_BYTES];
+    uint8_t second[GAME_SAVE_BYTES];
+    uint32_t callback_history;
+    int original_option;
+    int original_service;
+    int runner_id;
+
+    if (!interlude || strcmp(interlude->id, "low-tide-reveal") != 0 ||
+        interlude->trigger_after_mission != 2 ||
+        interlude->next_cinematic != 9 || interlude->page_count != 6u ||
+        !null_market || !mara || !generic_service ||
+        null_market->effect != CHUM_AREA_EFFECT_SAFEHOUSE ||
+        mara->effect != CHUM_AREA_EFFECT_SAFEHOUSE)
+        return fail_test(
+            error, error_size,
+            "LOW TIDE safehouse callback trigger content drifted");
+    for (runner_id = 0;
+         runner_id < CHUM_RECRUITABLE_RUNNER_COUNT; ++runner_id) {
+        const chum_recruitable_runner *runner =
+            game_content_recruitable_runner(runner_id);
+        if (!runner || strcmp(runner->id, runner_ids[runner_id]) != 0 ||
+            !runner->low_tide_callback ||
+            strcmp(runner->low_tide_callback, callbacks[runner_id]) != 0)
+            return fail_test(
+                error, error_size,
+                "authored LOW TIDE runner callback content drifted");
+    }
+
+    game_init(&game);
+    game.mission_stage = interlude->trigger_after_mission + 1;
+    if (game_open_services(&game) == GAME_EVENT_NONE ||
+        game_safehouse_callback_pending_runner(&game) >= 0 ||
+        (game.dialogue_flags &
+         CHUM_SAFEHOUSE_CALLBACK_SEEN_MASK) != 0u ||
+        game_back(&game) == GAME_EVENT_NONE)
+        return fail_test(
+            error, error_size,
+            "mission stage exposed LOW TIDE callbacks before the reveal");
+
+    game_init(&game);
+    game.area_id = 27;
+    game.map_mask |= UINT32_C(1) << 27u;
+    game.player_x = generic_service->x;
+    game.player_y = generic_service->y;
+    game.mission_stage = interlude->trigger_after_mission + 1;
+    game.cinematic_seen_mask |= cinematic_bit(interlude->next_cinematic);
+    if (game_open_services(&game) == GAME_EVENT_NONE ||
+        game_safehouse_callback_pending_runner(&game) >= 0)
+        return fail_test(
+            error, error_size,
+            "generic service counter exposed a safehouse-only callback");
+
+    if (!prepare_safehouse_callback_fixture(
+            &game, CHUM_PUBLIC_INTERIOR_AREA) ||
+        game_open_services(&game) == GAME_EVENT_NONE ||
+        game_safehouse_callback_pending_runner(&game) != 0 ||
+        game_safehouse_callback_seen(&game, 0) ||
+        !game_validate(&game, error, error_size))
+        return fail_test(
+            error, error_size,
+            "Mara's safehouse did not queue Rook's first response");
+    if (game_save_encode(&game, first) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, first, sizeof first) ||
+        game_safehouse_callback_pending_runner(&restored) != 0 ||
+        game_save_encode(&restored, second) != GAME_SAVE_BYTES ||
+        memcmp(first, second, sizeof first) != 0)
+        return fail_test(
+            error, error_size,
+            "pending safehouse response did not round-trip canonically");
+
+    restored.economy_owner = 1;
+    snapshot = restored;
+    original_option = restored.service_option;
+    original_service = restored.service_cursor;
+    if (game_back(&restored) != GAME_EVENT_CONFIRM ||
+        restored.mode != GAME_MODE_SERVICES ||
+        game_safehouse_callback_pending_runner(&restored) >= 0 ||
+        !game_safehouse_callback_seen(&restored, 0) ||
+        restored.service_option != original_option ||
+        restored.service_cursor != original_service ||
+        restored.credits != snapshot.credits ||
+        restored.reputation != snapshot.reputation ||
+        restored.campaign_hour != snapshot.campaign_hour ||
+        restored.mission_stage != snapshot.mission_stage ||
+        restored.mission_id != snapshot.mission_id ||
+        restored.mission_phase != snapshot.mission_phase ||
+        restored.mission_flags != snapshot.mission_flags ||
+        restored.consequence_flags != snapshot.consequence_flags ||
+        restored.clue_mask != snapshot.clue_mask ||
+        restored.contact_mask != snapshot.contact_mask ||
+        restored.key_item_mask != snapshot.key_item_mask ||
+        memcmp(&restored.story_contract, &snapshot.story_contract,
+               sizeof snapshot.story_contract) != 0 ||
+        memcmp(&restored.generated_contract, &snapshot.generated_contract,
+               sizeof snapshot.generated_contract) != 0 ||
+        memcmp(restored.crew, snapshot.crew,
+               sizeof snapshot.crew) != 0 ||
+        memcmp(restored.runner_roster, snapshot.runner_roster,
+               sizeof snapshot.runner_roster) != 0)
+        return fail_test(
+            error, error_size,
+            "callback acknowledgement mutated services or campaign state");
+    snapshot = restored;
+    restored.service_cursor = CHUM_SERVICE_RUNNER_CONTRACT;
+    restored.service_option = 1;
+    if (game_service_option_move(&restored, -1) != GAME_EVENT_CONFIRM ||
+        restored.service_option != 0 ||
+        game_service_purchase(
+            &restored, CHUM_SERVICE_RUNNER_CONTRACT, 1) !=
+            GAME_EVENT_CONFIRM ||
+        restored.service_option != 0 ||
+        restored.credits != snapshot.credits ||
+        memcmp(restored.crew, snapshot.crew,
+               sizeof snapshot.crew) != 0 ||
+        memcmp(restored.runner_roster, snapshot.runner_roster,
+               sizeof snapshot.runner_roster) != 0 ||
+        game_service_option_move(&restored, -1) !=
+            GAME_EVENT_CONFIRM ||
+        restored.service_option != 9 ||
+        game_service_option_move(&restored, 1) !=
+            GAME_EVENT_CONFIRM ||
+        restored.service_option != 0)
+        return fail_test(
+            error, error_size,
+            "Rook's archived callback was not safely selectable");
+    if (game_back(&restored) != GAME_EVENT_CONFIRM ||
+        restored.mode != GAME_MODE_WORLD ||
+        game_open_services(&restored) == GAME_EVENT_NONE ||
+        game_safehouse_callback_pending_runner(&restored) != 1)
+        return fail_test(
+            error, error_size,
+            "acknowledged callback replayed instead of advancing");
+    original_service = restored.service_cursor;
+    if (game_economy_move(&restored, 0, 1) != GAME_EVENT_CONFIRM ||
+        restored.mode != GAME_MODE_SERVICES ||
+        restored.service_cursor != original_service ||
+        !game_safehouse_callback_seen(&restored, 1) ||
+        game_safehouse_callback_pending_runner(&restored) >= 0 ||
+        game_back(&restored) == GAME_EVENT_NONE ||
+        game_open_services(&restored) == GAME_EVENT_NONE ||
+        game_safehouse_callback_pending_runner(&restored) != 2)
+        return fail_test(
+            error, error_size,
+            "navigation did not acknowledge exactly one callback");
+    original_option = restored.service_option;
+    if (game_service_option_move(&restored, 1) != GAME_EVENT_CONFIRM ||
+        restored.service_option != original_option ||
+        !game_safehouse_callback_seen(&restored, 2) ||
+        game_safehouse_callback_pending_runner(&restored) >= 0 ||
+        game_back(&restored) == GAME_EVENT_NONE)
+        return fail_test(
+            error, error_size,
+            "option input mutated the services menu behind a callback");
+
+    capture_slot_runner(&restored, 1);
+    activate_roster_runner(&restored, 1, 3);
+    restored.crew[1].runner_state = CHUM_RUNNER_INCAPACITATED;
+    restored.crew[1].hp = 0;
+    restored.crew[1].stun = restored.crew[1].max_stun;
+    restored.runner_roster[3] = restored.crew[1];
+    capture_slot_runner(&restored, 2);
+    activate_roster_runner(&restored, 2, 4);
+    if (game_open_services(&restored) == GAME_EVENT_NONE ||
+        game_safehouse_callback_pending_runner(&restored) != 4 ||
+        game_service_purchase(
+            &restored, CHUM_SERVICE_STASH, 0) != GAME_EVENT_CONFIRM ||
+        restored.mode != GAME_MODE_SERVICES ||
+        !game_safehouse_callback_seen(&restored, 4) ||
+        game_back(&restored) == GAME_EVENT_NONE)
+        return fail_test(
+            error, error_size,
+            "an unconscious runner was not deferred behind active crew");
+    restored.crew[1].runner_state = CHUM_RUNNER_ACTIVE;
+    restored.crew[1].hp = restored.crew[1].max_hp;
+    restored.crew[1].stun = 0;
+    restored.runner_roster[3] = restored.crew[1];
+    restored.mission_stage = 4;
+    if (game_open_services(&restored) == GAME_EVENT_NONE ||
+        game_safehouse_callback_pending_runner(&restored) != 3 ||
+        game_action(&restored) != GAME_EVENT_CONFIRM ||
+        restored.mode != GAME_MODE_SERVICES ||
+        !game_safehouse_callback_seen(&restored, 3) ||
+        game_back(&restored) == GAME_EVENT_NONE)
+        return fail_test(
+            error, error_size,
+            "a recovered runner did not regain their deferred callback");
+
+    restored.mission_stage = CHUM_MISSION_COUNT;
+    for (runner_id = 5;
+         runner_id < CHUM_RECRUITABLE_RUNNER_COUNT; ++runner_id) {
+        capture_slot_runner(&restored, 1);
+        activate_roster_runner(&restored, 1, runner_id);
+        if (game_open_services(&restored) == GAME_EVENT_NONE ||
+            game_safehouse_callback_pending_runner(&restored) != runner_id ||
+            game_action(&restored) != GAME_EVENT_CONFIRM ||
+            !game_safehouse_callback_seen(&restored, runner_id) ||
+            restored.mode != GAME_MODE_SERVICES ||
+            game_back(&restored) == GAME_EVENT_NONE)
+            return fail_test(
+                error, error_size,
+                "stable runner callback order or acknowledgement failed");
+    }
+    if ((restored.dialogue_flags &
+         CHUM_SAFEHOUSE_CALLBACK_SEEN_MASK) !=
+            CHUM_SAFEHOUSE_CALLBACK_SEEN_MASK ||
+        game_open_services(&restored) == GAME_EVENT_NONE ||
+        game_safehouse_callback_pending_runner(&restored) >= 0)
+        return fail_test(
+            error, error_size,
+            "delivered callbacks were not one-shot across the full roster");
+    if (game_back(&restored) == GAME_EVENT_NONE)
+        return fail_test(
+            error, error_size,
+            "callback-complete services did not close normally");
+
+    if (!prepare_safehouse_callback_fixture(&game, 0))
+        return fail_test(
+            error, error_size,
+            "invalid-state callback fixture did not open");
+    game.mission_stage = CHUM_MISSION_COUNT;
+    game.dialogue_flags |= CHUM_SAFEHOUSE_CALLBACK_SEEN_MASK;
+    game.dialogue_flags &=
+        ~safehouse_callback_bit(
+            5, CHUM_SAFEHOUSE_CALLBACK_SEEN_SHIFT);
+    game.dialogue_flags &=
+        ~safehouse_callback_bit(
+            6, CHUM_SAFEHOUSE_CALLBACK_SEEN_SHIFT);
+    activate_roster_runner(&game, 1, 5);
+    game.crew[1].runner_state = CHUM_RUNNER_CAPTURED;
+    game.crew[1].hp = 0;
+    game.crew[1].stun = game.crew[1].max_stun;
+    game.runner_roster[5] = game.crew[1];
+    activate_roster_runner(&game, 2, 6);
+    game.crew[2].runner_state = CHUM_RUNNER_LOST;
+    game.crew[2].availability = 0;
+    game.crew[2].hp = 0;
+    game.crew[2].stun = game.crew[2].max_stun;
+    game.runner_roster[6] = game.crew[2];
+    if (!game_validate(&game, error, error_size) ||
+        game_open_services(&game) == GAME_EVENT_NONE ||
+        game_safehouse_callback_pending_runner(&game) >= 0 ||
+        game_back(&game) == GAME_EVENT_NONE)
+        return fail_test(
+            error, error_size,
+            "an unconscious runner was not deferred behind active crew");
+
+    if (!prepare_safehouse_callback_fixture(&game, 0) ||
+        game_open_services(&game) == GAME_EVENT_NONE)
+        return fail_test(
+            error, error_size,
+            "invalid-state callback fixture did not open");
+    invalid = game;
+    invalid.dialogue_flags |= safehouse_callback_bit(
+        1, CHUM_SAFEHOUSE_CALLBACK_PENDING_SHIFT);
+    if (game_validate(&invalid, NULL, 0u))
+        return fail_test(
+            error, error_size,
+            "multiple pending safehouse callbacks validated");
+    invalid = game;
+    invalid.dialogue_flags |= safehouse_callback_bit(
+        0, CHUM_SAFEHOUSE_CALLBACK_SEEN_SHIFT);
+    if (game_validate(&invalid, NULL, 0u))
+        return fail_test(
+            error, error_size,
+            "overlapping pending and seen callback validated");
+    invalid = game;
+    invalid.mode = GAME_MODE_WORLD;
+    if (game_validate(&invalid, NULL, 0u))
+        return fail_test(
+            error, error_size,
+            "out-of-services pending callback validated");
+    game_init(&invalid);
+    invalid.dialogue_flags |= safehouse_callback_bit(
+        0, CHUM_SAFEHOUSE_CALLBACK_SEEN_SHIFT);
+    if (game_validate(&invalid, NULL, 0u) ||
+        game_save_encode(&invalid, first) != 0u)
+        return fail_test(
+            error, error_size,
+            "seen safehouse callback validated before reveal");
+    game_init(&invalid);
+    invalid.cinematic_seen_mask |=
+        cinematic_bit(interlude->next_cinematic);
+    invalid.dialogue_flags |= safehouse_callback_bit(
+        9, CHUM_SAFEHOUSE_CALLBACK_SEEN_SHIFT);
+    if (game_validate(&invalid, NULL, 0u) ||
+        game_save_encode(&invalid, first) != 0u)
+        return fail_test(
+            error, error_size,
+            "future runner safehouse callback history validated");
+
+    if (!prepare_safehouse_callback_fixture(&game, 0))
+        return fail_test(
+            error, error_size,
+            "legacy v17 services fixture did not prepare");
+    game.mode = GAME_MODE_SERVICES;
+    game.economy_owner = game.active_crew;
+    game.service_cursor = CHUM_SERVICE_STASH;
+    game.service_option = 0;
+    if (!game_validate(&game, error, error_size) ||
+        game_save_encode(&game, first) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, first, sizeof first) ||
+        game_safehouse_callback_pending_runner(&restored) >= 0 ||
+        game_back(&restored) == GAME_EVENT_NONE ||
+        game_open_services(&restored) == GAME_EVENT_NONE ||
+        game_safehouse_callback_pending_runner(&restored) != 0)
+        return fail_test(
+            error, error_size,
+            "old v17 services state did not defer callbacks until reopen");
+
+    if (!prepare_dialogue_test_fixture(
+            &dialogue, 6, false, false, false))
+        return fail_test(
+            error, error_size,
+            "callback preservation dialogue fixture did not prepare");
+    dialogue.cinematic_seen_mask |=
+        cinematic_bit(interlude->next_cinematic);
+    dialogue.dialogue_flags |=
+        safehouse_callback_bit(0, CHUM_SAFEHOUSE_CALLBACK_SEEN_SHIFT) |
+        safehouse_callback_bit(6, CHUM_SAFEHOUSE_CALLBACK_SEEN_SHIFT);
+    callback_history = dialogue.dialogue_flags &
+        CHUM_SAFEHOUSE_CALLBACK_SEEN_MASK;
+    if (game_dialogue_choose(&dialogue, 2) == GAME_EVENT_NONE ||
+        (dialogue.dialogue_flags &
+         CHUM_SAFEHOUSE_CALLBACK_SEEN_MASK) != callback_history)
+        return fail_test(
+            error, error_size,
+            "dialogue transaction erased safehouse callback history");
+    if (!game_validate(&dialogue, error, error_size))
+        return false;
+    if (game_save_encode(&dialogue, first) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, first, sizeof first) ||
+        game_save_encode(&restored, second) != GAME_SAVE_BYTES ||
+        memcmp(first, second, sizeof first) != 0)
+        return fail_test(
+            error, error_size,
+            "dialogue callback history did not round-trip canonically");
+    return true;
+}
+
 bool game_dialogue_selftest(char *error, size_t error_size)
 {
     const int dialogue_id = 6;
@@ -22970,6 +23558,8 @@ bool game_dialogue_selftest(char *error, size_t error_size)
         return fail_test(
             error, error_size,
             "authored three-route dialogue fixture is missing");
+    if (!safehouse_callback_selftest(error, error_size))
+        return false;
     publish = &dialogue->choices[0];
     leverage = &dialogue->choices[1];
     break_order = &dialogue->choices[2];
@@ -27753,6 +28343,9 @@ static bool prepare_campaign_crew(game_state *game)
         !route_world_to(game, 'P') ||
         game_open_services(game) == GAME_EVENT_NONE)
         return false;
+    if (game_safehouse_callback_pending_runner(game) >= 0 &&
+        game_action(game) == GAME_EVENT_NONE)
+        return false;
     for (owner = 1; owner < CHUM_CREW_COUNT; ++owner)
         if ((game->crew[owner].runner_state == CHUM_RUNNER_AVAILABLE ||
              game->crew[owner].runner_state == CHUM_RUNNER_CAPTURED) &&
@@ -27844,6 +28437,9 @@ static bool prepare_campaign_route_crew(game_state *game)
     if (game_back(game) == GAME_EVENT_NONE ||
         !route_world_to(game, 'P') ||
         game_open_services(game) == GAME_EVENT_NONE)
+        return false;
+    if (game_safehouse_callback_pending_runner(game) >= 0 &&
+        game_action(game) == GAME_EVENT_NONE)
         return false;
     for (owner = 0; owner < CHUM_CREW_COUNT; ++owner) {
         if (member_on_active_roster(&game->crew[owner]) &&

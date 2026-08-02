@@ -94,6 +94,46 @@ facts. Dialogue merely reads them. Loading a version-17 save with those
 reserved bits clear therefore produces a valid history with no invented
 outcomes.
 
+## LOW TIDE safehouse responses
+
+The Act I `low-tide-reveal` interlude now has a concrete later callback. It
+does not unlock from mission stage alone: the response queue starts only after
+the linked **VOSS CALLS** cinematic has completed or been skipped and its seen
+bit is durable. Only the `null-market-safehouse` and
+`mara-back-room-safehouse` actions can deliver it. A transit kiosk, clinic, or
+runner-contract counter elsewhere in the city cannot impersonate a safehouse.
+
+Each recruitable runner owns one `low_tide_callback`. On a safehouse open, the
+runtime considers the assigned crew in stable runner-ID order, requires the
+runner to be active and conscious, and presents one response at most. A downed,
+recovering, or captured runner is deferred rather than speaking through an
+unavailable body; a later return to active duty makes an unseen response
+eligible again. `LOST` is irreversible, so a lost runner's unseen response is
+permanently forfeited. There is no random rotation and acknowledging a card
+changes no credits, clock, loyalty, faction, contract, goal, or mission state.
+
+The response is an opaque modal card over the services screen. Navigation,
+option, confirm, and back inputs acknowledge the card before they can mutate
+the menu, and services remain open afterward. Delivery is one-shot, while the
+runner-contract archive shows an acknowledged runner's Act I response again.
+Its selector cycles every stable runner ID, including Rook, and confirming
+Rook's read-only player contract cannot dismiss or mutate another runner. The
+renderer uses the runner's high-stakes portrait. Both delivery and archive
+surfaces use overflow-aware 35-by-3 wrapping across 105 columns of translation
+budget; pseudolocale replays lock the keyboard modal, controller modal, and
+acknowledged archive.
+
+The feature retains save version 17 by explicitly partitioning
+`dialogue_flags`: dialogue completion remains in bits 0-11, acknowledged
+runner responses use bits 12-21, and pending modal cards use bits 22-31. One
+pending bit identifies the exact runner without a second field. Validation
+rejects acknowledged history before the reveal, multiple pending bits,
+pending/seen overlap, an unavailable pending runner, or a pending card outside
+safehouse services. Saving on the card
+restores that same card; saving after acknowledgement never replays it. An old
+version-17 save already inside services has no invented pending state and
+begins the queue on its next safehouse reopen.
+
 ## Visibility and transactional selection
 
 Normally an unavailable route remains visible and shows every met and missing
@@ -123,6 +163,11 @@ coverage category, all eight callback categories, compound summaries, hidden
 choice projection, version-17 persistence, and release archive support. Its
 unit suite mutates each schema, authored, and callback category so a renamed,
 removed, weakened, or untested condition fails closed.
+
+The same gate also audits all ten LOW TIDE response records, their two
+safehouse action sites, reveal handoff, fixed bit layout, modal input gates,
+localized overlay and runner-contract archive, render golden, and canonical
+pending/acknowledged save replays.
 
 The native report counts twelve aggregate requirement kinds plus hidden-choice
 visibility as `conditions=13`; runner and mission variants remain separately

@@ -40,12 +40,12 @@ class LocalizationPolicyTests(unittest.TestCase):
 
     def test_current_policy_covers_every_acceptance_dimension(self) -> None:
         report = self.validate()
-        self.assertEqual(report["entries"], 3232)
-        self.assertEqual(report["authored_ids"], 1070)
-        self.assertEqual(report["formats"], 275)
+        self.assertEqual(report["entries"], 3298)
+        self.assertEqual(report["authored_ids"], 1080)
+        self.assertEqual(report["formats"], 278)
         self.assertEqual(report["plurals"], 1)
         self.assertEqual(report["glyphs"], 95)
-        self.assertEqual(report["required_controls"], 8)
+        self.assertEqual(report["required_controls"], 10)
         self.assertEqual(report["renders"], 39)
         self.assertGreaterEqual(report["expansion_percent"], 20)
 
@@ -93,6 +93,39 @@ class LocalizationPolicyTests(unittest.TestCase):
         self.assertNotEqual(source, self.sources["main_source"])
         with self.assertRaisesRegex(ValueError, "native replay"):
             self.validate(main_source=source)
+
+    def test_rejects_missing_safehouse_capture_variants(self) -> None:
+        for capture in (
+            "safehouse-callback-controller-medium",
+            "safehouse-callback-archive-medium",
+        ):
+            with self.subTest(capture=capture):
+                source = self.sources["main_source"].replace(
+                    capture, "removed-safehouse-capture", 1
+                )
+                self.assertNotEqual(source, self.sources["main_source"])
+                with self.assertRaisesRegex(ValueError, "native replay"):
+                    self.validate(main_source=source)
+
+    def test_rejects_unreachable_safehouse_archive_fixture(self) -> None:
+        source = self.sources["main_source"].replace(
+            "game_recruit_available(&safehouse_callback_archive, 9)",
+            "false",
+            1,
+        )
+        self.assertNotEqual(source, self.sources["main_source"])
+        with self.assertRaisesRegex(ValueError, "native replay"):
+            self.validate(main_source=source)
+
+    def test_rejects_callback_wrapper_capacity_guard_removal(self) -> None:
+        source = self.sources["render_source"].replace(
+            "split + 1u >= minimum_take",
+            "split >= 0u",
+            1,
+        )
+        self.assertNotEqual(source, self.sources["render_source"])
+        with self.assertRaisesRegex(ValueError, "renderer"):
+            self.validate(render_source=source)
 
     def test_rejects_missing_release_support(self) -> None:
         provenance = copy.deepcopy(self.sources["provenance"])

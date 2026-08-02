@@ -67,6 +67,7 @@ class StoryContextPolicyTests(unittest.TestCase):
                 "conditions": 13,
                 "compound": 7,
                 "hidden": 2,
+                "safehouse_callbacks": 10,
                 "archive_support": 2,
             },
         )
@@ -136,6 +137,7 @@ class StoryContextPolicyTests(unittest.TestCase):
         mutations = (
             ("presentation_contract", "compound_operator", "any"),
             ("persistence_contract", "save_version", 18),
+            ("safehouse_callback_contract", "ordering", "random"),
             ("native_test", "callbacks", 7),
         )
         for section, field, value in mutations:
@@ -273,6 +275,194 @@ class StoryContextPolicyTests(unittest.TestCase):
                         record[field] = f"forged-{value}"
                     with self.assertRaises(ValueError):
                         self.validate(content=content)
+
+    def test_rejects_missing_authored_safehouse_callback(self) -> None:
+        content = copy.deepcopy(self.sources["content"])
+        content["recruitable_runners"][9]["low_tide_callback"] = ""
+        with self.assertRaisesRegex(ValueError, "LOW TIDE callback"):
+            self.validate(content=content)
+
+    def test_rejects_safehouse_callback_trigger_or_location_drift(self) -> None:
+        content = copy.deepcopy(self.sources["content"])
+        content["interludes"][0]["next_cinematic"] = 8
+        with self.assertRaisesRegex(ValueError, "trigger differs"):
+            self.validate(content=content)
+        content = copy.deepcopy(self.sources["content"])
+        content["areas"][8]["actions"][2]["effect"] = "service"
+        with self.assertRaisesRegex(ValueError, "action inventory"):
+            self.validate(content=content)
+
+    def test_rejects_safehouse_callback_runtime_bridge_drift(self) -> None:
+        source = self.sources["game_source"].replace(
+            "queue_safehouse_callback(game);",
+            "/* callback queue removed */",
+            1,
+        )
+        self.assertNotEqual(source, self.sources["game_source"])
+        with self.assertRaisesRegex(ValueError, "services bridge"):
+            self.validate(game_source=source)
+
+    def test_rejects_safehouse_callback_modal_gate_drift(self) -> None:
+        source = self.sources["game_source"]
+        function = source.index("game_event game_economy_move(")
+        gate = source.index(
+            "game_safehouse_callback_pending_runner(game)", function
+        )
+        source = source[:gate] + "removed_callback_gate(game)" + source[
+            gate + len("game_safehouse_callback_pending_runner(game)"):
+        ]
+        self.assertNotEqual(source, self.sources["game_source"])
+        with self.assertRaisesRegex(ValueError, "modal input gate"):
+            self.validate(game_source=source)
+
+    def test_rejects_seen_callback_reveal_validation_drift(self) -> None:
+        source = self.sources["game_source"].replace(
+            "seen_callback_flags != 0u &&",
+            "seen_callback_flags == UINT32_MAX &&",
+            1,
+        )
+        self.assertNotEqual(source, self.sources["game_source"])
+        with self.assertRaisesRegex(ValueError, "state validation"):
+            self.validate(game_source=source)
+
+    def test_rejects_future_runner_callback_validation_drift(self) -> None:
+        source = self.sources["game_source"].replace(
+            '"safehouse callback history precedes runner unlock"',
+            '"future callback accepted"',
+            1,
+        )
+        self.assertNotEqual(source, self.sources["game_source"])
+        with self.assertRaisesRegex(ValueError, "state validation"):
+            self.validate(game_source=source)
+
+    def test_rejects_future_runner_callback_selector_drift(self) -> None:
+        marker = self.sources["game_source"].index(
+            "static int next_safehouse_callback_runner("
+        )
+        source = (
+            self.sources["game_source"][:marker]
+            + self.sources["game_source"][marker:].replace(
+                "game->mission_stage < runner->unlock_stage",
+                "game->mission_stage < 0",
+                1,
+            )
+        )
+        self.assertNotEqual(source, self.sources["game_source"])
+        with self.assertRaisesRegex(ValueError, "stable active-runner"):
+            self.validate(game_source=source)
+
+    def test_rejects_rook_archive_selection_drift(self) -> None:
+        source = self.sources["game_source"].replace(
+            "selected + direction + CHUM_RECRUITABLE_RUNNER_COUNT",
+            "selected - 1 + direction + CHUM_RECRUITABLE_RUNNER_COUNT",
+            1,
+        )
+        self.assertNotEqual(source, self.sources["game_source"])
+        with self.assertRaisesRegex(ValueError, "all-runner archive"):
+            self.validate(game_source=source)
+
+    def test_rejects_rook_archive_action_guard_removal(self) -> None:
+        source = self.sources["game_source"].replace(
+            "if (player_contract_selected) {",
+            "if (false) {",
+            1,
+        )
+        self.assertNotEqual(source, self.sources["game_source"])
+        with self.assertRaisesRegex(ValueError, "Rook archive action guard"):
+            self.validate(game_source=source)
+
+    def test_rejects_rook_archive_render_fallback(self) -> None:
+        marker = self.sources["render_source"].index(
+            "static void draw_services("
+        )
+        source = (
+            self.sources["render_source"][:marker]
+            + self.sources["render_source"][marker:].replace(
+                "game->service_option >= 0",
+                "game->service_option > 0",
+                1,
+            )
+        )
+        self.assertNotEqual(source, self.sources["render_source"])
+        with self.assertRaisesRegex(ValueError, "consistently read-only"):
+            self.validate(render_source=source)
+
+    def test_rejects_safehouse_callback_presentation_drift(self) -> None:
+        source = self.sources["render_source"].replace(
+            '"CREW CHANNEL // LOW TIDE RESPONSE"',
+            '"CREW CHANNEL"',
+            1,
+        )
+        self.assertNotEqual(source, self.sources["render_source"])
+        with self.assertRaisesRegex(ValueError, "modal presentation"):
+            self.validate(render_source=source)
+
+    def test_rejects_safehouse_callback_archive_budget_drift(self) -> None:
+        source = self.sources["render_source"].replace(
+            "runner->low_tide_callback, 35u, 3, 10.0f",
+            "runner->low_tide_callback, 49u, 2, 11.0f",
+            1,
+        )
+        self.assertNotEqual(source, self.sources["render_source"])
+        with self.assertRaisesRegex(
+            ValueError, "services and archive presentation"
+        ):
+            self.validate(render_source=source)
+
+    def test_rejects_safehouse_callback_overflow_guard_removal(self) -> None:
+        source = self.sources["render_source"].replace(
+            "split + 1u >= minimum_take",
+            "split >= 0u",
+            1,
+        )
+        self.assertNotEqual(source, self.sources["render_source"])
+        with self.assertRaisesRegex(ValueError, "single-pass localized"):
+            self.validate(render_source=source)
+
+    def test_rejects_safehouse_callback_double_localization(self) -> None:
+        source = self.sources["render_source"].replace(
+            "localized_text_at(\n"
+            "            canvas, view, x, y + (float)line_index * line_step,",
+            "text_at(\n"
+            "            canvas, view, x, y + (float)line_index * line_step,",
+            1,
+        )
+        self.assertNotEqual(source, self.sources["render_source"])
+        with self.assertRaisesRegex(ValueError, "single-pass localized"):
+            self.validate(render_source=source)
+
+    def test_rejects_uncatalogued_safehouse_callbacks(self) -> None:
+        source = self.sources["locale_generator_source"].replace(
+            '    "low_tide_callback",\n', "", 1
+        )
+        self.assertNotEqual(
+            source, self.sources["locale_generator_source"]
+        )
+        with self.assertRaisesRegex(ValueError, "localization catalog"):
+            self.validate(locale_generator_source=source)
+
+    def test_rejects_safehouse_callback_translation_budget_drift(self) -> None:
+        source = self.sources["locale_generator_source"].replace(
+            'entry["max_columns"] = 105',
+            'entry["max_columns"] = 141',
+            1,
+        )
+        self.assertNotEqual(
+            source, self.sources["locale_generator_source"]
+        )
+        with self.assertRaisesRegex(ValueError, "localization catalog"):
+            self.validate(locale_generator_source=source)
+
+    def test_rejects_invalid_callback_history_replay_fixture(self) -> None:
+        source = self.sources["game_source"].replace(
+            "    dialogue.cinematic_seen_mask |=\n"
+            "        cinematic_bit(interlude->next_cinematic);\n",
+            "",
+            1,
+        )
+        self.assertNotEqual(source, self.sources["game_source"])
+        with self.assertRaisesRegex(ValueError, "native replay"):
+            self.validate(game_source=source)
 
     def test_rejects_unpaired_context_fields(self) -> None:
         content = copy.deepcopy(self.sources["content"])

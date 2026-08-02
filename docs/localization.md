@@ -27,7 +27,9 @@ make test-localization
 
 The generated C header is a build product. The JSON catalog is committed and
 reviewed. CI runs the generator in check mode, so an uncatalogued source
-change fails rather than silently falling back.
+change fails rather than silently falling back. Recruitable-runner
+`low_tide_callback` fields receive stable authored IDs and a three-line layout
+budget, just like the campaign's other human-facing prose.
 
 Format entries retain the complete conversion tokens used by the English
 source. Use `game_l10n_snprintf_id` for variable-bearing strings and
@@ -47,10 +49,16 @@ Run the replay directly with:
 ./chumrunner --localization-test build/localization
 ```
 
-It writes locked world, dialogue, terminal, and glyph PPM captures. The dialogue
-capture selects Cipher's six-condition Redact Proof route so pseudolocale
-expansion exercises the wrapped `HAVE ... // NEED ...` presentation rather than
-an unconditional opening response. Acceptance requires 39 successful
+It writes locked world, dialogue, terminal, LOW TIDE keyboard-modal,
+controller-modal, acknowledged archive, and glyph PPM captures. The dialogue
+capture selects Cipher's six-condition Redact
+Proof route so pseudolocale expansion exercises the wrapped `HAVE ... // NEED
+...` presentation rather than an unconditional opening response. The
+safehouse captures exercise a localized runner callback, both modal-control
+budgets, and the archive's third-line wrapping path. The callback catalog caps
+translations at 105 columns, and the overflow-aware 35-by-3 wrapper guarantees
+that every budget-valid translation can render without final-line truncation.
+Acceptance requires 39 successful
 mode/viewport renders, zero missing IDs, zero
 unsupported glyphs, and zero clipped required controls. The catalog policy
 checker also verifies placeholder preservation, expansion pressure, stable

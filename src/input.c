@@ -902,10 +902,14 @@ bool game_input_resolve(game_input *input, game_state *game,
             GAME_PROMPT_CONTROLLER : GAME_PROMPT_KEYBOARD);
     if (action_id == GAME_INPUT_COMMAND_PREVIOUS ||
         action_id == GAME_INPUT_COMMAND_NEXT) {
-        if (action->phase != KITTYIN_ACTION_RELEASE)
-            move_command_cursor(
-                game,
-                action_id == GAME_INPUT_COMMAND_PREVIOUS ? -1 : 1);
+        if (action->phase != KITTYIN_ACTION_RELEASE) {
+            if (game_safehouse_callback_pending_runner(game) >= 0)
+                (void)game_action(game);
+            else
+                move_command_cursor(
+                    game,
+                    action_id == GAME_INPUT_COMMAND_PREVIOUS ? -1 : 1);
+        }
         return false;
     }
     if (action_id == GAME_INPUT_COMMAND_EXECUTE) {
@@ -1114,6 +1118,39 @@ bool game_input_mapper_selftest(char *error, size_t error_size,
             "replacement controller binding was inactive");
     result.remap_checks++;
 
+    {
+        int direction;
+        for (direction = 0; direction < 2; ++direction) {
+            game_state game;
+            kittyin_action_event command = {0};
+            kittykb_event resolved_key = {0};
+            int command_cursor = 1;
+
+            game_init(&game);
+            game.mission_stage = 3;
+            game.cinematic_seen_mask |= UINT32_C(1) << 9u;
+            if (game_open_services(&game) == GAME_EVENT_NONE ||
+                game_safehouse_callback_pending_runner(&game) != 0)
+                return fail_mapper_test(
+                    error, error_size,
+                    "safehouse callback command gate fixture failed");
+            game.input_command_cursor = command_cursor;
+            command.action = (uint16_t)(direction == 0 ?
+                GAME_INPUT_COMMAND_PREVIOUS : GAME_INPUT_COMMAND_NEXT);
+            command.phase = KITTYIN_ACTION_PRESS;
+            command.device = KITTYIN_DEVICE_GAMEPAD;
+            if (game_input_resolve(
+                    &input, &game, &command, &resolved_key) ||
+                game.input_command_cursor != command_cursor ||
+                game_safehouse_callback_pending_runner(&game) >= 0 ||
+                !game_safehouse_callback_seen(&game, 0))
+                return fail_mapper_test(
+                    error, error_size,
+                    "controller command navigation bypassed callback modal");
+            result.modal_gate_checks++;
+        }
+    }
+
     for (mode = GAME_MODE_WORLD; mode <= GAME_MODE_TERMINAL; ++mode) {
         game_state game;
 
@@ -1129,7 +1166,7 @@ bool game_input_mapper_selftest(char *error, size_t error_size,
     if (result.actions != 43 || result.devices != 2 ||
         result.mode_commands != 13 || result.hotplug_checks != 1 ||
         result.remap_checks != 2 || result.dead_zone_checks != 2 ||
-        result.repeat_checks != 1)
+        result.repeat_checks != 1 || result.modal_gate_checks != 2)
         return fail_mapper_test(
             error, error_size,
             "semantic input acceptance coverage is incomplete");

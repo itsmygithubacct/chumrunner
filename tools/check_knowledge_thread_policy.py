@@ -103,7 +103,8 @@ NATIVE = {
 }
 EXPECTED_OUTPUT = (
     "PASS dialogue story-routes=12 finale-routes=4 conditions=13 "
-    "callbacks=8 compound=reported hidden=transactional save=v17\n"
+    "callbacks=8 safehouse=10 compound=reported hidden=transactional "
+    "save=v17\n"
 )
 SUPPORT_PATHS = (
     "docs/knowledge-threads.md",
@@ -396,7 +397,7 @@ def validate(
         (
             "static int dialogue_test(void)",
             'strcmp(argv[1], "--dialogue-test")',
-            "callbacks=8 compound=reported hidden=transactional save=v17",
+            "callbacks=8 safehouse=10 compound=reported hidden=transactional",
         ),
         "knowledge replay CLI",
     )

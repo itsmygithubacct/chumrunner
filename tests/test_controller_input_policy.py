@@ -140,6 +140,7 @@ class ControllerInputPolicyTests(unittest.TestCase):
                 "remaps": 2,
                 "dead_zone": 2,
                 "repeats": 1,
+                "modal_gates": 2,
                 "bindings": 59,
                 "layouts": 4,
                 "scenarios": 8,
@@ -209,6 +210,28 @@ class ControllerInputPolicyTests(unittest.TestCase):
             ValueError, "prompt branches do not cover all 13 modes"
         ):
             self.validate(render_source=changed)
+
+    def test_rejects_missing_safehouse_callback_prompts(self) -> None:
+        changed = self.render_source.replace(
+            "A/B/D-PAD CONTINUE // SERVICES REMAIN OPEN",
+            "A/B CONTINUE",
+        )
+        with self.assertRaisesRegex(
+            ValueError, "controller prompt rendering evidence is missing"
+        ):
+            self.validate(render_source=changed)
+
+    def test_rejects_callback_command_gate_removal(self) -> None:
+        changed = self.input_source.replace(
+            "game_safehouse_callback_pending_runner(game) >= 0",
+            "false",
+            1,
+        )
+        self.assertNotEqual(changed, self.input_source)
+        with self.assertRaisesRegex(
+            ValueError, "semantic input runtime evidence is missing"
+        ):
+            self.validate(input_source=changed)
 
     def test_rejects_checked_out_revision_drift(self) -> None:
         changed = copy.deepcopy(self.revisions)

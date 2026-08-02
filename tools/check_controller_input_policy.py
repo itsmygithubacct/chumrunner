@@ -148,6 +148,7 @@ EXPECTED_AUTOMATED = {
     "remap_checks": 2,
     "dead_zone_checks": 2,
     "repeat_checks": 1,
+    "modal_gate_checks": 2,
 }
 EXPECTED_MANUAL = {
     "document": "docs/controller-device-matrix.md",
@@ -393,6 +394,10 @@ def validate(
             "result.remap_checks != 2",
             "result.dead_zone_checks != 2",
             "result.repeat_checks != 1",
+            "result.modal_gate_checks != 2",
+            "game_safehouse_callback_pending_runner(game) >= 0",
+            "(void)game_action(game);",
+            "controller command navigation bypassed callback modal",
         ),
         "semantic input runtime",
     )
@@ -432,11 +437,12 @@ def validate(
             "--controls-check",
             "--controls",
             "PASS controller-input actions=%d modes=%d devices=%d",
+            "modal-gates=%d",
             "0.65.0",
         ),
         "controller input CLI",
     )
-    if render_source.count("controller_prompts(game)") != 16:
+    if render_source.count("controller_prompts(game)") != 17:
         fail("controller prompt branches do not cover all 13 modes")
     require_tokens(
         render_source,
@@ -445,6 +451,8 @@ def validate(
             '"A %s  B BACK  %s  H%d/%d"',
             "D-PAD CATEGORY/RECORD A ACT B CLOSE",
             "D-PAD RUNNER/SERVICE A CONFIRM B CLOSE",
+            "A/B/D-PAD CONTINUE // SERVICES REMAIN OPEN",
+            "ENTER/ESC/ARROWS CONTINUE // SERVICES REMAIN OPEN",
             '"PAD A ACT"',
             '"KEY ENTER"',
             '"PAD X CMD"',
@@ -498,6 +506,7 @@ def validate(
             "`./chumrunner --controls FILE`",
             "Ctrl+C",
             "command strip",
+            "safehouse modal command-cycle gates",
         ),
         "controller input documentation",
     )
@@ -519,6 +528,8 @@ def validate(
             "Analog boundary and repeat",
             "Prompt switch and remap",
             "Physical-device checks remain a release checklist",
+            "safehouse response card",
+            "command-strip cursor",
         ),
         "manual device matrix",
     )
@@ -590,6 +601,7 @@ def validate(
         "remaps": int(native["remap_checks"]),
         "dead_zone": int(native["dead_zone_checks"]),
         "repeats": int(native["repeat_checks"]),
+        "modal_gates": int(native["modal_gate_checks"]),
         "bindings": binding_count(entries),
         "layouts": len(EXPECTED_MANUAL["layouts"]),
         "scenarios": len(EXPECTED_MANUAL["scenarios"]),
@@ -695,6 +707,7 @@ def main() -> int:
         f"prompts={result['prompts']} hotplug={result['hotplug']} "
         f"remaps={result['remaps']} deadzone={result['dead_zone']} "
         f"repeats={result['repeats']} bindings={result['bindings']} "
+        f"modal-gates={result['modal_gates']} "
         f"layouts={result['layouts']} scenarios={result['scenarios']}"
     )
     return 0

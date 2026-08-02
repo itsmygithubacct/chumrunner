@@ -28,9 +28,9 @@ CATALOG = {
     "generator": "tools/generate_locale_catalog.py",
     "compiler": "tools/compile_localization.py",
     "locales": ["en-US", "qps-ploc"],
-    "entries": 3232,
-    "kinds": {"text": 2956, "format": 275, "plural": 1},
-    "stable_authored_ids": 1070,
+    "entries": 3298,
+    "kinds": {"text": 3019, "format": 278, "plural": 1},
+    "stable_authored_ids": 1080,
     "source_inputs": 7,
 }
 GLYPHS = {
@@ -51,6 +51,8 @@ REQUIRED_CONTROLS = [
     "ui.cinematic.missing-art",
     "ui.journal.keyboard-controls",
     "ui.new-game.title",
+    "ui.safehouse-callback.controller-controls",
+    "ui.safehouse-callback.keyboard-controls",
     "ui.terminal.controller-controls",
     "ui.terminal.header",
     "ui.terminal.keyboard-footer",
@@ -59,7 +61,16 @@ REQUIRED_CONTROLS = [
 CAPTURES = [
     {"id": "world-small", "crc32": "6599ac43"},
     {"id": "dialogue-medium", "crc32": "146fd6fa"},
-    {"id": "terminal-large", "crc32": "23ed5c0e"},
+    {"id": "terminal-large", "crc32": "f8216c98"},
+    {"id": "safehouse-callback-medium", "crc32": "24d0a556"},
+    {
+        "id": "safehouse-callback-controller-medium",
+        "crc32": "39dae7e7",
+    },
+    {
+        "id": "safehouse-callback-archive-medium",
+        "crc32": "8b0c5c94",
+    },
     {"id": "glyph-repertoire", "crc32": "5a467744"},
 ]
 LAYOUT = {
@@ -81,14 +92,15 @@ NATIVE = {
     "function": "localization_test",
     "command": "--localization-test",
     "make_target": "test-localization",
-    "required_control_draws": 13,
-    "dynamic_fallbacks": 359,
+    "required_control_draws": 15,
+    "dynamic_fallbacks": 385,
 }
 EXPECTED_OUTPUT = (
-    "PASS localization locale=qps-ploc entries=3232 formats=1 "
+    "PASS localization locale=qps-ploc entries=3298 formats=1 "
     "plural-branches=2 glyphs=95 modes=13 viewports=3 renders=39 "
-    "required-draws=13 missing=0 clipped=0 unsupported=0 dynamic=359 "
-    "hashes=6599ac43,146fd6fa,23ed5c0e,5a467744\n"
+    "required-draws=15 missing=0 clipped=0 unsupported=0 dynamic=385 "
+    "hashes=6599ac43,146fd6fa,f8216c98,24d0a556,39dae7e7,8b0c5c94,"
+    "5a467744\n"
 )
 ARCHIVE_PATHS = {
     "docs/localization.md",
@@ -265,9 +277,26 @@ def validate(
             "localization_glyph_capture",
             "conversation_open(\n            &dialogue, 10",
             "dialogue.dialogue_cursor = 2;",
+            "game_safehouse_callback_pending_runner(\n"
+            "            &safehouse_callback) != 0",
+            '"safehouse-callback-medium"',
+            '"safehouse-callback-controller-medium"',
+            '"safehouse-callback-archive-medium"',
+            "game_set_prompt_device(",
+            "game_safehouse_callback_seen(&safehouse_callback_archive, 0)",
+            "safehouse_callback_archive.mission_stage = CHUM_MISSION_COUNT;",
+            "game_recruit_available(&safehouse_callback_archive, 9)",
+            "game_safehouse_callback_seen(&safehouse_callback_archive, 9)",
+            "safehouse_callback_archive.service_option = 9;",
         ),
         "renderer": (
             "game_l10n_source",
+            "localized_text_at(",
+            "future_capacity",
+            "maximum_lines >= 3",
+            "split + 1u >= minimum_take",
+            "runner->low_tide_callback, 35u, 3, 14.0f",
+            "runner->low_tide_callback, 35u, 3, 10.0f",
             "game_l10n_plural",
             "draw_dialogue_summary_wrapped(",
             "ui.terminal.header",
@@ -282,6 +311,9 @@ def validate(
             "qps-ploc",
             "--localization-test",
             "locales/en-US.json",
+            "third-line wrapping path",
+            "35-by-3",
+            "105 columns",
         ),
     }
     sources = {

@@ -4,6 +4,9 @@ Chumrunner accepts keyboard and Linux joystick input through one semantic
 action map. Every game mode uses the same navigation, confirmation, cancel,
 save, load, and quit actions. Mode-specific actions are available from a
 controller command strip, so no keyboard-only command blocks progress.
+While a safehouse response card is open, directional, confirm, cancel, option,
+and command-cycle shoulder inputs acknowledge it before changing the services
+menu or command-strip cursor.
 
 The runtime discovers up to four devices at `/dev/input/js0` through
 `/dev/input/js3`. It checks the device set every input frame. Connecting a
@@ -49,8 +52,9 @@ controls file.
 
 Run `make test-controller-input` first. It walks keyboard and controller
 cancel actions through all 13 modes and verifies hot-plug state transitions,
-remapping, prompts, dead-zone boundaries, and repeat timing with backend event
-fixtures. Physical-device checks remain a release checklist because connected
+remapping, prompts, dead-zone boundaries, repeat timing, and both command-cycle
+shoulder gates on the safehouse modal with backend event fixtures.
+Physical-device checks remain a release checklist because connected
 hardware and its reported ordinal layout are properties of the release host.
 
 For each available controller layout, record device name, connection type,

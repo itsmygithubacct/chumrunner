@@ -66,6 +66,7 @@ typedef struct game_input_mapper_report {
     int remap_checks;
     int dead_zone_checks;
     int repeat_checks;
+    int modal_gate_checks;
 } game_input_mapper_report;
 
 typedef struct game_input {

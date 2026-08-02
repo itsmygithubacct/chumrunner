@@ -123,7 +123,8 @@
     "hotplug_checks": 1,
     "remap_checks": 2,
     "dead_zone_checks": 2,
-    "repeat_checks": 1
+    "repeat_checks": 1,
+    "modal_gate_checks": 2
   },
   "manual_matrix": {
     "document": "docs/controller-device-matrix.md",

@@ -46,7 +46,7 @@ EXPECTED_COMMANDS = [
     (["--audio-test"], ["PASS audio", "assets=40"]),
     (
         ["--campaign-routes-test"],
-        ["PASS campaign-routes", "aggregate=cd3ee17d"],
+        ["PASS campaign-routes", "aggregate=7eaf7d2b"],
     ),
     (
         ["--release-readiness-test", "{state}"],
@@ -455,7 +455,7 @@ def validate_runtime_state(
         fail("runtime log sequence is not contiguous")
     if len(matches) < runtime["readiness"]["log_records"]:
         fail("runtime log record count is too small")
-    if any(match.group(5) != b"ee7cb35a" for match in matches):
+    if any(match.group(5) != b"eab42569" for match in matches):
         fail("runtime log campaign identity differs")
     if any(match.group(6) != b"17" for match in matches):
         fail("runtime log save identity differs")

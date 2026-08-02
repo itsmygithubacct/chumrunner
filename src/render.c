@@ -1013,11 +1013,11 @@ static bool contract_opportunity_at(
     return false;
 }
 
-static void text_at(sr_canvas *canvas, const ki_td_view *view,
-                    float x, float y, const char *text,
-                    uint32_t color, int scale)
+static void localized_text_at(
+    sr_canvas *canvas, const ki_td_view *view,
+    float x, float y, const char *localized,
+    uint32_t color, int scale)
 {
-    const char *localized = game_l10n_source(text);
     int screen_x = ki_td_screen_x(view, x);
     int screen_y = ki_td_screen_y(view, y);
     game_l10n_note_draw(
@@ -1025,6 +1025,14 @@ static void text_at(sr_canvas *canvas, const ki_td_view *view,
         canvas ? canvas->h : 0, scale);
     sr_text_shadow(canvas, (float)screen_x, (float)screen_y,
                    localized, color, 1.0f, scale);
+}
+
+static void text_at(sr_canvas *canvas, const ki_td_view *view,
+                    float x, float y, const char *text,
+                    uint32_t color, int scale)
+{
+    localized_text_at(
+        canvas, view, x, y, game_l10n_source(text), color, scale);
 }
 
 static void revealed_lines(
@@ -3996,7 +4004,8 @@ static void draw_legacy_world(ki_td_soft_renderer *renderer,
             float px = MAP_X + (float)x * TILE_W;
             float py = MAP_Y + (float)y * TILE_H;
             if (tile == 'N' &&
-                (game->dialogue_flags &
+                ((game->dialogue_flags &
+                  CHUM_DIALOGUE_COMPLETION_MASK) &
                  (UINT32_C(1) << (unsigned int)game->area_id)) != 0u)
                 color = GAME_PROFILE.ground;
             if (tile == 'J' && game->mission_phase != 1)
@@ -7514,16 +7523,25 @@ static void draw_workstation_wrapped(
          line_index < maximum_lines && text[0] != '\0';
          ++line_index) {
         char line[64];
+        size_t future_capacity;
+        size_t minimum_take;
         size_t remaining;
         size_t take;
         while (*text == ' ') text++;
         remaining = strlen(text);
+        future_capacity = maximum_characters *
+            (size_t)(maximum_lines - line_index - 1);
+        minimum_take = maximum_lines >= 3 &&
+            remaining > future_capacity ?
+            remaining - future_capacity : 0u;
         take = remaining < maximum_characters ?
             remaining : maximum_characters;
         if (take < remaining) {
             size_t split = take;
             while (split > 0u && text[split] != ' ') split--;
-            if (split > maximum_characters / 2u) take = split;
+            if (split > maximum_characters / 2u &&
+                split + 1u >= minimum_take)
+                take = split;
         }
         if (line_index + 1 == maximum_lines && take < remaining &&
             take >= 3u) {
@@ -7536,7 +7554,7 @@ static void draw_workstation_wrapped(
             (void)memcpy(line, text, take);
             line[take] = '\0';
         }
-        text_at(
+        localized_text_at(
             canvas, view, x, y + (float)line_index * line_step,
             line, color, 1);
         text += take;
@@ -8428,6 +8446,86 @@ static void draw_vendor(ki_td_soft_renderer *renderer,
         renderer, view, controls, "", accent);
 }
 
+static void draw_safehouse_callback(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    const game_state *game, uint32_t accent)
+{
+    int runner_id = game_safehouse_callback_pending_runner(game);
+    const chum_recruitable_runner *runner =
+        game_content_recruitable_runner(runner_id);
+    sr_canvas *canvas = ki_td_soft_canvas(renderer);
+    ki_td_rgba8 portrait;
+    char status[48];
+    const char *controls;
+    int archived = 0;
+    int index;
+    if (!runner || !canvas) return;
+    for (index = 0; index < CHUM_RECRUITABLE_RUNNER_COUNT; ++index)
+        if (game_safehouse_callback_seen(game, index)) archived++;
+    (void)snprintf(
+        status, sizeof status, "ACT I // %d/%d ARCHIVED",
+        archived, CHUM_RECRUITABLE_RUNNER_COUNT);
+    controls = controller_prompts(game) ?
+        "A/B/D-PAD CONTINUE // SERVICES REMAIN OPEN" :
+        "ENTER/ESC/ARROWS CONTINUE // SERVICES REMAIN OPEN";
+
+    ki_td_soft_fill_rect(
+        renderer, view, 0.0f, 0.0f, 320.0f, 240.0f,
+        UINT32_C(0x060b0f), 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 0.0f, 0.0f, 320.0f, 24.0f,
+        UINT32_C(0x101c22), 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 0.0f, 23.0f, 320.0f, 2.0f,
+        accent, 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 8.0f, 31.0f, 304.0f, 176.0f,
+        UINT32_C(0x0c151b), 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 8.0f, 31.0f, 304.0f, 2.0f,
+        accent, 0.9f);
+    ki_td_soft_fill_rect(
+        renderer, view, 0.0f, 216.0f, 320.0f, 24.0f,
+        UINT32_C(0x182128), 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 0.0f, 216.0f, 320.0f, 1.0f,
+        accent, 1.0f);
+    text_at(canvas, view, 8.0f, 7.0f,
+            "SAFEHOUSE DEBRIEF", accent, 1);
+    text_at(canvas, view, 183.0f, 7.0f,
+            status, GAME_PROFILE.text, 1);
+
+    ki_td_soft_fill_rect(
+        renderer, view, 17.0f, 42.0f, 56.0f, 56.0f,
+        UINT32_C(0x071015), 1.0f);
+    ki_td_soft_fill_rect(
+        renderer, view, 19.0f, 44.0f, 52.0f, 2.0f,
+        accent, 0.75f);
+    if (portrait_cell(runner_id, 1, &portrait))
+        ki_td_soft_rgba_resized(
+            renderer, view, 21.0f, 44.0f,
+            &portrait, 48, 48, 1.0f);
+    text_at(canvas, view, 82.0f, 44.0f,
+            runner->name, accent, 1);
+    text_at(canvas, view, 82.0f, 58.0f,
+            runner->specialty, GAME_PROFILE.text, 1);
+    text_at(canvas, view, 82.0f, 80.0f,
+            "CREW CHANNEL // LOW TIDE RESPONSE",
+            GAME_PROFILE.player, 1);
+    draw_workstation_wrapped(
+        canvas, view, 17.0f, 110.0f,
+        runner->low_tide_callback, 35u, 3, 14.0f,
+        GAME_PROFILE.text);
+    text_at(canvas, view, 17.0f, 166.0f,
+            "ACKNOWLEDGEMENT ARCHIVES THIS RESPONSE.",
+            GAME_PROFILE.player, 1);
+    text_at(canvas, view, 17.0f, 183.0f,
+            "NO COST // NO CLOCK // NO CONTRACT MUTATION",
+            GAME_PROFILE.wall, 1);
+    text_at(canvas, view, 7.0f, 221.0f,
+            controls, GAME_PROFILE.text, 1);
+}
+
 static void draw_services(ki_td_soft_renderer *renderer,
                           const ki_td_view *view,
                           const game_state *game)
@@ -8445,10 +8543,7 @@ static void draw_services(ki_td_soft_renderer *renderer,
     sr_canvas *canvas = ki_td_soft_canvas(renderer);
     const chum_crew_member *member = &game->crew[game->economy_owner];
     const chum_area *area = game_content_area(game->area_id);
-    bool safehouse = area && game->area_id == 0 &&
-        game->player_x >= 0 && game->player_x < GAME_WORLD_COLUMNS &&
-        game->player_y >= 0 && game->player_y < GAME_WORLD_ROWS &&
-        area->world[game->player_y][game->player_x] == 'P';
+    bool safehouse = game_service_available(game, CHUM_SERVICE_REST);
     char line[176];
     char title[48];
     char status[64];
@@ -8471,7 +8566,7 @@ static void draw_services(ki_td_soft_renderer *renderer,
         renderer, view, WORKSTATION_EMBLEM_SERVICE, accent);
     if (game->service_cursor == CHUM_SERVICE_RUNNER_CONTRACT) {
         int runner_id =
-            game->service_option > 0 &&
+            game->service_option >= 0 &&
             game->service_option < CHUM_RECRUITABLE_RUNNER_COUNT ?
             game->service_option :
             game->crew_runner_ids[game->economy_owner];
@@ -8543,7 +8638,8 @@ static void draw_services(ki_td_soft_renderer *renderer,
         else if (index == CHUM_SERVICE_TRANSIT_BACK)
             price = game_transit_fare(game, -1);
         else if (index == CHUM_SERVICE_RUNNER_CONTRACT)
-            price = member->runner_state == CHUM_RUNNER_CAPTURED ?
+            price = game->service_option == 0 ? 0 :
+                    member->runner_state == CHUM_RUNNER_CAPTURED ?
                     game_runner_recovery_cost(
                         game, game->economy_owner) :
                     game_recruit_contract_cost(
@@ -8596,7 +8692,7 @@ static void draw_services(ki_td_soft_renderer *renderer,
     }
     if (game->service_cursor == CHUM_SERVICE_RUNNER_CONTRACT) {
         int runner_id =
-            game->service_option > 0 &&
+            game->service_option >= 0 &&
             game->service_option < CHUM_RECRUITABLE_RUNNER_COUNT ?
             game->service_option :
             game->crew_runner_ids[game->economy_owner];
@@ -8620,12 +8716,22 @@ static void draw_services(ki_td_soft_renderer *renderer,
             candidate ? game_recruit_contract_cost(game, runner_id) : 0);
         text_at(canvas, view, 9.0f, 165.0f, line,
                 GAME_PROFILE.player, 1);
-        (void)snprintf(
-            line, sizeof line, "%.118s",
-            runner ? runner->preferred_tactics :
-            "Select a runner with X/Z.");
-        text_at(canvas, view, 9.0f, 181.0f, line,
-                GAME_PROFILE.wall, 1);
+        if (runner && game_safehouse_callback_seen(game, runner_id)) {
+            text_at(canvas, view, 9.0f, 175.0f,
+                    "ACT I ARCHIVE // LOW TIDE RESPONSE",
+                    GAME_PROFILE.wall, 1);
+            draw_workstation_wrapped(
+                canvas, view, 9.0f, 186.0f,
+                runner->low_tide_callback, 35u, 3, 10.0f,
+                GAME_PROFILE.text);
+        } else {
+            (void)snprintf(
+                line, sizeof line, "%.118s",
+                runner ? runner->preferred_tactics :
+                "Select a runner with X/Z.");
+            text_at(canvas, view, 9.0f, 181.0f, line,
+                    GAME_PROFILE.wall, 1);
+        }
     } else if (game->service_cursor == CHUM_SERVICE_CYBERWARE_INSTALL) {
         const chum_equipment *equipment =
             game_content_equipment(game->service_option);
@@ -8732,6 +8838,8 @@ static void draw_services(ki_td_soft_renderer *renderer,
     }
     draw_workstation_footer(
         renderer, view, controls, secondary, accent);
+    if (game_safehouse_callback_pending_runner(game) >= 0)
+        draw_safehouse_callback(renderer, view, game, accent);
 }
 
 static int terminal_mask_count(uint32_t mask, int limit)

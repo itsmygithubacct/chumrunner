@@ -25,6 +25,7 @@ HUMAN_FIELDS = {
     "chapter",
     "label",
     "lines",
+    "low_tide_callback",
     "message",
     "name",
     "objective",
@@ -49,9 +50,17 @@ SOURCE_FILES = (
 )
 
 REQUIRED_CONTROLS = {
+    "A/B/D-PAD CONTINUE // SERVICES REMAIN OPEN": (
+        "ui.safehouse-callback.controller-controls",
+        48,
+    ),
     "BUILD YOUR RUNNER": ("ui.new-game.title", 28),
     "CINEMATIC JOURNAL": ("ui.cinematic.journal-title", 26),
     "ILLUSTRATION UNAVAILABLE": ("ui.cinematic.missing-art", 34),
+    "ENTER/ESC/ARROWS CONTINUE // SERVICES REMAIN OPEN": (
+        "ui.safehouse-callback.keyboard-controls",
+        54,
+    ),
     "UP/DOWN SELECT   ENTER REPLAY   ESC CLOSE": (
         "ui.journal.keyboard-controls",
         58,
@@ -155,6 +164,8 @@ def content_entries(
             entry["max_columns"] = 62
         elif field == "lines":
             entry["max_columns"] = 46
+        elif field == "low_tide_callback":
+            entry["max_columns"] = 105
         elif field == "label":
             entry["max_columns"] = 28
         yield entry

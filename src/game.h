@@ -104,6 +104,26 @@
 #define CHUM_CINEMATIC_CAPTION_LINES 2
 
 /*
+ * Version-17 dialogue storage is partitioned explicitly so a completed
+ * LOW TIDE response and an in-flight response card survive save/load without
+ * adding a second story-state field.  Keep the literal shifts stable: future
+ * dialogue growth requires a save migration rather than reinterpretation.
+ */
+#define CHUM_DIALOGUE_COMPLETION_MASK UINT32_C(0x00000fff)
+#define CHUM_SAFEHOUSE_CALLBACK_SEEN_SHIFT 12u
+#define CHUM_SAFEHOUSE_CALLBACK_SEEN_MASK UINT32_C(0x003ff000)
+#define CHUM_SAFEHOUSE_CALLBACK_PENDING_SHIFT 22u
+#define CHUM_SAFEHOUSE_CALLBACK_PENDING_MASK UINT32_C(0xffc00000)
+
+_Static_assert(
+    CHUM_DIALOGUE_COUNT <= CHUM_SAFEHOUSE_CALLBACK_SEEN_SHIFT,
+    "dialogue completion bits overlap safehouse callback history");
+_Static_assert(
+    CHUM_SAFEHOUSE_CALLBACK_PENDING_SHIFT +
+        CHUM_RECRUITABLE_RUNNER_COUNT == 32u,
+    "safehouse callback bit layout no longer fills one uint32_t");
+
+/*
  * Durable story-context facts reuse previously reserved consequence bits so
  * v17 saves remain wire-compatible. Dialogue outcome bits occupy 0..11 and
  * permanent roster loss occupies bit 31.
@@ -147,11 +167,11 @@
 #define GAME_EXPECTED_HOSTILE_CATALOG_C_CRC UINT32_C(0x31788e7e)
 #define GAME_EXPECTED_HOSTILE_CATALOG_D_CRC UINT32_C(0xe1de7a14)
 #define GAME_EXPECTED_MARA_ACTOR_CRC UINT32_C(0x79d923ba)
-#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0xee7cb35a)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0xbe5f3de0)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0xeddc0112)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC UINT32_C(0xe21f7f1e)
-#define GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0xcd3ee17d)
+#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0xeab42569)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_LOW_CRC UINT32_C(0xba97abd3)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_MEDIAN_CRC UINT32_C(0xe9149721)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_HIGH_CRC UINT32_C(0xe6d7e92d)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_AGGREGATE_CRC UINT32_C(0x7eaf7d2b)
 #define GAME_EXPECTED_ENCOUNTER_AWARENESS_CRC UINT32_C(0x18ad78bb)
 #define GAME_EXPECTED_WORLD_RENDER_CRC UINT32_C(0x39b09034)
 #define GAME_EXPECTED_WORLD_AMBIENT_RENDER_CRC UINT32_C(0x41e77cd1)
@@ -202,6 +222,7 @@
 #define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0xc6723839)
 #define GAME_EXPECTED_VENDOR_RENDER_CRC UINT32_C(0x0474a989)
 #define GAME_EXPECTED_SERVICES_RENDER_CRC UINT32_C(0xa5e8d2dd)
+#define GAME_EXPECTED_SAFEHOUSE_CALLBACK_RENDER_CRC UINT32_C(0x1b62455f)
 #define GAME_EXPECTED_TERMINAL_RENDER_CRC UINT32_C(0x064acaf4)
 #define GAME_EXPECTED_CINEMATIC_FIRST_CRC UINT32_C(0xbe20f47c)
 #define GAME_EXPECTED_CINEMATIC_FINAL_CRC UINT32_C(0xa5dfea7e)
@@ -2390,6 +2411,8 @@ int game_runner_recovery_cost(const game_state *game, int crew_index);
 const chum_crew_member *game_roster_member(
     const game_state *game, int runner_id);
 bool game_recruit_available(const game_state *game, int runner_id);
+int game_safehouse_callback_pending_runner(const game_state *game);
+bool game_safehouse_callback_seen(const game_state *game, int runner_id);
 int game_runner_payroll_quote(const game_state *game, int crew_index);
 bool game_settle_runner_payroll(
     game_state *game, int gross_reward, chum_runner_payroll *payroll);

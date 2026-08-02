@@ -676,7 +676,8 @@ static int dialogue_test(void)
     }
     (void)printf(
         "PASS dialogue story-routes=12 finale-routes=4 conditions=13 "
-        "callbacks=8 compound=reported hidden=transactional save=v17\n");
+        "callbacks=8 safehouse=10 compound=reported hidden=transactional "
+        "save=v17\n");
     return EXIT_SUCCESS;
 }
 
@@ -957,6 +958,7 @@ static int render_test(const char *path)
     uint32_t inventory_hash;
     uint32_t vendor_hash;
     uint32_t services_hash;
+    uint32_t safehouse_callback_hash;
     uint32_t terminal_hash;
     if (!path || !ki_td_soft_renderer_init(&renderer, 960, 540))
         return EXIT_FAILURE;
@@ -1214,6 +1216,24 @@ static int render_test(const char *path)
     rgba = ki_td_soft_pack_rgba(&renderer);
     services_hash = kilixstate_crc32(rgba, renderer.rgba_size);
     if (!write_scenario_render(&renderer, path, "services")) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+
+    game_init(&game);
+    game.mission_stage = 3;
+    game.cinematic_seen_mask |= UINT32_C(1) << 9u;
+    if (game_open_services(&game) == GAME_EVENT_NONE ||
+        game_safehouse_callback_pending_runner(&game) != 0 ||
+        !game_render(&renderer, &game)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    safehouse_callback_hash =
+        kilixstate_crc32(rgba, renderer.rgba_size);
+    if (!write_scenario_render(
+            &renderer, path, "safehouse-callback")) {
         ki_td_soft_renderer_destroy(&renderer);
         return EXIT_FAILURE;
     }
@@ -2042,6 +2062,8 @@ static int render_test(const char *path)
         inventory_hash != GAME_EXPECTED_INVENTORY_RENDER_CRC ||
         vendor_hash != GAME_EXPECTED_VENDOR_RENDER_CRC ||
         services_hash != GAME_EXPECTED_SERVICES_RENDER_CRC ||
+        safehouse_callback_hash !=
+            GAME_EXPECTED_SAFEHOUSE_CALLBACK_RENDER_CRC ||
         terminal_hash != GAME_EXPECTED_TERMINAL_RENDER_CRC) {
         (void)fprintf(stderr,
                       "FAIL render hashes game=%s tactical=%08x/%08x "
@@ -2067,6 +2089,7 @@ static int render_test(const char *path)
                       "character=%08x/%08x derived=%08x/%08x "
                       "inventory=%08x/%08x "
                       "vendor=%08x/%08x services=%08x/%08x "
+                      "safehouse-callback=%08x/%08x "
                       "terminal=%08x/%08x\n",
                       GAME_PROFILE.id, GAME_EXPECTED_RENDER_CRC, hash,
                       GAME_EXPECTED_RECOIL_RENDER_CRC, recoil_hash,
@@ -2119,6 +2142,8 @@ static int render_test(const char *path)
                       GAME_EXPECTED_INVENTORY_RENDER_CRC, inventory_hash,
                       GAME_EXPECTED_VENDOR_RENDER_CRC, vendor_hash,
                       GAME_EXPECTED_SERVICES_RENDER_CRC, services_hash,
+                      GAME_EXPECTED_SAFEHOUSE_CALLBACK_RENDER_CRC,
+                      safehouse_callback_hash,
                       GAME_EXPECTED_TERMINAL_RENDER_CRC, terminal_hash);
         ki_td_soft_renderer_destroy(&renderer);
         return EXIT_FAILURE;
@@ -2138,7 +2163,8 @@ static int render_test(const char *path)
                  "interlude=%08x act2=%08x new-game=%08x "
                  "onboarding=%08x character=%08x derived=%08x "
                  "inventory=%08x "
-                 "vendor=%08x services=%08x terminal=%08x file=%s\n",
+                 "vendor=%08x services=%08x safehouse-callback=%08x "
+                 "terminal=%08x file=%s\n",
                  GAME_PROFILE.id, renderer.width, renderer.height, hash,
                  recoil_hash, enemy_attack_hash, downed_hash,
                  melee_hash,
@@ -2158,7 +2184,8 @@ static int render_test(const char *path)
                  act2_interlude_hash, new_game_hash,
                  onboarding_hash, character_hash,
                  character_derived_hash, inventory_hash,
-                 vendor_hash, services_hash, terminal_hash, path);
+                 vendor_hash, services_hash, safehouse_callback_hash,
+                 terminal_hash, path);
     ki_td_soft_renderer_destroy(&renderer);
     return EXIT_SUCCESS;
 }
@@ -5469,10 +5496,11 @@ static int controller_input_test(void)
     (void)printf(
         "PASS controller-input actions=%d modes=%d devices=%d "
         "walks=%d prompts=%d hotplug=%d remaps=%d deadzone=%d "
-        "repeats=%d\n",
+        "repeats=%d modal-gates=%d\n",
         mapper.actions, mapper.mode_commands, mapper.devices,
         walks, prompts, mapper.hotplug_checks, mapper.remap_checks,
-        mapper.dead_zone_checks, mapper.repeat_checks);
+        mapper.dead_zone_checks, mapper.repeat_checks,
+        mapper.modal_gate_checks);
     return EXIT_SUCCESS;
 }
 
@@ -7282,9 +7310,14 @@ static int localization_test(const char *path)
 {
     game_locale previous_locale = game_l10n_locale();
     game_l10n_diagnostics report;
+    const chum_recruitable_runner *archive_runner;
+    const chum_contact *archive_contact;
     game_state world;
     game_state dialogue;
     game_state terminal;
+    game_state safehouse_callback;
+    game_state safehouse_callback_controller;
+    game_state safehouse_callback_archive;
     char error[160];
     char variable[96];
     char singular[32];
@@ -7292,6 +7325,9 @@ static int localization_test(const char *path)
     uint32_t world_hash = 0u;
     uint32_t dialogue_hash = 0u;
     uint32_t terminal_hash = 0u;
+    uint32_t safehouse_callback_hash = 0u;
+    uint32_t safehouse_callback_controller_hash = 0u;
+    uint32_t safehouse_callback_archive_hash = 0u;
     uint32_t glyph_hash = 0u;
     int renders = 0;
     bool valid = false;
@@ -7336,6 +7372,93 @@ static int localization_test(const char *path)
             stderr, "FAIL localization fixture preparation\n");
         goto cleanup;
     }
+    game_init(&safehouse_callback);
+    safehouse_callback.mission_stage = 3;
+    safehouse_callback.cinematic_seen_mask |= UINT32_C(1) << 9u;
+    if (game_open_services(&safehouse_callback) == GAME_EVENT_NONE ||
+        game_safehouse_callback_pending_runner(
+            &safehouse_callback) != 0) {
+        (void)fprintf(
+            stderr, "FAIL localization safehouse callback fixture\n");
+        goto cleanup;
+    }
+    safehouse_callback_controller = safehouse_callback;
+    game_set_prompt_device(
+        &safehouse_callback_controller, GAME_PROMPT_CONTROLLER);
+    safehouse_callback_archive = safehouse_callback;
+    if (game_action(&safehouse_callback_archive) == GAME_EVENT_NONE ||
+        !game_safehouse_callback_seen(&safehouse_callback_archive, 0) ||
+        game_safehouse_callback_pending_runner(
+            &safehouse_callback_archive) >= 0) {
+        (void)fprintf(
+            stderr, "FAIL localization safehouse archive fixture\n");
+        goto cleanup;
+    }
+    if (game_back(&safehouse_callback_archive) == GAME_EVENT_NONE ||
+        game_open_services(&safehouse_callback_archive) ==
+            GAME_EVENT_NONE ||
+        game_safehouse_callback_pending_runner(
+            &safehouse_callback_archive) != 1 ||
+        game_action(&safehouse_callback_archive) == GAME_EVENT_NONE ||
+        !game_safehouse_callback_seen(&safehouse_callback_archive, 1) ||
+        game_back(&safehouse_callback_archive) == GAME_EVENT_NONE ||
+        game_open_services(&safehouse_callback_archive) ==
+            GAME_EVENT_NONE ||
+        game_safehouse_callback_pending_runner(
+            &safehouse_callback_archive) != 2 ||
+        game_action(&safehouse_callback_archive) == GAME_EVENT_NONE ||
+        !game_safehouse_callback_seen(&safehouse_callback_archive, 2)) {
+        (void)fprintf(
+            stderr, "FAIL localization reachable archive history\n");
+        goto cleanup;
+    }
+    archive_runner = game_content_recruitable_runner(9);
+    archive_contact = archive_runner ?
+        game_content_contact(archive_runner->contact_id) : NULL;
+    if (!archive_runner || !archive_contact) {
+        (void)fprintf(
+            stderr, "FAIL localization long archive content\n");
+        goto cleanup;
+    }
+    safehouse_callback_archive.mission_stage = CHUM_MISSION_COUNT;
+    safehouse_callback_archive.contact_mask |=
+        UINT32_C(1) << (unsigned int)archive_runner->contact_id;
+    safehouse_callback_archive.faction_reputation[
+        archive_contact->faction_id] = archive_contact->minimum_reputation;
+    safehouse_callback_archive.contact_reputation[
+        archive_runner->contact_id] = archive_contact->minimum_reputation;
+    safehouse_callback_archive.credits = 1000;
+    safehouse_callback_archive.service_cursor =
+        CHUM_SERVICE_RUNNER_CONTRACT;
+    safehouse_callback_archive.service_option = 9;
+    if (!game_recruit_available(&safehouse_callback_archive, 9) ||
+        game_service_purchase(
+            &safehouse_callback_archive,
+            CHUM_SERVICE_RUNNER_CONTRACT, 1) != GAME_EVENT_REWARD ||
+        safehouse_callback_archive.crew_runner_ids[1] != 9 ||
+        game_back(&safehouse_callback_archive) == GAME_EVENT_NONE ||
+        game_open_services(&safehouse_callback_archive) ==
+            GAME_EVENT_NONE ||
+        game_safehouse_callback_pending_runner(
+            &safehouse_callback_archive) != 9 ||
+        game_action(&safehouse_callback_archive) == GAME_EVENT_NONE ||
+        !game_safehouse_callback_seen(&safehouse_callback_archive, 9) ||
+        game_safehouse_callback_pending_runner(
+            &safehouse_callback_archive) >= 0) {
+        (void)fprintf(
+            stderr, "FAIL localization reachable long archive fixture\n");
+        goto cleanup;
+    }
+    safehouse_callback_archive.service_cursor =
+        CHUM_SERVICE_RUNNER_CONTRACT;
+    safehouse_callback_archive.service_option = 9;
+    if (!game_validate(
+            &safehouse_callback_archive, error, sizeof error)) {
+        (void)fprintf(
+            stderr, "FAIL localization long archive fixture: %s\n",
+            error);
+        goto cleanup;
+    }
     dialogue.dialogue_cursor = 2;
     game_accessibility_complete_current_text(&dialogue);
     if (!accessibility_capture(
@@ -7346,6 +7469,17 @@ static int localization_test(const char *path)
         !accessibility_capture(
             &terminal, path, "terminal-large",
             1280, 800, &terminal_hash) ||
+        !accessibility_capture(
+            &safehouse_callback, path, "safehouse-callback-medium",
+            960, 540, &safehouse_callback_hash) ||
+        !accessibility_capture(
+            &safehouse_callback_controller, path,
+            "safehouse-callback-controller-medium",
+            960, 540, &safehouse_callback_controller_hash) ||
+        !accessibility_capture(
+            &safehouse_callback_archive, path,
+            "safehouse-callback-archive-medium",
+            960, 540, &safehouse_callback_archive_hash) ||
         !localization_glyph_capture(path, &glyph_hash)) {
         (void)fprintf(
             stderr, "FAIL localization acceptance captures\n");
@@ -7372,12 +7506,14 @@ static int localization_test(const char *path)
         "PASS localization locale=qps-ploc entries=%zu formats=1 "
         "plural-branches=2 glyphs=95 modes=13 viewports=3 renders=%d "
         "required-draws=%zu missing=%zu clipped=%zu unsupported=%zu "
-        "dynamic=%zu hashes=%08x,%08x,%08x,%08x\n",
+        "dynamic=%zu hashes=%08x,%08x,%08x,%08x,%08x,%08x,%08x\n",
         game_l10n_catalog_count(), renders,
         report.required_control_draws, report.missing_ids,
         report.clipped_required_controls,
         report.unsupported_glyphs, report.dynamic_fallbacks,
-        world_hash, dialogue_hash, terminal_hash, glyph_hash);
+        world_hash, dialogue_hash, terminal_hash,
+        safehouse_callback_hash, safehouse_callback_controller_hash,
+        safehouse_callback_archive_hash, glyph_hash);
     valid = true;
 
 cleanup:

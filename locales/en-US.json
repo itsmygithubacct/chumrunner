@@ -5548,6 +5548,13 @@
       "context": "authored-content"
     },
     {
+      "id": "content.recruitable_runners.canto-recruit.low_tide_callback",
+      "kind": "text",
+      "source": "Canto can imitate authority, but not consent from the disappeared.",
+      "context": "authored-content",
+      "max_columns": 105
+    },
+    {
       "id": "content.recruitable_runners.canto-recruit.name",
       "kind": "text",
       "source": "CANTO",
@@ -5558,6 +5565,13 @@
       "kind": "text",
       "source": "Social infiltrator who makes authority sound familiar long enough to open a route.",
       "context": "authored-content"
+    },
+    {
+      "id": "content.recruitable_runners.cipher-recruit.low_tide_callback",
+      "kind": "text",
+      "source": "The machine predicts obedience; Cipher intends to give it noise.",
+      "context": "authored-content",
+      "max_columns": 105
     },
     {
       "id": "content.recruitable_runners.cipher-recruit.name",
@@ -5572,6 +5586,13 @@
       "context": "authored-content"
     },
     {
+      "id": "content.recruitable_runners.kilo-recruit.low_tide_callback",
+      "kind": "text",
+      "source": "Kilo knows demolition charges; LOW TIDE is one with a committee.",
+      "context": "authored-content",
+      "max_columns": 105
+    },
+    {
       "id": "content.recruitable_runners.kilo-recruit.name",
       "kind": "text",
       "source": "KILO",
@@ -5582,6 +5603,13 @@
       "kind": "text",
       "source": "Armored breacher who makes a short, survivable route through fortified ground.",
       "context": "authored-content"
+    },
+    {
+      "id": "content.recruitable_runners.knell-recruit.low_tide_callback",
+      "kind": "text",
+      "source": "Knell offers surrender to people; LOW TIDE offers silence to statistics.",
+      "context": "authored-content",
+      "max_columns": 105
     },
     {
       "id": "content.recruitable_runners.knell-recruit.name",
@@ -5596,6 +5624,13 @@
       "context": "authored-content"
     },
     {
+      "id": "content.recruitable_runners.latch-recruit.low_tide_callback",
+      "kind": "text",
+      "source": "Every perfect cage still has a hinge; Latch only needs one.",
+      "context": "authored-content",
+      "max_columns": 105
+    },
+    {
       "id": "content.recruitable_runners.latch-recruit.name",
       "kind": "text",
       "source": "LATCH",
@@ -5606,6 +5641,13 @@
       "kind": "text",
       "source": "Entry specialist who reads patrol habits, physical locks, and sensor blind spots.",
       "context": "authored-content"
+    },
+    {
+      "id": "content.recruitable_runners.moth-recruit.low_tide_callback",
+      "kind": "text",
+      "source": "LOW TIDE cannot erase a name that Moth carries into the Wake.",
+      "context": "authored-content",
+      "max_columns": 105
     },
     {
       "id": "content.recruitable_runners.moth-recruit.name",
@@ -5620,6 +5662,13 @@
       "context": "authored-content"
     },
     {
+      "id": "content.recruitable_runners.oriel-recruit.low_tide_callback",
+      "kind": "text",
+      "source": "A ward protects life; LOW TIDE protects a ledger from the living.",
+      "context": "authored-content",
+      "max_columns": 105
+    },
+    {
       "id": "content.recruitable_runners.oriel-recruit.name",
       "kind": "text",
       "source": "ORIEL",
@@ -5630,6 +5679,13 @@
       "kind": "text",
       "source": "Protective channeler who shields allies and exposes hostile magical pressure.",
       "context": "authored-content"
+    },
+    {
+      "id": "content.recruitable_runners.patch-recruit.low_tide_callback",
+      "kind": "text",
+      "source": "Patch can fix a gate, not a city that agrees to forget its people.",
+      "context": "authored-content",
+      "max_columns": 105
     },
     {
       "id": "content.recruitable_runners.patch-recruit.name",
@@ -5644,6 +5700,13 @@
       "context": "authored-content"
     },
     {
+      "id": "content.recruitable_runners.rook-recruit.low_tide_callback",
+      "kind": "text",
+      "source": "No one becomes a line item while Rook still has a vote.",
+      "context": "authored-content",
+      "max_columns": 105
+    },
+    {
       "id": "content.recruitable_runners.rook-recruit.name",
       "kind": "text",
       "source": "ROOK",
@@ -5654,6 +5717,13 @@
       "kind": "text",
       "source": "Crew lead whose chosen archetype defines the opening route and frontline plan.",
       "context": "authored-content"
+    },
+    {
+      "id": "content.recruitable_runners.tern-recruit.low_tide_callback",
+      "kind": "text",
+      "source": "Tern has seen efficient triage; this is murder wearing a clinic badge.",
+      "context": "authored-content",
+      "max_columns": 105
     },
     {
       "id": "content.recruitable_runners.tern-recruit.name",
@@ -6856,6 +6926,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.a-recovered-runner-did-not-regain-their-deferred.728bfd1299",
+      "kind": "text",
+      "source": "a recovered runner did not regain their deferred callback",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.a-s-b-back-s-h-d-d.cf84031a4d",
       "kind": "format",
       "source": "A %s  B BACK  %s  H%d/%d",
@@ -6970,6 +7046,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.acknowledged-callback-replayed-instead-of-advancing.ea8611a463",
+      "kind": "text",
+      "source": "acknowledged callback replayed instead of advancing",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.acknowledgement-archives-this-response.36624879f7",
+      "kind": "text",
+      "source": "ACKNOWLEDGEMENT ARCHIVES THIS RESPONSE.",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.acquiring.a2f5109f25",
       "kind": "text",
       "source": "ACQUIRING",
@@ -7045,6 +7133,18 @@
       "id": "source.act-break-migration-fixture-did-not-encode.24fd75d6db",
       "kind": "text",
       "source": "act-break migration fixture did not encode",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.act-i-archive-low-tide-response.b20403482a",
+      "kind": "text",
+      "source": "ACT I ARCHIVE // LOW TIDE RESPONSE",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.act-i-d-d-archived.03c33247fd",
+      "kind": "format",
+      "source": "ACT I // %d/%d ARCHIVED",
       "context": "runtime-presentation"
     },
     {
@@ -7351,6 +7451,12 @@
       "id": "source.an-ice-family-did-not-expose-its-distinct.108716aefa",
       "kind": "text",
       "source": "an ICE family did not expose its distinct behavior",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.an-unconscious-runner-was-not-deferred-behind-active.76e4e84f57",
+      "kind": "text",
+      "source": "an unconscious runner was not deferred behind active crew",
       "context": "runtime-presentation"
     },
     {
@@ -7930,6 +8036,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.authored-low-tide-runner-callback-content-drifted.de85d43c52",
+      "kind": "text",
+      "source": "authored LOW TIDE runner callback content drifted",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.authored-matrix-objective-did-not-use-common-evaluator.40cb441a4c",
       "kind": "text",
       "source": "authored Matrix objective did not use common evaluator",
@@ -8272,9 +8384,27 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.callback-acknowledgement-mutated-services-or-campaign-st.231d81bc16",
+      "kind": "text",
+      "source": "callback acknowledgement mutated services or campaign state",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.callback-complete-services-did-not-close-normally.cf1c316d09",
+      "kind": "text",
+      "source": "callback-complete services did not close normally",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.callback-migration-fixture-did-not-encode.93f5cdce79",
       "kind": "text",
       "source": "callback migration fixture did not encode",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.callback-preservation-dialogue-fixture-did-not-prepare.d86379ed75",
+      "kind": "text",
+      "source": "callback preservation dialogue fixture did not prepare",
       "context": "runtime-presentation"
     },
     {
@@ -8395,6 +8525,12 @@
       "id": "source.canonical-template-round-trip.02f0561a18",
       "kind": "text",
       "source": "canonical template round trip",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.canto-recruit.d4045d6d5a",
+      "kind": "text",
+      "source": "canto-recruit",
       "context": "runtime-presentation"
     },
     {
@@ -8767,6 +8903,12 @@
       "id": "source.cinematic-skipped-replay-remains-available-in-the-journa.4f68a97bd1",
       "kind": "text",
       "source": "Cinematic skipped. Replay remains available in the journal.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.cipher-recruit.11cd807e08",
+      "kind": "text",
+      "source": "cipher-recruit",
       "context": "runtime-presentation"
     },
     {
@@ -9664,6 +9806,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.controller-command-navigation-bypassed-callback-modal.a5b4f397c8",
+      "kind": "text",
+      "source": "controller command navigation bypassed callback modal",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.controller-command-s.79847c39cb",
       "kind": "format",
       "source": "Controller command: %s.",
@@ -9835,6 +9983,12 @@
       "id": "source.crew-build-or-derived-statistics-are-invalid.6a7b3a3ed9",
       "kind": "text",
       "source": "crew build or derived statistics are invalid",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.crew-channel-low-tide-response.167d9dc613",
+      "kind": "text",
+      "source": "CREW CHANNEL // LOW TIDE RESPONSE",
       "context": "runtime-presentation"
     },
     {
@@ -10330,6 +10484,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.delivered-callbacks-were-not-one-shot-across-the.c585abe31b",
+      "kind": "text",
+      "source": "delivered callbacks were not one-shot across the full roster",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.derived-scores-show-their-formula-and-gameplay-effect.d02dc7e5db",
       "kind": "text",
       "source": "Derived scores show their formula and gameplay effect.",
@@ -10378,6 +10538,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.dialogue-callback-history-did-not-round-trip-canonically.2d62fba08e",
+      "kind": "text",
+      "source": "dialogue callback history did not round-trip canonically",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.dialogue-choice-history-is-inconsistent.3a66e82071",
       "kind": "text",
       "source": "dialogue choice history is inconsistent",
@@ -10417,6 +10583,12 @@
       "id": "source.dialogue-state-is-invalid.028d9e488f",
       "kind": "text",
       "source": "dialogue state is invalid",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.dialogue-transaction-erased-safehouse-callback-history.daa58ff252",
+      "kind": "text",
+      "source": "dialogue transaction erased safehouse callback history",
       "context": "runtime-presentation"
     },
     {
@@ -11704,6 +11876,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.future-runner-safehouse-callback-history-validated.44e9065084",
+      "kind": "text",
+      "source": "future runner safehouse callback history validated",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.game-h.530aa1c0a1",
       "kind": "text",
       "source": "game.h",
@@ -11743,6 +11921,12 @@
       "id": "source.generation.e661f4c935",
       "kind": "text",
       "source": "generation",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.generic-service-counter-exposed-a-safehouse-only-callbac.632a0bc701",
+      "kind": "text",
+      "source": "generic service counter exposed a safehouse-only callback",
       "context": "runtime-presentation"
     },
     {
@@ -12304,6 +12488,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.invalid-state-callback-fixture-did-not-open.4e08481f71",
+      "kind": "text",
+      "source": "invalid-state callback fixture did not open",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.invalid.1ee01cc670",
       "kind": "text",
       "source": "INVALID",
@@ -12676,6 +12866,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.kilo-recruit.710fc308a9",
+      "kind": "text",
+      "source": "kilo-recruit",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.knell-recruit.c0db1c442a",
+      "kind": "text",
+      "source": "knell-recruit",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.known-prepare.dcb43a2270",
       "kind": "text",
       "source": "KNOWN/PREPARE",
@@ -12691,6 +12893,12 @@
       "id": "source.landmarks-native.d8b6fa12f7",
       "kind": "text",
       "source": "landmarks-native",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.latch-recruit.e597ef58d6",
+      "kind": "text",
+      "source": "latch-recruit",
       "context": "runtime-presentation"
     },
     {
@@ -12781,6 +12989,12 @@
       "id": "source.legacy-matrix-marker-impersonated-mission-completion.4e97ff365d",
       "kind": "text",
       "source": "legacy Matrix marker impersonated mission completion",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.legacy-v17-services-fixture-did-not-prepare.1f98a88841",
+      "kind": "text",
+      "source": "legacy v17 services fixture did not prepare",
       "context": "runtime-presentation"
     },
     {
@@ -13036,6 +13250,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.low-tide-reveal.52ef91ba8c",
+      "kind": "text",
+      "source": "low-tide-reveal",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.low-tide-safehouse-callback-trigger-content-drifted.33bf410d87",
+      "kind": "text",
+      "source": "LOW TIDE safehouse callback trigger content drifted",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.low-trust-rebuild-did-not-select-audited-ending.f7684d49b0",
       "kind": "text",
       "source": "low-trust rebuild did not select audited ending",
@@ -13240,9 +13466,21 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.mara-back-room-safehouse.af4416d0d0",
+      "kind": "text",
+      "source": "mara-back-room-safehouse",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.mara-back-room-to-null-market.a775da9f5d",
       "kind": "text",
       "source": "mara-back-room-to-null-market",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.mara-s-safehouse-did-not-queue-rook-s.ea90149b8c",
+      "kind": "text",
+      "source": "Mara's safehouse did not queue Rook's first response",
       "context": "runtime-presentation"
     },
     {
@@ -13744,6 +13982,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.mission-stage-exposed-low-tide-callbacks-before-the.a71514520e",
+      "kind": "text",
+      "source": "mission stage exposed LOW TIDE callbacks before the reveal",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.mission-state-is-invalid.8d66ba6580",
       "kind": "text",
       "source": "mission state is invalid",
@@ -13786,6 +14030,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.moth-recruit.6fa1731189",
+      "kind": "text",
+      "source": "moth-recruit",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.move-bundle.10b50fe2db",
       "kind": "text",
       "source": "MOVE BUNDLE",
@@ -13798,6 +14048,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.multiple-pending-safehouse-callbacks-validated.2430574ede",
+      "kind": "text",
+      "source": "multiple pending safehouse callbacks validated",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.named-runner-loss-did-not-persist-into-its.7dd18487f8",
       "kind": "text",
       "source": "named runner loss did not persist into its story callback",
@@ -13807,6 +14063,12 @@
       "id": "source.native-object-atlas-dimensions-must-cover-every-catalog.1a2f268c8c",
       "kind": "text",
       "source": "native object atlas dimensions must cover every catalog cell",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.navigation-did-not-acknowledge-exactly-one-callback.9e3180eb15",
+      "kind": "text",
+      "source": "navigation did not acknowledge exactly one callback",
       "context": "runtime-presentation"
     },
     {
@@ -13963,6 +14225,12 @@
       "id": "source.no-conscious-runner-has-a-working-deck-with.0f5441eebe",
       "kind": "text",
       "source": "No conscious runner has a working deck with the required program.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.no-cost-no-clock-no-contract-mutation.5d14cc4866",
+      "kind": "text",
+      "source": "NO COST // NO CLOCK // NO CONTRACT MUTATION",
       "context": "runtime-presentation"
     },
     {
@@ -14200,6 +14468,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.old-v17-services-state-did-not-defer-callbacks.b355f4e6b9",
+      "kind": "text",
+      "source": "old v17 services state did not defer callbacks until reopen",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.onboarding-stepped-back.cd0b4c0611",
       "kind": "text",
       "source": "Onboarding stepped back.",
@@ -14245,6 +14519,12 @@
       "id": "source.optimal-range-loaded-magazine-scenario-did-not-favor.fb8dd46fb0",
       "kind": "text",
       "source": "optimal-range loaded-magazine scenario did not favor firearms",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.option-input-mutated-the-services-menu-behind-a.92bbaebb51",
+      "kind": "text",
+      "source": "option input mutated the services menu behind a callback",
       "context": "runtime-presentation"
     },
     {
@@ -14356,6 +14636,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.oriel-recruit.741a14b200",
+      "kind": "text",
+      "source": "oriel-recruit",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.out-of-range-pistol-butt-input-did-not.a309fe3312",
       "kind": "text",
       "source": "out-of-range pistol-butt input did not animate harmlessly",
@@ -14365,6 +14651,12 @@
       "id": "source.out-of-sequence-fixer-was-not-gated.b22c4844d2",
       "kind": "text",
       "source": "out-of-sequence fixer was not gated",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.out-of-services-pending-callback-validated.eac754bc50",
+      "kind": "text",
+      "source": "out-of-services pending callback validated",
       "context": "runtime-presentation"
     },
     {
@@ -14401,6 +14693,12 @@
       "id": "source.over-capacity-preview-differs-from-clinic-rejection.c0076edaf2",
       "kind": "text",
       "source": "over-capacity preview differs from clinic rejection",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.overlapping-pending-and-seen-callback-validated.0cd0d4aaab",
+      "kind": "text",
+      "source": "overlapping pending and seen callback validated",
       "context": "runtime-presentation"
     },
     {
@@ -14542,6 +14840,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.patch-recruit.0e7ec57d05",
+      "kind": "text",
+      "source": "patch-recruit",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.pause.ca6456daec",
       "kind": "text",
       "source": "PAUSE",
@@ -14587,6 +14891,12 @@
       "id": "source.payroll-charged-an-unsigned-runner.42762dd6c0",
       "kind": "text",
       "source": "payroll charged an unsigned runner",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.pending-safehouse-response-did-not-round-trip-canonicall.3b5157ea72",
+      "kind": "text",
+      "source": "pending safehouse response did not round-trip canonically",
       "context": "runtime-presentation"
     },
     {
@@ -15814,6 +16124,24 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.rook-recruit.eeb837d6ed",
+      "kind": "text",
+      "source": "rook-recruit",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.rook-s-archived-callback-was-not-safely-selectable.f1dd6c9709",
+      "kind": "text",
+      "source": "Rook's archived callback was not safely selectable",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.rook-s-player-contract-cannot-be-changed.5f5f9d096b",
+      "kind": "text",
+      "source": "Rook's player contract cannot be changed.",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.roster-consequence-acceptance-coverage-is-incomplete.cf953990d1",
       "kind": "text",
       "source": "roster consequence acceptance coverage is incomplete",
@@ -16456,6 +16784,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.s-posts-a-low-tide-response-acknowledge-to.4889d3a01a",
+      "kind": "format",
+      "source": "%s posts a LOW TIDE response; acknowledge to continue services.",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.s-posture-s-companion-phases-use-its-explicit.fa4fc64720",
       "kind": "format",
       "source": "%s posture: %s. Companion phases use its explicit rules.",
@@ -16609,6 +16943,12 @@
       "id": "source.s-s-h-02d-02d-m-d-d.a65bdf03b8",
       "kind": "format",
       "source": "%s // %s // H%02d-%02d // M%d%% // %d-%d/%d",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.s-s-low-tide-response-archived-safehouse-services.12789968a6",
+      "kind": "format",
+      "source": "%s's LOW TIDE response archived; safehouse services remain open.",
       "context": "runtime-presentation"
     },
     {
@@ -16783,6 +17123,36 @@
       "id": "source.safe-acquisition-route-closed-unexpectedly.be1bc78be8",
       "kind": "text",
       "source": "safe acquisition route closed unexpectedly",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.safehouse-callback-command-gate-fixture-failed.fab21bb5ac",
+      "kind": "text",
+      "source": "safehouse callback command gate fixture failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.safehouse-callback-history-precedes-its-reveal.a8fb815bcc",
+      "kind": "text",
+      "source": "safehouse callback history precedes its reveal",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.safehouse-callback-history-precedes-runner-unlock.2afbd9b41c",
+      "kind": "text",
+      "source": "safehouse callback history precedes runner unlock",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.safehouse-callback-state-is-invalid.1d388460dc",
+      "kind": "text",
+      "source": "safehouse callback state is invalid",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.safehouse-debrief.db52660edb",
+      "kind": "text",
+      "source": "SAFEHOUSE DEBRIEF",
       "context": "runtime-presentation"
     },
     {
@@ -16993,6 +17363,12 @@
       "id": "source.seeded-enemy-role-selected-an-illegal-action.ca392ea355",
       "kind": "text",
       "source": "seeded enemy role selected an illegal action",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.seen-safehouse-callback-validated-before-reveal.b29e8791c2",
+      "kind": "text",
+      "source": "seen safehouse callback validated before reveal",
       "context": "runtime-presentation"
     },
     {
@@ -17590,6 +17966,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.stable-runner-callback-order-or-acknowledgement-failed.d79f9f32a7",
+      "kind": "text",
+      "source": "stable runner callback order or acknowledgement failed",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.standard-attack-aim-is-invalid.b8e17ea745",
       "kind": "text",
       "source": "standard attack aim is invalid",
@@ -18109,6 +18491,12 @@
       "id": "source.terminal.d0cda4072c",
       "kind": "text",
       "source": "TERMINAL",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.tern-recruit.79cd63b017",
+      "kind": "text",
+      "source": "tern-recruit",
       "context": "runtime-presentation"
     },
     {
@@ -19312,6 +19700,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.voss-liaison-office-service.ec74388083",
+      "kind": "text",
+      "source": "voss-liaison-office-service",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.w-s-choice-enter-confirm-1-4-direct.de8e5a4d8b",
       "kind": "text",
       "source": "W/S CHOICE ENTER CONFIRM 1-4 DIRECT ESC BACK",
@@ -19531,6 +19925,20 @@
       "source": "BUILD YOUR RUNNER",
       "context": "required-control",
       "max_columns": 28
+    },
+    {
+      "id": "ui.safehouse-callback.controller-controls",
+      "kind": "text",
+      "source": "A/B/D-PAD CONTINUE // SERVICES REMAIN OPEN",
+      "context": "required-control",
+      "max_columns": 48
+    },
+    {
+      "id": "ui.safehouse-callback.keyboard-controls",
+      "kind": "text",
+      "source": "ENTER/ESC/ARROWS CONTINUE // SERVICES REMAIN OPEN",
+      "context": "required-control",
+      "max_columns": 54
     },
     {
       "id": "ui.terminal.controller-controls",

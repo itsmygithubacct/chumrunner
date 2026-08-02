@@ -174,6 +174,55 @@
       "alarm-history": ["choir-nine-locks::ACCEPT KESTREL ACCESS"]
     }
   },
+  "safehouse_callback_contract": {
+    "trigger": {
+      "interlude": "low-tide-reveal",
+      "completion_cinematic": "voss-calls"
+    },
+    "safehouse_actions": [
+      "null-market-safehouse",
+      "mara-back-room-safehouse"
+    ],
+    "runner_field": "low_tide_callback",
+    "runner_ids": [
+      "rook-recruit",
+      "cipher-recruit",
+      "patch-recruit",
+      "moth-recruit",
+      "latch-recruit",
+      "tern-recruit",
+      "kilo-recruit",
+      "canto-recruit",
+      "oriel-recruit",
+      "knell-recruit"
+    ],
+    "eligibility": "active-and-conscious",
+    "ordering": "stable-runner-id",
+    "delivery": "one-per-safehouse-open",
+    "presentation": {
+      "delivery_surface": "services-modal-overlay",
+      "replay_surface": "runner-contract-act-i-archive",
+      "archive_selection": "all-runner-ids-0..9",
+      "render_crc32": "1b62455f",
+      "translation_columns_per_line": 35,
+      "translation_lines": 3,
+      "translation_max_columns": 105,
+      "acknowledgement_inputs": [
+        "navigation",
+        "option",
+        "confirm",
+        "back"
+      ]
+    },
+    "persistence": {
+      "save_version": 17,
+      "new_persistent_fields": 0,
+      "storage": "dialogue_flags",
+      "dialogue_completion_bits": "0..11",
+      "seen_bits": "12..21",
+      "pending_bits": "22..31"
+    }
+  },
   "presentation_contract": {
     "compound_operator": "all",
     "compound_summary": "reports-every-requirement",
@@ -203,6 +252,7 @@
     "make_target": "test-story-context",
     "conditions": 13,
     "callbacks": 8,
+    "safehouse_callbacks": 10,
     "compound": "reported",
     "hidden": "transactional",
     "save_version": 17,

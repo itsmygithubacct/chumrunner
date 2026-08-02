@@ -8,8 +8,8 @@
     "state_bytes": 3872,
     "mutation_seed": "4352554d",
     "mutations": 65536,
-    "accepted": 21489,
-    "rejected": 44047,
+    "accepted": 21456,
+    "rejected": 44080,
     "length_cases": 4098,
     "length_accepted": 1
   },
@@ -39,7 +39,7 @@
   "determinism": {
     "native_replays": 2,
     "archive_replays": 1,
-    "crc32": "6eeeeff5",
+    "crc32": "65c51841",
     "package_prefix": "chumrunner-0.65.0"
   },
   "archive_support": [
