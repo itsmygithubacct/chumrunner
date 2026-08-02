@@ -141,9 +141,56 @@ uint32_t game_contract_optional_mask(const chum_contract *contract)
     return family ? family->optional_objective_mask : 0u;
 }
 
+static bool contract_objective_order_valid(
+    const chum_contract *contract, uint32_t completed)
+{
+    uint32_t allowed;
+    uint32_t required_before_extraction;
+    if (!contract) return false;
+    allowed = contract->objective_mask |
+              game_contract_optional_mask(contract);
+    if ((completed & ~allowed) != 0u)
+        return false;
+    if ((contract->objective_mask & CHUM_OBJECTIVE_ARRIVE) != 0u &&
+        (completed & CHUM_OBJECTIVE_ARRIVE) == 0u &&
+        (completed & ~((uint32_t)CHUM_OBJECTIVE_ARRIVE)) != 0u)
+        return false;
+    if ((completed & CHUM_OBJECTIVE_EXTRACT) == 0u)
+        return true;
+    required_before_extraction =
+        contract->objective_mask &
+        ~((uint32_t)CHUM_OBJECTIVE_EXTRACT);
+    return (completed & required_before_extraction) ==
+           required_before_extraction;
+}
+
+static uint32_t contract_normalized_completed_mask(
+    const chum_contract *contract)
+{
+    uint32_t completed;
+    uint32_t required_before_extraction;
+    if (!contract) return 0u;
+    completed = contract->completed_mask &
+        (contract->objective_mask |
+         game_contract_optional_mask(contract));
+    if ((contract->objective_mask & CHUM_OBJECTIVE_ARRIVE) != 0u &&
+        (completed & CHUM_OBJECTIVE_ARRIVE) == 0u)
+        completed = 0u;
+    required_before_extraction =
+        contract->objective_mask &
+        ~((uint32_t)CHUM_OBJECTIVE_EXTRACT);
+    if ((completed & CHUM_OBJECTIVE_EXTRACT) != 0u &&
+        (completed & required_before_extraction) !=
+            required_before_extraction)
+        completed &= ~((uint32_t)CHUM_OBJECTIVE_EXTRACT);
+    return completed;
+}
+
 bool game_contract_required_complete(const chum_contract *contract)
 {
     return contract && contract->objective_mask != 0u &&
+           contract_objective_order_valid(
+               contract, contract->completed_mask) &&
            (contract->completed_mask & contract->objective_mask) ==
                contract->objective_mask;
 }
@@ -152,6 +199,8 @@ bool game_contract_optional_complete(const chum_contract *contract)
 {
     uint32_t optional = game_contract_optional_mask(contract);
     return optional != 0u &&
+           contract_objective_order_valid(
+               contract, contract->completed_mask) &&
            (contract->completed_mask & optional) == optional;
 }
 
@@ -160,6 +209,8 @@ static bool contract_record_objective(chum_contract *contract,
                                       chum_contract_outcome outcome)
 {
     uint32_t allowed;
+    uint32_t candidate;
+    uint32_t normalized;
     if (!contract) return false;
     allowed = contract->objective_mask |
               game_contract_optional_mask(contract);
@@ -168,7 +219,11 @@ static bool contract_record_objective(chum_contract *contract,
         (objective & ~allowed) != 0u ||
         !contract_outcome_supported(contract, outcome))
         return false;
-    contract->completed_mask |= objective;
+    normalized = contract_normalized_completed_mask(contract);
+    candidate = normalized | objective;
+    if (!contract_objective_order_valid(contract, candidate))
+        return false;
+    contract->completed_mask = candidate;
     if (outcome != CHUM_OUTCOME_NONE) {
         if (contract->outcome == CHUM_OUTCOME_NONE ||
             outcome == CHUM_OUTCOME_COLLATERAL)
@@ -472,6 +527,216 @@ const char *game_contract_outcome_name(chum_contract_outcome outcome)
            names[(int)outcome] : "INVALID";
 }
 
+const char *game_goal_status_name(chum_goal_status status)
+{
+    static const char *const names[] = {
+        "HIDDEN", "ACTIVE", "DONE", "FAILED"
+    };
+    return status >= CHUM_GOAL_HIDDEN && status <= CHUM_GOAL_FAILURE ?
+           names[(int)status] : "INVALID";
+}
+
+const char *game_goal_trigger_name(chum_goal_trigger trigger)
+{
+    static const char *const names[] = {
+        "BRIEFING", "ARRIVE", "COMBAT", "MATRIX",
+        "PACKAGE", "PROTECT", "EXTRACT", "OPPORTUNITY"
+    };
+    return trigger >= CHUM_GOAL_TRIGGER_BRIEFING &&
+           trigger < CHUM_GOAL_TRIGGER_COUNT ?
+           names[(int)trigger] : "INVALID";
+}
+
+uint32_t game_goal_trigger_objective(chum_goal_trigger trigger)
+{
+    static const uint32_t objectives[CHUM_GOAL_TRIGGER_COUNT] = {
+        0u,
+        CHUM_OBJECTIVE_ARRIVE,
+        CHUM_OBJECTIVE_COMBAT,
+        CHUM_OBJECTIVE_MATRIX,
+        CHUM_OBJECTIVE_PACKAGE,
+        CHUM_OBJECTIVE_PROTECT,
+        CHUM_OBJECTIVE_EXTRACT,
+        CHUM_OBJECTIVE_OPPORTUNITY
+    };
+    return trigger >= CHUM_GOAL_TRIGGER_BRIEFING &&
+           trigger < CHUM_GOAL_TRIGGER_COUNT ?
+           objectives[(int)trigger] : 0u;
+}
+
+static int story_contract_mission_id(const chum_contract *contract)
+{
+    int mission_id;
+    if (!contract || contract->source != CHUM_CONTRACT_STORY ||
+        contract->state == CHUM_CONTRACT_EMPTY)
+        return -1;
+    for (mission_id = 0; mission_id < CHUM_MISSION_COUNT; ++mission_id)
+        if (story_contract_matches_mission(contract, mission_id))
+            return mission_id;
+    return -1;
+}
+
+static bool contract_has_failed_goals(const chum_contract *contract)
+{
+    if (!contract) return false;
+    if (contract->state == CHUM_CONTRACT_PARTIAL ||
+        contract->state == CHUM_CONTRACT_FAILURE ||
+        contract->state == CHUM_CONTRACT_EXPIRED)
+        return true;
+    return contract->state == CHUM_CONTRACT_SETTLED &&
+           contract->settlement_code != (int)CHUM_CONTRACT_SUCCESS;
+}
+
+chum_goal_status game_story_goal_status(
+    const game_state *game, int mission_id, int goal_index)
+{
+    const chum_mission *mission = game_content_mission(mission_id);
+    const chum_mission_goal *goal;
+    uint32_t mission_bit;
+    uint32_t objective;
+    bool matching_contract;
+    if (!game || !mission || goal_index < 0 ||
+        (size_t)goal_index >= mission->goal_count)
+        return CHUM_GOAL_HIDDEN;
+    goal = &mission->goals[goal_index];
+    mission_bit = contract_bit(mission_id);
+    if (goal->trigger == CHUM_GOAL_TRIGGER_BRIEFING) {
+        if ((game->dialogue_flags & mission_bit) != 0u ||
+            (game->mission_flags & mission_bit) != 0u)
+            return CHUM_GOAL_SUCCESS;
+        return game->mission_stage == mission_id ?
+               CHUM_GOAL_STARTED : CHUM_GOAL_HIDDEN;
+    }
+    objective = game_goal_trigger_objective(goal->trigger);
+    matching_contract = story_contract_matches_mission(
+        &game->story_contract, mission_id);
+    if ((game->mission_flags & mission_bit) != 0u)
+        return CHUM_GOAL_SUCCESS;
+    if (goal->reveal_after >= 0 &&
+        game_story_goal_status(
+            game, mission_id, goal->reveal_after) != CHUM_GOAL_SUCCESS)
+        return matching_contract &&
+               contract_has_failed_goals(&game->story_contract) ?
+               CHUM_GOAL_FAILURE : CHUM_GOAL_HIDDEN;
+    if (matching_contract &&
+        (game->story_contract.completed_mask & objective) == objective)
+        return CHUM_GOAL_SUCCESS;
+    if (matching_contract &&
+        contract_has_failed_goals(&game->story_contract))
+        return CHUM_GOAL_FAILURE;
+    return matching_contract &&
+           game->story_contract.state == CHUM_CONTRACT_ACTIVE ?
+           CHUM_GOAL_STARTED : CHUM_GOAL_HIDDEN;
+}
+
+static chum_goal_status generated_goal_status(
+    const chum_contract *contract, chum_goal_trigger trigger)
+{
+    uint32_t objective = game_goal_trigger_objective(trigger);
+    uint32_t required_before_extraction;
+    bool finished;
+    if (!contract || objective == 0u) return CHUM_GOAL_HIDDEN;
+    finished = contract_has_failed_goals(contract) ||
+               contract->state == CHUM_CONTRACT_SUCCESS ||
+               (contract->state == CHUM_CONTRACT_SETTLED &&
+                contract->settlement_code ==
+                    (int)CHUM_CONTRACT_SUCCESS);
+    if (trigger != CHUM_GOAL_TRIGGER_ARRIVE &&
+        (contract->completed_mask & CHUM_OBJECTIVE_ARRIVE) == 0u)
+        return finished ? CHUM_GOAL_FAILURE : CHUM_GOAL_HIDDEN;
+    if (trigger == CHUM_GOAL_TRIGGER_EXTRACT) {
+        required_before_extraction =
+            contract->objective_mask &
+            ~((uint32_t)CHUM_OBJECTIVE_EXTRACT);
+        if ((contract->completed_mask & required_before_extraction) !=
+            required_before_extraction)
+            return finished ? CHUM_GOAL_FAILURE : CHUM_GOAL_HIDDEN;
+    }
+    if ((contract->completed_mask & objective) == objective)
+        return CHUM_GOAL_SUCCESS;
+    if (finished) return CHUM_GOAL_FAILURE;
+    if (contract->state != CHUM_CONTRACT_ACCEPTED &&
+        contract->state != CHUM_CONTRACT_ACTIVE)
+        return CHUM_GOAL_HIDDEN;
+    if (trigger == CHUM_GOAL_TRIGGER_ARRIVE)
+        return CHUM_GOAL_STARTED;
+    return CHUM_GOAL_STARTED;
+}
+
+int game_contract_goal_count(
+    const game_state *game, const chum_contract *contract)
+{
+    int trigger;
+    int count = 0;
+    int mission_id;
+    (void)game;
+    if (!contract || contract->state == CHUM_CONTRACT_EMPTY) return 0;
+    if (contract->source == CHUM_CONTRACT_STORY) {
+        const chum_mission *mission;
+        mission_id = story_contract_mission_id(contract);
+        mission = game_content_mission(mission_id);
+        return mission ? (int)mission->goal_count : 0;
+    }
+    for (trigger = (int)CHUM_GOAL_TRIGGER_ARRIVE;
+         trigger < (int)CHUM_GOAL_TRIGGER_COUNT; ++trigger) {
+        uint32_t objective = game_goal_trigger_objective(
+            (chum_goal_trigger)trigger);
+        if ((contract->objective_mask & objective) != 0u ||
+            (game_contract_optional_mask(contract) & objective) != 0u)
+            count++;
+    }
+    return count;
+}
+
+bool game_contract_goal_view(
+    const game_state *game, const chum_contract *contract,
+    int goal_index, chum_goal_view *view)
+{
+    const chum_run_family *family;
+    int mission_id;
+    int trigger;
+    int ordinal = 0;
+    if (!game || !contract || !view || goal_index < 0 ||
+        contract->state == CHUM_CONTRACT_EMPTY)
+        return false;
+    (void)memset(view, 0, sizeof *view);
+    if (contract->source == CHUM_CONTRACT_STORY) {
+        const chum_mission *mission;
+        const chum_mission_goal *goal;
+        mission_id = story_contract_mission_id(contract);
+        mission = game_content_mission(mission_id);
+        if (!mission || (size_t)goal_index >= mission->goal_count)
+            return false;
+        goal = &mission->goals[goal_index];
+        view->id = goal->id;
+        view->text = goal->text;
+        view->trigger = goal->trigger;
+        view->status = game_story_goal_status(
+            game, mission_id, goal_index);
+        view->optional = false;
+        return true;
+    }
+    family = game_content_run_family((int)contract->family);
+    if (!family) return false;
+    for (trigger = (int)CHUM_GOAL_TRIGGER_ARRIVE;
+         trigger < (int)CHUM_GOAL_TRIGGER_COUNT; ++trigger) {
+        chum_goal_trigger candidate = (chum_goal_trigger)trigger;
+        uint32_t objective = game_goal_trigger_objective(candidate);
+        bool optional =
+            (game_contract_optional_mask(contract) & objective) != 0u;
+        if ((contract->objective_mask & objective) == 0u && !optional)
+            continue;
+        if (ordinal++ != goal_index) continue;
+        view->id = game_goal_trigger_name(candidate);
+        view->text = family->goal_texts[trigger];
+        view->trigger = candidate;
+        view->status = generated_goal_status(contract, candidate);
+        view->optional = optional;
+        return view->text != NULL;
+    }
+    return false;
+}
+
 const char *game_run_approach_name(chum_run_approach approach)
 {
     static const char *const names[] = {
@@ -643,10 +908,14 @@ bool game_contract_begin_story(game_state *game, int mission_id)
 void game_contract_story_objective(game_state *game, uint32_t objective,
                                    chum_contract_outcome outcome)
 {
+    uint32_t masked;
     if (!game) return;
-    (void)contract_record_objective(
-        &game->story_contract,
-        objective & game->story_contract.objective_mask, outcome);
+    masked = objective & game->story_contract.objective_mask;
+    if (!contract_record_objective(
+            &game->story_contract, masked, outcome) &&
+        outcome != CHUM_OUTCOME_NONE)
+        (void)contract_record_objective(
+            &game->story_contract, masked, CHUM_OUTCOME_NONE);
 }
 
 int game_contract_complete_story(game_state *game,
@@ -659,7 +928,11 @@ int game_contract_complete_story(game_state *game,
     if (contract->state != CHUM_CONTRACT_ACTIVE ||
         !contract_outcome_supported(contract, outcome))
         return -1;
-    contract->completed_mask = contract->objective_mask;
+    if ((contract->objective_mask & CHUM_OBJECTIVE_EXTRACT) != 0u &&
+        !contract_record_objective(
+            contract, CHUM_OBJECTIVE_EXTRACT, outcome))
+        return -1;
+    if (!game_contract_required_complete(contract)) return -1;
     contract->outcome = outcome;
     if (!contract_transition(contract, CHUM_CONTRACT_SUCCESS)) return -1;
     reward = settle_contract(game, contract);
@@ -733,6 +1006,7 @@ game_event game_contract_accept(game_state *game)
 game_event game_contract_activate(game_state *game)
 {
     chum_contract *contract;
+    const chum_area *area;
     if (!game) return GAME_EVENT_NONE;
     contract = &game->generated_contract;
     if (!contract_transition(contract, CHUM_CONTRACT_ACTIVE))
@@ -740,7 +1014,8 @@ game_event game_contract_activate(game_state *game)
     contract->settlement_code = 0;
     game->facility_area = -1;
     game->facility_route = CHUM_FACILITY_NONE;
-    if (contract->target_area == game->area_id &&
+    area = game_content_area(game->area_id);
+    if (area && contract->target_area == area->district_id &&
         (contract->objective_mask & CHUM_OBJECTIVE_ARRIVE) != 0u)
         (void)contract_record_objective(
             contract, CHUM_OBJECTIVE_ARRIVE, CHUM_OUTCOME_NONE);
@@ -784,7 +1059,9 @@ game_event game_contract_resolve(game_state *game,
         !game_contract_required_complete(contract))
         return GAME_EVENT_NONE;
     if (resolution == CHUM_CONTRACT_PARTIAL &&
-        (contract->completed_mask & contract->objective_mask) == 0u)
+        (!contract_objective_order_valid(
+             contract, contract->completed_mask) ||
+         (contract->completed_mask & contract->objective_mask) == 0u))
         return GAME_EVENT_NONE;
     if (!contract_transition(contract, resolution))
         return GAME_EVENT_NONE;
@@ -1012,6 +1289,19 @@ static uint32_t contract_hash_u32(uint32_t hash, uint32_t value)
         hash ^= (value >> (unsigned int)(byte * 8)) & UINT32_C(0xff);
         hash *= UINT32_C(16777619);
     }
+    return hash;
+}
+
+static uint32_t contract_hash_text(uint32_t hash, const char *text)
+{
+    const unsigned char *cursor =
+        (const unsigned char *)(text ? text : "");
+    while (*cursor) {
+        hash ^= (uint32_t)*cursor++;
+        hash *= UINT32_C(16777619);
+    }
+    hash ^= 0u;
+    hash *= UINT32_C(16777619);
     return hash;
 }
 
@@ -1358,6 +1648,491 @@ bool game_contract_selftest(char *error, size_t error_size,
         report->lowest_reward = lowest;
         report->highest_reward = highest;
     }
+    if (error && error_size) error[0] = '\0';
+    return true;
+}
+
+static bool goal_lifecycle_roundtrip(const game_state *game)
+{
+    game_state restored;
+    uint8_t first[GAME_SAVE_BYTES];
+    uint8_t second[GAME_SAVE_BYTES];
+    if (!game ||
+        game_save_encode(game, first) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, first, GAME_SAVE_BYTES) ||
+        game_save_encode(&restored, second) != GAME_SAVE_BYTES)
+        return false;
+    return memcmp(first, second, GAME_SAVE_BYTES) == 0;
+}
+
+bool game_goal_lifecycle_selftest(
+    char *error, size_t error_size,
+    chum_goal_lifecycle_report *report)
+{
+    chum_goal_lifecycle_report result = {0};
+    uint32_t hash = UINT32_C(2166136261);
+    uint32_t family_mask = 0u;
+    int mission_id;
+    uint32_t seed;
+    if (report) (void)memset(report, 0, sizeof *report);
+    for (mission_id = 0; mission_id < CHUM_MISSION_COUNT; ++mission_id) {
+        game_state game;
+        const chum_mission *mission = game_content_mission(mission_id);
+        const chum_run_family *mission_family;
+        chum_contract_outcome goal_outcome;
+        int choice_index = -1;
+        int goal_index;
+        if (!mission || !prepare_contract_test_game(&game))
+            return contract_test_fail(
+                error, error_size, "authored goal setup failed");
+        hash = contract_hash_text(hash, mission->id);
+        hash = contract_hash_text(hash, mission->goals[0].id);
+        hash = contract_hash_text(hash, mission->goals[0].text);
+        mission_family = game_content_run_family((int)mission->family);
+        goal_outcome = mission_family && mission_family->quiet_outcome ?
+            CHUM_OUTCOME_QUIET : CHUM_OUTCOME_LOUD;
+        game.mission_stage = mission_id;
+        if (game_story_goal_status(&game, mission_id, 0) !=
+                CHUM_GOAL_STARTED ||
+            game_story_goal_status(&game, mission_id, 1) !=
+                CHUM_GOAL_HIDDEN)
+            return contract_test_fail(
+                error, error_size,
+                "authored briefing disclosure state failed");
+        result.started_checks++;
+        result.hidden_checks++;
+        game.mode = GAME_MODE_DIALOGUE;
+        game.dialogue_id = mission_id;
+        for (goal_index = 0;
+             (size_t)goal_index <
+                 game_content_dialogue(mission_id)->choice_count;
+             ++goal_index) {
+            const chum_dialogue_choice *choice =
+                &game_content_dialogue(mission_id)->choices[goal_index];
+            if (choice->starts_contract &&
+                game_dialogue_choice_visible(&game, choice) &&
+                game_dialogue_choice_available(
+                    &game, choice, NULL, 0u)) {
+                choice_index = goal_index;
+                break;
+            }
+        }
+        if (choice_index < 0 ||
+            game_dialogue_choose(&game, choice_index) == GAME_EVENT_NONE ||
+            game_story_goal_status(&game, mission_id, 0) !=
+                CHUM_GOAL_SUCCESS ||
+            game_story_goal_status(&game, mission_id, 1) !=
+                CHUM_GOAL_STARTED)
+            return contract_test_fail(
+                error, error_size,
+                "dialogue did not update the authored goal chain");
+        result.dialogue_updates++;
+        result.success_checks++;
+        result.started_checks++;
+        for (goal_index = 1;
+             (size_t)goal_index < mission->goal_count; ++goal_index) {
+            const chum_mission_goal *goal = &mission->goals[goal_index];
+            uint32_t objective = game_goal_trigger_objective(goal->trigger);
+            hash = contract_hash_text(hash, goal->id);
+            hash = contract_hash_text(hash, goal->text);
+            if (game_story_goal_status(
+                    &game, mission_id, goal_index) != CHUM_GOAL_STARTED)
+                return contract_test_fail(
+                    error, error_size,
+                    "authored goal did not reveal after its dependency");
+            if ((game.story_contract.objective_mask & objective) != 0u)
+                game_contract_story_objective(
+                    &game, objective, goal_outcome);
+            else if (goal->trigger == CHUM_GOAL_TRIGGER_EXTRACT)
+                game.mission_flags |= contract_bit(mission_id);
+            else
+                return contract_test_fail(
+                    error, error_size,
+                    "authored goal has no durable completion source");
+            if (game_story_goal_status(
+                    &game, mission_id, goal_index) != CHUM_GOAL_SUCCESS)
+                return contract_test_fail(
+                    error, error_size,
+                    "authored objective did not resolve its goal");
+            result.started_checks++;
+            result.success_checks++;
+            hash = contract_hash_u32(hash, (uint32_t)mission_id);
+            hash = contract_hash_u32(hash, (uint32_t)goal->trigger);
+            hash = contract_hash_u32(hash, (uint32_t)CHUM_GOAL_SUCCESS);
+            if (goal_index == 1) {
+                if (!goal_lifecycle_roundtrip(&game))
+                    return contract_test_fail(
+                        error, error_size,
+                        "authored mid-goal save was not canonical");
+                result.canonical_roundtrips++;
+            }
+        }
+        result.authored_goals += (int)mission->goal_count;
+    }
+    for (seed = UINT32_C(1);
+         seed <= UINT32_C(2000) &&
+         family_mask !=
+             (UINT32_C(1) << CHUM_RUN_FAMILY_COUNT) - UINT32_C(1);
+         ++seed) {
+        game_state game;
+        chum_contract *contract;
+        uint32_t family_bit;
+        int goal_count;
+        int goal_index;
+        chum_contract_outcome goal_outcome;
+        if (!prepare_contract_test_game(&game) ||
+            !game_contract_generate(&game, seed))
+            return contract_test_fail(
+                error, error_size, "generated goal setup failed");
+        contract = &game.generated_contract;
+        family_bit = contract_bit((int)contract->family);
+        if ((family_mask & family_bit) != 0u) continue;
+        family_mask |= family_bit;
+        goal_outcome =
+            game_content_run_family((int)contract->family)->quiet_outcome ?
+            CHUM_OUTCOME_QUIET : CHUM_OUTCOME_LOUD;
+        game.area_id = (contract->target_area + 1) % CHUM_DISTRICT_COUNT;
+        if (game_contract_negotiate(&game, false) == GAME_EVENT_NONE ||
+            game_contract_accept(&game) == GAME_EVENT_NONE ||
+            game_contract_activate(&game) == GAME_EVENT_NONE)
+            return contract_test_fail(
+                error, error_size, "generated goal activation failed");
+        goal_count = game_contract_goal_count(&game, contract);
+        for (goal_index = 0; goal_index < goal_count; ++goal_index) {
+            chum_goal_view view;
+            if (!game_contract_goal_view(
+                    &game, contract, goal_index, &view))
+                return contract_test_fail(
+                    error, error_size, "generated goal view failed");
+            if (view.trigger == CHUM_GOAL_TRIGGER_ARRIVE) {
+                if (view.status != CHUM_GOAL_STARTED)
+                    return contract_test_fail(
+                        error, error_size,
+                        "generated arrival goal was not active");
+                result.started_checks++;
+            } else {
+                if (view.status != CHUM_GOAL_HIDDEN)
+                    return contract_test_fail(
+                        error, error_size,
+                        "generated dependent goal leaked early");
+                result.hidden_checks++;
+            }
+        }
+        if (game_contract_record_objective(
+                &game, CHUM_OBJECTIVE_ARRIVE,
+                CHUM_OUTCOME_NONE) == GAME_EVENT_NONE ||
+            !goal_lifecycle_roundtrip(&game))
+            return contract_test_fail(
+                error, error_size,
+                "generated arrival update did not round-trip");
+        result.canonical_roundtrips++;
+        for (goal_index = 0; goal_index < goal_count; ++goal_index) {
+            chum_goal_view view;
+            uint32_t objective;
+            if (!game_contract_goal_view(
+                    &game, contract, goal_index, &view))
+                return contract_test_fail(
+                    error, error_size, "generated goal progression failed");
+            objective = game_goal_trigger_objective(view.trigger);
+            if (view.optional || view.trigger == CHUM_GOAL_TRIGGER_ARRIVE)
+                continue;
+            if (game_contract_record_objective(
+                    &game, objective, goal_outcome) ==
+                    GAME_EVENT_NONE)
+                return contract_test_fail(
+                    error, error_size,
+                    "generated required goal update failed");
+        }
+        if (!game_contract_required_complete(contract) ||
+            game_contract_resolve(
+                &game, CHUM_CONTRACT_SUCCESS,
+                goal_outcome) == GAME_EVENT_NONE)
+            return contract_test_fail(
+                error, error_size,
+                "generated goal chain did not reach success");
+        for (goal_index = 0; goal_index < goal_count; ++goal_index) {
+            chum_goal_view view;
+            if (!game_contract_goal_view(
+                    &game, contract, goal_index, &view))
+                return contract_test_fail(
+                    error, error_size,
+                    "resolved generated goal view failed");
+            if (view.optional) {
+                if (view.status != CHUM_GOAL_FAILURE)
+                    return contract_test_fail(
+                        error, error_size,
+                        "skipped optional goal did not fail explicitly");
+                result.failure_checks++;
+            } else {
+                if (view.status != CHUM_GOAL_SUCCESS)
+                    return contract_test_fail(
+                        error, error_size,
+                        "required generated goal did not remain successful");
+                result.success_checks++;
+            }
+            hash = contract_hash_u32(hash, (uint32_t)contract->family);
+            hash = contract_hash_u32(hash, (uint32_t)view.trigger);
+            hash = contract_hash_u32(hash, (uint32_t)view.status);
+            hash = contract_hash_text(hash, view.text);
+        }
+        result.generated_goals += goal_count;
+    }
+    if (family_mask !=
+            (UINT32_C(1) << CHUM_RUN_FAMILY_COUNT) - UINT32_C(1) ||
+        result.authored_goals != CHUM_MISSION_GOAL_COUNT ||
+        result.generated_goals != 28)
+        return contract_test_fail(
+            error, error_size, "goal lifecycle coverage is incomplete");
+    {
+        enum { TARGET_DISTRICT = 0, TARGET_INTERIOR = 8 };
+        game_state interior;
+        chum_contract *contract;
+        if (!prepare_contract_test_game(&interior))
+            return contract_test_fail(
+                error, error_size,
+                "interior activation setup failed");
+        interior.map_mask =
+            contract_bit(TARGET_DISTRICT) |
+            contract_bit(TARGET_INTERIOR);
+        if (!game_contract_generate(&interior, UINT32_C(2)))
+            return contract_test_fail(
+                error, error_size,
+                "interior activation generation failed");
+        contract = &interior.generated_contract;
+        interior.area_id = TARGET_INTERIOR;
+        if (contract->target_area != TARGET_DISTRICT ||
+            game_contract_negotiate(&interior, false) ==
+                GAME_EVENT_NONE ||
+            game_contract_accept(&interior) == GAME_EVENT_NONE ||
+            game_contract_activate(&interior) == GAME_EVENT_NONE ||
+            contract->completed_mask != CHUM_OBJECTIVE_ARRIVE ||
+            generated_goal_status(
+                contract, CHUM_GOAL_TRIGGER_ARRIVE) !=
+                CHUM_GOAL_SUCCESS)
+            return contract_test_fail(
+                error, error_size,
+                "target-district interior did not record arrival");
+    }
+    {
+        game_state ordered;
+        chum_contract *contract;
+        uint32_t expected_mask;
+        if (!prepare_contract_test_game(&ordered) ||
+            !game_contract_generate(&ordered, UINT32_C(2)))
+            return contract_test_fail(
+                error, error_size, "ordered generated-goal setup failed");
+        contract = &ordered.generated_contract;
+        if (contract->family != CHUM_RUN_COURIER ||
+            contract->objective_mask !=
+                (CHUM_OBJECTIVE_ARRIVE |
+                 CHUM_OBJECTIVE_PACKAGE |
+                 CHUM_OBJECTIVE_EXTRACT))
+            return contract_test_fail(
+                error, error_size,
+                "ordered generated-goal fixture drifted");
+        ordered.area_id =
+            (contract->target_area + 1) % CHUM_DISTRICT_COUNT;
+        if (game_contract_negotiate(&ordered, false) == GAME_EVENT_NONE ||
+            game_contract_accept(&ordered) == GAME_EVENT_NONE ||
+            game_contract_activate(&ordered) == GAME_EVENT_NONE)
+            return contract_test_fail(
+                error, error_size,
+                "ordered generated-goal activation failed");
+        if (game_contract_record_objective(
+                &ordered, CHUM_OBJECTIVE_EXTRACT,
+                CHUM_OUTCOME_QUIET) != GAME_EVENT_NONE ||
+            game_contract_record_objective(
+                &ordered, CHUM_OBJECTIVE_OPPORTUNITY,
+                CHUM_OUTCOME_NONE) != GAME_EVENT_NONE ||
+            contract->completed_mask != 0u ||
+            generated_goal_status(
+                contract, CHUM_GOAL_TRIGGER_EXTRACT) !=
+                CHUM_GOAL_HIDDEN ||
+            generated_goal_status(
+                contract, CHUM_GOAL_TRIGGER_OPPORTUNITY) !=
+                CHUM_GOAL_HIDDEN)
+            return contract_test_fail(
+                error, error_size,
+                "out-of-order generated extraction was accepted");
+        contract->completed_mask = CHUM_OBJECTIVE_EXTRACT;
+        if (game_contract_required_complete(contract) ||
+            game_contract_resolve(
+                &ordered, CHUM_CONTRACT_PARTIAL,
+                CHUM_OUTCOME_QUIET) != GAME_EVENT_NONE ||
+            contract->state != CHUM_CONTRACT_ACTIVE ||
+            contract->completed_mask != CHUM_OBJECTIVE_EXTRACT ||
+            generated_goal_status(
+                contract, CHUM_GOAL_TRIGGER_EXTRACT) !=
+                CHUM_GOAL_HIDDEN)
+            return contract_test_fail(
+                error, error_size,
+                "legacy generated extraction bypassed resolution ordering");
+        if (game_contract_record_objective(
+                &ordered, CHUM_OBJECTIVE_ARRIVE,
+                CHUM_OUTCOME_NONE) == GAME_EVENT_NONE ||
+            contract->completed_mask != CHUM_OBJECTIVE_ARRIVE)
+            return contract_test_fail(
+                error, error_size,
+                "legacy generated extraction was not normalized");
+        if (game_contract_record_objective(
+                &ordered, CHUM_OBJECTIVE_EXTRACT,
+                CHUM_OUTCOME_QUIET) != GAME_EVENT_NONE ||
+            contract->completed_mask != CHUM_OBJECTIVE_ARRIVE)
+            return contract_test_fail(
+                error, error_size,
+                "generated extraction ignored an incomplete payload");
+        if (game_contract_record_objective(
+                &ordered, CHUM_OBJECTIVE_PACKAGE,
+                CHUM_OUTCOME_QUIET) == GAME_EVENT_NONE ||
+            generated_goal_status(
+                contract, CHUM_GOAL_TRIGGER_EXTRACT) !=
+                CHUM_GOAL_STARTED)
+            return contract_test_fail(
+                error, error_size,
+                "generated extraction did not reveal after its payload");
+        expected_mask = CHUM_OBJECTIVE_ARRIVE | CHUM_OBJECTIVE_PACKAGE;
+        if (contract->completed_mask != expected_mask ||
+            !goal_lifecycle_roundtrip(&ordered))
+            return contract_test_fail(
+                error, error_size,
+                "ordered generated goals did not survive save v17");
+        result.canonical_roundtrips++;
+    }
+    {
+        enum { DEPENDENCY_MISSION = 4 };
+        game_state dependency;
+        const chum_dialogue *dialogue;
+        int choice_index = -1;
+        int choice;
+        if (!prepare_contract_test_game(&dependency))
+            return contract_test_fail(
+                error, error_size,
+                "authored dependency setup failed");
+        dependency.mission_stage = DEPENDENCY_MISSION;
+        dependency.mode = GAME_MODE_DIALOGUE;
+        dependency.dialogue_id = DEPENDENCY_MISSION;
+        dialogue = game_content_dialogue(DEPENDENCY_MISSION);
+        for (choice = 0;
+             dialogue && (size_t)choice < dialogue->choice_count;
+             ++choice) {
+            const chum_dialogue_choice *candidate =
+                &dialogue->choices[choice];
+            if (candidate->starts_contract &&
+                game_dialogue_choice_visible(&dependency, candidate) &&
+                game_dialogue_choice_available(
+                    &dependency, candidate, NULL, 0u)) {
+                choice_index = choice;
+                break;
+            }
+        }
+        if (choice_index < 0 ||
+            game_dialogue_choose(&dependency, choice_index) ==
+                GAME_EVENT_NONE)
+            return contract_test_fail(
+                error, error_size,
+                "authored dependency contract did not start");
+        game_contract_story_objective(
+            &dependency,
+            CHUM_OBJECTIVE_ARRIVE | CHUM_OBJECTIVE_PROTECT,
+            CHUM_OUTCOME_QUIET);
+        if (game_story_goal_status(
+                &dependency, DEPENDENCY_MISSION, 1) !=
+                CHUM_GOAL_SUCCESS ||
+            game_story_goal_status(
+                &dependency, DEPENDENCY_MISSION, 2) !=
+                CHUM_GOAL_STARTED ||
+            game_story_goal_status(
+                &dependency, DEPENDENCY_MISSION, 3) !=
+                CHUM_GOAL_HIDDEN ||
+            game_story_goal_status(
+                &dependency, DEPENDENCY_MISSION, 4) !=
+                CHUM_GOAL_HIDDEN)
+            return contract_test_fail(
+                error, error_size,
+                "authored completed goal bypassed its dependency");
+        if (game_contract_complete_story(
+                &dependency, CHUM_OUTCOME_QUIET) >= 0 ||
+            dependency.story_contract.state != CHUM_CONTRACT_ACTIVE ||
+            dependency.story_contract.completed_mask !=
+                (CHUM_OBJECTIVE_ARRIVE | CHUM_OBJECTIVE_PROTECT))
+            return contract_test_fail(
+                error, error_size,
+                "authored settlement bypassed an unresolved predecessor");
+        if (!goal_lifecycle_roundtrip(&dependency))
+            return contract_test_fail(
+                error, error_size,
+                "authored dependency state did not survive save v17");
+        result.canonical_roundtrips++;
+        game_contract_story_objective(
+            &dependency, CHUM_OBJECTIVE_COMBAT, CHUM_OUTCOME_QUIET);
+        if (game_story_goal_status(
+                &dependency, DEPENDENCY_MISSION, 2) !=
+                CHUM_GOAL_SUCCESS ||
+            game_story_goal_status(
+                &dependency, DEPENDENCY_MISSION, 3) !=
+                CHUM_GOAL_SUCCESS ||
+            game_story_goal_status(
+                &dependency, DEPENDENCY_MISSION, 4) !=
+                CHUM_GOAL_STARTED)
+            return contract_test_fail(
+                error, error_size,
+                "authored dependency did not reveal in chain order");
+        if (game_contract_complete_story(
+                &dependency, CHUM_OUTCOME_QUIET) < 0 ||
+            dependency.story_contract.state != CHUM_CONTRACT_SETTLED ||
+            game_story_goal_status(
+                &dependency, DEPENDENCY_MISSION, 4) !=
+                CHUM_GOAL_SUCCESS)
+            return contract_test_fail(
+                error, error_size,
+                "authored extraction did not settle the completed chain");
+    }
+    {
+        game_state failed;
+        chum_contract *contract;
+        int goal_count;
+        int goal_index;
+        if (!prepare_contract_test_game(&failed) ||
+            !game_contract_generate(&failed, UINT32_C(19)))
+            return contract_test_fail(
+                error, error_size, "failed-goal setup failed");
+        contract = &failed.generated_contract;
+        failed.area_id =
+            (contract->target_area + 1) % CHUM_DISTRICT_COUNT;
+        if (game_contract_negotiate(&failed, false) == GAME_EVENT_NONE ||
+            game_contract_accept(&failed) == GAME_EVENT_NONE ||
+            game_contract_activate(&failed) == GAME_EVENT_NONE ||
+            game_contract_record_objective(
+                &failed, CHUM_OBJECTIVE_ARRIVE,
+                CHUM_OUTCOME_LOUD) == GAME_EVENT_NONE ||
+            game_contract_resolve(
+                &failed, CHUM_CONTRACT_PARTIAL,
+                CHUM_OUTCOME_LOUD) == GAME_EVENT_NONE)
+            return contract_test_fail(
+                error, error_size, "partial-goal transition failed");
+        goal_count = game_contract_goal_count(&failed, contract);
+        for (goal_index = 0; goal_index < goal_count; ++goal_index) {
+            chum_goal_view view;
+            if (!game_contract_goal_view(
+                    &failed, contract, goal_index, &view))
+                return contract_test_fail(
+                    error, error_size, "partial-goal view failed");
+            if (view.trigger == CHUM_GOAL_TRIGGER_ARRIVE) {
+                if (view.status != CHUM_GOAL_SUCCESS)
+                    return contract_test_fail(
+                        error, error_size,
+                        "completed goal regressed after partial result");
+            } else if (view.status != CHUM_GOAL_FAILURE) {
+                return contract_test_fail(
+                    error, error_size,
+                    "unresolved partial goal did not fail explicitly");
+            } else {
+                result.failure_checks++;
+            }
+        }
+    }
+    result.hash = hash;
+    if (report) *report = result;
     if (error && error_size) error[0] = '\0';
     return true;
 }

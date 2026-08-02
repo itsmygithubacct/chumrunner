@@ -37,6 +37,8 @@
 #define CHUM_AREA_ACTION_COUNT 174
 #define CHUM_CONTRACT_OPPORTUNITY_COUNT 8
 #define CHUM_MISSION_COUNT 12
+#define CHUM_MISSION_GOAL_COUNT 52
+#define CHUM_CONTRACT_GOAL_MAX 7
 #define CHUM_DIALOGUE_COUNT 12
 #define CHUM_DIALOGUE_CHOICE_MAX 4
 #define CHUM_DIALOGUE_REQUIREMENT_SUMMARY_BYTES 192u
@@ -763,6 +765,25 @@ typedef enum chum_contract_objective {
     CHUM_OBJECTIVE_OPPORTUNITY = 1 << 6
 } chum_contract_objective;
 
+typedef enum chum_goal_trigger {
+    CHUM_GOAL_TRIGGER_BRIEFING = 0,
+    CHUM_GOAL_TRIGGER_ARRIVE = 1,
+    CHUM_GOAL_TRIGGER_COMBAT = 2,
+    CHUM_GOAL_TRIGGER_MATRIX = 3,
+    CHUM_GOAL_TRIGGER_PACKAGE = 4,
+    CHUM_GOAL_TRIGGER_PROTECT = 5,
+    CHUM_GOAL_TRIGGER_EXTRACT = 6,
+    CHUM_GOAL_TRIGGER_OPPORTUNITY = 7,
+    CHUM_GOAL_TRIGGER_COUNT = 8
+} chum_goal_trigger;
+
+typedef enum chum_goal_status {
+    CHUM_GOAL_HIDDEN = 0,
+    CHUM_GOAL_STARTED = 1,
+    CHUM_GOAL_SUCCESS = 2,
+    CHUM_GOAL_FAILURE = 3
+} chum_goal_status;
+
 typedef enum chum_terminal_section {
     CHUM_TERMINAL_ACTIVE = 0,
     CHUM_TERMINAL_COMPLETED = 1,
@@ -958,6 +979,13 @@ typedef struct chum_area {
     size_t link_count;
 } chum_area;
 
+typedef struct chum_mission_goal {
+    const char *id;
+    const char *text;
+    chum_goal_trigger trigger;
+    int reveal_after;
+} chum_mission_goal;
+
 typedef struct chum_mission {
     const char *id;
     const char *name;
@@ -975,6 +1003,8 @@ typedef struct chum_mission {
     int matrix_system_id;
     int risk;
     int deadline_hours;
+    const chum_mission_goal *goals;
+    size_t goal_count;
 } chum_mission;
 
 typedef struct chum_site_kit {
@@ -1211,6 +1241,7 @@ typedef struct chum_run_family {
     uint32_t optional_objective_mask;
     bool quiet_outcome;
     bool alternate_outcome;
+    const char *goal_texts[CHUM_GOAL_TRIGGER_COUNT];
 } chum_run_family;
 
 typedef struct chum_run_template {
@@ -1514,6 +1545,14 @@ typedef struct chum_contract {
     int settlement_code;
 } chum_contract;
 
+typedef struct chum_goal_view {
+    const char *id;
+    const char *text;
+    chum_goal_trigger trigger;
+    chum_goal_status status;
+    bool optional;
+} chum_goal_view;
+
 typedef struct chum_contract_report {
     uint32_t hash;
     int generated;
@@ -1523,6 +1562,18 @@ typedef struct chum_contract_report {
     int lowest_reward;
     int highest_reward;
 } chum_contract_report;
+
+typedef struct chum_goal_lifecycle_report {
+    uint32_t hash;
+    int authored_goals;
+    int generated_goals;
+    int hidden_checks;
+    int started_checks;
+    int success_checks;
+    int failure_checks;
+    int dialogue_updates;
+    int canonical_roundtrips;
+} chum_goal_lifecycle_report;
 
 typedef struct chum_campaign_route_report {
     uint32_t low_hash;
@@ -2150,6 +2201,16 @@ const char *game_special_feedback_outcome_name(
     chum_special_feedback_outcome outcome);
 const char *game_contract_state_name(chum_contract_state state);
 const char *game_contract_outcome_name(chum_contract_outcome outcome);
+const char *game_goal_status_name(chum_goal_status status);
+const char *game_goal_trigger_name(chum_goal_trigger trigger);
+uint32_t game_goal_trigger_objective(chum_goal_trigger trigger);
+chum_goal_status game_story_goal_status(
+    const game_state *game, int mission_id, int goal_index);
+int game_contract_goal_count(
+    const game_state *game, const chum_contract *contract);
+bool game_contract_goal_view(
+    const game_state *game, const chum_contract *contract,
+    int goal_index, chum_goal_view *view);
 const char *game_run_approach_name(chum_run_approach approach);
 const chum_runner_ai_profile *game_authored_runner_ai_profile(
     int runner_id);
@@ -2424,6 +2485,9 @@ bool game_recovery_economy_selftest(
     chum_recovery_economy_report *report);
 bool game_contract_selftest(char *error, size_t error_size,
                             chum_contract_report *report);
+bool game_goal_lifecycle_selftest(
+    char *error, size_t error_size,
+    chum_goal_lifecycle_report *report);
 bool game_contract_world_selftest(char *error, size_t error_size);
 bool game_campaign_route_selftest(
     char *error, size_t error_size,

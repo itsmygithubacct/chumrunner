@@ -10,9 +10,9 @@ Every generated run family supplies its own optional-objective text. Each
 exterior district has one authored inspect hotspot. During a generated run in
 its target district, the hotspot carries an open diamond; inspect it with the
 normal Action/Enter command to bank the objective. The cue changes to a
-framed tick, and the pocket terminal reports `OPTIONAL DONE`. The completion is
-stored in the contract's existing `completed_mask`, so active and completed
-records remain canonical v17 saves.
+framed tick, and the pocket terminal reports the opportunity as `SIDE DONE`.
+The completion is stored in the contract's existing `completed_mask`, so
+active and completed records remain canonical v17 saves.
 
 The optional bonus is ten percent of the offered reward, with a minimum of ten
 credits. It is paid only with a successful settlement. A player can still use

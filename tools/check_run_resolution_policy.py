@@ -364,7 +364,9 @@ def validate(
         record_objective,
         (
             "game_contract_optional_mask(contract)",
-            "contract->completed_mask |= objective",
+            "contract_normalized_completed_mask(contract)",
+            "contract_objective_order_valid(contract, candidate)",
+            "contract->completed_mask = candidate",
         ),
         "optional-objective recording",
     )
@@ -421,7 +423,11 @@ def validate(
             "game_contract_optional_complete(",
             "if (opportunity_complete) {",
             "draw_legacy_world_prop(",
-            "REQ %02x/%02x // OPT %s",
+            "game_contract_goal_view(",
+            'goal.optional ? "SIDE" : "GOAL"',
+            "game_goal_status_name(goal.status)",
+            '"%s %-7s"',
+            "goal.text, 56u, 2, 8.0f, color",
             "OPTIONAL %s // CODE %d",
         ),
         "run-resolution presentation",

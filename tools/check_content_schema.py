@@ -50,6 +50,12 @@ RELATION_CASES: tuple[RelationCase, ...] = (
         "run family 0 optional objectives are invalid",
     ),
     (
+        "run-family-goal-text",
+        "campaign",
+        ((('run_families', 0, 'goal_texts', 'protect'), None),),
+        "run family 0 protect goal text must be",
+    ),
+    (
         "run-template-family",
         "campaign",
         ((("run_templates", 0, "family"), "missing-family"),),
@@ -84,6 +90,27 @@ RELATION_CASES: tuple[RelationCase, ...] = (
         "campaign",
         ((("missions", 0, "family"), "missing-family"),),
         "mission 0 family is unknown",
+    ),
+    (
+        "mission-goal-trigger",
+        "campaign",
+        ((('missions', 0, 'goals', 1, 'trigger'), 'matrix'),),
+        "mission 0 goal 1 trigger is invalid",
+    ),
+    (
+        "mission-goal-reveal",
+        "campaign",
+        ((('missions', 0, 'goals', 2, 'reveal_after'), None),),
+        "mission 0 goal 2 reveal_after must reference the preceding goal",
+    ),
+    (
+        "mission-goal-id",
+        "campaign",
+        ((
+            ('missions', 1, 'goals', 0, 'id'),
+            'glass-ledger-briefing',
+        ),),
+        "duplicate content id",
     ),
     (
         "mission-employer-contact",
@@ -468,6 +495,7 @@ def check_record_negative_corpus(
         ("area-action", ("areas", 0, "actions", 0)),
         ("dialogue-choice", ("dialogues", 0, "choices", 0)),
         ("interlude-page", ("interludes", 0, "pages", 0)),
+        ("mission-goal", ("missions", 0, "goals", 0)),
     ):
         mutated = copy.deepcopy(campaign)
         target: Any = mutated

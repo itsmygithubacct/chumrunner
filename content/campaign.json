@@ -1931,6 +1931,13 @@
       "base_risk": 2,
       "objectives": ["arrive", "combat", "protect", "extract"],
       "optional_objectives": ["opportunity"],
+      "goal_texts": {
+        "arrive": "Reach the principal before hostile attention closes in.",
+        "combat": "Break the threat without losing control of the scene.",
+        "protect": "Keep the principal conscious and under crew protection.",
+        "extract": "Escort the principal through a live extraction route.",
+        "opportunity": "Map a safer escape route before moving the principal."
+      },
       "quiet_outcome": true,
       "alternate_outcome": true
     },
@@ -1943,6 +1950,11 @@
       "base_risk": 3,
       "objectives": ["arrive", "combat"],
       "optional_objectives": ["opportunity"],
+      "goal_texts": {
+        "arrive": "Reach the target district and confirm the posted lead.",
+        "combat": "Neutralize the named target and secure proof of the outcome.",
+        "opportunity": "Recover evidence linking the target to the posted bounty."
+      },
       "quiet_outcome": false,
       "alternate_outcome": true
     },
@@ -1955,6 +1967,12 @@
       "base_risk": 1,
       "objectives": ["arrive", "package", "extract"],
       "optional_objectives": ["opportunity"],
+      "goal_texts": {
+        "arrive": "Reach the pickup before the delivery window narrows.",
+        "package": "Secure the package without exposing its chain of custody.",
+        "extract": "Carry the package through a valid handoff route.",
+        "opportunity": "Scout a covert handoff that keeps the package trail quiet."
+      },
       "quiet_outcome": true,
       "alternate_outcome": true
     },
@@ -1967,6 +1985,12 @@
       "base_risk": 3,
       "objectives": ["arrive", "combat", "package"],
       "optional_objectives": ["opportunity"],
+      "goal_texts": {
+        "arrive": "Reach the pressure site before the opposition disperses.",
+        "combat": "Control the opposition and keep collateral contained.",
+        "package": "Leave verifiable proof that the employer's terms were enforced.",
+        "opportunity": "Document the pressure campaign before leaving the district."
+      },
       "quiet_outcome": true,
       "alternate_outcome": true
     },
@@ -1979,6 +2003,11 @@
       "base_risk": 3,
       "objectives": ["arrive", "matrix"],
       "optional_objectives": ["opportunity"],
+      "goal_texts": {
+        "arrive": "Reach a live terminal without losing the physical route.",
+        "matrix": "Complete the assigned intrusion and leave the system stable.",
+        "opportunity": "Map an offline exit before touching the live system."
+      },
       "quiet_outcome": true,
       "alternate_outcome": false
     },
@@ -1991,6 +2020,12 @@
       "base_risk": 2,
       "objectives": ["arrive", "package", "extract"],
       "optional_objectives": ["opportunity"],
+      "goal_texts": {
+        "arrive": "Reach the recovery site and identify the protected asset.",
+        "package": "Secure the asset and preserve its usable condition.",
+        "extract": "Carry the asset through a valid extraction route.",
+        "opportunity": "Trace a deniable handoff for the recovered asset."
+      },
       "quiet_outcome": true,
       "alternate_outcome": true
     },
@@ -2003,6 +2038,13 @@
       "base_risk": 4,
       "objectives": ["arrive", "package", "protect", "extract"],
       "optional_objectives": ["opportunity"],
+      "goal_texts": {
+        "arrive": "Reach the principal before security closes the district.",
+        "package": "Make contact and confirm the principal is ready to move.",
+        "protect": "Keep the principal alive and under crew protection.",
+        "extract": "Clear the district with the principal still in crew custody.",
+        "opportunity": "Mark a safehouse corridor before moving the principal."
+      },
       "quiet_outcome": true,
       "alternate_outcome": true
     }
@@ -2392,6 +2434,32 @@
       "name": "GLASS LEDGER",
       "brief": "Steal Kestrel's payroll ledger without burning the source.",
       "objective": "Reach the Kestrel terminal, breach it, then extract.",
+      "goals": [
+        {
+          "id": "glass-ledger-briefing",
+          "text": "Meet Mara's terms and keep her payroll source protected.",
+          "trigger": "briefing",
+          "reveal_after": null
+        },
+        {
+          "id": "glass-ledger-arrive",
+          "text": "Reach Kestrel Lab without exposing Mara's source.",
+          "trigger": "arrive",
+          "reveal_after": "glass-ledger-briefing"
+        },
+        {
+          "id": "glass-ledger-matrix",
+          "text": "Breach the payroll vault and copy the signed ledger.",
+          "trigger": "matrix",
+          "reveal_after": "glass-ledger-arrive"
+        },
+        {
+          "id": "glass-ledger-extract",
+          "text": "Leave Kestrel with the copied ledger before the trace closes.",
+          "trigger": "extract",
+          "reveal_after": "glass-ledger-matrix"
+        }
+      ],
       "matrix_success": "Ledger route spoofed. Physical extraction is now live.",
       "target_area": 2,
       "reward": 140,
@@ -2410,6 +2478,32 @@
       "name": "GHOST CARRIAGE",
       "brief": "Tag the covert transit carriage and erase its passenger list.",
       "objective": "Infiltrate Azure Transit and clear its matrix objective.",
+      "goals": [
+        {
+          "id": "ghost-carriage-briefing",
+          "text": "Tag the unlisted carriage and erase its predictive passenger list.",
+          "trigger": "briefing",
+          "reveal_after": null
+        },
+        {
+          "id": "ghost-carriage-arrive",
+          "text": "Reach Azure Transit and locate the unlisted carriage.",
+          "trigger": "arrive",
+          "reveal_after": "ghost-carriage-briefing"
+        },
+        {
+          "id": "ghost-carriage-package",
+          "text": "Secure the passenger index before Kestrel can move it.",
+          "trigger": "package",
+          "reveal_after": "ghost-carriage-arrive"
+        },
+        {
+          "id": "ghost-carriage-extract",
+          "text": "Carry the tagged index out through a live extraction route.",
+          "trigger": "extract",
+          "reveal_after": "ghost-carriage-package"
+        }
+      ],
       "matrix_success": "Passenger index cleared. Physical extraction is now live.",
       "target_area": 1,
       "reward": 110,
@@ -2428,6 +2522,38 @@
       "name": "MERCY PROTOCOL",
       "brief": "Extract a whistleblower from the laboratory's east wing.",
       "objective": "Secure the lab floor, preserve the witness, and extract.",
+      "goals": [
+        {
+          "id": "mercy-protocol-briefing",
+          "text": "Extract Anja Lo without treating her consent as cargo.",
+          "trigger": "briefing",
+          "reveal_after": null
+        },
+        {
+          "id": "mercy-protocol-arrive",
+          "text": "Reach Kestrel Lab's east wing before the purge begins.",
+          "trigger": "arrive",
+          "reveal_after": "mercy-protocol-briefing"
+        },
+        {
+          "id": "mercy-protocol-package",
+          "text": "Find Anja Lo and confirm that she consents to move.",
+          "trigger": "package",
+          "reveal_after": "mercy-protocol-arrive"
+        },
+        {
+          "id": "mercy-protocol-protect",
+          "text": "Keep Anja conscious while the patient records are purged.",
+          "trigger": "protect",
+          "reveal_after": "mercy-protocol-package"
+        },
+        {
+          "id": "mercy-protocol-extract",
+          "text": "Escort Anja through a live extraction route.",
+          "trigger": "extract",
+          "reveal_after": "mercy-protocol-protect"
+        }
+      ],
       "matrix_success": "Patient records purged. Anja's extraction route is live.",
       "target_area": 2,
       "reward": 175,
@@ -2446,6 +2572,32 @@
       "name": "DEAD LETTERS, LIVE WIRES",
       "brief": "Recover an emergency message spool from flooded Relay Six before Kestrel cleans the site.",
       "objective": "Restore relay power, secure the spool, choose its disclosure route, and extract.",
+      "goals": [
+        {
+          "id": "dead-letters-live-wires-briefing",
+          "text": "Recover Relay Six's message spool before Kestrel cleans the site.",
+          "trigger": "briefing",
+          "reveal_after": null
+        },
+        {
+          "id": "dead-letters-live-wires-arrive",
+          "text": "Reach flooded Relay Six and restore a safe approach.",
+          "trigger": "arrive",
+          "reveal_after": "dead-letters-live-wires-briefing"
+        },
+        {
+          "id": "dead-letters-live-wires-package",
+          "text": "Secure the emergency message spool and its physical key.",
+          "trigger": "package",
+          "reveal_after": "dead-letters-live-wires-arrive"
+        },
+        {
+          "id": "dead-letters-live-wires-extract",
+          "text": "Carry the spool out before the gate outage closes the route.",
+          "trigger": "extract",
+          "reveal_after": "dead-letters-live-wires-package"
+        }
+      ],
       "matrix_success": "Relay power restored. The message spool is secure; extract it.",
       "target_area": 3,
       "reward": 190,
@@ -2464,6 +2616,38 @@
       "name": "THE SUMP VOTES AT MIDNIGHT",
       "brief": "Keep the Sump Gardens cooperative vote free from a manufactured panic.",
       "objective": "Protect the meeting, identify the planted agitator, settle the vote, and extract.",
+      "goals": [
+        {
+          "id": "sump-votes-at-midnight-briefing",
+          "text": "Keep the Sump cooperative vote free from manufactured panic.",
+          "trigger": "briefing",
+          "reveal_after": null
+        },
+        {
+          "id": "sump-votes-at-midnight-arrive",
+          "text": "Reach the cooperative hall before the midnight vote.",
+          "trigger": "arrive",
+          "reveal_after": "sump-votes-at-midnight-briefing"
+        },
+        {
+          "id": "sump-votes-at-midnight-combat",
+          "text": "Identify and contain the planted agitator's response.",
+          "trigger": "combat",
+          "reveal_after": "sump-votes-at-midnight-arrive"
+        },
+        {
+          "id": "sump-votes-at-midnight-protect",
+          "text": "Keep Edda and the assembled residents under crew protection.",
+          "trigger": "protect",
+          "reveal_after": "sump-votes-at-midnight-combat"
+        },
+        {
+          "id": "sump-votes-at-midnight-extract",
+          "text": "Clear the district after the vote is safely settled.",
+          "trigger": "extract",
+          "reveal_after": "sump-votes-at-midnight-protect"
+        }
+      ],
       "matrix_success": "Borrowed device traced. The vote evidence is secure; extract.",
       "target_area": 4,
       "reward": 210,
@@ -2482,6 +2666,32 @@
       "name": "A KNIFE WITH A RECEIPT",
       "brief": "Find contract broker Morrow Finch before Kestrel or his harmed clients do.",
       "objective": "Trace Finch's escrow trail, secure him, recover the contract provenance, and extract.",
+      "goals": [
+        {
+          "id": "knife-with-a-receipt-briefing",
+          "text": "Find Morrow Finch before Kestrel or his harmed clients do.",
+          "trigger": "briefing",
+          "reveal_after": null
+        },
+        {
+          "id": "knife-with-a-receipt-arrive",
+          "text": "Trace Finch's escrow trail through Cinder Steps.",
+          "trigger": "arrive",
+          "reveal_after": "knife-with-a-receipt-briefing"
+        },
+        {
+          "id": "knife-with-a-receipt-combat",
+          "text": "Secure Finch and recover verifiable contract provenance.",
+          "trigger": "combat",
+          "reveal_after": "knife-with-a-receipt-arrive"
+        },
+        {
+          "id": "knife-with-a-receipt-extract",
+          "text": "Bring Finch and the contract provenance back to a safe route.",
+          "trigger": "extract",
+          "reveal_after": "knife-with-a-receipt-combat"
+        }
+      ],
       "matrix_success": "Finch's escrow archive is open. Contract provenance secured; extract.",
       "target_area": 5,
       "reward": 240,
@@ -2500,6 +2710,38 @@
       "name": "THE LAST GOOD ORDER",
       "brief": "Stop Darrow Senn's unit from clearing a LOW TIDE block in the Pale Quarter.",
       "objective": "Protect residents, break the eviction order, settle Rook's record, and extract.",
+      "goals": [
+        {
+          "id": "the-last-good-order-briefing",
+          "text": "Stop Darrow Senn from clearing a LOW TIDE block.",
+          "trigger": "briefing",
+          "reveal_after": null
+        },
+        {
+          "id": "the-last-good-order-arrive",
+          "text": "Reach the Pale Quarter block before Senn's unit seals it.",
+          "trigger": "arrive",
+          "reveal_after": "the-last-good-order-briefing"
+        },
+        {
+          "id": "the-last-good-order-combat",
+          "text": "Break or turn the eviction detail without losing residents.",
+          "trigger": "combat",
+          "reveal_after": "the-last-good-order-arrive"
+        },
+        {
+          "id": "the-last-good-order-package",
+          "text": "Secure Field Order 71 and settle Rook's service record.",
+          "trigger": "package",
+          "reveal_after": "the-last-good-order-combat"
+        },
+        {
+          "id": "the-last-good-order-extract",
+          "text": "Clear Greyspan with the broken eviction order in crew custody.",
+          "trigger": "extract",
+          "reveal_after": "the-last-good-order-package"
+        }
+      ],
       "matrix_success": "The fabricated order is signed and open. Secure Field Order 71 and extract.",
       "target_area": 6,
       "reward": 270,
@@ -2518,6 +2760,32 @@
       "name": "NO SUCH PASSENGER",
       "brief": "Board an Azure train carrying detainees whose records claim they never arrived.",
       "objective": "Stop the loop, extract the passengers, and decide how their erased identities return.",
+      "goals": [
+        {
+          "id": "no-such-passenger-briefing",
+          "text": "Stop Ghost Carriage and recover its erased passengers.",
+          "trigger": "briefing",
+          "reveal_after": null
+        },
+        {
+          "id": "no-such-passenger-arrive",
+          "text": "Reach the sealed Azure platform and stop the carriage loop.",
+          "trigger": "arrive",
+          "reveal_after": "no-such-passenger-briefing"
+        },
+        {
+          "id": "no-such-passenger-matrix",
+          "text": "Open the detention archive and restore a viable identity route.",
+          "trigger": "matrix",
+          "reveal_after": "no-such-passenger-arrive"
+        },
+        {
+          "id": "no-such-passenger-extract",
+          "text": "Guide the freed passengers out before the loop rebuilds.",
+          "trigger": "extract",
+          "reveal_after": "no-such-passenger-matrix"
+        }
+      ],
       "matrix_success": "The detention loop is open. Restore the passenger archive and extract.",
       "target_area": 1,
       "reward": 300,
@@ -2536,6 +2804,32 @@
       "name": "THE THINGS WE REPAIR",
       "brief": "Reclaim Brine Ward's maintenance swarm before a storm reaches the lower terraces.",
       "objective": "Secure the swarm, preserve or replace the pumps, and settle the sensor threat.",
+      "goals": [
+        {
+          "id": "the-things-we-repair-briefing",
+          "text": "Reclaim the maintenance swarm before the lower terraces flood.",
+          "trigger": "briefing",
+          "reveal_after": null
+        },
+        {
+          "id": "the-things-we-repair-arrive",
+          "text": "Reach Relay Six before the storm overtakes the pumps.",
+          "trigger": "arrive",
+          "reveal_after": "the-things-we-repair-briefing"
+        },
+        {
+          "id": "the-things-we-repair-package",
+          "text": "Secure the swarm core and isolate its relationship sensors.",
+          "trigger": "package",
+          "reveal_after": "the-things-we-repair-arrive"
+        },
+        {
+          "id": "the-things-we-repair-extract",
+          "text": "Carry the settled controller out through a live route.",
+          "trigger": "extract",
+          "reveal_after": "the-things-we-repair-package"
+        }
+      ],
       "matrix_success": "The hidden relationship channel is isolated. Secure the swarm core and extract.",
       "target_area": 3,
       "reward": 330,
@@ -2554,6 +2848,32 @@
       "name": "CHOIR OF LOCKS",
       "brief": "Open TIDEGLASS's outer vault through physical, mesh, and Wake security.",
       "objective": "Acquire three access tones, choose who bears each risk, and enter Crown Array.",
+      "goals": [
+        {
+          "id": "choir-of-locks-briefing",
+          "text": "Open TIDEGLASS's outer vault through all three lock systems.",
+          "trigger": "briefing",
+          "reveal_after": null
+        },
+        {
+          "id": "choir-of-locks-arrive",
+          "text": "Reach Glassbank and locate the Outer Vault Chorus.",
+          "trigger": "arrive",
+          "reveal_after": "choir-of-locks-briefing"
+        },
+        {
+          "id": "choir-of-locks-package",
+          "text": "Acquire the three access tones without breaking their quorum.",
+          "trigger": "package",
+          "reveal_after": "choir-of-locks-arrive"
+        },
+        {
+          "id": "choir-of-locks-extract",
+          "text": "Carry the completed chorus into Crown Array.",
+          "trigger": "extract",
+          "reveal_after": "choir-of-locks-package"
+        }
+      ],
       "matrix_success": "The mesh quorum accepts all three tones. Carry the chorus through the outer vault.",
       "target_area": 7,
       "reward": 360,
@@ -2572,6 +2892,32 @@
       "name": "ALL OUR NAMES",
       "brief": "Take TIDEGLASS's relationship graph without making it someone else's weapon.",
       "objective": "Reach the core archive, secure signed orders, choose a release, and extract.",
+      "goals": [
+        {
+          "id": "all-our-names-briefing",
+          "text": "Take the relationship graph without making another weapon.",
+          "trigger": "briefing",
+          "reveal_after": null
+        },
+        {
+          "id": "all-our-names-arrive",
+          "text": "Reach Crown Array's core archive before LOW TIDE closes it.",
+          "trigger": "arrive",
+          "reveal_after": "all-our-names-briefing"
+        },
+        {
+          "id": "all-our-names-package",
+          "text": "Secure the signed orders and the chosen evidence release.",
+          "trigger": "package",
+          "reveal_after": "all-our-names-arrive"
+        },
+        {
+          "id": "all-our-names-extract",
+          "text": "Carry the release out without exposing protected identities.",
+          "trigger": "extract",
+          "reveal_after": "all-our-names-package"
+        }
+      ],
       "matrix_success": "Signed orders secured. Carry the chosen release path out of Crown Array.",
       "target_area": 7,
       "reward": 390,
@@ -2590,6 +2936,38 @@
       "name": "CHUMRUNNER",
       "brief": "Break LOW TIDE, settle TIDEGLASS, and bring the crew home.",
       "objective": "Coordinate district routes, reach the Crown core, choose its fate, and extract.",
+      "goals": [
+        {
+          "id": "chumrunner-briefing",
+          "text": "Break LOW TIDE, settle TIDEGLASS, and bring the crew home.",
+          "trigger": "briefing",
+          "reveal_after": null
+        },
+        {
+          "id": "chumrunner-arrive",
+          "text": "Reach the TIDEGLASS core while district routes still hold.",
+          "trigger": "arrive",
+          "reveal_after": "chumrunner-briefing"
+        },
+        {
+          "id": "chumrunner-package",
+          "text": "Take control of the core and commit its final settlement.",
+          "trigger": "package",
+          "reveal_after": "chumrunner-arrive"
+        },
+        {
+          "id": "chumrunner-protect",
+          "text": "Keep the crew and trapped operators alive through the shutdown.",
+          "trigger": "protect",
+          "reveal_after": "chumrunner-package"
+        },
+        {
+          "id": "chumrunner-extract",
+          "text": "Reach the roof before Ghost Carriage passes.",
+          "trigger": "extract",
+          "reveal_after": "chumrunner-protect"
+        }
+      ],
       "matrix_success": "LOW TIDE dispatch is disabled. Reach the roof before Ghost Carriage passes.",
       "target_area": 7,
       "reward": 420,

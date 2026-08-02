@@ -482,6 +482,28 @@ static int contract_test(void)
     return EXIT_SUCCESS;
 }
 
+static int goal_lifecycle_test(void)
+{
+    char error[160];
+    chum_goal_lifecycle_report report = {0};
+    if (!game_goal_lifecycle_selftest(
+            error, sizeof error, &report)) {
+        (void)fprintf(
+            stderr, "FAIL goal lifecycle: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS goal-lifecycle authored=%d generated=%d hidden=%d "
+        "started=%d success=%d failure=%d dialogue=%d "
+        "roundtrips=%d save=v17 hash=%08x\n",
+        report.authored_goals, report.generated_goals,
+        report.hidden_checks, report.started_checks,
+        report.success_checks, report.failure_checks,
+        report.dialogue_updates, report.canonical_roundtrips,
+        report.hash);
+    return EXIT_SUCCESS;
+}
+
 static int infiltration_test(void)
 {
     char error[160];
@@ -2773,32 +2795,32 @@ static int mission_sites_test(const char *path)
         "objective", "security", "extraction"
     };
     static const uint32_t expected[52] = {
-        UINT32_C(0x892980e3), UINT32_C(0xf26815dd),
-        UINT32_C(0xd3981d8f), UINT32_C(0x5f761b73),
-        UINT32_C(0xf01a180f), UINT32_C(0x66607149),
-        UINT32_C(0xfaad1e0f), UINT32_C(0x7360c6e2),
-        UINT32_C(0x4bb7031c), UINT32_C(0x1dc49aa0),
-        UINT32_C(0x4fb5f42e), UINT32_C(0x0d69d9f0),
-        UINT32_C(0x56f08206), UINT32_C(0x0295532e),
-        UINT32_C(0xef2348ca), UINT32_C(0x7fb104a8),
-        UINT32_C(0x24631b0f), UINT32_C(0xe0aa8a0b),
-        UINT32_C(0x865e2c88), UINT32_C(0x4bbe0a0e),
-        UINT32_C(0x8a65a6e9), UINT32_C(0x2d310a40),
-        UINT32_C(0x178a46da), UINT32_C(0x0a28fcf9),
-        UINT32_C(0x97fa00db), UINT32_C(0x4290e2a2),
-        UINT32_C(0x3b459652), UINT32_C(0xce6f9233),
-        UINT32_C(0x0d6afc9a), UINT32_C(0x2a451f54),
-        UINT32_C(0x4a17eee0), UINT32_C(0x6654bd3e),
-        UINT32_C(0x70fd181f), UINT32_C(0x7a24dada),
-        UINT32_C(0xec73b003), UINT32_C(0x496e50b2),
-        UINT32_C(0xa160af5c), UINT32_C(0xffd18434),
-        UINT32_C(0x5bc745ef), UINT32_C(0xec989ddc),
-        UINT32_C(0xf223480a), UINT32_C(0xcc243d5e),
-        UINT32_C(0x36877b54), UINT32_C(0x0e0c1ddc),
-        UINT32_C(0x62ef4f92), UINT32_C(0xdc89e914),
-        UINT32_C(0x1993110a), UINT32_C(0x2ba49d45),
-        UINT32_C(0x08c9a567), UINT32_C(0x38e595ee),
-        UINT32_C(0x66b64a35), UINT32_C(0xa61d7e10)
+        UINT32_C(0xcaf776ec), UINT32_C(0x95b339e0),
+        UINT32_C(0x42b572c5), UINT32_C(0x42d1cb5f),
+        UINT32_C(0x147cdb3f), UINT32_C(0xc1a618ae),
+        UINT32_C(0xfb5916be), UINT32_C(0x1efc76ad),
+        UINT32_C(0xe3946dd2), UINT32_C(0x54b78a4e),
+        UINT32_C(0x79bbe92c), UINT32_C(0x7990dfe1),
+        UINT32_C(0x1e3fe7ac), UINT32_C(0xde0f5eb6),
+        UINT32_C(0xa7ec2d60), UINT32_C(0xb91ad256),
+        UINT32_C(0xde69a2ac), UINT32_C(0xb40d9d8a),
+        UINT32_C(0x98d8093b), UINT32_C(0xc765674c),
+        UINT32_C(0x9d8b8da8), UINT32_C(0xf5c66e63),
+        UINT32_C(0xe60271ca), UINT32_C(0xb502dcf4),
+        UINT32_C(0x4f0f9f78), UINT32_C(0x27f65783),
+        UINT32_C(0x1022186a), UINT32_C(0xc8e6a087),
+        UINT32_C(0x80e2dd32), UINT32_C(0x84649cd1),
+        UINT32_C(0xced20534), UINT32_C(0xac71b42b),
+        UINT32_C(0x0a78fca4), UINT32_C(0x93b53f68),
+        UINT32_C(0x9c0a7096), UINT32_C(0x35dc2071),
+        UINT32_C(0x5374bbdc), UINT32_C(0x0a0eeebe),
+        UINT32_C(0xd3c136b9), UINT32_C(0x3f4702e2),
+        UINT32_C(0x6dea5a67), UINT32_C(0x7304cf40),
+        UINT32_C(0x149eb4b8), UINT32_C(0x9686c649),
+        UINT32_C(0xe78bd84f), UINT32_C(0xee941788),
+        UINT32_C(0x6a331226), UINT32_C(0x04ca3c52),
+        UINT32_C(0x4e7556ab), UINT32_C(0x9cb60a34),
+        UINT32_C(0xcc010998), UINT32_C(0xa6ba93cb)
     };
     ki_td_soft_renderer renderer = {0};
     uint32_t hashes[52] = {0};
@@ -7750,7 +7772,8 @@ static void usage(const char *program)
         "--run-resolution-test | "
         "--runner-ai-test | "
         "--character-sheet-test | "
-        "--economy-test | --contract-test | --infiltration-test | "
+        "--economy-test | --contract-test | --goal-lifecycle-test | "
+        "--infiltration-test | "
         "--combat-choice-test | --recovery-economy-test | "
         "--special-test | --content-breadth-test | "
         "--special-feedback-test | --feedback-latency-test | "
@@ -7830,6 +7853,8 @@ int main(int argc, char **argv)
         return world_scroll_test();
     if (argc == 2 && strcmp(argv[1], "--content-breadth-test") == 0)
         return content_breadth_test();
+    if (argc == 2 && strcmp(argv[1], "--goal-lifecycle-test") == 0)
+        return goal_lifecycle_test();
     graphics_ready = game_graphics_init();
     if (graphics_ready) (void)atexit(game_graphics_shutdown);
     if (argc == 1)

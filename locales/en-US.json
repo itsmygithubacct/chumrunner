@@ -4954,6 +4954,30 @@
       "context": "authored-content"
     },
     {
+      "id": "content.missions.all-our-names.goals.all-our-names-arrive.text",
+      "kind": "text",
+      "source": "Reach Crown Array's core archive before LOW TIDE closes it.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.all-our-names.goals.all-our-names-briefing.text",
+      "kind": "text",
+      "source": "Take the relationship graph without making another weapon.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.all-our-names.goals.all-our-names-extract.text",
+      "kind": "text",
+      "source": "Carry the release out without exposing protected identities.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.all-our-names.goals.all-our-names-package.text",
+      "kind": "text",
+      "source": "Secure the signed orders and the chosen evidence release.",
+      "context": "authored-content"
+    },
+    {
       "id": "content.missions.all-our-names.name",
       "kind": "text",
       "source": "ALL OUR NAMES",
@@ -4969,6 +4993,30 @@
       "id": "content.missions.choir-of-locks.brief",
       "kind": "text",
       "source": "Open TIDEGLASS's outer vault through physical, mesh, and Wake security.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.choir-of-locks.goals.choir-of-locks-arrive.text",
+      "kind": "text",
+      "source": "Reach Glassbank and locate the Outer Vault Chorus.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.choir-of-locks.goals.choir-of-locks-briefing.text",
+      "kind": "text",
+      "source": "Open TIDEGLASS's outer vault through all three lock systems.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.choir-of-locks.goals.choir-of-locks-extract.text",
+      "kind": "text",
+      "source": "Carry the completed chorus into Crown Array.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.choir-of-locks.goals.choir-of-locks-package.text",
+      "kind": "text",
+      "source": "Acquire the three access tones without breaking their quorum.",
       "context": "authored-content"
     },
     {
@@ -4990,6 +5038,36 @@
       "context": "authored-content"
     },
     {
+      "id": "content.missions.chumrunner.goals.chumrunner-arrive.text",
+      "kind": "text",
+      "source": "Reach the TIDEGLASS core while district routes still hold.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.chumrunner.goals.chumrunner-briefing.text",
+      "kind": "text",
+      "source": "Break LOW TIDE, settle TIDEGLASS, and bring the crew home.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.chumrunner.goals.chumrunner-extract.text",
+      "kind": "text",
+      "source": "Reach the roof before Ghost Carriage passes.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.chumrunner.goals.chumrunner-package.text",
+      "kind": "text",
+      "source": "Take control of the core and commit its final settlement.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.chumrunner.goals.chumrunner-protect.text",
+      "kind": "text",
+      "source": "Keep the crew and trapped operators alive through the shutdown.",
+      "context": "authored-content"
+    },
+    {
       "id": "content.missions.chumrunner.name",
       "kind": "text",
       "source": "CHUMRUNNER",
@@ -5005,6 +5083,30 @@
       "id": "content.missions.dead-letters-live-wires.brief",
       "kind": "text",
       "source": "Recover an emergency message spool from flooded Relay Six before Kestrel cleans the site.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.dead-letters-live-wires.goals.dead-letters-live-wires-arrive.text",
+      "kind": "text",
+      "source": "Reach flooded Relay Six and restore a safe approach.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.dead-letters-live-wires.goals.dead-letters-live-wires-briefing.text",
+      "kind": "text",
+      "source": "Recover Relay Six's message spool before Kestrel cleans the site.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.dead-letters-live-wires.goals.dead-letters-live-wires-extract.text",
+      "kind": "text",
+      "source": "Carry the spool out before the gate outage closes the route.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.dead-letters-live-wires.goals.dead-letters-live-wires-package.text",
+      "kind": "text",
+      "source": "Secure the emergency message spool and its physical key.",
       "context": "authored-content"
     },
     {
@@ -5026,6 +5128,30 @@
       "context": "authored-content"
     },
     {
+      "id": "content.missions.ghost-carriage.goals.ghost-carriage-arrive.text",
+      "kind": "text",
+      "source": "Reach Azure Transit and locate the unlisted carriage.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.ghost-carriage.goals.ghost-carriage-briefing.text",
+      "kind": "text",
+      "source": "Tag the unlisted carriage and erase its predictive passenger list.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.ghost-carriage.goals.ghost-carriage-extract.text",
+      "kind": "text",
+      "source": "Carry the tagged index out through a live extraction route.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.ghost-carriage.goals.ghost-carriage-package.text",
+      "kind": "text",
+      "source": "Secure the passenger index before Kestrel can move it.",
+      "context": "authored-content"
+    },
+    {
       "id": "content.missions.ghost-carriage.name",
       "kind": "text",
       "source": "GHOST CARRIAGE",
@@ -5041,6 +5167,30 @@
       "id": "content.missions.glass-ledger.brief",
       "kind": "text",
       "source": "Steal Kestrel's payroll ledger without burning the source.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.glass-ledger.goals.glass-ledger-arrive.text",
+      "kind": "text",
+      "source": "Reach Kestrel Lab without exposing Mara's source.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.glass-ledger.goals.glass-ledger-briefing.text",
+      "kind": "text",
+      "source": "Meet Mara's terms and keep her payroll source protected.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.glass-ledger.goals.glass-ledger-extract.text",
+      "kind": "text",
+      "source": "Leave Kestrel with the copied ledger before the trace closes.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.glass-ledger.goals.glass-ledger-matrix.text",
+      "kind": "text",
+      "source": "Breach the payroll vault and copy the signed ledger.",
       "context": "authored-content"
     },
     {
@@ -5062,6 +5212,30 @@
       "context": "authored-content"
     },
     {
+      "id": "content.missions.knife-with-a-receipt.goals.knife-with-a-receipt-arrive.text",
+      "kind": "text",
+      "source": "Trace Finch's escrow trail through Cinder Steps.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.knife-with-a-receipt.goals.knife-with-a-receipt-briefing.text",
+      "kind": "text",
+      "source": "Find Morrow Finch before Kestrel or his harmed clients do.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.knife-with-a-receipt.goals.knife-with-a-receipt-combat.text",
+      "kind": "text",
+      "source": "Secure Finch and recover verifiable contract provenance.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.knife-with-a-receipt.goals.knife-with-a-receipt-extract.text",
+      "kind": "text",
+      "source": "Bring Finch and the contract provenance back to a safe route.",
+      "context": "authored-content"
+    },
+    {
       "id": "content.missions.knife-with-a-receipt.name",
       "kind": "text",
       "source": "A KNIFE WITH A RECEIPT",
@@ -5077,6 +5251,36 @@
       "id": "content.missions.mercy-protocol.brief",
       "kind": "text",
       "source": "Extract a whistleblower from the laboratory's east wing.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.mercy-protocol.goals.mercy-protocol-arrive.text",
+      "kind": "text",
+      "source": "Reach Kestrel Lab's east wing before the purge begins.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.mercy-protocol.goals.mercy-protocol-briefing.text",
+      "kind": "text",
+      "source": "Extract Anja Lo without treating her consent as cargo.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.mercy-protocol.goals.mercy-protocol-extract.text",
+      "kind": "text",
+      "source": "Escort Anja through a live extraction route.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.mercy-protocol.goals.mercy-protocol-package.text",
+      "kind": "text",
+      "source": "Find Anja Lo and confirm that she consents to move.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.mercy-protocol.goals.mercy-protocol-protect.text",
+      "kind": "text",
+      "source": "Keep Anja conscious while the patient records are purged.",
       "context": "authored-content"
     },
     {
@@ -5098,6 +5302,30 @@
       "context": "authored-content"
     },
     {
+      "id": "content.missions.no-such-passenger.goals.no-such-passenger-arrive.text",
+      "kind": "text",
+      "source": "Reach the sealed Azure platform and stop the carriage loop.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.no-such-passenger.goals.no-such-passenger-briefing.text",
+      "kind": "text",
+      "source": "Stop Ghost Carriage and recover its erased passengers.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.no-such-passenger.goals.no-such-passenger-extract.text",
+      "kind": "text",
+      "source": "Guide the freed passengers out before the loop rebuilds.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.no-such-passenger.goals.no-such-passenger-matrix.text",
+      "kind": "text",
+      "source": "Open the detention archive and restore a viable identity route.",
+      "context": "authored-content"
+    },
+    {
       "id": "content.missions.no-such-passenger.name",
       "kind": "text",
       "source": "NO SUCH PASSENGER",
@@ -5113,6 +5341,36 @@
       "id": "content.missions.sump-votes-at-midnight.brief",
       "kind": "text",
       "source": "Keep the Sump Gardens cooperative vote free from a manufactured panic.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.sump-votes-at-midnight.goals.sump-votes-at-midnight-arrive.text",
+      "kind": "text",
+      "source": "Reach the cooperative hall before the midnight vote.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.sump-votes-at-midnight.goals.sump-votes-at-midnight-briefing.text",
+      "kind": "text",
+      "source": "Keep the Sump cooperative vote free from manufactured panic.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.sump-votes-at-midnight.goals.sump-votes-at-midnight-combat.text",
+      "kind": "text",
+      "source": "Identify and contain the planted agitator's response.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.sump-votes-at-midnight.goals.sump-votes-at-midnight-extract.text",
+      "kind": "text",
+      "source": "Clear the district after the vote is safely settled.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.sump-votes-at-midnight.goals.sump-votes-at-midnight-protect.text",
+      "kind": "text",
+      "source": "Keep Edda and the assembled residents under crew protection.",
       "context": "authored-content"
     },
     {
@@ -5134,6 +5392,36 @@
       "context": "authored-content"
     },
     {
+      "id": "content.missions.the-last-good-order.goals.the-last-good-order-arrive.text",
+      "kind": "text",
+      "source": "Reach the Pale Quarter block before Senn's unit seals it.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.the-last-good-order.goals.the-last-good-order-briefing.text",
+      "kind": "text",
+      "source": "Stop Darrow Senn from clearing a LOW TIDE block.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.the-last-good-order.goals.the-last-good-order-combat.text",
+      "kind": "text",
+      "source": "Break or turn the eviction detail without losing residents.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.the-last-good-order.goals.the-last-good-order-extract.text",
+      "kind": "text",
+      "source": "Clear Greyspan with the broken eviction order in crew custody.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.the-last-good-order.goals.the-last-good-order-package.text",
+      "kind": "text",
+      "source": "Secure Field Order 71 and settle Rook's service record.",
+      "context": "authored-content"
+    },
+    {
       "id": "content.missions.the-last-good-order.name",
       "kind": "text",
       "source": "THE LAST GOOD ORDER",
@@ -5149,6 +5437,30 @@
       "id": "content.missions.the-things-we-repair.brief",
       "kind": "text",
       "source": "Reclaim Brine Ward's maintenance swarm before a storm reaches the lower terraces.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.the-things-we-repair.goals.the-things-we-repair-arrive.text",
+      "kind": "text",
+      "source": "Reach Relay Six before the storm overtakes the pumps.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.the-things-we-repair.goals.the-things-we-repair-briefing.text",
+      "kind": "text",
+      "source": "Reclaim the maintenance swarm before the lower terraces flood.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.the-things-we-repair.goals.the-things-we-repair-extract.text",
+      "kind": "text",
+      "source": "Carry the settled controller out through a live route.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.missions.the-things-we-repair.goals.the-things-we-repair-package.text",
+      "kind": "text",
+      "source": "Secure the swarm core and isolate its relationship sensors.",
       "context": "authored-content"
     },
     {
@@ -5356,6 +5668,30 @@
       "context": "authored-content"
     },
     {
+      "id": "content.run_families.acquisition-run.goal-texts.arrive.text",
+      "kind": "text",
+      "source": "Reach the recovery site and identify the protected asset.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_families.acquisition-run.goal-texts.extract.text",
+      "kind": "text",
+      "source": "Carry the asset through a valid extraction route.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_families.acquisition-run.goal-texts.opportunity.text",
+      "kind": "text",
+      "source": "Trace a deniable handoff for the recovered asset.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_families.acquisition-run.goal-texts.package.text",
+      "kind": "text",
+      "source": "Secure the asset and preserve its usable condition.",
+      "context": "authored-content"
+    },
+    {
       "id": "content.run_families.acquisition-run.name",
       "kind": "text",
       "source": "ACQUISITION",
@@ -5371,6 +5707,36 @@
       "id": "content.run_families.acquisition-run.optional_objective",
       "kind": "text",
       "source": "Trace a deniable handoff for the recovered asset.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_families.bodyguard-run.goal-texts.arrive.text",
+      "kind": "text",
+      "source": "Reach the principal before hostile attention closes in.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_families.bodyguard-run.goal-texts.combat.text",
+      "kind": "text",
+      "source": "Break the threat without losing control of the scene.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_families.bodyguard-run.goal-texts.extract.text",
+      "kind": "text",
+      "source": "Escort the principal through a live extraction route.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_families.bodyguard-run.goal-texts.opportunity.text",
+      "kind": "text",
+      "source": "Map a safer escape route before moving the principal.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_families.bodyguard-run.goal-texts.protect.text",
+      "kind": "text",
+      "source": "Keep the principal conscious and under crew protection.",
       "context": "authored-content"
     },
     {
@@ -5392,6 +5758,24 @@
       "context": "authored-content"
     },
     {
+      "id": "content.run_families.bounty-run.goal-texts.arrive.text",
+      "kind": "text",
+      "source": "Reach the target district and confirm the posted lead.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_families.bounty-run.goal-texts.combat.text",
+      "kind": "text",
+      "source": "Neutralize the named target and secure proof of the outcome.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_families.bounty-run.goal-texts.opportunity.text",
+      "kind": "text",
+      "source": "Recover evidence linking the target to the posted bounty.",
+      "context": "authored-content"
+    },
+    {
       "id": "content.run_families.bounty-run.name",
       "kind": "text",
       "source": "BOUNTY",
@@ -5407,6 +5791,30 @@
       "id": "content.run_families.bounty-run.optional_objective",
       "kind": "text",
       "source": "Recover proof tying the target to the posted bounty.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_families.courier-run.goal-texts.arrive.text",
+      "kind": "text",
+      "source": "Reach the pickup before the delivery window narrows.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_families.courier-run.goal-texts.extract.text",
+      "kind": "text",
+      "source": "Carry the package through a valid handoff route.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_families.courier-run.goal-texts.opportunity.text",
+      "kind": "text",
+      "source": "Scout a covert handoff that keeps the package trail quiet.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_families.courier-run.goal-texts.package.text",
+      "kind": "text",
+      "source": "Secure the package without exposing its chain of custody.",
       "context": "authored-content"
     },
     {
@@ -5428,6 +5836,30 @@
       "context": "authored-content"
     },
     {
+      "id": "content.run_families.enforcement-run.goal-texts.arrive.text",
+      "kind": "text",
+      "source": "Reach the pressure site before the opposition disperses.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_families.enforcement-run.goal-texts.combat.text",
+      "kind": "text",
+      "source": "Control the opposition and keep collateral contained.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_families.enforcement-run.goal-texts.opportunity.text",
+      "kind": "text",
+      "source": "Document the pressure campaign before leaving the district.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_families.enforcement-run.goal-texts.package.text",
+      "kind": "text",
+      "source": "Leave verifiable proof that the employer's terms were enforced.",
+      "context": "authored-content"
+    },
+    {
       "id": "content.run_families.enforcement-run.name",
       "kind": "text",
       "source": "ENFORCEMENT",
@@ -5446,6 +5878,36 @@
       "context": "authored-content"
     },
     {
+      "id": "content.run_families.extraction-run.goal-texts.arrive.text",
+      "kind": "text",
+      "source": "Reach the principal before security closes the district.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_families.extraction-run.goal-texts.extract.text",
+      "kind": "text",
+      "source": "Clear the district with the principal still in crew custody.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_families.extraction-run.goal-texts.opportunity.text",
+      "kind": "text",
+      "source": "Mark a safehouse corridor before moving the principal.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_families.extraction-run.goal-texts.package.text",
+      "kind": "text",
+      "source": "Make contact and confirm the principal is ready to move.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_families.extraction-run.goal-texts.protect.text",
+      "kind": "text",
+      "source": "Keep the principal alive and under crew protection.",
+      "context": "authored-content"
+    },
+    {
       "id": "content.run_families.extraction-run.name",
       "kind": "text",
       "source": "EXTRACTION",
@@ -5461,6 +5923,24 @@
       "id": "content.run_families.extraction-run.optional_objective",
       "kind": "text",
       "source": "Mark a safehouse corridor for the principal.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_families.matrix-run.goal-texts.arrive.text",
+      "kind": "text",
+      "source": "Reach a live terminal without losing the physical route.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_families.matrix-run.goal-texts.matrix.text",
+      "kind": "text",
+      "source": "Complete the assigned intrusion and leave the system stable.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.run_families.matrix-run.goal-texts.opportunity.text",
+      "kind": "text",
+      "source": "Map an offline exit before touching the live system.",
       "context": "authored-content"
     },
     {
@@ -8572,6 +9052,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.complete-the-remaining-route-objective.1594f8721b",
+      "kind": "text",
+      "source": "Complete the remaining route objective.",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.completed-campaign-invariant.c7cdc520de",
       "kind": "text",
       "source": "completed campaign invariant",
@@ -8587,6 +9073,12 @@
       "id": "source.completed-mission-stage-did-not-satisfy-its-callback.78a7075083",
       "kind": "text",
       "source": "completed mission stage did not satisfy its callback",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.completed-story-chain-did-not-settle-at-extraction.c0891fefef",
+      "kind": "text",
+      "source": "completed story chain did not settle at extraction",
       "context": "runtime-presentation"
     },
     {
@@ -8974,6 +9466,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.content-breadth-route-did-not-complete-its-matrix.a349f2465c",
+      "kind": "text",
+      "source": "content-breadth route did not complete its Matrix objective",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-route-did-not-complete-pre-extraction.c77a4ad3c3",
+      "kind": "text",
+      "source": "content-breadth route did not complete pre-extraction goals",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.content-breadth-run-template-coverage-is-incomplete.63dc0e1c8e",
       "kind": "text",
       "source": "content-breadth run-template coverage is incomplete",
@@ -9019,6 +9523,12 @@
       "id": "source.content-breadth-site-kit-metadata-is-invalid.74fc5554d8",
       "kind": "text",
       "source": "content-breadth site-kit metadata is invalid",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.content-breadth-site-route-did-not-settle-at.1083ca3854",
+      "kind": "text",
+      "source": "content-breadth site route did not settle at extraction",
       "context": "runtime-presentation"
     },
     {
@@ -10684,6 +11194,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.evacuated-sump-vote-contract-did-not-start.3f20e4c8c8",
+      "kind": "text",
+      "source": "evacuated Sump vote contract did not start",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.evacuated-sump-vote-fired-the-held-vote-cinematic.3df51b3881",
       "kind": "text",
       "source": "evacuated Sump vote fired the held-vote cinematic",
@@ -10753,6 +11269,12 @@
       "id": "source.extraction-is-cold-until-the-mission-objective-is.dfeab880b0",
       "kind": "text",
       "source": "Extraction is cold until the mission objective is secured.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.extraction-remains-blocked-until-every-required-goal-is.fa0f532a63",
+      "kind": "text",
+      "source": "Extraction remains blocked until every required goal is complete.",
       "context": "runtime-presentation"
     },
     {
@@ -11239,6 +11761,12 @@
       "id": "source.global-acquisition-rejection-setup-failed.434e6bd109",
       "kind": "text",
       "source": "global acquisition rejection setup failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.goal.1e89109d30",
+      "kind": "text",
+      "source": "GOAL",
       "context": "runtime-presentation"
     },
     {
@@ -11851,6 +12379,12 @@
       "id": "source.job-s-phase-d-items-d-d-d.d0f827c99f",
       "kind": "format",
       "source": "JOB: %s  PHASE %d  ITEMS %d/%d/%d/%d",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.job.c7b2783655",
+      "kind": "text",
+      "source": "JOB",
       "context": "runtime-presentation"
     },
     {
@@ -13690,6 +14224,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.ordered-story-extraction-fixture-failed.9fd0458fee",
+      "kind": "text",
+      "source": "ordered story extraction fixture failed",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.out-of-range-pistol-butt-input-did-not.a309fe3312",
       "kind": "text",
       "source": "out-of-range pistol-butt input did not animate harmlessly",
@@ -15046,6 +15586,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.return-to-the-terminal-for-settlement.f49eff4ea5",
+      "kind": "text",
+      "source": "Return to the terminal for settlement.",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.reveal.15e1f7d657",
       "kind": "text",
       "source": "REVEAL",
@@ -15232,12 +15778,6 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.run-s-req-02x-02x-optional-s.246800bd7c",
-      "kind": "format",
-      "source": "RUN: %s  REQ %02x/%02x  OPTIONAL %s",
-      "context": "runtime-presentation"
-    },
-    {
       "id": "source.run-template-has-no-playable-seed.09fe9c0d46",
       "kind": "text",
       "source": "run template has no playable seed",
@@ -15247,6 +15787,12 @@
       "id": "source.run-the-common-drill-with-1-combat-2.52d87f9322",
       "kind": "text",
       "source": "Run the common drill with 1 Combat, 2 Matrix, or 3 Magic.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.run.ddeaded8ad",
+      "kind": "text",
+      "source": "RUN",
       "context": "runtime-presentation"
     },
     {
@@ -15460,9 +16006,15 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.s-42s-s-r-d-d-d-req.f3ff393f15",
+      "id": "source.s-16s-6s-d-d.66f7fea1b9",
       "kind": "format",
-      "source": "%s %.42s // %s R%d D%d // REQ %02x/%02x // OPT %s",
+      "source": "%s %.16s %-6s %d/%d",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.s-7s.310777512b",
+      "kind": "format",
+      "source": "%s %-7s",
       "context": "runtime-presentation"
     },
     {
@@ -15925,6 +16477,12 @@
       "id": "source.s-s-p-d-d-d-c-d.f1ff31dc0f",
       "kind": "format",
       "source": "%s // %s P%d D%d C%d // %s",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.s-s-r-d-d-d-goals-d.3408172758",
+      "kind": "format",
+      "source": "%s // %s R%d D%d // GOALS %d SHOWN %d DONE %d FAILED",
       "context": "runtime-presentation"
     },
     {
@@ -16408,6 +16966,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.settle.1a070fdcde",
+      "kind": "text",
+      "source": "SETTLE",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.settled-enter-requests-the-next-seeded-offer.b07307d872",
       "kind": "text",
       "source": "SETTLED // ENTER REQUESTS THE NEXT SEEDED OFFER.",
@@ -16477,6 +17041,12 @@
       "id": "source.shows-readiness-for-turn-order-planning.58e591aefd",
       "kind": "text",
       "source": "Shows readiness for turn-order planning.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.side.8be230cbb0",
+      "kind": "text",
+      "source": "SIDE",
       "context": "runtime-presentation"
     },
     {
@@ -17071,6 +17641,12 @@
       "id": "source.story-76s.c69a70bf36",
       "kind": "format",
       "source": "Story: %.76s",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.story-extraction-bypassed-an-unresolved-predecessor.c840e8ef4f",
+      "kind": "text",
+      "source": "story extraction bypassed an unresolved predecessor",
       "context": "runtime-presentation"
     },
     {

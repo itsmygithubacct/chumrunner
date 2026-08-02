@@ -796,6 +796,19 @@ static bool fail_test(char *error, size_t error_size, const char *message)
     return false;
 }
 
+static int settle_completed_story_for_test(
+    game_state *game, chum_contract_outcome outcome)
+{
+    if (!game || game->story_contract.state != CHUM_CONTRACT_ACTIVE)
+        return -1;
+    game_contract_story_objective(
+        game,
+        game->story_contract.objective_mask &
+            ~((uint32_t)CHUM_OBJECTIVE_EXTRACT),
+        CHUM_OUTCOME_NONE);
+    return game_contract_complete_story(game, outcome);
+}
+
 static int minimum_int(int left, int right)
 {
     return left < right ? left : right;
@@ -3045,9 +3058,13 @@ static void secure_facility_objective(
         objectives |= CHUM_OBJECTIVE_COMBAT;
     if (game->story_contract.state == CHUM_CONTRACT_ACTIVE &&
         game_in_district(game, game->story_contract.target_area)) {
+        uint32_t story_objectives =
+            (objectives | CHUM_OBJECTIVE_COMBAT) &
+            game->story_contract.objective_mask;
+        game_contract_story_objective(
+            game, story_objectives, outcome);
         game->mission_phase = 4;
         game->extraction_ready = 1;
-        game_contract_story_objective(game, objectives, outcome);
     }
     if (game->generated_contract.state == CHUM_CONTRACT_ACTIVE &&
         game_in_district(game, game->generated_contract.target_area)) {
@@ -5950,7 +5967,7 @@ game_event game_begin_encounter(game_state *game)
     return GAME_EVENT_ENCOUNTER;
 }
 
-static void complete_mission(game_state *game)
+static bool complete_mission(game_state *game)
 {
     const chum_mission *mission = game_content_mission(game->mission_id);
     int completed_mission = game->mission_id;
@@ -5958,14 +5975,14 @@ static void complete_mission(game_state *game)
     int index;
     int reward;
     chum_contract_outcome outcome;
-    if (!mission || game->mission_phase < 4 || !game->extraction_ready) return;
-    remember_facility_alert(game);
-    remember_facility_route(game);
+    if (!mission || game->mission_phase < 4 || !game->extraction_ready)
+        return false;
     reward = mission->reward;
     if ((game->consequence_flags & (UINT32_C(1) << (unsigned int)game->mission_id)) != 0u)
         reward += 25;
-    if (game->story_contract.state != CHUM_CONTRACT_ACTIVE)
-        (void)game_contract_begin_story(game, game->mission_id);
+    if (game->story_contract.state != CHUM_CONTRACT_ACTIVE &&
+        !game_contract_begin_story(game, game->mission_id))
+        return false;
     game->story_contract.offered_reward = reward;
     recorded_choice =
         game_dialogue_recorded_choice(game, game->mission_id);
@@ -5983,10 +6000,13 @@ static void complete_mission(game_state *game)
             CHUM_OUTCOME_LOUD : CHUM_OUTCOME_QUIET;
     reward = game_contract_complete_story(game, outcome);
     if (reward < 0) {
-        reward = mission->reward;
-        game->credits += reward;
-        game->reputation += 2;
+        set_message(
+            game,
+            "Extraction remains blocked until every required goal is complete.");
+        return false;
     }
+    remember_facility_alert(game);
+    remember_facility_route(game);
     game->mission_flags |= UINT32_C(1) << (unsigned int)game->mission_id;
     if (completed_mission >= 0 &&
         completed_mission < CHUM_KEY_ITEM_COUNT)
@@ -6018,6 +6038,7 @@ static void complete_mission(game_state *game)
             (void)start_pending_finale_ending(
                 game, mission->cinematic_id);
     }
+    return true;
 }
 
 static const chum_area_link *area_link_at(
@@ -6094,6 +6115,20 @@ static void describe_blocked_area_link(
     }
 }
 
+static void record_generated_arrival(
+    game_state *game, int destination_district)
+{
+    chum_contract *contract;
+    if (!game) return;
+    contract = &game->generated_contract;
+    if (contract->state == CHUM_CONTRACT_ACTIVE &&
+        contract->target_area == destination_district &&
+        (contract->objective_mask & CHUM_OBJECTIVE_ARRIVE) != 0u &&
+        (contract->completed_mask & CHUM_OBJECTIVE_ARRIVE) == 0u)
+        (void)game_contract_record_objective(
+            game, CHUM_OBJECTIVE_ARRIVE, CHUM_OUTCOME_NONE);
+}
+
 static game_event transition_area_link(
     game_state *game, const chum_area_link *link, bool count_step)
 {
@@ -6134,13 +6169,15 @@ static game_event transition_area_link(
             (void)game_contract_resolve(
                 game, CHUM_CONTRACT_SUCCESS, outcome);
     }
-    if (district_crossing && game->extraction_ready)
-        complete_mission(game);
+    if (district_crossing && game->extraction_ready &&
+        !complete_mission(game))
+        return GAME_EVENT_CONFIRM;
     if (count_step) {
         game->steps++;
         game->walk_ticks = 12u;
     }
     game->area_id = link->destination_area;
+    record_generated_arrival(game, destination_district);
     game->map_mask |=
         UINT32_C(1) << (unsigned int)link->destination_area;
     discovered_contacts =
@@ -6297,8 +6334,8 @@ static game_event area_extraction_action(game_state *game)
 {
     if (!game) return GAME_EVENT_NONE;
     if (game->extraction_ready) {
-        complete_mission(game);
-        return GAME_EVENT_REWARD;
+        return complete_mission(game) ?
+               GAME_EVENT_REWARD : GAME_EVENT_CONFIRM;
     }
     if (game->generated_contract.state == CHUM_CONTRACT_ACTIVE &&
         game_in_district(
@@ -7276,6 +7313,7 @@ static game_event transit_service(game_state *game, int direction)
     }
     game->credits -= cost;
     game->area_id = destination_id;
+    record_generated_arrival(game, destination_id);
     game->player_x = destination->entry_x;
     game->player_y = destination->entry_y;
     snap_player_position(game);
@@ -14387,8 +14425,15 @@ bool game_genre_selftest(char *error, size_t error_size)
     game.map_mask =
         (UINT32_C(1) << CHUM_AREA_COUNT) - UINT32_C(1);
     game.consequence_flags = UINT32_C(1) << 4;
-    complete_mission(&game);
-    if (game.mission_stage != 5 ||
+    if (!game_contract_begin_story(&game, game.mission_id))
+        return fail_test(error, error_size,
+                         "evacuated Sump vote contract did not start");
+    game_contract_story_objective(
+        &game,
+        game.story_contract.objective_mask &
+            ~((uint32_t)CHUM_OBJECTIVE_EXTRACT),
+        CHUM_OUTCOME_NONE);
+    if (!complete_mission(&game) || game.mission_stage != 5 ||
         game.mission_id != -1 || game.mode != GAME_MODE_WORLD ||
         (game.cinematic_seen_mask &
          cinematic_bit(game_content_mission(4)->cinematic_id)) != 0u ||
@@ -14805,7 +14850,7 @@ bool game_economy_selftest(char *error, size_t error_size,
             !game_contract_begin_story(&game, 0))
             return fail_test(error, error_size,
                              "runner-share quote setup failed");
-        net = game_contract_complete_story(
+        net = settle_completed_story_for_test(
             &game, CHUM_OUTCOME_QUIET);
         gross = game.story_contract.settled_reward;
         if (gross != 154 ||
@@ -14826,7 +14871,7 @@ bool game_economy_selftest(char *error, size_t error_size,
         if (!game_contract_begin_story(&game, 0))
             return fail_test(error, error_size,
                              "reduced-roster payroll setup failed");
-        net = game_contract_complete_story(
+        net = settle_completed_story_for_test(
             &game, CHUM_OUTCOME_QUIET);
         gross = game.story_contract.settled_reward;
         if (net != gross - cipher_quote ||
@@ -14844,7 +14889,7 @@ bool game_economy_selftest(char *error, size_t error_size,
         game.crew[1].fee = 9999;
         game.crew[2].fee = 9999;
         if (!game_contract_begin_story(&game, 0) ||
-            game_contract_complete_story(
+            settle_completed_story_for_test(
                 &game, CHUM_OUTCOME_QUIET) != 0 ||
             game.credits != 0 ||
             game.crew[1].runner_state != CHUM_RUNNER_AVAILABLE ||
@@ -17166,6 +17211,7 @@ bool game_infiltration_selftest(char *error, size_t error_size)
     int objective_y;
     int hp_before;
     int ammo_before;
+    int credits_before;
     int low_security;
     int medium_security;
     int high_security;
@@ -17185,6 +17231,42 @@ bool game_infiltration_selftest(char *error, size_t error_size)
         return fail_test(
             error, error_size,
             "unnoticed facility route did not secure the objective");
+
+    if (!setup_site_kit_fixture(&game, 4, &move_x, &move_y))
+        return fail_test(
+            error, error_size,
+            "ordered story extraction fixture failed");
+    game.dialogue_flags |= UINT32_C(1) << 4;
+    record_dialogue_choice(&game, 4, 0);
+    game_contract_story_objective(
+        &game,
+        CHUM_OBJECTIVE_ARRIVE | CHUM_OBJECTIVE_PROTECT,
+        CHUM_OUTCOME_QUIET);
+    game.mission_phase = 4;
+    game.extraction_ready = 1;
+    credits_before = game.credits;
+    if (area_extraction_action(&game) != GAME_EVENT_CONFIRM ||
+        game.credits != credits_before || game.mission_stage != 4 ||
+        game.mission_id != 4 ||
+        game.story_contract.state != CHUM_CONTRACT_ACTIVE ||
+        game.story_contract.completed_mask !=
+            (CHUM_OBJECTIVE_ARRIVE | CHUM_OBJECTIVE_PROTECT) ||
+        game_story_goal_status(&game, 4, 2) != CHUM_GOAL_STARTED ||
+        game_story_goal_status(&game, 4, 3) != CHUM_GOAL_HIDDEN ||
+        game_story_goal_status(&game, 4, 4) != CHUM_GOAL_HIDDEN)
+        return fail_test(
+            error, error_size,
+            "story extraction bypassed an unresolved predecessor");
+    game_contract_story_objective(
+        &game, CHUM_OBJECTIVE_COMBAT, CHUM_OUTCOME_QUIET);
+    if (area_extraction_action(&game) != GAME_EVENT_REWARD ||
+        game.mission_stage != 5 || game.mission_id != -1 ||
+        game.story_contract.state != CHUM_CONTRACT_SETTLED ||
+        (game.mission_flags & (UINT32_C(1) << 4)) == 0u ||
+        game_story_goal_status(&game, 4, 4) != CHUM_GOAL_SUCCESS)
+        return fail_test(
+            error, error_size,
+            "completed story chain did not settle at extraction");
 
     if (!setup_infiltration_fixture(&game, &move_x, &move_y))
         return fail_test(error, error_size, "negotiation fixture failed");
@@ -19940,12 +20022,14 @@ static bool replay_site_kit_route(
     int site_id, chum_site_route route,
     game_state *result, char *error, size_t error_size)
 {
+    const chum_mission *mission = game_content_mission(site_id);
     game_state game;
     game_state restored;
     uint8_t first[GAME_SAVE_BYTES];
     uint8_t second[GAME_SAVE_BYTES];
     chum_facility_route expected_route;
     uint32_t expected_context;
+    uint32_t pre_extraction;
     int move_x;
     int move_y;
     int objective_x;
@@ -19956,6 +20040,9 @@ static bool replay_site_kit_route(
         return fail_test(
             error, error_size,
             "content-breadth site-kit fixture failed");
+    game.dialogue_flags |=
+        UINT32_C(1) << (unsigned int)site_id;
+    record_dialogue_choice(&game, site_id, 0);
     switch (route) {
     case CHUM_SITE_ROUTE_QUIET:
         expected_route = CHUM_FACILITY_UNNOTICED;
@@ -20003,7 +20090,6 @@ static bool replay_site_kit_route(
         break;
     case CHUM_SITE_ROUTE_MATRIX:
     {
-        const chum_mission *mission = game_content_mission(site_id);
         const chum_matrix_system *system =
             mission ? game_content_matrix_system(
                 mission->matrix_system_id) : NULL;
@@ -20075,6 +20161,23 @@ static bool replay_site_kit_route(
          ++cinematic_guard)
         (void)game_cinematic_advance(&game);
     if (game.mode != GAME_MODE_WORLD ||
+        ((game.story_contract.objective_mask &
+          CHUM_OBJECTIVE_MATRIX) != 0u &&
+         (game.story_contract.completed_mask &
+          CHUM_OBJECTIVE_MATRIX) == 0u &&
+         (!find_world_tile(
+              &game, 'T', &game.player_x, &game.player_y) ||
+          game_enter_matrix(&game) != GAME_EVENT_MATRIX ||
+          !complete_matrix_objective_script(&game))))
+        return fail_test(
+            error, error_size,
+            "content-breadth route did not complete its Matrix objective");
+    for (cinematic_guard = 0;
+         game.mode == GAME_MODE_CINEMATIC &&
+         cinematic_guard < CHUM_CINEMATIC_CAPTION_LINES + 2;
+         ++cinematic_guard)
+        (void)game_cinematic_advance(&game);
+    if (game.mode != GAME_MODE_WORLD ||
         game.facility_route != expected_route ||
         (game.consequence_flags & expected_context) == 0u ||
         !game.facility_objective_secured ||
@@ -20090,6 +20193,18 @@ static bool replay_site_kit_route(
                 game.mission_phase, game.extraction_ready);
         return false;
     }
+    pre_extraction = game.story_contract.objective_mask &
+        ~((uint32_t)CHUM_OBJECTIVE_EXTRACT);
+    if (!mission || mission->goal_count < 2u ||
+        game.story_contract.state != CHUM_CONTRACT_ACTIVE ||
+        (game.story_contract.completed_mask & pre_extraction) !=
+            pre_extraction ||
+        game_story_goal_status(
+            &game, site_id, (int)mission->goal_count - 1) !=
+            CHUM_GOAL_STARTED)
+        return fail_test(
+            error, error_size,
+            "content-breadth route did not complete pre-extraction goals");
     if (!game_validate(&game, error, error_size))
         return false;
     if (game_save_encode(&game, first) != GAME_SAVE_BYTES ||
@@ -20103,6 +20218,19 @@ static bool replay_site_kit_route(
         return fail_test(
             error, error_size,
             "content-breadth site route roundtrip is not canonical");
+    if (area_extraction_action(&restored) != GAME_EVENT_REWARD ||
+        restored.mission_stage != site_id + 1 ||
+        restored.mission_id != -1 ||
+        restored.story_contract.state != CHUM_CONTRACT_SETTLED ||
+        (restored.mission_flags &
+         (UINT32_C(1) << (unsigned int)site_id)) == 0u ||
+        game_story_goal_status(
+            &restored, site_id, (int)mission->goal_count - 1) !=
+            CHUM_GOAL_SUCCESS ||
+        !game_validate(&restored, error, error_size))
+        return fail_test(
+            error, error_size,
+            "content-breadth site route did not settle at extraction");
     if (result) *result = restored;
     return true;
 }
@@ -22305,7 +22433,7 @@ bool game_dialogue_selftest(char *error, size_t error_size)
         published.crew[0].loyalty != loyalty_before[0] + 3 ||
         (published.consequence_flags &
          (UINT32_C(1) << (unsigned int)dialogue_id)) != 0u ||
-        game_contract_complete_story(
+        settle_completed_story_for_test(
             &published, publish->outcome) < 0 ||
         published.story_contract.state != CHUM_CONTRACT_SETTLED ||
         published.story_contract.outcome != CHUM_OUTCOME_ALTERNATE)
@@ -22326,7 +22454,7 @@ bool game_dialogue_selftest(char *error, size_t error_size)
         broken.crew[0].loyalty != loyalty_before[0] + 1 ||
         (broken.consequence_flags &
          (UINT32_C(1) << (unsigned int)dialogue_id)) == 0u ||
-        game_contract_complete_story(
+        settle_completed_story_for_test(
             &broken, break_order->outcome) < 0 ||
         broken.story_contract.outcome != CHUM_OUTCOME_LOUD)
         return fail_test(error, error_size,
@@ -22409,7 +22537,7 @@ bool game_dialogue_selftest(char *error, size_t error_size)
          (UINT32_C(1) << (unsigned int)order_id)) == 0u ||
         (callback.consequence_flags &
          (UINT32_C(1) << (unsigned int)dialogue_id)) != 0u ||
-        game_contract_complete_story(
+        settle_completed_story_for_test(
             &callback, leverage->outcome) < 0 ||
         callback.story_contract.outcome != CHUM_OUTCOME_QUIET)
         return fail_test(

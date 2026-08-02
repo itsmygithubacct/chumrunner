@@ -210,6 +210,7 @@ bool game_content_validate(char *error, size_t error_size)
     size_t area_link_count = 0u;
     size_t area_action_count = 0u;
     size_t contract_opportunity_count = 0u;
+    size_t mission_goal_count = 0u;
     uint32_t area_action_verb_mask = 0u;
     uint32_t program_role_mask = 0u;
     uint32_t ice_family_mask = 0u;
@@ -532,6 +533,7 @@ bool game_content_validate(char *error, size_t error_size)
     }
     for (index = 0; index < CHUM_RUN_FAMILY_COUNT; ++index) {
         const chum_run_family *family = game_content_run_family(index);
+        int trigger;
         uint32_t valid_objectives =
             CHUM_OBJECTIVE_ARRIVE | CHUM_OBJECTIVE_COMBAT |
             CHUM_OBJECTIVE_MATRIX | CHUM_OBJECTIVE_PACKAGE |
@@ -548,6 +550,21 @@ bool game_content_validate(char *error, size_t error_size)
              family->optional_objective_mask) != 0u)
             return content_fail(error, error_size,
                                 "compiled run-family metadata invalid");
+        if (family->goal_texts[CHUM_GOAL_TRIGGER_BRIEFING] != NULL)
+            return content_fail(error, error_size,
+                                "compiled run-family briefing goal invalid");
+        for (trigger = (int)CHUM_GOAL_TRIGGER_ARRIVE;
+             trigger < (int)CHUM_GOAL_TRIGGER_COUNT; ++trigger) {
+            uint32_t objective = game_goal_trigger_objective(
+                (chum_goal_trigger)trigger);
+            bool expected =
+                ((family->objective_mask |
+                  family->optional_objective_mask) & objective) != 0u;
+            if ((family->goal_texts[trigger] != NULL) != expected)
+                return content_fail(
+                    error, error_size,
+                    "compiled run-family goal coverage invalid");
+        }
     }
     {
         int family_counts[CHUM_RUN_FAMILY_COUNT] = {0};
@@ -938,6 +955,10 @@ bool game_content_validate(char *error, size_t error_size)
     }
     for (index = 0; index < CHUM_MISSION_COUNT; ++index) {
         const chum_mission *mission = game_content_mission(index);
+        const chum_run_family *family;
+        uint32_t goal_objectives = 0u;
+        uint32_t expected_goal_objectives;
+        size_t goal_index;
         if (!mission || !mission->id || !mission->name || !mission->brief ||
             !mission->objective || !mission->matrix_success ||
             mission->target_area < 0 ||
@@ -954,7 +975,62 @@ bool game_content_validate(char *error, size_t error_size)
             mission->deadline_hours < 1 || mission->deadline_hours > 96)
             return content_fail(error, error_size,
                                 "compiled mission metadata invalid");
+        family = game_content_run_family((int)mission->family);
+        expected_goal_objectives =
+            family->objective_mask | CHUM_OBJECTIVE_EXTRACT;
+        if (!mission->goals || mission->goal_count < 2u ||
+            mission->goal_count > CHUM_CONTRACT_GOAL_MAX)
+            return content_fail(error, error_size,
+                                "compiled mission goal count invalid");
+        for (goal_index = 0u; goal_index < mission->goal_count;
+             ++goal_index) {
+            const chum_mission_goal *goal = &mission->goals[goal_index];
+            uint32_t objective;
+            int earlier_mission;
+            size_t earlier_goal;
+            if (!goal->id || !goal->text ||
+                goal->trigger < CHUM_GOAL_TRIGGER_BRIEFING ||
+                goal->trigger >= CHUM_GOAL_TRIGGER_COUNT ||
+                (goal_index == 0u &&
+                 (goal->trigger != CHUM_GOAL_TRIGGER_BRIEFING ||
+                  goal->reveal_after != -1)) ||
+                (goal_index > 0u &&
+                 (goal->trigger == CHUM_GOAL_TRIGGER_BRIEFING ||
+                  goal->reveal_after != (int)goal_index - 1)))
+                return content_fail(error, error_size,
+                                    "compiled mission goal metadata invalid");
+            objective = game_goal_trigger_objective(goal->trigger);
+            if (goal_index > 0u &&
+                (objective == 0u ||
+                 (expected_goal_objectives & objective) == 0u ||
+                 (goal_objectives & objective) != 0u))
+                return content_fail(error, error_size,
+                                    "compiled mission goal trigger invalid");
+            goal_objectives |= objective;
+            for (earlier_mission = 0; earlier_mission <= index;
+                 ++earlier_mission) {
+                const chum_mission *other =
+                    game_content_mission(earlier_mission);
+                size_t limit = earlier_mission == index ?
+                    goal_index : other->goal_count;
+                for (earlier_goal = 0u; earlier_goal < limit;
+                     ++earlier_goal)
+                    if (strcmp(
+                            goal->id,
+                            other->goals[earlier_goal].id) == 0)
+                        return content_fail(
+                            error, error_size,
+                            "compiled mission goal ids are not unique");
+            }
+        }
+        if (goal_objectives != expected_goal_objectives)
+            return content_fail(error, error_size,
+                                "compiled mission goal coverage invalid");
+        mission_goal_count += mission->goal_count;
     }
+    if (mission_goal_count != CHUM_MISSION_GOAL_COUNT)
+        return content_fail(error, error_size,
+                            "compiled mission goal total invalid");
     for (index = 0; index < CHUM_AREA_COUNT; ++index) {
         const chum_area *area = game_content_area(index);
         if (!area || !area->id || !area->name || area->entry_x < 0 ||

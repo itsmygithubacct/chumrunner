@@ -9,13 +9,13 @@
       "en-US",
       "qps-ploc"
     ],
-    "entries": 3111,
+    "entries": 3207,
     "kinds": {
-      "text": 2839,
-      "format": 271,
+      "text": 2934,
+      "format": 272,
       "plural": 1
     },
-    "stable_authored_ids": 990,
+    "stable_authored_ids": 1070,
     "source_inputs": 7
   },
   "glyph_contract": {
@@ -66,7 +66,7 @@
     "captures": [
       {
         "id": "world-small",
-        "crc32": "6dd4a592"
+        "crc32": "6599ac43"
       },
       {
         "id": "dialogue-medium",

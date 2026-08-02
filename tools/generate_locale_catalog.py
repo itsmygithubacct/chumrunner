@@ -36,6 +36,7 @@ HUMAN_FIELDS = {
     "speaker",
     "story_beat",
     "summary",
+    "text",
     "title",
 }
 
@@ -115,6 +116,12 @@ def content_entries(
     value: Any, path: tuple[str, ...], field: str | None = None
 ) -> Iterable[dict[str, object]]:
     if isinstance(value, dict):
+        if field == "goal_texts":
+            for key, child in value.items():
+                yield from content_entries(
+                    child, path + ("goal-texts", key), "text"
+                )
+            return
         for key, child in value.items():
             if key in {"schema_version", "canvas", "display"}:
                 child_path = path if key == "display" else path + (key,)

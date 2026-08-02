@@ -1,0 +1,265 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-STORY-001",
+  "catalog_contract": {
+    "missions": 12,
+    "authored_goals": 52,
+    "run_families": 7,
+    "family_goal_texts": 28,
+    "generated_goal_views": 28,
+    "maximum_goals_per_contract": 7,
+    "stable_global_ids": true,
+    "authored_text_sha256": "776dd054b35e19e50f90167a07b26a095ff615d7efb7c4b05a3acc900602aeec",
+    "ordered_chain_sha256": "e6c25436ae1a311ef346f77ce16c933f3a697302ecd4c5983bcda286b979654e",
+    "family_views_sha256": "bcc69d6bb314f91eb269abf3365c6f3cd5cc54fbfd87ef9ed431f7cbb851c523"
+  },
+  "lifecycle_contract": {
+    "states": [
+      {"runtime": "hidden", "ui": "HIDDEN"},
+      {"runtime": "started", "ui": "ACTIVE"},
+      {"runtime": "success", "ui": "DONE"},
+      {"runtime": "failure", "ui": "FAILED"}
+    ],
+    "authored_order": "briefing-family-objectives-story-extraction",
+    "reveal_after": "exact-preceding-goal",
+    "briefing_update": "dialogue-contract-acceptance",
+    "arrival_recording": "activation-or-district-link-or-transit",
+    "durable_ordering": "arrival-before-dependent-extraction-last",
+    "out_of_order_projection": "hidden-until-predecessor-success",
+    "legacy_invalid_mask": "normalized-on-next-accepted-objective",
+    "partial_ordering": "order-valid-progress-only",
+    "story_route_milestones": "physical-route-plus-required-matrix",
+    "story_extraction": "required-before-settlement",
+    "skipped_optional": "failure",
+    "partial_unresolved": "failure",
+    "completed_goals_regress": false
+  },
+  "authored_chains": [
+    {
+      "mission": "glass-ledger",
+      "family": "matrix-run",
+      "goals": [
+        {"id": "glass-ledger-briefing", "trigger": "briefing", "reveal_after": null},
+        {"id": "glass-ledger-arrive", "trigger": "arrive", "reveal_after": "glass-ledger-briefing"},
+        {"id": "glass-ledger-matrix", "trigger": "matrix", "reveal_after": "glass-ledger-arrive"},
+        {"id": "glass-ledger-extract", "trigger": "extract", "reveal_after": "glass-ledger-matrix"}
+      ]
+    },
+    {
+      "mission": "ghost-carriage",
+      "family": "acquisition-run",
+      "goals": [
+        {"id": "ghost-carriage-briefing", "trigger": "briefing", "reveal_after": null},
+        {"id": "ghost-carriage-arrive", "trigger": "arrive", "reveal_after": "ghost-carriage-briefing"},
+        {"id": "ghost-carriage-package", "trigger": "package", "reveal_after": "ghost-carriage-arrive"},
+        {"id": "ghost-carriage-extract", "trigger": "extract", "reveal_after": "ghost-carriage-package"}
+      ]
+    },
+    {
+      "mission": "mercy-protocol",
+      "family": "extraction-run",
+      "goals": [
+        {"id": "mercy-protocol-briefing", "trigger": "briefing", "reveal_after": null},
+        {"id": "mercy-protocol-arrive", "trigger": "arrive", "reveal_after": "mercy-protocol-briefing"},
+        {"id": "mercy-protocol-package", "trigger": "package", "reveal_after": "mercy-protocol-arrive"},
+        {"id": "mercy-protocol-protect", "trigger": "protect", "reveal_after": "mercy-protocol-package"},
+        {"id": "mercy-protocol-extract", "trigger": "extract", "reveal_after": "mercy-protocol-protect"}
+      ]
+    },
+    {
+      "mission": "dead-letters-live-wires",
+      "family": "courier-run",
+      "goals": [
+        {"id": "dead-letters-live-wires-briefing", "trigger": "briefing", "reveal_after": null},
+        {"id": "dead-letters-live-wires-arrive", "trigger": "arrive", "reveal_after": "dead-letters-live-wires-briefing"},
+        {"id": "dead-letters-live-wires-package", "trigger": "package", "reveal_after": "dead-letters-live-wires-arrive"},
+        {"id": "dead-letters-live-wires-extract", "trigger": "extract", "reveal_after": "dead-letters-live-wires-package"}
+      ]
+    },
+    {
+      "mission": "sump-votes-at-midnight",
+      "family": "bodyguard-run",
+      "goals": [
+        {"id": "sump-votes-at-midnight-briefing", "trigger": "briefing", "reveal_after": null},
+        {"id": "sump-votes-at-midnight-arrive", "trigger": "arrive", "reveal_after": "sump-votes-at-midnight-briefing"},
+        {"id": "sump-votes-at-midnight-combat", "trigger": "combat", "reveal_after": "sump-votes-at-midnight-arrive"},
+        {"id": "sump-votes-at-midnight-protect", "trigger": "protect", "reveal_after": "sump-votes-at-midnight-combat"},
+        {"id": "sump-votes-at-midnight-extract", "trigger": "extract", "reveal_after": "sump-votes-at-midnight-protect"}
+      ]
+    },
+    {
+      "mission": "knife-with-a-receipt",
+      "family": "bounty-run",
+      "goals": [
+        {"id": "knife-with-a-receipt-briefing", "trigger": "briefing", "reveal_after": null},
+        {"id": "knife-with-a-receipt-arrive", "trigger": "arrive", "reveal_after": "knife-with-a-receipt-briefing"},
+        {"id": "knife-with-a-receipt-combat", "trigger": "combat", "reveal_after": "knife-with-a-receipt-arrive"},
+        {"id": "knife-with-a-receipt-extract", "trigger": "extract", "reveal_after": "knife-with-a-receipt-combat"}
+      ]
+    },
+    {
+      "mission": "the-last-good-order",
+      "family": "enforcement-run",
+      "goals": [
+        {"id": "the-last-good-order-briefing", "trigger": "briefing", "reveal_after": null},
+        {"id": "the-last-good-order-arrive", "trigger": "arrive", "reveal_after": "the-last-good-order-briefing"},
+        {"id": "the-last-good-order-combat", "trigger": "combat", "reveal_after": "the-last-good-order-arrive"},
+        {"id": "the-last-good-order-package", "trigger": "package", "reveal_after": "the-last-good-order-combat"},
+        {"id": "the-last-good-order-extract", "trigger": "extract", "reveal_after": "the-last-good-order-package"}
+      ]
+    },
+    {
+      "mission": "no-such-passenger",
+      "family": "matrix-run",
+      "goals": [
+        {"id": "no-such-passenger-briefing", "trigger": "briefing", "reveal_after": null},
+        {"id": "no-such-passenger-arrive", "trigger": "arrive", "reveal_after": "no-such-passenger-briefing"},
+        {"id": "no-such-passenger-matrix", "trigger": "matrix", "reveal_after": "no-such-passenger-arrive"},
+        {"id": "no-such-passenger-extract", "trigger": "extract", "reveal_after": "no-such-passenger-matrix"}
+      ]
+    },
+    {
+      "mission": "the-things-we-repair",
+      "family": "acquisition-run",
+      "goals": [
+        {"id": "the-things-we-repair-briefing", "trigger": "briefing", "reveal_after": null},
+        {"id": "the-things-we-repair-arrive", "trigger": "arrive", "reveal_after": "the-things-we-repair-briefing"},
+        {"id": "the-things-we-repair-package", "trigger": "package", "reveal_after": "the-things-we-repair-arrive"},
+        {"id": "the-things-we-repair-extract", "trigger": "extract", "reveal_after": "the-things-we-repair-package"}
+      ]
+    },
+    {
+      "mission": "choir-of-locks",
+      "family": "acquisition-run",
+      "goals": [
+        {"id": "choir-of-locks-briefing", "trigger": "briefing", "reveal_after": null},
+        {"id": "choir-of-locks-arrive", "trigger": "arrive", "reveal_after": "choir-of-locks-briefing"},
+        {"id": "choir-of-locks-package", "trigger": "package", "reveal_after": "choir-of-locks-arrive"},
+        {"id": "choir-of-locks-extract", "trigger": "extract", "reveal_after": "choir-of-locks-package"}
+      ]
+    },
+    {
+      "mission": "all-our-names",
+      "family": "acquisition-run",
+      "goals": [
+        {"id": "all-our-names-briefing", "trigger": "briefing", "reveal_after": null},
+        {"id": "all-our-names-arrive", "trigger": "arrive", "reveal_after": "all-our-names-briefing"},
+        {"id": "all-our-names-package", "trigger": "package", "reveal_after": "all-our-names-arrive"},
+        {"id": "all-our-names-extract", "trigger": "extract", "reveal_after": "all-our-names-package"}
+      ]
+    },
+    {
+      "mission": "chumrunner",
+      "family": "extraction-run",
+      "goals": [
+        {"id": "chumrunner-briefing", "trigger": "briefing", "reveal_after": null},
+        {"id": "chumrunner-arrive", "trigger": "arrive", "reveal_after": "chumrunner-briefing"},
+        {"id": "chumrunner-package", "trigger": "package", "reveal_after": "chumrunner-arrive"},
+        {"id": "chumrunner-protect", "trigger": "protect", "reveal_after": "chumrunner-package"},
+        {"id": "chumrunner-extract", "trigger": "extract", "reveal_after": "chumrunner-protect"}
+      ]
+    }
+  ],
+  "family_views": [
+    {
+      "family": "bodyguard-run",
+      "goals": [
+        {"trigger": "arrive", "text": "Reach the principal before hostile attention closes in.", "optional": false},
+        {"trigger": "combat", "text": "Break the threat without losing control of the scene.", "optional": false},
+        {"trigger": "protect", "text": "Keep the principal conscious and under crew protection.", "optional": false},
+        {"trigger": "extract", "text": "Escort the principal through a live extraction route.", "optional": false},
+        {"trigger": "opportunity", "text": "Map a safer escape route before moving the principal.", "optional": true}
+      ]
+    },
+    {
+      "family": "bounty-run",
+      "goals": [
+        {"trigger": "arrive", "text": "Reach the target district and confirm the posted lead.", "optional": false},
+        {"trigger": "combat", "text": "Neutralize the named target and secure proof of the outcome.", "optional": false},
+        {"trigger": "opportunity", "text": "Recover evidence linking the target to the posted bounty.", "optional": true}
+      ]
+    },
+    {
+      "family": "courier-run",
+      "goals": [
+        {"trigger": "arrive", "text": "Reach the pickup before the delivery window narrows.", "optional": false},
+        {"trigger": "package", "text": "Secure the package without exposing its chain of custody.", "optional": false},
+        {"trigger": "extract", "text": "Carry the package through a valid handoff route.", "optional": false},
+        {"trigger": "opportunity", "text": "Scout a covert handoff that keeps the package trail quiet.", "optional": true}
+      ]
+    },
+    {
+      "family": "enforcement-run",
+      "goals": [
+        {"trigger": "arrive", "text": "Reach the pressure site before the opposition disperses.", "optional": false},
+        {"trigger": "combat", "text": "Control the opposition and keep collateral contained.", "optional": false},
+        {"trigger": "package", "text": "Leave verifiable proof that the employer's terms were enforced.", "optional": false},
+        {"trigger": "opportunity", "text": "Document the pressure campaign before leaving the district.", "optional": true}
+      ]
+    },
+    {
+      "family": "matrix-run",
+      "goals": [
+        {"trigger": "arrive", "text": "Reach a live terminal without losing the physical route.", "optional": false},
+        {"trigger": "matrix", "text": "Complete the assigned intrusion and leave the system stable.", "optional": false},
+        {"trigger": "opportunity", "text": "Map an offline exit before touching the live system.", "optional": true}
+      ]
+    },
+    {
+      "family": "acquisition-run",
+      "goals": [
+        {"trigger": "arrive", "text": "Reach the recovery site and identify the protected asset.", "optional": false},
+        {"trigger": "package", "text": "Secure the asset and preserve its usable condition.", "optional": false},
+        {"trigger": "extract", "text": "Carry the asset through a valid extraction route.", "optional": false},
+        {"trigger": "opportunity", "text": "Trace a deniable handoff for the recovered asset.", "optional": true}
+      ]
+    },
+    {
+      "family": "extraction-run",
+      "goals": [
+        {"trigger": "arrive", "text": "Reach the principal before security closes the district.", "optional": false},
+        {"trigger": "package", "text": "Make contact and confirm the principal is ready to move.", "optional": false},
+        {"trigger": "protect", "text": "Keep the principal alive and under crew protection.", "optional": false},
+        {"trigger": "extract", "text": "Clear the district with the principal still in crew custody.", "optional": false},
+        {"trigger": "opportunity", "text": "Mark a safehouse corridor before moving the principal.", "optional": true}
+      ]
+    }
+  ],
+  "persistence_contract": {
+    "save_version": 17,
+    "new_persistent_fields": 0,
+    "derived_from": [
+      "dialogue_flags",
+      "mission_flags",
+      "story_contract.completed_mask",
+      "generated_contract.completed_mask"
+    ],
+    "parallel_goal_state": false,
+    "canonical_roundtrips": 21
+  },
+  "presentation_contract": {
+    "terminal_hidden_text": "omitted",
+    "terminal_status_labels": ["HIDDEN", "ACTIVE", "DONE", "FAILED"],
+    "color_independent_status": true,
+    "terminal_goal_text": "full-wrapped",
+    "world_hud": "live-world-and-encounter-active-goal-text",
+    "world_hud_masks": "forbidden",
+    "resolved_prompt": "return-to-terminal-for-settlement"
+  },
+  "native_test": {
+    "function": "game_goal_lifecycle_selftest",
+    "command": "--goal-lifecycle-test",
+    "authored": 52,
+    "generated": 28,
+    "hidden": 33,
+    "started": 71,
+    "success": 73,
+    "failure": 10,
+    "dialogue": 12,
+    "roundtrips": 21,
+    "save_version": 17,
+    "hash": "ebf5cf93",
+    "process_replays": 2,
+    "expected_output": "PASS goal-lifecycle authored=52 generated=28 hidden=33 started=71 success=73 failure=10 dialogue=12 roundtrips=21 save=v17 hash=ebf5cf93\n"
+  }
+}

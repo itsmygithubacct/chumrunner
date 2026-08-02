@@ -552,6 +552,19 @@ field or migration was added. The exact authoring and callback contract is in
 `docs/story-context-dialogue.md`; run `make test-story-context` to audit the
 campaign inventory, native replay, and release wiring.
 
+Every authored job now carries a stable, progressively revealed goal chain.
+Briefing choices start the chain; arrival, combat, Matrix, package, protection,
+and extraction events advance the contract facts already written to the
+version-17 save, and every story chain now ends at extraction. The pocket
+terminal lists only revealed goals with explicit `ACTIVE`, `DONE`, or `FAILED`
+text and full wrapped instructions. The live world and encounter HUD shows the
+next instruction instead of an objective bitmask. Repeatable work uses the
+same ordered writer, rejecting premature extraction and normalizing legacy
+out-of-order completion masks, with explicit failure for skipped opportunities
+and unresolved partial runs. See `docs/story-goals.md`; run
+`make test-story-goals` for the compiler, dialogue, ordering, failure, UI, and
+canonical-save replay.
+
 On a fresh save, left/right selects a starter archetype and Enter advances the
 stat explanations. The common drill accepts `1` for Combat, `2` for Matrix,
 or `3` for Magic; a score of 15 passes that route and begins the opening scene.

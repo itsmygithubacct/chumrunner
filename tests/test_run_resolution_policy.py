@@ -72,6 +72,7 @@ class RunResolutionPolicyTests(unittest.TestCase):
         campaign: object | None = None,
         *,
         contracts_source: str | None = None,
+        render_source: str | None = None,
         main_source: str | None = None,
         package_source: str | None = None,
         provenance: object | None = None,
@@ -88,7 +89,11 @@ class RunResolutionPolicyTests(unittest.TestCase):
                 else contracts_source
             ),
             game_source=self.game_source,
-            render_source=self.render_source,
+            render_source=(
+                self.render_source
+                if render_source is None
+                else render_source
+            ),
             main_source=(
                 self.main_source
                 if main_source is None
@@ -162,6 +167,17 @@ class RunResolutionPolicyTests(unittest.TestCase):
             ValueError, "settlement evidence is missing"
         ):
             self.validate(contracts_source=changed)
+
+    def test_rejects_hex_mask_terminal_regression(self) -> None:
+        changed = self.render_source.replace(
+            '"%s %-7s"',
+            '"REQ %02x/%02x // OPT %s"',
+            1,
+        )
+        with self.assertRaisesRegex(
+            ValueError, "presentation evidence is missing"
+        ):
+            self.validate(render_source=changed)
 
     def test_rejects_replay_after_graphics_initialization(self) -> None:
         branch = (

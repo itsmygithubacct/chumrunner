@@ -3602,6 +3602,12 @@ static void draw_compact_meter(
         (width - 2.0f) * ratio, 2.0f, color, 1.0f);
 }
 
+static void draw_workstation_wrapped(
+    sr_canvas *canvas, const ki_td_view *view,
+    float x, float y, const char *source,
+    size_t maximum_characters, int maximum_lines,
+    float line_step, uint32_t color);
+
 static void draw_bottom_message_bar(
     ki_td_soft_renderer *renderer, const ki_td_view *view,
     const game_state *game)
@@ -3632,6 +3638,78 @@ static void draw_bottom_message_bar(
         (controller_prompts(game) ? "PAD X CMD" : "KEY M MAP") :
         (controller_prompts(game) ? "PAD A ACT" : "KEY ENTER"),
         GAME_PROFILE.accent, 1);
+}
+
+static bool contract_needs_goal_hud(const chum_contract *contract)
+{
+    return contract &&
+           (contract->state == CHUM_CONTRACT_ACTIVE ||
+            contract->state == CHUM_CONTRACT_SUCCESS ||
+            contract->state == CHUM_CONTRACT_PARTIAL ||
+            contract->state == CHUM_CONTRACT_FAILURE ||
+            contract->state == CHUM_CONTRACT_EXPIRED);
+}
+
+static void draw_active_goal_bar(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    const game_state *game)
+{
+    const chum_contract *contract;
+    const chum_run_family *family;
+    const chum_run_template *template;
+    const chum_mission *mission = NULL;
+    const char *active_text = NULL;
+    const char *name;
+    const char *kind;
+    const char *state;
+    sr_canvas *canvas;
+    char header[64];
+    int goal_count;
+    int completed = 0;
+    int goal_index;
+    bool story;
+    if (!renderer || !view || !game) return;
+    story = contract_needs_goal_hud(&game->story_contract);
+    contract = story ? &game->story_contract : &game->generated_contract;
+    if (!story && !contract_needs_goal_hud(contract)) return;
+    family = game_content_run_family((int)contract->family);
+    template = game_contract_template(contract);
+    if (story) mission = game_content_mission(game->mission_id);
+    name = story && mission ? mission->name :
+        (template ? template->name : (family ? family->name : "UNKNOWN"));
+    goal_count = game_contract_goal_count(game, contract);
+    for (goal_index = 0; goal_index < goal_count; ++goal_index) {
+        chum_goal_view goal;
+        if (!game_contract_goal_view(
+                game, contract, goal_index, &goal))
+            continue;
+        if (goal.status == CHUM_GOAL_SUCCESS)
+            completed++;
+        else if (!active_text && goal.status == CHUM_GOAL_STARTED)
+            active_text = goal.text;
+    }
+    if (contract->state != CHUM_CONTRACT_ACTIVE)
+        active_text = "Return to the terminal for settlement.";
+    else if (!active_text)
+        active_text = "Complete the remaining route objective.";
+    kind = story ? "JOB" : "RUN";
+    state = contract->state == CHUM_CONTRACT_ACTIVE ? "ACTIVE" : "SETTLE";
+    (void)snprintf(
+        header, sizeof header, "%s %.16s %-6s %d/%d",
+        kind, name, state, completed, goal_count);
+    canvas = ki_td_soft_canvas(renderer);
+    ki_td_soft_fill_rect(
+        renderer, view, 0.0f, 187.0f, 256.0f, 37.0f,
+        UINT32_C(0x071015), 0.96f);
+    ki_td_soft_fill_rect(
+        renderer, view, 0.0f, 187.0f, 256.0f, 1.0f,
+        GAME_PROFILE.accent, 1.0f);
+    text_at(
+        canvas, view, 4.0f, 190.0f,
+        header, GAME_PROFILE.accent, 1);
+    draw_workstation_wrapped(
+        canvas, view, 4.0f, 200.0f, active_text,
+        60u, 2, 9.0f, GAME_PROFILE.text);
 }
 
 static void draw_world_party_rail(
@@ -3738,6 +3816,7 @@ static void draw_world_party_rail(
             canvas, view, 260.0f, 213.0f,
             footer, GAME_PROFILE.accent, 1);
     }
+    draw_active_goal_bar(renderer, view, game);
     draw_bottom_message_bar(renderer, view, game);
 }
 
@@ -8712,6 +8791,7 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
     char record_detail[176];
     char controls[96];
     char secondary[96];
+    bool active_goal_rows = false;
     int index;
     int row = 0;
     (void)game_l10n_snprintf_id(
@@ -8761,6 +8841,21 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
                                      GAME_PROFILE.text, 1);
             row++;
             if (selected) {
+                int goal_count = game_contract_goal_count(game, contract);
+                int visible_goals = 0;
+                int completed_goals = 0;
+                int failed_goals = 0;
+                int goal_index;
+                for (goal_index = 0; goal_index < goal_count; ++goal_index) {
+                    chum_goal_view goal;
+                    if (!game_contract_goal_view(
+                            game, contract, goal_index, &goal) ||
+                        goal.status == CHUM_GOAL_HIDDEN)
+                        continue;
+                    visible_goals++;
+                    completed_goals += goal.status == CHUM_GOAL_SUCCESS;
+                    failed_goals += goal.status == CHUM_GOAL_FAILURE;
+                }
                 if (contract->state == CHUM_CONTRACT_EMPTY)
                     (void)snprintf(
                         detail, sizeof detail,
@@ -8775,23 +8870,46 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
                 else
                     (void)snprintf(
                         detail, sizeof detail,
-                        "%s %.42s // %s R%d D%d // REQ %02x/%02x // OPT %s",
+                        "%s // %s R%d D%d // GOALS %d SHOWN %d DONE %d FAILED",
                         template ?
                             game_run_approach_name(template->approach) :
                             "AUTHORED",
-                        template ? template->objective :
-                            (family ? family->objective : "UNKNOWN"),
                         game_content_area(contract->target_area) ?
                         game_content_area(contract->target_area)->name : "--",
                         contract->risk, contract->deadline,
-                        (unsigned int)(
-                            contract->completed_mask &
-                            contract->objective_mask),
-                        (unsigned int)contract->objective_mask,
-                        game_contract_optional_mask(contract) == 0u ?
-                            "--" :
-                            (game_contract_optional_complete(contract) ?
-                             "DONE" : "OPEN"));
+                        visible_goals, completed_goals, failed_goals);
+            }
+        }
+        {
+            const chum_contract *selected_contract =
+                contracts[game->terminal_cursor == 1 ? 1 : 0];
+            int goal_count = game_contract_goal_count(
+                game, selected_contract);
+            int visible_row = 0;
+            int goal_index;
+            for (goal_index = 0; goal_index < goal_count; ++goal_index) {
+                chum_goal_view goal;
+                uint32_t color;
+                float row_y;
+                if (!game_contract_goal_view(
+                        game, selected_contract, goal_index, &goal) ||
+                    goal.status == CHUM_GOAL_HIDDEN)
+                    continue;
+                row_y = 64.0f + (float)visible_row * 25.0f;
+                color = goal.status == CHUM_GOAL_SUCCESS ?
+                    GAME_PROFILE.player :
+                    (goal.status == CHUM_GOAL_FAILURE ?
+                     GAME_PROFILE.wall : accent);
+                (void)snprintf(
+                    line, sizeof line, "%s %-7s",
+                    goal.optional ? "SIDE" : "GOAL",
+                    game_goal_status_name(goal.status));
+                text_at(canvas, view, 87.0f, row_y, line, color, 1);
+                draw_workstation_wrapped(
+                    canvas, view, 87.0f, row_y + 8.0f,
+                    goal.text, 56u, 2, 8.0f, color);
+                active_goal_rows = true;
+                visible_row++;
             }
         }
     } else if (game->terminal_section == CHUM_TERMINAL_COMPLETED) {
@@ -9070,18 +9188,20 @@ static void draw_terminal(ki_td_soft_renderer *renderer,
                     deck ? deck->storage : 0);
         }
     }
-    (void)game_l10n_plural(
-        record_label, sizeof record_label, "ui.terminal.record-count",
-        terminal_record_count(game), "%d RECORD", "%d RECORDS");
-    (void)snprintf(
-        record_detail, sizeof record_detail, "%s // %.140s",
-        record_label, detail);
-    draw_workstation_wrapped(
-        canvas, view, 9.0f, 164.0f, record_detail,
-        50u, 2, 11.0f, GAME_PROFILE.player);
+    if (!active_goal_rows) {
+        (void)game_l10n_plural(
+            record_label, sizeof record_label, "ui.terminal.record-count",
+            terminal_record_count(game), "%d RECORD", "%d RECORDS");
+        (void)snprintf(
+            record_detail, sizeof record_detail, "%s // %.140s",
+            record_label, detail);
+        draw_workstation_wrapped(
+            canvas, view, 9.0f, 164.0f, record_detail,
+            50u, 2, 11.0f, GAME_PROFILE.player);
+    }
     (void)snprintf(line, sizeof line, "%.70s", game->message);
     draw_workstation_wrapped(
-        canvas, view, 9.0f, 190.0f, line,
+        canvas, view, 9.0f, active_goal_rows ? 194.0f : 190.0f, line,
         50u, 2, 11.0f, GAME_PROFILE.wall);
     if (controller_prompts(game)) {
         (void)snprintf(
@@ -9269,32 +9389,14 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
     text_at(canvas, &ui_view, 22.0f, 183.0f, status,
             GAME_PROFILE.accent, 1);
     mission = game_content_mission(game->mission_id);
-    if (!mission &&
-        game->generated_contract.state == CHUM_CONTRACT_ACTIVE) {
-        const chum_contract *contract = &game->generated_contract;
-        const chum_run_family *family =
-            game_content_run_family((int)contract->family);
-        const chum_run_template *template =
-            game_contract_template(contract);
-        (void)snprintf(
-            mission_line, sizeof mission_line,
-            "RUN: %s  REQ %02x/%02x  OPTIONAL %s",
-            template ? template->name :
-            (family ? family->name : "UNKNOWN"),
-            (unsigned int)(
-                contract->completed_mask & contract->objective_mask),
-            (unsigned int)contract->objective_mask,
-            game_contract_optional_complete(contract) ? "DONE" : "OPEN");
-    } else {
-        (void)snprintf(mission_line, sizeof mission_line,
-                       "JOB: %s  PHASE %d  ITEMS %d/%d/%d/%d",
-                       mission ? mission->name :
-                       (game->mission_stage == CHUM_MISSION_COUNT ?
-                        "CAMPAIGN COMPLETE" : "FIND CONTACT"),
-                       game->mission_phase, active->inventory[0],
-                       active->inventory[1], active->inventory[2],
-                       active->inventory[3]);
-    }
+    (void)snprintf(mission_line, sizeof mission_line,
+                   "JOB: %s  PHASE %d  ITEMS %d/%d/%d/%d",
+                   mission ? mission->name :
+                   (game->mission_stage == CHUM_MISSION_COUNT ?
+                    "CAMPAIGN COMPLETE" : "FIND CONTACT"),
+                   game->mission_phase, active->inventory[0],
+                   active->inventory[1], active->inventory[2],
+                   active->inventory[3]);
     text_at(canvas, &ui_view, 22.0f, 195.0f, mission_line,
             GAME_PROFILE.player, 1);
     if (controller_prompts(game)) {

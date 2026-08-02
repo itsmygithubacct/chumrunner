@@ -28,9 +28,9 @@ CATALOG = {
     "generator": "tools/generate_locale_catalog.py",
     "compiler": "tools/compile_localization.py",
     "locales": ["en-US", "qps-ploc"],
-    "entries": 3111,
-    "kinds": {"text": 2839, "format": 271, "plural": 1},
-    "stable_authored_ids": 990,
+    "entries": 3207,
+    "kinds": {"text": 2934, "format": 272, "plural": 1},
+    "stable_authored_ids": 1070,
     "source_inputs": 7,
 }
 GLYPHS = {
@@ -57,7 +57,7 @@ REQUIRED_CONTROLS = [
     "ui.world.keyboard-controls",
 ]
 CAPTURES = [
-    {"id": "world-small", "crc32": "6dd4a592"},
+    {"id": "world-small", "crc32": "6599ac43"},
     {"id": "dialogue-medium", "crc32": "146fd6fa"},
     {"id": "terminal-large", "crc32": "23ed5c0e"},
     {"id": "glyph-repertoire", "crc32": "5a467744"},
@@ -85,7 +85,7 @@ NATIVE = {
     "dynamic_fallbacks": 359,
 }
 EXPECTED_OUTPUT = (
-    "PASS localization locale=qps-ploc entries=3111 formats=1 "
+    "PASS localization locale=qps-ploc entries=3207 formats=1 "
     "plural-branches=2 glyphs=95 modes=13 viewports=3 renders=39 "
     "required-draws=13 missing=0 clipped=0 unsupported=0 dynamic=359 "
     "hashes=6599ac43,146fd6fa,23ed5c0e,5a467744\n"

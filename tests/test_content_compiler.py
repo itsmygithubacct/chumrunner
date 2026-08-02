@@ -421,6 +421,31 @@ class CampaignCompilerTests(unittest.TestCase):
             campaign, "optional objectives are invalid"
         )
 
+    def test_rejects_missing_run_family_goal_text(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["run_families"][0]["goal_texts"].pop("protect")
+        self.rejected(campaign, "run family 0 goal_texts are invalid")
+
+    def test_rejects_mission_goal_trigger_drift(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["missions"][0]["goals"][1]["trigger"] = "matrix"
+        self.rejected(campaign, "mission 0 goal 1 trigger is invalid")
+
+    def test_rejects_broken_mission_goal_reveal_chain(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["missions"][0]["goals"][2]["reveal_after"] = None
+        self.rejected(
+            campaign,
+            "mission 0 goal 2 reveal_after must reference the preceding goal",
+        )
+
+    def test_rejects_duplicate_mission_goal_id(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["missions"][1]["goals"][0]["id"] = (
+            campaign["missions"][0]["goals"][0]["id"]
+        )
+        self.rejected(campaign, "duplicate content id")
+
     def test_rejects_incomplete_run_template_scale(self) -> None:
         campaign = copy.deepcopy(self.campaign)
         campaign["run_templates"].pop()

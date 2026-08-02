@@ -29,8 +29,8 @@ class ContentSchemaTests(unittest.TestCase):
             {
                 "campaign_records": 33,
                 "cinematic_records": 5,
-                "record_cases": 38,
-                "relation_cases": 52,
+                "record_cases": 39,
+                "relation_cases": 56,
             },
         )
 
@@ -38,7 +38,7 @@ class ContentSchemaTests(unittest.TestCase):
         identifiers = [
             case[0] for case in CONTENT_SCHEMA.RELATION_CASES
         ]
-        self.assertEqual(len(identifiers), 52)
+        self.assertEqual(len(identifiers), 56)
         self.assertEqual(len(identifiers), len(set(identifiers)))
 
     def test_cross_validation_rejects_unindexed_cinematic(self) -> None:

@@ -18,6 +18,8 @@ BATTLE_H = 7
 MATRIX_W = 7
 MATRIX_H = 5
 DISTRICT_COUNT = 8
+CONTRACT_GOAL_MAX = 7
+MISSION_GOAL_COUNT = 52
 WORLD_TILES = set("#.P~NcJTDE<>ISV")
 BATTLE_TILES = set(".#cdhot")
 MATRIX_TILES = set(".#SIOCDGXUE")
@@ -66,6 +68,7 @@ RECORD_SCHEMAS = {
             "id", "name", "objective", "optional_objective",
             "base_reward", "base_risk", "objectives",
             "optional_objectives", "quiet_outcome", "alternate_outcome",
+            "goal_texts",
         }),
         frozenset(),
     ),
@@ -87,7 +90,7 @@ RECORD_SCHEMAS = {
             "id", "name", "brief", "objective", "matrix_success",
             "target_area", "reward", "cinematic_id", "cinematic_trigger",
             "cinematic_requires_supportive", "family", "employer_contact",
-            "faction", "matrix_system", "risk", "deadline_hours",
+            "faction", "matrix_system", "risk", "deadline_hours", "goals",
         }),
         frozenset(),
     ),
@@ -240,6 +243,9 @@ DIALOGUE_CHOICE_OPTIONAL_FIELDS = frozenset({
     "hide_when_unavailable",
 })
 INTERLUDE_PAGE_FIELDS = frozenset({"speaker", "lines"})
+MISSION_GOAL_FIELDS = frozenset({
+    "id", "text", "trigger", "reveal_after",
+})
 
 
 def fail(message: str) -> None:
@@ -496,6 +502,15 @@ def validate(root: object) -> dict[str, object]:
                 set(optional_objectives) - optional_objective_names or
                 set(optional_objectives).intersection(objectives)):
             fail(f"run family {index} optional objectives are invalid")
+        goal_texts = family.get("goal_texts")
+        expected_goal_texts = set(objectives) | set(optional_objectives)
+        if (not isinstance(goal_texts, dict) or
+                set(goal_texts) != expected_goal_texts):
+            fail(f"run family {index} goal_texts are invalid")
+        for trigger, text in goal_texts.items():
+            check_text(
+                text, f"run family {index} {trigger} goal text", 72
+            )
         for key in ("quiet_outcome", "alternate_outcome"):
             if type(family.get(key)) is not bool:
                 fail(f"run family {index} {key} must be a boolean")
@@ -1227,6 +1242,7 @@ def validate(root: object) -> dict[str, object]:
         mission["id"]: index
         for index, mission in enumerate(missions)
     }
+    mission_goal_count = 0
     for index, mission in enumerate(missions):
         if not isinstance(mission, dict):
             fail(f"mission {index} must be an object")
@@ -1257,6 +1273,44 @@ def validate(root: object) -> dict[str, object]:
             )
         if mission.get("family") not in family_index:
             fail(f"mission {index} family is unknown")
+        family = run_families[family_index[mission["family"]]]
+        goals = mission.get("goals")
+        expected_triggers = ["briefing", *family["objectives"]]
+        if "extract" not in family["objectives"]:
+            expected_triggers.append("extract")
+        if (not isinstance(goals, list) or
+                len(goals) != len(expected_triggers) or
+                len(goals) > CONTRACT_GOAL_MAX):
+            fail(
+                f"mission {index} goals must cover its briefing, "
+                "objectives, and extraction"
+            )
+        previous_goal_id: str | None = None
+        for goal_index, (goal, expected_trigger) in enumerate(
+                zip(goals, expected_triggers, strict=True)):
+            goal = check_object_fields(
+                goal, f"mission {index} goal {goal_index}",
+                MISSION_GOAL_FIELDS,
+            )
+            goal_id = goal.get("id")
+            if (not isinstance(goal_id, str) or len(goal_id) > 48 or
+                    CONTENT_ID.fullmatch(goal_id) is None):
+                fail(f"mission {index} goal {goal_index} id is invalid")
+            if goal_id in ids:
+                fail(f"duplicate content id: {goal_id}")
+            ids.add(goal_id)
+            check_text(
+                goal.get("text"),
+                f"mission {index} goal {goal_index} text", 72,
+            )
+            if goal.get("trigger") != expected_trigger:
+                fail(f"mission {index} goal {goal_index} trigger is invalid")
+            if goal.get("reveal_after") != previous_goal_id:
+                fail(
+                    f"mission {index} goal {goal_index} reveal_after must reference the preceding goal"
+                )
+            previous_goal_id = goal_id
+            mission_goal_count += 1
         if mission.get("employer_contact") not in contact_index:
             fail(f"mission {index} employer_contact is unknown")
         if mission.get("faction") not in faction_index:
@@ -1286,6 +1340,8 @@ def validate(root: object) -> dict[str, object]:
         if not any(extraction_tiles.intersection(reachable(rows, terminal, doors_open=True))
                    for terminal in terminals):
             fail(f"mission {index} extraction route is unreachable")
+    if mission_goal_count != MISSION_GOAL_COUNT:
+        fail("missions must provide exactly 52 authored goals")
     site_routes = ["quiet", "loud", "technical", "magical", "matrix"]
     site_missions: set[int] = set()
     site_battlefields: set[int] = set()
@@ -2555,6 +2611,16 @@ def emit(root: dict[str, object]) -> str:
         "extract": "CHUM_OBJECTIVE_EXTRACT",
         "opportunity": "CHUM_OBJECTIVE_OPPORTUNITY",
     }
+    goal_trigger_ids = {
+        "briefing": "CHUM_GOAL_TRIGGER_BRIEFING",
+        "arrive": "CHUM_GOAL_TRIGGER_ARRIVE",
+        "combat": "CHUM_GOAL_TRIGGER_COMBAT",
+        "matrix": "CHUM_GOAL_TRIGGER_MATRIX",
+        "package": "CHUM_GOAL_TRIGGER_PACKAGE",
+        "protect": "CHUM_GOAL_TRIGGER_PROTECT",
+        "extract": "CHUM_GOAL_TRIGGER_EXTRACT",
+        "opportunity": "CHUM_GOAL_TRIGGER_OPPORTUNITY",
+    }
     lines.append(
         "static const chum_run_family "
         "CHUM_GENERATED_RUN_FAMILIES[CHUM_RUN_FAMILY_COUNT] = {"
@@ -2567,6 +2633,12 @@ def emit(root: dict[str, object]) -> str:
             objective_ids[value]
             for value in family["optional_objectives"]
         )
+        goal_texts = ["NULL"]
+        for trigger in (
+                "arrive", "combat", "matrix", "package",
+                "protect", "extract", "opportunity"):
+            text = family["goal_texts"].get(trigger)
+            goal_texts.append(c_string(text) if text is not None else "NULL")
         lines.append(
             f"    {{{c_string(family['id'])}, {c_string(family['name'])}, "
             f"{c_string(family['objective'])}, "
@@ -2575,7 +2647,8 @@ def emit(root: dict[str, object]) -> str:
             f"{family['base_risk']}, {objective_mask}, "
             f"{optional_objective_mask}, "
             f"{str(family['quiet_outcome']).lower()}, "
-            f"{str(family['alternate_outcome']).lower()}}},"
+            f"{str(family['alternate_outcome']).lower()}, "
+            f"{{{', '.join(goal_texts)}}}}},"
         )
     lines.extend(["};", ""])
     approach_ids = {
@@ -2725,6 +2798,25 @@ def emit(root: dict[str, object]) -> str:
             f"{c_string(key_item['summary'])}}},"
         )
     lines.extend(["};", ""])
+    for mission_id, mission in enumerate(root["missions"]):
+        goal_ids = {
+            goal["id"]: goal_index
+            for goal_index, goal in enumerate(mission["goals"])
+        }
+        lines.append(
+            "static const chum_mission_goal "
+            f"CHUM_GENERATED_MISSION_GOALS_{mission_id}[] = {{"
+        )
+        for goal in mission["goals"]:
+            reveal_after = (
+                goal_ids[goal["reveal_after"]]
+                if goal["reveal_after"] is not None else -1
+            )
+            lines.append(
+                f"    {{{c_string(goal['id'])}, {c_string(goal['text'])}, "
+                f"{goal_trigger_ids[goal['trigger']]}, {reveal_after}}},"
+            )
+        lines.extend(["};", ""])
     lines.append("static const chum_mission CHUM_GENERATED_MISSIONS[CHUM_MISSION_COUNT] = {")
     trigger_ids = {
         "completion": "CHUM_STORY_TRIGGER_COMPLETION",
@@ -2746,7 +2838,11 @@ def emit(root: dict[str, object]) -> str:
             f"{faction_index[mission['faction']]}, "
             f"{matrix_system_index[mission['matrix_system']]}, "
             f"{mission['risk']}, "
-            f"{mission['deadline_hours']}}},"
+            f"{mission['deadline_hours']}, "
+            f"CHUM_GENERATED_MISSION_GOALS_{mission_index[mission['id']]}, "
+            f"sizeof CHUM_GENERATED_MISSION_GOALS_{mission_index[mission['id']]} / "
+            f"sizeof CHUM_GENERATED_MISSION_GOALS_{mission_index[mission['id']]}[0]"
+            "},"
         )
     lines.extend(["};", ""])
     route_bits = {
