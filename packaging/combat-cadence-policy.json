@@ -18,7 +18,19 @@
     "pause_preserves_partial_window": true,
     "paused_ap_exhaustion_resumes": true,
     "battle_speed_is_presentation_only": true,
-    "shared_damage_model": true
+    "shared_damage_model": true,
+    "combat_linked_matrix_cycle_advances_physical_phase": true,
+    "matrix_operator_is_immobile_and_unavailable": true,
+    "matrix_companions_defend_the_host": true,
+    "matrix_tactical_pause_cannot_hold_host_phase": true,
+    "matrix_host_down_forces_dumpshock": true,
+    "matrix_spoof_suppresses_linked_hostiles": true,
+    "matrix_operator_target_is_dynamic": true,
+    "matrix_host_cover_is_local": true,
+    "matrix_operator_cannot_overwatch": true,
+    "matrix_dumpshock_event_propagates": true,
+    "matrix_host_trace_synchronizes": true,
+    "matrix_final_ap_objective_survives_physical_victory": true
   },
   "restore": {
     "cadence_ticks": "transient-reset-zero",
@@ -32,7 +44,15 @@
     "resume_checks": 1,
     "action_point_bridges": 2,
     "speed_profiles": 3,
-    "canonical_roundtrips": 1
+    "canonical_roundtrips": 1,
+    "matrix_host_phases": 1,
+    "matrix_pause_checks": 1,
+    "matrix_operator_checks": 1,
+    "overwatch_checks": 2,
+    "matrix_spoof_checks": 1,
+    "matrix_dumpshocks": 7,
+    "matrix_completion_checks": 2,
+    "matrix_roundtrips": 1
   },
   "acceptance": {
     "make_target": "test-combat-cadence",

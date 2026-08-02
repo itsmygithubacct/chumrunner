@@ -687,7 +687,7 @@ def validate(
         game_source, "static void matrix_spawn_ice("
     )
     turn_body = function_body(
-        game_source, "static void matrix_turn("
+        game_source, "static game_event matrix_turn("
     )
     require_tokens(
         spawn_body,

@@ -1791,6 +1791,14 @@ typedef struct chum_combat_cadence_report {
     int action_point_bridges;
     int speed_profiles;
     int canonical_roundtrips;
+    int matrix_host_phases;
+    int matrix_pause_checks;
+    int matrix_operator_checks;
+    int overwatch_checks;
+    int matrix_spoof_checks;
+    int matrix_dumpshocks;
+    int matrix_completion_checks;
+    int matrix_roundtrips;
 } chum_combat_cadence_report;
 
 typedef struct chum_encounter_awareness_report {

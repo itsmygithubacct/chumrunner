@@ -41,6 +41,18 @@ RULE_KEYS = {
     "paused_ap_exhaustion_resumes",
     "battle_speed_is_presentation_only",
     "shared_damage_model",
+    "combat_linked_matrix_cycle_advances_physical_phase",
+    "matrix_operator_is_immobile_and_unavailable",
+    "matrix_companions_defend_the_host",
+    "matrix_tactical_pause_cannot_hold_host_phase",
+    "matrix_host_down_forces_dumpshock",
+    "matrix_spoof_suppresses_linked_hostiles",
+    "matrix_operator_target_is_dynamic",
+    "matrix_host_cover_is_local",
+    "matrix_operator_cannot_overwatch",
+    "matrix_dumpshock_event_propagates",
+    "matrix_host_trace_synchronizes",
+    "matrix_final_ap_objective_survives_physical_victory",
 }
 RESTORE_KEYS = {
     "cadence_ticks",
@@ -55,6 +67,14 @@ REPLAY_KEYS = {
     "action_point_bridges",
     "speed_profiles",
     "canonical_roundtrips",
+    "matrix_host_phases",
+    "matrix_pause_checks",
+    "matrix_operator_checks",
+    "overwatch_checks",
+    "matrix_spoof_checks",
+    "matrix_dumpshocks",
+    "matrix_completion_checks",
+    "matrix_roundtrips",
 }
 ACCEPTANCE_KEYS = {
     "make_target",
@@ -79,6 +99,18 @@ EXPECTED_RULES = {
     "paused_ap_exhaustion_resumes": True,
     "battle_speed_is_presentation_only": True,
     "shared_damage_model": True,
+    "combat_linked_matrix_cycle_advances_physical_phase": True,
+    "matrix_operator_is_immobile_and_unavailable": True,
+    "matrix_companions_defend_the_host": True,
+    "matrix_tactical_pause_cannot_hold_host_phase": True,
+    "matrix_host_down_forces_dumpshock": True,
+    "matrix_spoof_suppresses_linked_hostiles": True,
+    "matrix_operator_target_is_dynamic": True,
+    "matrix_host_cover_is_local": True,
+    "matrix_operator_cannot_overwatch": True,
+    "matrix_dumpshock_event_propagates": True,
+    "matrix_host_trace_synchronizes": True,
+    "matrix_final_ap_objective_survives_physical_victory": True,
 }
 EXPECTED_RESTORE = {
     "cadence_ticks": "transient-reset-zero",
@@ -93,6 +125,14 @@ EXPECTED_REPLAY = {
     "action_point_bridges": 2,
     "speed_profiles": 3,
     "canonical_roundtrips": 1,
+    "matrix_host_phases": 1,
+    "matrix_pause_checks": 1,
+    "matrix_operator_checks": 1,
+    "overwatch_checks": 2,
+    "matrix_spoof_checks": 1,
+    "matrix_dumpshocks": 7,
+    "matrix_completion_checks": 2,
+    "matrix_roundtrips": 1,
 }
 EXPECTED_ACCEPTANCE = {
     "make_target": "test-combat-cadence",
@@ -104,7 +144,9 @@ EXPECTED_ACCEPTANCE = {
 EXPECTED_OUTPUT = (
     "PASS combat-cadence hz=30 phase-ticks=24 idle=1 "
     "deterministic=1 pauses=1 resumes=1 ap-bridge=2 "
-    "speeds=3 roundtrips=1\n"
+    "speeds=3 roundtrips=1 matrix-host=1 matrix-pause=1 "
+    "matrix-operator=1 overwatch=2 matrix-spoof=1 dumpshock=7 "
+    "matrix-completion=2 matrix-roundtrips=1\n"
 )
 SUPPORT_PATHS = (
     "docs/combat-cadence.md",
@@ -223,6 +265,7 @@ def validate(
             "uint32_t combat_cadence_ticks;",
             "int combat_paused;",
             "typedef struct chum_combat_cadence_report",
+            "int overwatch_checks;",
             "game_toggle_tactical_pause(",
             "game_combat_cadence_selftest(",
         ),
@@ -241,18 +284,34 @@ def validate(
         ),
         "live combat update",
     )
-    enemy_body = function_body(
-        game_source, "static void enemy_turn("
+    phase_body = function_body(
+        game_source, "static bool physical_combat_phase("
     )
     require_tokens(
-        enemy_body,
+        phase_body,
         (
             "game->combat_cadence_ticks = 0u;",
-            "companion_posture_phase(game);",
+            "companion_posture_phase(game, unavailable_crew, follow_leader);",
+            "physical_phase_crew_ready(",
+            "game, matrix_host_phase, phase_event",
+            "matrix_host_phase ?",
+            "game->matrix_operator : CHUM_ROLE_DECKER",
+            "int overwatch_unavailable = matrix_host_phase ?",
+            "unavailable_crew : -1;",
+            "game, index, target, overwatch_unavailable",
+            "target = matrix_target;",
             "game->action_points = CHUM_MAX_ACTION_POINTS;",
             "game->combat_round++;",
         ),
         "shared hostile and companion phase",
+    )
+    require_tokens(
+        function_body(game_source, "static void enemy_turn("),
+        (
+            "physical_combat_phase(",
+            "game->active_crew, game->active_crew, false, NULL",
+        ),
+        "ordinary physical phase bridge",
     )
     spend_body = function_body(
         game_source, "static void spend_action_points("
@@ -280,6 +339,121 @@ def validate(
         ),
         "tactical pause",
     )
+    companion_body = function_body(
+        game_source, "static void companion_posture_phase("
+    )
+    require_tokens(
+        companion_body,
+        (
+            "index == unavailable_crew",
+            "game, index, leader_index, profile",
+        ),
+        "Matrix operator companion exclusion",
+    )
+    require_tokens(
+        function_body(game_source, "static bool trigger_overwatch("),
+        (
+            "int unavailable_crew",
+            "index == unavailable_crew",
+        ),
+        "Matrix operator overwatch exclusion",
+    )
+    host_body = function_body(
+        game_source, "static game_event matrix_host_pressure("
+    )
+    require_tokens(
+        host_body,
+        (
+            "game->matrix_return_mode != GAME_MODE_ENCOUNTER",
+            "game->combat_paused = 0;",
+            "game->movement_held = 0;\n    game->cover = 0;",
+            "game, operator_id, operator_id, true, &phase_event",
+            "phase_event : GAME_EVENT_TRACE",
+            "matrix_update_trace_stage(game);",
+            "phase_mode == GAME_MODE_CINEMATIC",
+            "reset_matrix_session(game);",
+            "clear_encounter_offsets(game);",
+            "game->mode = GAME_MODE_MATRIX;",
+            '"HOST PHASE // %.80s"',
+        ),
+        "combat-linked Matrix host phase",
+    )
+    host_ready_body = function_body(
+        game_source, "static bool physical_phase_crew_ready("
+    )
+    require_tokens(
+        host_ready_body,
+        (
+            "matrix_host_phase",
+            "game->crew[game->matrix_operator]",
+            "game->mode = GAME_MODE_MATRIX;",
+            "game_matrix_disconnect(game, true);",
+        ),
+        "Matrix host dumpshock boundary",
+    )
+    require_tokens(
+        function_body(game_source, "static game_event matrix_turn("),
+        (
+            "host_event = matrix_host_pressure(game);",
+            "if (host_event != GAME_EVENT_NONE) return host_event;",
+            "return game_matrix_disconnect(game, true);",
+        ),
+        "Matrix AP-cycle physical bridge",
+    )
+    require_tokens(
+        function_body(game_source, "game_event game_matrix_action("),
+        (
+            "game->matrix_ap <= 0",
+            "game->matrix_return_mode == GAME_MODE_ENCOUNTER",
+            "host_event = matrix_host_pressure(game);",
+            "host_event != GAME_EVENT_CINEMATIC",
+            "return matrix_complete_objective(game);",
+        ),
+        "final-AP Matrix objective bridge",
+    )
+    require_tokens(
+        function_body(game_source, "static game_event matrix_complete_objective("),
+        (
+            "physical_cinematic = game->mode == GAME_MODE_CINEMATIC",
+            "game->trace >= 75",
+            "game->matrix_trace_consequence != 0",
+            "if (physical_cinematic)",
+            "reset_matrix_session(game);",
+            "if (traced) matrix_apply_physical_trace(game, false);",
+            "return GAME_EVENT_MATRIX_SUCCESS;",
+        ),
+        "physical-victory Matrix objective commit",
+    )
+    require_tokens(
+        function_body(
+            game_source,
+            "static game_event move_matrix(game_state *game, int dx, int dy)\n{",
+        ),
+        (
+            "cycle_event = matrix_turn(game);",
+            "return cycle_event;",
+        ),
+        "Matrix movement dumpshock propagation",
+    )
+    require_tokens(
+        function_body(game_source, "game_event game_matrix_load_program("),
+        (
+            "game_event cycle_event = matrix_turn(game);",
+            "return cycle_event;",
+        ),
+        "Matrix load dumpshock propagation",
+    )
+    require_tokens(
+        function_body(game_source, "game_event game_enter_matrix("),
+        (
+            "game->matrix_return_mode = game->mode;",
+            "game->combat_paused = 0;",
+            "game->movement_held = 0;",
+            "game->cover = 0;",
+            "operator->overwatch = 0;",
+        ),
+        "combat-linked Matrix entry",
+    )
     normalize_body = function_body(
         game_source, "static void normalize_save_boundary_transients("
     )
@@ -290,6 +464,17 @@ def validate(
             "game->combat_paused = 0;",
         ),
         "combat cadence save boundary",
+    )
+    require_tokens(
+        function_body(
+            game_source, "static bool setup_matrix_host_pressure_fixture("
+        ),
+        (
+            "CHUM_ARCHETYPE_GHOST_WIRE",
+            "game->matrix_operator != 0",
+            "game->cover != 0",
+        ),
+        "non-default Matrix operator fixture",
     )
     replay_body = function_body(
         game_source, "bool game_combat_cadence_selftest("
@@ -306,6 +491,27 @@ def validate(
             "memcmp(first_payload, second_payload, GAME_SAVE_BYTES)",
             "result.action_point_bridges != 2",
             "result.speed_profiles != 3",
+            "setup_matrix_host_pressure_fixture(&first)",
+            "CHUM_PROGRAM_SLEAZE",
+            "CHUM_PROGRAM_SPOOF",
+            "CHUM_PROGRAM_SIPHON",
+            "CHUM_PROGRAM_HUSH",
+            "move_matrix(",
+            "setup_matrix_host_completion_fixture(",
+            "GAME_EVENT_MATRIX_SUCCESS",
+            '"HOST PHASE //"',
+            '"Matrix operator fired physical overwatch while jacked in"',
+            '"ordinary active-runner overwatch did not fire"',
+            "enemy_turn(&second);",
+            '"final-AP host trace did not lock physical consequences"',
+            "result.matrix_host_phases != 1",
+            "result.matrix_pause_checks != 1",
+            "result.matrix_operator_checks != 1",
+            "result.overwatch_checks != 2",
+            "result.matrix_spoof_checks != 1",
+            "result.matrix_dumpshocks != 7",
+            "result.matrix_completion_checks != 2",
+            "result.matrix_roundtrips != 1",
         ),
         "native combat cadence replay",
     )
@@ -354,6 +560,8 @@ def validate(
             "draw_actor_vital_bar(",
             "game->combat_cadence_ticks /",
             "CHUM_COMBAT_CADENCE_TICKS",
+            "game->matrix_return_mode == GAME_MODE_ENCOUNTER",
+            '"HOST EXPOSED %.8s %d/%d TRACE %d%%"',
         ),
         "combat cadence presentation",
     )
@@ -377,6 +585,13 @@ def validate(
             "`packaging/combat-cadence-policy.json`",
             "`make test-combat-cadence`",
             "`./chumrunner --combat-cadence-test`",
+            "exhausted Matrix AP budget",
+            "`HOST EXPOSED`",
+            "actual-operator targeting",
+            "local physical cover",
+            "ordinary overwatch preservation",
+            "final-AP trace-stage synchronization",
+            "final-AP objective commitment",
         ),
         "combat cadence public documentation",
     )
@@ -389,6 +604,16 @@ def validate(
             "800 milliseconds",
             "Press `T`",
             "presentation only",
+            "Combat-linked Matrix pressure",
+            "HOST EXPOSED",
+            "HOST PHASE //",
+            "forced dumpshock",
+            "actual selected operator",
+            "only cover at its own physical cell",
+            "ordinary active-runner overwatch remains unchanged",
+            "all five program roles",
+            "final-AP hit that crosses the locked threshold",
+            "commits exactly once",
             "make test-combat-cadence",
             "./chumrunner --combat-cadence-test",
             "runs the replay directly from the",

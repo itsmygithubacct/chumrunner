@@ -807,8 +807,15 @@ comparisons plus safe and unsafe blast placements.
 
 `packaging/combat-cadence-policy.json` locks the 30 Hz fixed-step runtime,
 24-update live phase, tactical pause, both AP bridges, presentation-speed
-invariance, save-boundary reset, text labels, controller command, and release
-inventory. `make combat-cadence-policy` audits the contract;
+invariance, combat-linked Matrix host pressure, operator immobility, companion
+defense, actual-operator targeting, local physical cover, jacked-in overwatch
+exclusion with ordinary overwatch preservation, Spoof suppression,
+forced-dumpshock event propagation, final-AP trace-stage synchronization,
+final-AP objective commitment during physical victory, save-boundary reset,
+text labels, controller command, and
+release inventory. Each exhausted Matrix AP budget advances the shared physical
+phase; the Matrix rail labels the operator `HOST EXPOSED` with physical HP and
+trace. `make combat-cadence-policy` audits the contract;
 `make test-combat-cadence` and `./chumrunner --combat-cadence-test` replay it
 twice before graphics initialization, while `make test-package` repeats it
 from the packaged binary.

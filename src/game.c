@@ -3384,7 +3384,8 @@ static int most_vulnerable_living_crew(
     return best;
 }
 
-static bool trigger_overwatch(game_state *game, int enemy_index)
+static bool trigger_overwatch(
+    game_state *game, int enemy_index, int unavailable_crew)
 {
     chum_enemy *enemy = &game->enemies[enemy_index];
     int index;
@@ -3392,7 +3393,9 @@ static bool trigger_overwatch(game_state *game, int enemy_index)
         chum_crew_member *member = &game->crew[index];
         const chum_equipment *weapon =
             game_content_equipment(member->weapon_id);
-        if (!member_conscious(member) || member->overwatch <= 0) continue;
+        if (index == unavailable_crew ||
+            !member_conscious(member) || member->overwatch <= 0)
+            continue;
         if (!enemy_active(enemy)) return false;
         if (battle_distance(member->battle_x, member->battle_y,
                             enemy->x, enemy->y) <= member_weapon_range(member) &&
@@ -3418,7 +3421,9 @@ static bool trigger_overwatch(game_state *game, int enemy_index)
     return false;
 }
 
-static void move_enemy_toward(game_state *game, int enemy_index, int target)
+static void move_enemy_toward(
+    game_state *game, int enemy_index, int target,
+    int unavailable_crew)
 {
     int queue_x[CHUM_ENCOUNTER_COLUMNS * CHUM_ENCOUNTER_ROWS];
     int queue_y[CHUM_ENCOUNTER_COLUMNS * CHUM_ENCOUNTER_ROWS];
@@ -3506,11 +3511,12 @@ static void move_enemy_toward(game_state *game, int enemy_index, int target)
     }
     set_enemy_encounter_cell(
         game, enemy_index, goal_x, goal_y, true);
-    (void)trigger_overwatch(game, enemy_index);
+    (void)trigger_overwatch(game, enemy_index, unavailable_crew);
 }
 
 static bool move_enemy_to_adjacent_cover(
-    game_state *game, int enemy_index, int target)
+    game_state *game, int enemy_index, int target,
+    int unavailable_crew)
 {
     static const int directions[4][2] = {
         {1, 0}, {0, 1}, {0, -1}, {-1, 0}
@@ -3539,14 +3545,17 @@ static bool move_enemy_to_adjacent_cover(
             !battle_occupied(game, next_x, next_y, -1, enemy_index)) {
             set_enemy_encounter_cell(
                 game, enemy_index, next_x, next_y, true);
-            (void)trigger_overwatch(game, enemy_index);
+            (void)trigger_overwatch(
+                game, enemy_index, unavailable_crew);
             return true;
         }
     }
     return false;
 }
 
-static bool move_enemy_away(game_state *game, int enemy_index, int target)
+static bool move_enemy_away(
+    game_state *game, int enemy_index, int target,
+    int unavailable_crew)
 {
     static const int directions[4][2] = {
         {1, 0}, {0, 1}, {0, -1}, {-1, 0}
@@ -3577,7 +3586,7 @@ static bool move_enemy_away(game_state *game, int enemy_index, int target)
     if (best == current) return false;
     set_enemy_encounter_cell(
         game, enemy_index, best_x, best_y, true);
-    (void)trigger_overwatch(game, enemy_index);
+    (void)trigger_overwatch(game, enemy_index, unavailable_crew);
     return true;
 }
 
@@ -3808,7 +3817,7 @@ static bool runner_should_retreat(
 }
 
 static chum_runner_ai_action companion_ai_step(
-    game_state *game, int crew_index,
+    game_state *game, int crew_index, int leader_index,
     const chum_runner_ai_profile *profile,
     chum_runner_posture posture)
 {
@@ -3820,6 +3829,7 @@ static chum_runner_ai_action companion_ai_step(
     int pressure;
     if (!game || !profile || crew_index < 0 ||
         crew_index >= CHUM_CREW_COUNT ||
+        leader_index < 0 || leader_index >= CHUM_CREW_COUNT ||
         posture < CHUM_POSTURE_HOLD ||
         posture > CHUM_POSTURE_AGGRESSIVE)
         return CHUM_RUNNER_AI_NONE;
@@ -3861,7 +3871,7 @@ static chum_runner_ai_action companion_ai_step(
     }
     if (posture == CHUM_POSTURE_FOLLOW) {
         const chum_crew_member *leader =
-            &game->crew[game->active_crew];
+            &game->crew[leader_index];
         if (battle_distance(
                 member->battle_x, member->battle_y,
                 leader->battle_x, leader->battle_y) > 2 &&
@@ -3883,7 +3893,8 @@ static chum_runner_ai_action companion_ai_step(
     return CHUM_RUNNER_AI_NONE;
 }
 
-static void companion_posture_phase(game_state *game)
+static void companion_posture_phase(
+    game_state *game, int unavailable_crew, int leader_index)
 {
     int index;
     for (index = 0;
@@ -3891,11 +3902,12 @@ static void companion_posture_phase(game_state *game)
          ++index) {
         chum_crew_member *member = &game->crew[index];
         const chum_runner_ai_profile *profile;
-        if (index == game->active_crew || !member_conscious(member))
+        if (index == unavailable_crew || !member_conscious(member))
             continue;
         profile = crew_runner_ai_profile(game, index);
         (void)companion_ai_step(
-            game, index, profile, game->crew_posture[index]);
+            game, index, leader_index, profile,
+            game->crew_posture[index]);
     }
 }
 
@@ -4024,16 +4036,53 @@ static int panic_fire_damage(
     return raw_damage;
 }
 
-static void enemy_turn(game_state *game)
+static bool physical_phase_crew_ready(
+    game_state *game, bool matrix_host_phase,
+    game_event *phase_event)
+{
+    if (phase_event) *phase_event = GAME_EVENT_NONE;
+    if (!crew_alive(game)) {
+        if (matrix_host_phase) {
+            game->mode = GAME_MODE_MATRIX;
+            if (phase_event)
+                *phase_event = game_matrix_disconnect(game, true);
+            else
+                (void)game_matrix_disconnect(game, true);
+        } else {
+            restore_crew_after_failure(game);
+        }
+        return false;
+    }
+    if (matrix_host_phase &&
+        !member_conscious(&game->crew[game->matrix_operator])) {
+        game->mode = GAME_MODE_MATRIX;
+        if (phase_event)
+            *phase_event = game_matrix_disconnect(game, true);
+        else
+            (void)game_matrix_disconnect(game, true);
+        return false;
+    }
+    return true;
+}
+
+static bool physical_combat_phase(
+    game_state *game, int unavailable_crew,
+    int follow_leader, bool matrix_host_phase,
+    game_event *phase_event)
 {
     int index;
+    int matrix_target = matrix_host_phase ?
+        game->matrix_operator : CHUM_ROLE_DECKER;
+    int overwatch_unavailable = matrix_host_phase ?
+        unavailable_crew : -1;
     bool disabled = game->enemy_disabled_turns > 0;
+    if (phase_event) *phase_event = GAME_EVENT_NONE;
     game->combat_cadence_ticks = 0u;
     game->standard_aim_actor = -1;
     game->standard_aim_target = -1;
     if (disabled) game->enemy_disabled_turns--;
-    companion_posture_phase(game);
-    if (game->mode != GAME_MODE_ENCOUNTER) return;
+    companion_posture_phase(game, unavailable_crew, follow_leader);
+    if (game->mode != GAME_MODE_ENCOUNTER) return true;
     for (index = 0; index < game->enemy_count && game->mode == GAME_MODE_ENCOUNTER;
          ++index) {
         chum_enemy *enemy = &game->enemies[index];
@@ -4085,8 +4134,9 @@ static void enemy_turn(game_state *game)
             continue;
         if ((archetype->ai == CHUM_AI_HUNTER ||
              archetype->ai == CHUM_AI_MATRIX_LINKED) &&
-            member_conscious(&game->crew[CHUM_ROLE_DECKER]))
-            target = CHUM_ROLE_DECKER;
+            matrix_target >= 0 && matrix_target < CHUM_CREW_COUNT &&
+            member_conscious(&game->crew[matrix_target]))
+            target = matrix_target;
         distance = battle_distance(enemy->x, enemy->y,
                                    game->crew[target].battle_x,
                                    game->crew[target].battle_y);
@@ -4124,7 +4174,8 @@ static void enemy_turn(game_state *game)
                 if (enemy->morale == 0)
                     surrender_enemy(game, index);
                 else
-                    (void)move_enemy_away(game, index, target);
+                    (void)move_enemy_away(
+                        game, index, target, overwatch_unavailable);
             }
             continue;
         }
@@ -4134,18 +4185,21 @@ static void enemy_turn(game_state *game)
              (archetype->tactic == CHUM_ENEMY_GUARD ?
               enemy->hp * 3 <= enemy->max_hp :
               enemy->hp * 4 <= enemy->max_hp))) {
-            if (!move_enemy_away(game, index, target))
+            if (!move_enemy_away(
+                    game, index, target, overwatch_unavailable))
                 surrender_enemy(game, index);
             continue;
         }
         if ((archetype->ai == CHUM_AI_COVER ||
              archetype->tactic == CHUM_ENEMY_GUARD) &&
             !battle_cover_at(game, enemy->x, enemy->y) &&
-            move_enemy_to_adjacent_cover(game, index, target))
+            move_enemy_to_adjacent_cover(
+                game, index, target, overwatch_unavailable))
             continue;
         if (archetype->ai == CHUM_AI_BREACHER) {
             if (distance > 1) {
-                move_enemy_toward(game, index, target);
+                move_enemy_toward(
+                    game, index, target, overwatch_unavailable);
             } else {
                 int damage = archetype->damage + 1 +
                     (archetype->tactic == CHUM_ENEMY_PRESSURE ? 1 : 0);
@@ -4154,10 +4208,9 @@ static void enemy_turn(game_state *game)
                     archetype, enemy, damage);
                 damage_crew(game, index, target, damage);
             }
-            if (!crew_alive(game)) {
-                restore_crew_after_failure(game);
-                return;
-            }
+            if (!physical_phase_crew_ready(
+                    game, matrix_host_phase, phase_event))
+                return false;
             continue;
         }
         if ((archetype->ai == CHUM_AI_RANGED ||
@@ -4172,7 +4225,8 @@ static void enemy_turn(game_state *game)
                 game, enemy->x, enemy->y,
                 game->crew[target].battle_x,
                 game->crew[target].battle_y) &&
-            move_enemy_away(game, index, target))
+            move_enemy_away(
+                game, index, target, overwatch_unavailable))
             continue;
         if (distance <= archetype->range &&
             battle_los(game, enemy->x, enemy->y,
@@ -4189,7 +4243,7 @@ static void enemy_turn(game_state *game)
                 damage += 2;
             if (game->trace >= 80) damage += 2;
             if (archetype->ai == CHUM_AI_HUNTER &&
-                target == CHUM_ROLE_DECKER)
+                target == matrix_target)
                 damage += 3;
             if (archetype->ai == CHUM_AI_ADEPT)
                 damage += 1;
@@ -4232,14 +4286,14 @@ static void enemy_turn(game_state *game)
                 }
             }
         } else {
-            move_enemy_toward(game, index, target);
+            move_enemy_toward(
+                game, index, target, overwatch_unavailable);
         }
-        if (!crew_alive(game)) {
-            restore_crew_after_failure(game);
-            return;
-        }
+        if (!physical_phase_crew_ready(
+                game, matrix_host_phase, phase_event))
+            return false;
     }
-    if (game->mode != GAME_MODE_ENCOUNTER) return;
+    if (game->mode != GAME_MODE_ENCOUNTER) return true;
     game->action_points = CHUM_MAX_ACTION_POINTS;
     game->combat_round++;
     game->cover = 0;
@@ -4254,6 +4308,13 @@ static void enemy_turn(game_state *game)
             game->crew[index].status = CHUM_STATUS_CLEAR;
     if (disabled)
         set_message(game, "Cipher's spoof costs every hostile its action.");
+    return true;
+}
+
+static void enemy_turn(game_state *game)
+{
+    (void)physical_combat_phase(
+        game, game->active_crew, game->active_crew, false, NULL);
 }
 
 static void spend_action_points(game_state *game, int cost)
@@ -9920,20 +9981,26 @@ static void matrix_change_trace(game_state *game, int amount)
     matrix_update_trace_stage(game);
 }
 
-static void leave_matrix(game_state *game, const char *message)
+static void reset_matrix_session(game_state *game)
 {
-    if (game &&
-        (game->special_feedback.kind ==
-             CHUM_SPECIAL_FEEDBACK_MATRIX_TRAVEL ||
-         game->special_feedback.kind ==
-             CHUM_SPECIAL_FEEDBACK_MATRIX_ICE))
+    if (!game) return;
+    if (game->special_feedback.kind ==
+            CHUM_SPECIAL_FEEDBACK_MATRIX_TRAVEL ||
+        game->special_feedback.kind ==
+            CHUM_SPECIAL_FEEDBACK_MATRIX_ICE)
         clear_special_feedback(game);
-    game->mode = game->matrix_return_mode == GAME_MODE_ENCOUNTER ?
-                 GAME_MODE_ENCOUNTER : GAME_MODE_WORLD;
     game->matrix_ap = matrix_ap_max(game);
     game->matrix_blocked = 0;
     game->matrix_map_visible = 0;
     game->matrix_shield = 0;
+}
+
+static void leave_matrix(game_state *game, const char *message)
+{
+    if (!game) return;
+    reset_matrix_session(game);
+    game->mode = game->matrix_return_mode == GAME_MODE_ENCOUNTER ?
+                 GAME_MODE_ENCOUNTER : GAME_MODE_WORLD;
     set_message(game, message);
 }
 
@@ -10114,19 +10181,103 @@ static void matrix_spawn_ice(game_state *game)
         ice->blocking ? "route blocked" : "countermeasure active");
 }
 
-static void matrix_turn(game_state *game)
+static game_event matrix_host_pressure(game_state *game)
+{
+    char previous_message[sizeof game->message];
+    char phase_message[sizeof game->message];
+    game_event phase_event = GAME_EVENT_NONE;
+    game_mode phase_mode;
+    int previous_active;
+    int operator_id;
+    if (!game || game->mode != GAME_MODE_MATRIX)
+        return GAME_EVENT_NONE;
+    if (game->matrix_return_mode != GAME_MODE_ENCOUNTER)
+        return GAME_EVENT_NONE;
+    operator_id = game->matrix_operator;
+    if (operator_id < 0 || operator_id >= CHUM_CREW_COUNT)
+        return GAME_EVENT_NONE;
+    if (!member_conscious(&game->crew[operator_id]))
+        return game_matrix_disconnect(game, true);
+    previous_active = game->active_crew;
+    (void)snprintf(
+        previous_message, sizeof previous_message,
+        "%s", game->message);
+    game->combat_paused = 0;
+    game->movement_held = 0;
+    game->cover = 0;
+    game->mode = GAME_MODE_ENCOUNTER;
+    if (!physical_combat_phase(
+            game, operator_id, operator_id, true, &phase_event)) {
+        if (previous_active >= 0 &&
+            previous_active < CHUM_CREW_COUNT &&
+            member_conscious(&game->crew[previous_active]))
+            game->active_crew = previous_active;
+        game->cover = 0;
+        return phase_event != GAME_EVENT_NONE ?
+            phase_event : GAME_EVENT_TRACE;
+    }
+    if (previous_active >= 0 &&
+        previous_active < CHUM_CREW_COUNT &&
+        member_conscious(&game->crew[previous_active])) {
+        game->active_crew = previous_active;
+    } else if (!member_conscious(
+                   &game->crew[game->active_crew])) {
+        game->active_crew = next_living_crew(game, previous_active);
+    }
+    matrix_update_trace_stage(game);
+    phase_mode = game->mode;
+    if (phase_mode == GAME_MODE_WORLD ||
+        phase_mode == GAME_MODE_CINEMATIC)
+        game->matrix_return_mode = GAME_MODE_WORLD;
+    clear_encounter_offsets(game);
+    clear_standard_attack(game);
+    clear_enemy_attack(game);
+    if (phase_mode == GAME_MODE_CINEMATIC) {
+        reset_matrix_session(game);
+        return GAME_EVENT_CINEMATIC;
+    }
+    if (phase_mode != GAME_MODE_ENCOUNTER &&
+        phase_mode != GAME_MODE_WORLD)
+        return GAME_EVENT_NONE;
+    game->mode = GAME_MODE_MATRIX;
+    if (!special_feedback_valid(game))
+        clear_special_feedback(game);
+    if (strcmp(previous_message, game->message) != 0) {
+        (void)snprintf(
+            phase_message, sizeof phase_message,
+            "%s", game->message);
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "HOST PHASE // %.80s", phase_message);
+    } else {
+        const chum_crew_member *operator =
+            &game->crew[operator_id];
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "HOST PHASE // %.24s remains exposed at %d/%d HP.",
+            game_crew_member_name(game, operator_id),
+            operator->hp, operator->max_hp);
+    }
+    return GAME_EVENT_NONE;
+}
+
+static game_event matrix_turn(game_state *game)
 {
     chum_crew_member *operator;
     const chum_cyberdeck *deck;
     const chum_matrix_ice *ice;
+    game_event host_event;
     int program_id;
     int persona_damage = 0;
-    if (!game || game->matrix_operator < 0 ||
+    if (!game || game->mode != GAME_MODE_MATRIX ||
+        game->matrix_operator < 0 ||
         game->matrix_operator >= CHUM_CREW_COUNT)
-        return;
+        return GAME_EVENT_NONE;
+    host_event = matrix_host_pressure(game);
+    if (host_event != GAME_EVENT_NONE) return host_event;
     operator = &game->crew[game->matrix_operator];
     deck = game_content_cyberdeck(operator->deck_id);
-    if (!deck) return;
+    if (!deck) return GAME_EVENT_NONE;
     for (program_id = 0; program_id < CHUM_PROGRAM_COUNT; ++program_id)
         if (operator->program_cooldown[program_id] > 0)
             operator->program_cooldown[program_id]--;
@@ -10165,8 +10316,7 @@ static void matrix_turn(game_state *game)
         game, 4 + (int)game->matrix_alert_posture * 2);
     if (game->matrix_persona <= 0 || operator->deck_condition <= 0 ||
         !member_conscious(operator) || game->trace >= 100) {
-        (void)game_matrix_disconnect(game, true);
-        return;
+        return game_matrix_disconnect(game, true);
     }
     if (ice)
         start_matrix_ice_feedback(
@@ -10175,6 +10325,7 @@ static void matrix_turn(game_state *game)
             CHUM_MATRIX_VISUAL_BLOCK :
             CHUM_MATRIX_VISUAL_ATTACK);
     game->matrix_ap = matrix_ap_max(game);
+    return GAME_EVENT_NONE;
 }
 
 game_event game_enter_matrix(game_state *game)
@@ -10251,11 +10402,17 @@ game_event game_enter_matrix(game_state *game)
     if (game->mode == GAME_MODE_ENCOUNTER) {
         sync_player_to_active_encounter(game);
         clear_encounter_offsets(game);
+        game->combat_paused = 0;
+        game->movement_held = 0;
+        game->cover = 0;
     }
     game->matrix_operator = operator_id;
+    operator->overwatch = 0;
     clear_standard_attack(game);
     clear_enemy_attack(game);
     game->mode = GAME_MODE_MATRIX;
+    if (!special_feedback_valid(game))
+        clear_special_feedback(game);
     if (facility_active(game) &&
         game->facility_alert > game->matrix_alert_posture)
         game->matrix_alert_posture = game->facility_alert;
@@ -10302,6 +10459,7 @@ game_event game_enter_matrix(game_state *game)
 
 static game_event move_matrix(game_state *game, int dx, int dy)
 {
+    game_event cycle_event;
     int next_x;
     int next_y;
     char node;
@@ -10346,8 +10504,11 @@ static game_event move_matrix(game_state *game, int dx, int dy)
             node, next_x, next_y, game->matrix_ap, game->trace);
     }
     if (game->mode == GAME_MODE_MATRIX &&
-        (game->matrix_ap <= 0 || game->trace >= 100))
-        matrix_turn(game);
+        (game->matrix_ap <= 0 || game->trace >= 100)) {
+        cycle_event = matrix_turn(game);
+        if (cycle_event != GAME_EVENT_NONE)
+            return cycle_event;
+    }
     return node == 'I' ? GAME_EVENT_TRACE : GAME_EVENT_MATRIX;
 }
 
@@ -10447,8 +10608,11 @@ game_event game_matrix_load_program(game_state *game, chum_program program_id)
         game_crew_member_name(game, game->matrix_operator),
         program->name, cost,
         game_program_memory_used(operator), deck->memory);
-    if (game->mode == GAME_MODE_MATRIX && game->matrix_ap <= 0)
-        matrix_turn(game);
+    if (game->mode == GAME_MODE_MATRIX && game->matrix_ap <= 0) {
+        game_event cycle_event = matrix_turn(game);
+        if (cycle_event != GAME_EVENT_NONE)
+            return cycle_event;
+    }
     return GAME_EVENT_TRACE;
 }
 
@@ -10477,7 +10641,10 @@ static game_event matrix_complete_objective(game_state *game)
     chum_contract_outcome outcome =
         objective && objective->quiet ?
         CHUM_OUTCOME_QUIET : CHUM_OUTCOME_LOUD;
-    bool traced = game->matrix_trace_stage == CHUM_TRACE_LOCKED;
+    bool physical_cinematic = game->mode == GAME_MODE_CINEMATIC;
+    bool traced = game->matrix_trace_stage == CHUM_TRACE_LOCKED ||
+                  game->trace >= 75 ||
+                  game->matrix_trace_consequence != 0;
     game->matrix_progress = 2;
     if (recovered_mission >= 0 &&
         recovered_mission < CHUM_MISSION_COUNT)
@@ -10514,6 +10681,12 @@ static game_event matrix_complete_objective(game_state *game)
                 &game->generated_contract))
             (void)game_contract_resolve(
                 game, CHUM_CONTRACT_SUCCESS, outcome);
+    }
+    if (physical_cinematic) {
+        reset_matrix_session(game);
+        if (traced) matrix_apply_physical_trace(game, false);
+        remember_facility_alert(game);
+        return GAME_EVENT_MATRIX_SUCCESS;
     }
     leave_matrix(
         game, mission ? mission->matrix_success :
@@ -10724,11 +10897,22 @@ game_event game_matrix_action(game_state *game, chum_program program_id)
         program->refresh_cost
     };
     game->matrix_ap--;
-    if (objective_ready && objective_success && file_ready)
+    if (objective_ready && objective_success && file_ready) {
+        if (game->matrix_ap <= 0 &&
+            game->matrix_return_mode == GAME_MODE_ENCOUNTER) {
+            game_event host_event = matrix_host_pressure(game);
+            if (host_event != GAME_EVENT_NONE &&
+                host_event != GAME_EVENT_CINEMATIC)
+                return host_event;
+        }
         return matrix_complete_objective(game);
+    }
     if (game->mode == GAME_MODE_MATRIX &&
-        (game->matrix_ap <= 0 || game->trace >= 100))
-        matrix_turn(game);
+        (game->matrix_ap <= 0 || game->trace >= 100)) {
+        game_event cycle_event = matrix_turn(game);
+        if (cycle_event != GAME_EVENT_NONE)
+            return cycle_event;
+    }
     return program->role == CHUM_PROGRAM_ATTACK ||
            program->role == CHUM_PROGRAM_UTILITY ?
            GAME_EVENT_TRACE : GAME_EVENT_MATRIX;
@@ -14196,7 +14380,7 @@ bool game_genre_selftest(char *error, size_t error_size)
     game.crew[0].battle_x = 4;
     game.crew[0].battle_y = 2;
     old_x = game.enemies[0].x;
-    move_enemy_toward(&game, 0, 0);
+    move_enemy_toward(&game, 0, 0, -1);
     if (game.enemies[0].x == old_x && game.enemies[0].y == 6)
         return fail_test(error, error_size,
                          "hostile pathfinding stalled behind cover");
@@ -17487,9 +17671,13 @@ bool game_infiltration_selftest(char *error, size_t error_size)
     aggressive.crew_posture[1] = CHUM_POSTURE_AGGRESSIVE;
     ammo_before =
         aggressive.crew[1].weapon_ammo[aggressive.crew[1].weapon_id];
-    companion_posture_phase(&hold);
-    companion_posture_phase(&follow);
-    companion_posture_phase(&aggressive);
+    companion_posture_phase(
+        &hold, hold.active_crew, hold.active_crew);
+    companion_posture_phase(
+        &follow, follow.active_crew, follow.active_crew);
+    companion_posture_phase(
+        &aggressive, aggressive.active_crew,
+        aggressive.active_crew);
     if (hold.crew[1].overwatch != 1 ||
         follow.crew[1].battle_y >= 5 ||
         aggressive.crew[1].weapon_ammo[
@@ -18090,6 +18278,167 @@ static bool setup_combat_cadence_fixture(game_state *game)
     return game_validate(game, NULL, 0u);
 }
 
+static int combat_cadence_enemy_ai_id(chum_enemy_ai ai)
+{
+    int index;
+    for (index = 0; index < CHUM_ENEMY_ARCHETYPE_COUNT; ++index) {
+        const chum_enemy_archetype *archetype =
+            game_content_enemy(index);
+        if (archetype && archetype->ai == ai)
+            return index;
+    }
+    return -1;
+}
+
+static bool setup_matrix_host_pressure_fixture(game_state *game)
+{
+    static const int directions[4][2] = {
+        {1, 0}, {0, 1}, {-1, 0}, {0, -1}
+    };
+    const chum_enemy_archetype *hunter;
+    chum_crew_member *operator;
+    int best_distance = -1;
+    int best_x = -1;
+    int best_y = -1;
+    int hunter_id;
+    int direction;
+    int x;
+    int y;
+    if (!setup_combat_cadence_fixture(game))
+        return false;
+    x = game->crew[0].battle_x;
+    y = game->crew[0].battle_y;
+    if (!apply_starter_archetype(
+            game, CHUM_ARCHETYPE_GHOST_WIRE))
+        return false;
+    game->crew[0].battle_x = x;
+    game->crew[0].battle_y = y;
+    hunter_id = combat_cadence_enemy_ai_id(CHUM_AI_HUNTER);
+    hunter = game_content_enemy(hunter_id);
+    if (!hunter) return false;
+    operator = &game->crew[0];
+    game->crew[CHUM_ROLE_DECKER].deck_condition = 0;
+    game->active_crew = CHUM_ROLE_DECKER;
+    game->cover = 3;
+    for (y = 0; y < CHUM_ENCOUNTER_ROWS; ++y) {
+        for (x = 0; x < CHUM_ENCOUNTER_COLUMNS; ++x) {
+            int distance;
+            if (!battle_tile_open(game, x, y) ||
+                battle_occupied(
+                    game, x, y, CHUM_ROLE_RIGGER, -1))
+                continue;
+            distance = battle_distance(
+                x, y, operator->battle_x, operator->battle_y);
+            if (distance > best_distance) {
+                best_distance = distance;
+                best_x = x;
+                best_y = y;
+            }
+        }
+    }
+    if (best_distance <= 2) return false;
+    game->crew[CHUM_ROLE_RIGGER].battle_x = best_x;
+    game->crew[CHUM_ROLE_RIGGER].battle_y = best_y;
+    for (direction = 0; direction < 4; ++direction) {
+        int retreat_x;
+        int retreat_y;
+        x = operator->battle_x + directions[direction][0];
+        y = operator->battle_y + directions[direction][1];
+        retreat_x = x + directions[direction][0];
+        retreat_y = y + directions[direction][1];
+        if (battle_tile_open(game, x, y) &&
+            !battle_occupied(game, x, y, -1, 0) &&
+            battle_tile_open(game, retreat_x, retreat_y) &&
+            !battle_occupied(
+                game, retreat_x, retreat_y, -1, 0))
+            break;
+    }
+    if (direction == 4) return false;
+    game->enemies[0] = (chum_enemy){
+        hunter_id, 1000, 1000, hunter->armor,
+        CHUM_STATUS_CLEAR, x, y, 1, 3, 6, 100, 0
+    };
+    game->crew_posture[CHUM_ROLE_RIGGER] = CHUM_POSTURE_FOLLOW;
+    game->crew_posture[CHUM_ROLE_DECKER] = CHUM_POSTURE_HOLD;
+    game->crew_posture[0] = CHUM_POSTURE_AGGRESSIVE;
+    operator->weapon_ammo[operator->weapon_id] = 1;
+    operator->overwatch = 1;
+    if (game_enter_matrix(game) != GAME_EVENT_MATRIX ||
+        game->mode != GAME_MODE_MATRIX ||
+        game->matrix_return_mode != GAME_MODE_ENCOUNTER ||
+        game->matrix_operator != 0 || game->cover != 0 ||
+        operator->overwatch != 0)
+        return false;
+    game->matrix_ap = 1;
+    return game_validate(game, NULL, 0u);
+}
+
+static bool setup_matrix_host_completion_fixture(
+    game_state *game, int *mission_id,
+    chum_program *required_program)
+{
+    const chum_matrix_objective *objective;
+    const chum_mission *mission = NULL;
+    int selected_mission = -1;
+    int x;
+    int y;
+    if (!game || !mission_id || !required_program ||
+        !setup_matrix_host_pressure_fixture(game))
+        return false;
+    for (selected_mission = 0;
+         selected_mission < CHUM_MISSION_COUNT;
+         ++selected_mission) {
+        mission = game_content_mission(selected_mission);
+        if (mission &&
+            mission->cinematic_trigger == CHUM_STORY_TRIGGER_ENCOUNTER)
+            break;
+    }
+    if (selected_mission >= CHUM_MISSION_COUNT || !mission)
+        return false;
+    game->mission_stage = selected_mission;
+    game->mission_id = selected_mission;
+    game->mission_phase = 3;
+    if (!game_contract_begin_story(game, selected_mission))
+        return false;
+    game_contract_story_objective(
+        game, CHUM_OBJECTIVE_ARRIVE | CHUM_OBJECTIVE_COMBAT,
+        CHUM_OUTCOME_LOUD);
+    game->enemies[0].hp = 1;
+    game->enemies[0].max_hp = 1;
+    game->enemies[0].armor = 0;
+    game->crew_posture[CHUM_ROLE_DECKER] = CHUM_POSTURE_AGGRESSIVE;
+    game->crew_posture[CHUM_ROLE_RIGGER] = CHUM_POSTURE_HOLD;
+    game->crew[CHUM_ROLE_DECKER].weapon_ammo[
+        game->crew[CHUM_ROLE_DECKER].weapon_id] = 1;
+    objective = game_content_matrix_objective(
+        game->matrix_objective_id);
+    if (!objective) return false;
+    *required_program = (chum_program)objective->required_effect;
+    game->crew[game->matrix_operator].active_program_mask =
+        program_bit((int)*required_program);
+    game->crew[game->matrix_operator].program_cooldown[
+        (int)*required_program] = 0;
+    game->matrix_program = *required_program;
+    game->matrix_tier = 1;
+    game->matrix_alert_posture = CHUM_ALERT_UNAWARE;
+    game->matrix_ice_hp = 0;
+    game->matrix_ice_id = -1;
+    game->matrix_blocked = 0;
+    for (y = 0; y < CHUM_MATRIX_ROWS; ++y) {
+        for (x = 0; x < CHUM_MATRIX_COLUMNS; ++x) {
+            if (game_matrix_node(game, x, y) != 'O')
+                continue;
+            game->matrix_x = x;
+            game->matrix_y = y;
+            game->matrix_progress = 1;
+            game->matrix_ap = 1;
+            *mission_id = selected_mission;
+            return game_validate(game, NULL, 0u);
+        }
+    }
+    return false;
+}
+
 bool game_combat_cadence_selftest(
     char *error, size_t error_size,
     chum_combat_cadence_report *report)
@@ -18098,6 +18447,13 @@ bool game_combat_cadence_selftest(
         GAME_BATTLE_SPEED_DELIBERATE,
         GAME_BATTLE_SPEED_NORMAL,
         GAME_BATTLE_SPEED_FAST
+    };
+    static const chum_program dumpshock_programs[] = {
+        CHUM_PROGRAM_SPIKE,
+        CHUM_PROGRAM_AEGIS,
+        CHUM_PROGRAM_SLEAZE,
+        CHUM_PROGRAM_PROBE,
+        CHUM_PROGRAM_SIPHON
     };
     chum_combat_cadence_report result = {0};
     game_state first;
@@ -18108,6 +18464,7 @@ bool game_combat_cadence_selftest(
     uint8_t speed_payloads[
         sizeof speeds / sizeof speeds[0]][GAME_SAVE_BYTES];
     uint32_t update;
+    size_t program_index;
     size_t speed;
 
     result.update_hz = (int)CHUM_FIXED_UPDATE_HZ;
@@ -18291,6 +18648,422 @@ bool game_combat_cadence_selftest(
             "combat cadence restore did not grant a canonical fresh window");
     result.canonical_roundtrips++;
 
+    {
+        int decoy_hp;
+        int defender_distance;
+        int operator_ammo;
+        int operator_hp;
+        int operator_overwatch;
+        int operator_x;
+        int operator_y;
+        int previous_active;
+        int previous_round;
+        if (!setup_matrix_host_pressure_fixture(&first))
+            return fail_test(
+                error, error_size,
+                "combat-linked Matrix host fixture did not start");
+        second = first;
+        second.combat_paused = 1;
+        second.cover = 3;
+        previous_active = first.active_crew;
+        previous_round = first.combat_round;
+        decoy_hp = first.crew[CHUM_ROLE_DECKER].hp;
+        operator_hp = first.crew[first.matrix_operator].hp;
+        operator_x = first.crew[first.matrix_operator].battle_x;
+        operator_y = first.crew[first.matrix_operator].battle_y;
+        operator_ammo = first.crew[first.matrix_operator].weapon_ammo[
+            first.crew[first.matrix_operator].weapon_id];
+        operator_overwatch =
+            first.crew[first.matrix_operator].overwatch;
+        defender_distance = battle_distance(
+            first.crew[CHUM_ROLE_RIGGER].battle_x,
+            first.crew[CHUM_ROLE_RIGGER].battle_y,
+            operator_x, operator_y);
+        if (game_matrix_action(
+                &first, CHUM_PROGRAM_SLEAZE) != GAME_EVENT_MATRIX ||
+            game_matrix_action(
+                &second, CHUM_PROGRAM_SLEAZE) != GAME_EVENT_MATRIX ||
+            first.mode != GAME_MODE_MATRIX ||
+            first.matrix_return_mode != GAME_MODE_ENCOUNTER ||
+            first.matrix_operator != 0 ||
+            first.combat_round != previous_round + 1 ||
+            first.combat_cadence_ticks != 0u || first.combat_paused ||
+            first.cover != 0 || first.active_crew != previous_active ||
+            first.crew[first.matrix_operator].hp >= operator_hp ||
+            first.crew[CHUM_ROLE_DECKER].hp != decoy_hp ||
+            first.crew[first.matrix_operator].battle_x != operator_x ||
+            first.crew[first.matrix_operator].battle_y != operator_y ||
+            first.crew[first.matrix_operator].weapon_ammo[
+                first.crew[first.matrix_operator].weapon_id] !=
+                operator_ammo ||
+            first.crew[first.matrix_operator].overwatch !=
+                operator_overwatch ||
+            battle_distance(
+                first.crew[CHUM_ROLE_RIGGER].battle_x,
+                first.crew[CHUM_ROLE_RIGGER].battle_y,
+                operator_x, operator_y) >= defender_distance ||
+            strncmp(first.message, "HOST PHASE //", 13u) != 0 ||
+            game_save_encode(
+                &first, first_payload) != GAME_SAVE_BYTES ||
+            game_save_encode(
+                &second, second_payload) != GAME_SAVE_BYTES ||
+            memcmp(
+                first_payload, second_payload,
+                GAME_SAVE_BYTES) != 0 ||
+            !game_validate(&first, NULL, 0u))
+            return fail_test(
+                error, error_size,
+                "Matrix AP exhaustion did not expose an immobile host with active defenders");
+        result.matrix_host_phases++;
+        result.matrix_pause_checks++;
+        result.matrix_operator_checks++;
+    }
+
+    if (!setup_matrix_host_pressure_fixture(&first))
+        return fail_test(
+            error, error_size,
+            "Matrix overwatch fixture did not start");
+    {
+        const chum_enemy_archetype *ordinary = game_content_enemy(0);
+        int enemy_hp;
+        int enemy_x;
+        int enemy_y;
+        int operator_ammo;
+        int operator_id = first.matrix_operator;
+        if (!ordinary)
+            return fail_test(
+                error, error_size,
+                "ordinary overwatch fixture did not start");
+        second = first;
+        first.crew[operator_id].overwatch = 1;
+        first.crew[operator_id].weapon_ammo[
+            first.crew[operator_id].weapon_id] = 1;
+        first.enemies[0].morale = 12;
+        enemy_hp = first.enemies[0].hp;
+        enemy_x = first.enemies[0].x;
+        enemy_y = first.enemies[0].y;
+        operator_ammo = first.crew[operator_id].weapon_ammo[
+            first.crew[operator_id].weapon_id];
+        if (game_matrix_action(
+                &first, CHUM_PROGRAM_SLEAZE) != GAME_EVENT_MATRIX ||
+            (first.enemies[0].x == enemy_x &&
+             first.enemies[0].y == enemy_y) ||
+            first.enemies[0].hp != enemy_hp ||
+            first.crew[operator_id].weapon_ammo[
+                first.crew[operator_id].weapon_id] != operator_ammo ||
+            first.crew[operator_id].overwatch != 1 ||
+            battle_distance(
+                first.crew[operator_id].battle_x,
+                first.crew[operator_id].battle_y,
+                first.enemies[0].x, first.enemies[0].y) >
+                member_weapon_range(&first.crew[operator_id]) ||
+            !battle_los(
+                &first,
+                first.crew[operator_id].battle_x,
+                first.crew[operator_id].battle_y,
+                first.enemies[0].x, first.enemies[0].y) ||
+            !game_validate(&first, NULL, 0u))
+            return fail_test(
+                error, error_size,
+                "Matrix operator fired physical overwatch while jacked in");
+        result.overwatch_checks++;
+
+        second.mode = GAME_MODE_ENCOUNTER;
+        reset_matrix_session(&second);
+        second.active_crew = operator_id;
+        sync_player_to_active_encounter(&second);
+        second.enemies[0].archetype = 0;
+        second.enemies[0].armor = ordinary->armor;
+        second.enemies[0].morale = 12;
+        second.crew[operator_id].overwatch = 1;
+        second.crew[operator_id].weapon_ammo[
+            second.crew[operator_id].weapon_id] = 1;
+        enemy_hp = second.enemies[0].hp;
+        enemy_x = second.enemies[0].x;
+        enemy_y = second.enemies[0].y;
+        enemy_turn(&second);
+        if ((second.enemies[0].x == enemy_x &&
+             second.enemies[0].y == enemy_y) ||
+            second.enemies[0].hp >= enemy_hp ||
+            second.crew[operator_id].weapon_ammo[
+                second.crew[operator_id].weapon_id] != 0 ||
+            second.crew[operator_id].overwatch != 0 ||
+            !game_validate(&second, NULL, 0u))
+            return fail_test(
+                error, error_size,
+                "ordinary active-runner overwatch did not fire");
+        result.overwatch_checks++;
+    }
+
+    if (!setup_matrix_host_pressure_fixture(&first))
+        return fail_test(
+            error, error_size,
+            "Matrix spoof host fixture did not start");
+    {
+        int operator_hp = first.crew[first.matrix_operator].hp;
+        int previous_round = first.combat_round;
+        if (game_matrix_action(
+                &first, CHUM_PROGRAM_SPOOF) == GAME_EVENT_NONE ||
+            first.mode != GAME_MODE_MATRIX ||
+            first.combat_round != previous_round + 1 ||
+            first.crew[first.matrix_operator].hp != operator_hp ||
+            first.enemy_disabled_turns != 0 ||
+            strstr(first.message, "HOST PHASE //") == NULL ||
+            strstr(first.message, "spoof") == NULL ||
+            !game_validate(&first, NULL, 0u))
+            return fail_test(
+                error, error_size,
+                "Matrix spoof did not suppress the linked physical phase");
+        result.matrix_spoof_checks++;
+    }
+
+    for (program_index = 0u;
+         program_index <
+             sizeof dumpshock_programs / sizeof dumpshock_programs[0];
+         ++program_index) {
+        const chum_program_record *program = game_content_program(
+            (int)dumpshock_programs[program_index]);
+        int deck_condition;
+        if (!setup_matrix_host_pressure_fixture(&first) || !program ||
+            program->role != (chum_program_role)program_index)
+            return fail_test(
+                error, error_size,
+                "Matrix program-role dumpshock fixture did not start");
+        first.crew[first.matrix_operator].active_program_mask |=
+            program_bit((int)dumpshock_programs[program_index]);
+        first.crew[first.matrix_operator].program_cooldown[
+            (int)dumpshock_programs[program_index]] = 0;
+        first.matrix_ap = 1;
+        deck_condition =
+            first.crew[first.matrix_operator].deck_condition;
+        first.crew[first.matrix_operator].hp = 1;
+        if (game_matrix_action(
+                &first, dumpshock_programs[program_index]) !=
+                GAME_EVENT_TRACE ||
+            first.mode != GAME_MODE_ENCOUNTER ||
+            member_conscious(&first.crew[first.matrix_operator]) ||
+            first.crew[first.matrix_operator].deck_condition >=
+                deck_condition ||
+            first.matrix_persona != 0 ||
+            first.matrix_trace_consequence != 1 ||
+            first.trace < 55 ||
+            strstr(first.message, "dumpshock") == NULL ||
+            !game_validate(&first, NULL, 0u))
+            return fail_test(
+                error, error_size,
+                "program-role host loss did not return deterministic trace dumpshock");
+        result.matrix_dumpshocks++;
+    }
+
+    if (!setup_matrix_host_pressure_fixture(&first))
+        return fail_test(
+            error, error_size,
+            "Matrix movement dumpshock fixture did not start");
+    {
+        static const int directions[4][2] = {
+            {1, 0}, {0, 1}, {-1, 0}, {0, -1}
+        };
+        int direction;
+        first.crew[first.matrix_operator].hp = 1;
+        for (direction = 0; direction < 4; ++direction) {
+            int next_x = first.matrix_x + directions[direction][0];
+            int next_y = first.matrix_y + directions[direction][1];
+            if (matrix_open(&first, next_x, next_y) &&
+                game_matrix_node(&first, next_x, next_y) != 'I')
+                break;
+        }
+        if (direction == 4 ||
+            move_matrix(
+                &first, directions[direction][0],
+                directions[direction][1]) != GAME_EVENT_TRACE ||
+            first.mode != GAME_MODE_ENCOUNTER ||
+            member_conscious(&first.crew[first.matrix_operator]) ||
+            first.matrix_persona != 0 ||
+            strstr(first.message, "dumpshock") == NULL ||
+            !game_validate(&first, NULL, 0u))
+            return fail_test(
+                error, error_size,
+                "Matrix movement host loss did not propagate dumpshock");
+        result.matrix_dumpshocks++;
+    }
+
+    if (!setup_matrix_host_pressure_fixture(&first))
+        return fail_test(
+            error, error_size,
+            "Matrix load dumpshock fixture did not start");
+    first.crew[first.matrix_operator].active_program_mask &=
+        ~program_bit(CHUM_PROGRAM_HUSH);
+    first.crew[first.matrix_operator].program_library_mask |=
+        program_bit(CHUM_PROGRAM_HUSH);
+    first.crew[first.matrix_operator].hp = 1;
+    first.matrix_ap = 1;
+    if (game_matrix_load_program(
+            &first, CHUM_PROGRAM_HUSH) != GAME_EVENT_TRACE ||
+        first.mode != GAME_MODE_ENCOUNTER ||
+        member_conscious(&first.crew[first.matrix_operator]) ||
+        first.matrix_persona != 0 ||
+        strstr(first.message, "dumpshock") == NULL ||
+        !game_validate(&first, NULL, 0u))
+        return fail_test(
+            error, error_size,
+            "Matrix hot-load host loss did not propagate dumpshock");
+    result.matrix_dumpshocks++;
+
+    {
+        chum_program required_program;
+        const chum_enemy_archetype *linked;
+        const chum_mission *mission;
+        bool linked_positioned = false;
+        game_event event;
+        int completed_mission;
+        int index;
+        int linked_id;
+        int operator_hp;
+        int x;
+        int y;
+        if (!setup_matrix_host_completion_fixture(
+                &first, &completed_mission, &required_program))
+            return fail_test(
+                error, error_size,
+                "Matrix host completion fixture did not start");
+        mission = game_content_mission(completed_mission);
+        event = game_matrix_action(&first, required_program);
+        if (event != GAME_EVENT_MATRIX_SUCCESS || !mission ||
+            first.mode != GAME_MODE_CINEMATIC ||
+            first.cinematic_id != mission->cinematic_id ||
+            first.matrix_return_mode != GAME_MODE_WORLD ||
+            first.matrix_progress != 2 || first.enemy_count != 0 ||
+            first.mission_phase != 4 || !first.extraction_ready ||
+            (first.consequence_flags &
+             (UINT32_C(1) <<
+              (CHUM_CONSEQUENCE_MATRIX_SHIFT +
+               (unsigned int)completed_mission))) == 0u ||
+            first.matrix_blocked || first.matrix_map_visible ||
+            first.matrix_shield != 0 ||
+            first.matrix_ap != matrix_ap_max(&first) ||
+            !game_validate(&first, NULL, 0u) ||
+            game_save_encode(
+                &first, first_payload) != GAME_SAVE_BYTES ||
+            game_matrix_action(
+                &first, required_program) != GAME_EVENT_NONE ||
+            game_save_encode(
+                &first, second_payload) != GAME_SAVE_BYTES ||
+            memcmp(
+                first_payload, second_payload,
+                GAME_SAVE_BYTES) != 0)
+            return fail_test(
+                error, error_size,
+                "physical victory discarded or repeated the final-AP Matrix objective");
+        result.matrix_completion_checks++;
+
+        if (!setup_matrix_host_completion_fixture(
+                &first, &completed_mission, &required_program))
+            return fail_test(
+                error, error_size,
+                "Matrix host completion fixture did not start");
+        linked_id = combat_cadence_enemy_ai_id(
+            CHUM_AI_MATRIX_LINKED);
+        linked = game_content_enemy(linked_id);
+        if (!linked || current_district_id(&first) < 0)
+            return fail_test(
+                error, error_size,
+                "Matrix host completion fixture did not start");
+        first.enemies[0].archetype = linked_id;
+        first.enemies[0].hp = 1000;
+        first.enemies[0].max_hp = 1000;
+        first.enemies[0].armor = linked->armor;
+        first.enemies[0].status = CHUM_STATUS_CLEAR;
+        first.enemies[0].alert = 1;
+        first.enemies[0].magazine = 3;
+        first.enemies[0].reserve_ammo = 6;
+        first.enemies[0].morale = 100;
+        first.enemies[0].surrendered = 0;
+        for (y = 0; y < CHUM_ENCOUNTER_ROWS && !linked_positioned; ++y) {
+            for (x = 0; x < CHUM_ENCOUNTER_COLUMNS; ++x) {
+                int distance = battle_distance(
+                    x, y,
+                    first.crew[first.matrix_operator].battle_x,
+                    first.crew[first.matrix_operator].battle_y);
+                if (!battle_tile_open(&first, x, y) ||
+                    battle_tile(&first, x, y) == 'h' ||
+                    battle_occupied(&first, x, y, -1, 0) ||
+                    distance < linked->preferred_range ||
+                    distance > linked->range ||
+                    !battle_los(
+                        &first, x, y,
+                        first.crew[first.matrix_operator].battle_x,
+                        first.crew[first.matrix_operator].battle_y))
+                    continue;
+                first.enemies[0].x = x;
+                first.enemies[0].y = y;
+                linked_positioned = true;
+                break;
+            }
+        }
+        if (!linked_positioned)
+            return fail_test(
+                error, error_size,
+                "Matrix host completion fixture did not start");
+        for (index = 0; index < CHUM_CREW_COUNT; ++index)
+            first.crew_posture[index] = CHUM_POSTURE_HOLD;
+        first.trace = 68;
+        first.matrix_trace_stage = CHUM_TRACE_ESCALATED;
+        first.matrix_trace_consequence = 0;
+        first.facility_area = current_district_id(&first);
+        first.facility_alert = CHUM_ALERT_UNAWARE;
+        first.facility_awareness = 0;
+        first.facility_noise = 0;
+        first.sensors_disabled = 1;
+        first.reinforcement_timer = 0;
+        operator_hp = first.crew[first.matrix_operator].hp;
+        event = game_matrix_action(&first, required_program);
+        if (event != GAME_EVENT_MATRIX_SUCCESS ||
+            first.mode != GAME_MODE_ENCOUNTER ||
+            first.crew[first.matrix_operator].hp >= operator_hp ||
+            first.trace < 75 ||
+            first.matrix_trace_stage != CHUM_TRACE_LOCKED ||
+            first.matrix_trace_consequence == 0 ||
+            first.sensors_disabled ||
+            first.reinforcement_timer != 1 ||
+            first.facility_awareness < 75 ||
+            first.facility_alert < CHUM_ALERT_ALARMED ||
+            first.matrix_progress != 2 ||
+            first.mission_phase != 4 ||
+            !game_validate(&first, NULL, 0u))
+            return fail_test(
+                error, error_size,
+                "final-AP host trace did not lock physical consequences");
+        result.matrix_completion_checks++;
+    }
+
+    if (!setup_matrix_host_pressure_fixture(&first))
+        return fail_test(
+            error, error_size,
+            "Matrix host save fixture did not start");
+    first.combat_cadence_ticks = UINT32_C(7);
+    first.combat_paused = 1;
+    if (game_save_encode(&first, first_payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(
+            &restored, first_payload, sizeof first_payload) ||
+        restored.mode != GAME_MODE_MATRIX ||
+        restored.combat_cadence_ticks != 0u ||
+        restored.combat_paused ||
+        game_matrix_action(
+            &first, CHUM_PROGRAM_SLEAZE) == GAME_EVENT_NONE ||
+        game_matrix_action(
+            &restored, CHUM_PROGRAM_SLEAZE) == GAME_EVENT_NONE ||
+        game_save_encode(
+            &first, first_payload) != GAME_SAVE_BYTES ||
+        game_save_encode(
+            &restored, second_payload) != GAME_SAVE_BYTES ||
+        memcmp(first_payload, second_payload, GAME_SAVE_BYTES) != 0 ||
+        !game_validate(&first, NULL, 0u) ||
+        !game_validate(&restored, NULL, 0u))
+        return fail_test(
+            error, error_size,
+            "saved Matrix host phase diverged from uninterrupted play");
+    result.matrix_roundtrips++;
+
     if (result.update_hz != 30 ||
         result.phase_ticks != 24 ||
         result.idle_phases != 1 ||
@@ -18299,7 +19072,15 @@ bool game_combat_cadence_selftest(
         result.resume_checks != 1 ||
         result.action_point_bridges != 2 ||
         result.speed_profiles != 3 ||
-        result.canonical_roundtrips != 1)
+        result.canonical_roundtrips != 1 ||
+        result.matrix_host_phases != 1 ||
+        result.matrix_pause_checks != 1 ||
+        result.matrix_operator_checks != 1 ||
+        result.overwatch_checks != 2 ||
+        result.matrix_spoof_checks != 1 ||
+        result.matrix_dumpshocks != 7 ||
+        result.matrix_completion_checks != 2 ||
+        result.matrix_roundtrips != 1)
         return fail_test(
             error, error_size,
             "combat cadence acceptance coverage is incomplete");
@@ -18454,7 +19235,7 @@ static bool encounter_awareness_replay_finish(
     game->target_enemy = 2;
     start_x = game->enemies[2].x;
     start_y = game->enemies[2].y;
-    move_enemy_toward(game, 2, 0);
+    move_enemy_toward(game, 2, 0, -1);
     return game->enemies[2].x == start_x &&
            game->enemies[2].y == start_y &&
            game_validate(game, NULL, 0u);
@@ -18674,7 +19455,7 @@ bool game_encounter_awareness_selftest(
         return fail_test(
             error, error_size,
             "two defeats did not define the choke killzone");
-    move_enemy_toward(&game, 2, 0);
+    move_enemy_toward(&game, 2, 0, -1);
     if (game.enemies[2].x != block_x + 1 ||
         game.enemies[2].y != block_y + 1)
         return fail_test(
@@ -18708,7 +19489,7 @@ bool game_encounter_awareness_selftest(
         return fail_test(
             error, error_size,
             "killzone alternate route fixture was malformed");
-    move_enemy_toward(&game, 2, 0);
+    move_enemy_toward(&game, 2, 0, -1);
     if (battle_distance(
             game.enemies[2].x, game.enemies[2].y,
             game.crew[0].battle_x, game.crew[0].battle_y) >=
@@ -28098,13 +28879,13 @@ bool game_runner_ai_selftest(
         prepare_runner_ai_fixture(&authored_second);
         prepare_runner_ai_fixture(&generated_first);
         authored_action = companion_ai_step(
-            &authored_first, 1, authored,
+            &authored_first, 1, authored_first.active_crew, authored,
             authored->default_posture);
         repeated_action = companion_ai_step(
-            &authored_second, 1, authored,
+            &authored_second, 1, authored_second.active_crew, authored,
             authored->default_posture);
         generated_action = companion_ai_step(
-            &generated_first, 1, generated,
+            &generated_first, 1, generated_first.active_crew, generated,
             generated->default_posture);
         if (authored_action != expected_actions[profile_index] ||
             repeated_action != authored_action ||
@@ -28161,7 +28942,7 @@ bool game_runner_ai_selftest(
         if (!profile ||
             !runner_should_retreat(&retreat, 1, profile) ||
             companion_ai_step(
-                &retreat, 1, profile,
+                &retreat, 1, retreat.active_crew, profile,
                 profile->default_posture) !=
                 CHUM_RUNNER_AI_WITHDRAW)
             return fail_test(

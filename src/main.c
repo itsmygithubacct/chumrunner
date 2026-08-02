@@ -205,12 +205,19 @@ static int combat_cadence_test(void)
     (void)printf(
         "PASS combat-cadence hz=%d phase-ticks=%d idle=%d "
         "deterministic=%d pauses=%d resumes=%d ap-bridge=%d "
-        "speeds=%d roundtrips=%d\n",
+        "speeds=%d roundtrips=%d matrix-host=%d matrix-pause=%d "
+        "matrix-operator=%d overwatch=%d matrix-spoof=%d dumpshock=%d "
+        "matrix-completion=%d matrix-roundtrips=%d\n",
         report.update_hz, report.phase_ticks,
         report.idle_phases, report.deterministic_pairs,
         report.pause_checks, report.resume_checks,
         report.action_point_bridges, report.speed_profiles,
-        report.canonical_roundtrips);
+        report.canonical_roundtrips,
+        report.matrix_host_phases, report.matrix_pause_checks,
+        report.matrix_operator_checks, report.overwatch_checks,
+        report.matrix_spoof_checks,
+        report.matrix_dumpshocks, report.matrix_completion_checks,
+        report.matrix_roundtrips);
     return EXIT_SUCCESS;
 }
 

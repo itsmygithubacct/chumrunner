@@ -453,7 +453,9 @@ def validate(
         ("start_reload_feedback(", "member->weapon_id", "loaded"),
         "crew reload feedback",
     )
-    enemy_body = function_body(game_source, "static void enemy_turn(")
+    enemy_body = function_body(
+        game_source, "static bool physical_combat_phase("
+    )
     require_tokens(
         enemy_body,
         (

@@ -139,6 +139,17 @@ class MatrixUiPolicyTests(unittest.TestCase):
         ):
             self.validate(game_source=source)
 
+    def test_rejects_matrix_turn_without_event_result(self) -> None:
+        source = self.sources["game_source"].replace(
+            "static game_event matrix_turn(",
+            "static void matrix_turn(",
+            1,
+        )
+        with self.assertRaisesRegex(
+            ValueError, "function is missing"
+        ):
+            self.validate(game_source=source)
+
     def test_rejects_static_ice_art_row(self) -> None:
         source = self.sources["render_source"].replace(
             "matrix_art_cell(column, row, &actor)",

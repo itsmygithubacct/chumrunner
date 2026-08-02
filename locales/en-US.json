@@ -8986,6 +8986,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.combat-linked-matrix-host-fixture-did-not-start.f6f49e9ebd",
+      "kind": "text",
+      "source": "combat-linked Matrix host fixture did not start",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.combat-route-fixture-failed.eb81682401",
       "kind": "text",
       "source": "combat route fixture failed",
@@ -10654,6 +10660,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.dumpshock.07ac1681f0",
+      "kind": "text",
+      "source": "dumpshock",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.durable-state-differs-at-byte-zu.d76cf6c116",
       "kind": "format",
       "source": "durable state differs at byte %zu",
@@ -11494,6 +11506,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.final-ap-host-trace-did-not-lock-physical.e30121c4a1",
+      "kind": "text",
+      "source": "final-AP host trace did not lock physical consequences",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.final-purchase-policy-did-not-preserve-advancement-state.2e1577fc66",
       "kind": "text",
       "source": "final-purchase policy did not preserve advancement state",
@@ -11935,6 +11953,30 @@
       "id": "source.hold.e8b22d83b4",
       "kind": "text",
       "source": "hold",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.host-exposed-8s-d-d-trace-d.3f803035b5",
+      "kind": "format",
+      "source": "HOST EXPOSED %.8s %d/%d TRACE %d%%",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.host-phase-24s-remains-exposed-at-d-d.105b513795",
+      "kind": "format",
+      "source": "HOST PHASE // %.24s remains exposed at %d/%d HP.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.host-phase-80s.82d3b2c925",
+      "kind": "format",
+      "source": "HOST PHASE // %.80s",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.host-phase.416c1fae99",
+      "kind": "text",
+      "source": "HOST PHASE //",
       "context": "runtime-presentation"
     },
     {
@@ -13228,6 +13270,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.matrix-ap-exhaustion-did-not-expose-an-immobile.fd0b57812c",
+      "kind": "text",
+      "source": "Matrix AP exhaustion did not expose an immobile host with active defenders",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.matrix-assisted-fixture-failed.0bbd907e59",
       "kind": "text",
       "source": "matrix-assisted fixture failed",
@@ -13306,9 +13354,45 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.matrix-host-completion-fixture-did-not-start.3684212f33",
+      "kind": "text",
+      "source": "Matrix host completion fixture did not start",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.matrix-host-save-fixture-did-not-start.aaa3cf4b67",
+      "kind": "text",
+      "source": "Matrix host save fixture did not start",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.matrix-hot-load-host-loss-did-not-propagate.fb1a2ddbea",
+      "kind": "text",
+      "source": "Matrix hot-load host loss did not propagate dumpshock",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.matrix-ice.e01e34c33f",
       "kind": "text",
       "source": "MATRIX_ICE",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.matrix-load-dumpshock-fixture-did-not-start.0da5fcf157",
+      "kind": "text",
+      "source": "Matrix load dumpshock fixture did not start",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.matrix-movement-dumpshock-fixture-did-not-start.55f1451d2b",
+      "kind": "text",
+      "source": "Matrix movement dumpshock fixture did not start",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.matrix-movement-host-loss-did-not-propagate-dumpshock.807d6e49f1",
+      "kind": "text",
+      "source": "Matrix movement host loss did not propagate dumpshock",
       "context": "runtime-presentation"
     },
     {
@@ -13348,6 +13432,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.matrix-operator-fired-physical-overwatch-while-jacked-in.a2fb4c4fdb",
+      "kind": "text",
+      "source": "Matrix operator fired physical overwatch while jacked in",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.matrix-operator-is-invalid.76c396b29f",
       "kind": "text",
       "source": "matrix operator is invalid",
@@ -13366,6 +13456,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.matrix-overwatch-fixture-did-not-start.2e83aa8b23",
+      "kind": "text",
+      "source": "Matrix overwatch fixture did not start",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.matrix-program-role-dumpshock-fixture-did-not-start.155c767559",
+      "kind": "text",
+      "source": "Matrix program-role dumpshock fixture did not start",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.matrix-return-mode-is-invalid.5f0a369bad",
       "kind": "text",
       "source": "matrix return mode is invalid",
@@ -13381,6 +13483,18 @@
       "id": "source.matrix-security-action-did-not-alter-the-physical.7ca655f5b4",
       "kind": "text",
       "source": "Matrix security action did not alter the physical facility",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.matrix-spoof-did-not-suppress-the-linked-physical.46df3371e5",
+      "kind": "text",
+      "source": "Matrix spoof did not suppress the linked physical phase",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.matrix-spoof-host-fixture-did-not-start.16676f7ede",
+      "kind": "text",
+      "source": "Matrix spoof host fixture did not start",
       "context": "runtime-presentation"
     },
     {
@@ -14230,6 +14344,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.ordinary-active-runner-overwatch-did-not-fire.9ad62cb7d7",
+      "kind": "text",
+      "source": "ordinary active-runner overwatch did not fire",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.ordinary-overwatch-fixture-did-not-start.b709f95935",
+      "kind": "text",
+      "source": "ordinary overwatch fixture did not start",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.out-of-range-pistol-butt-input-did-not.a309fe3312",
       "kind": "text",
       "source": "out-of-range pistol-butt input did not animate harmlessly",
@@ -14620,6 +14746,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.physical-victory-discarded-or-repeated-the-final-ap.be0950a539",
+      "kind": "text",
+      "source": "physical victory discarded or repeated the final-AP Matrix objective",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.physical.c490f246ad",
       "kind": "text",
       "source": "PHYSICAL",
@@ -14917,6 +15049,12 @@
       "id": "source.program-records-are-incomplete-or-unstable.a9497bda43",
       "kind": "text",
       "source": "program records are incomplete or unstable",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.program-role-host-loss-did-not-return-deterministic.468123db95",
+      "kind": "text",
+      "source": "program-role host loss did not return deterministic trace dumpshock",
       "context": "runtime-presentation"
     },
     {
@@ -16768,6 +16906,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.saved-matrix-host-phase-diverged-from-uninterrupted-play.96c79f8f61",
+      "kind": "text",
+      "source": "saved Matrix host phase diverged from uninterrupted play",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.scaled-spell-content-or-training-failed.ef4fbd6c43",
       "kind": "text",
       "source": "scaled spell content or training failed",
@@ -17431,6 +17575,12 @@
       "id": "source.spoof-suppresses-a-linked-hostile-phase.1133ce278c",
       "kind": "text",
       "source": "Spoof suppresses a linked hostile phase.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.spoof.ea4e615786",
+      "kind": "text",
+      "source": "spoof",
       "context": "runtime-presentation"
     },
     {

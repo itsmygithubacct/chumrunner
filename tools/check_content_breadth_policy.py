@@ -100,7 +100,7 @@ RUN_MECHANIC_FIELDS = (
     "collateral_pay_percent",
     "optional_bonus_percent",
 )
-EXPECTED_HASH = "7cdedafd"
+EXPECTED_HASH = "f90ba0a4"
 EXPECTED_OUTPUT = (
     "PASS content-breadth spells=18 spell-roles=6 spell-variants=3 "
     "hostiles=36 hostile-roles=12 kinds=6 tactics=3 "
@@ -113,7 +113,7 @@ EXPECTED_OUTPUT = (
     "suppliers=51 equipment-behaviors=11 equipment-roundtrips=1 "
     "site-kits=12 site-route-types=5 site-routes=60 "
     "site-security-tiers=4 site-roundtrips=60 "
-    "turns=1000 hash=7cdedafd"
+    "turns=1000 hash=f90ba0a4"
 )
 SUPPORT_PATHS = (
     "docs/content-breadth.md",

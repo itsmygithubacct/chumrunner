@@ -155,8 +155,8 @@
     "canonical_equipment_roundtrips": 1,
     "site_route_replays": 60,
     "canonical_site_roundtrips": 60,
-    "hash": "7cdedafd",
-    "expected_output": "PASS content-breadth spells=18 spell-roles=6 spell-variants=3 hostiles=36 hostile-roles=12 kinds=6 tactics=3 hostile-variants=3 run-templates=21 run-families=7 run-variants=3 approaches=3 routes=21 roundtrips=21 contacts=31 contact-roles=7 discoveries=19 availability=62 contact-roundtrips=1 runners=10 runner-routes=4 hires=9 runner-roundtrips=9 equipment=51 weapons=16 weapon-roles=6 armor=16 armor-tradeoffs=16 cyberware=18 cyberware-effects=6 suppliers=51 equipment-behaviors=11 equipment-roundtrips=1 site-kits=12 site-route-types=5 site-routes=60 site-security-tiers=4 site-roundtrips=60 turns=1000 hash=7cdedafd"
+    "hash": "f90ba0a4",
+    "expected_output": "PASS content-breadth spells=18 spell-roles=6 spell-variants=3 hostiles=36 hostile-roles=12 kinds=6 tactics=3 hostile-variants=3 run-templates=21 run-families=7 run-variants=3 approaches=3 routes=21 roundtrips=21 contacts=31 contact-roles=7 discoveries=19 availability=62 contact-roundtrips=1 runners=10 runner-routes=4 hires=9 runner-roundtrips=9 equipment=51 weapons=16 weapon-roles=6 armor=16 armor-tradeoffs=16 cyberware=18 cyberware-effects=6 suppliers=51 equipment-behaviors=11 equipment-roundtrips=1 site-kits=12 site-route-types=5 site-routes=60 site-security-tiers=4 site-roundtrips=60 turns=1000 hash=f90ba0a4"
   },
   "release_support": [
     "docs/content-breadth.md",

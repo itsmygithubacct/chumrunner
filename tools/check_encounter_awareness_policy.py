@@ -240,7 +240,7 @@ def validate(
         "panic fire",
     )
     hostile_turn = function_body(
-        game_source, "static void enemy_turn(game_state *game)"
+        game_source, "static bool physical_combat_phase("
     )
     if hostile_turn.count("panic_fire_damage(") != 2:
         fail("both hostile raw-damage paths must use panic fire")
@@ -332,7 +332,7 @@ def validate(
 
     rng_bodies = (
         ("int game_standard_attack_raw_damage(", 1),
-        ("static void enemy_turn(game_state *game)", 1),
+        ("static bool physical_combat_phase(", 1),
         ("game_event game_spell_cast(", 2),
         ("game_event game_tactical_action(", 1),
         ("static bool matrix_program_succeeds(", 1),

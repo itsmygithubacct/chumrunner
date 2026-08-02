@@ -109,8 +109,8 @@ class CombatCadencePolicyTests(unittest.TestCase):
                 "update_hz": 30,
                 "phase_ticks": 24,
                 "phase_milliseconds": 800,
-                "rule_checks": 9,
-                "replay_checks": 10,
+                "rule_checks": 21,
+                "replay_checks": 26,
                 "archive_support": 2,
             },
         )
@@ -156,6 +156,160 @@ class CombatCadencePolicyTests(unittest.TestCase):
             ValueError, "action-point cadence bridge evidence is missing"
         ):
             self.validate(game_source=changed)
+
+    def test_rejects_removed_matrix_host_bridge(self) -> None:
+        changed = self.game_source.replace(
+            "host_event = matrix_host_pressure(game);",
+            "host_event = GAME_EVENT_NONE;",
+            1,
+        )
+        with self.assertRaisesRegex(
+            ValueError, "Matrix AP-cycle physical bridge evidence is missing"
+        ):
+            self.validate(game_source=changed)
+
+    def test_rejects_fixed_slot_matrix_target(self) -> None:
+        changed = self.game_source.replace(
+            "game->matrix_operator : CHUM_ROLE_DECKER",
+            "CHUM_ROLE_DECKER : CHUM_ROLE_DECKER",
+            1,
+        )
+        with self.assertRaisesRegex(
+            ValueError, "shared hostile and companion phase evidence is missing"
+        ):
+            self.validate(game_source=changed)
+
+    def test_rejects_transferred_matrix_host_cover(self) -> None:
+        changed = self.game_source.replace(
+            "game->movement_held = 0;\n    game->cover = 0;",
+            "game->movement_held = 0;\n    game->cover = game->cover;",
+            1,
+        )
+        with self.assertRaisesRegex(
+            ValueError, "combat-linked Matrix host phase evidence is missing"
+        ):
+            self.validate(game_source=changed)
+
+    def test_rejects_lost_final_ap_objective(self) -> None:
+        changed = self.game_source.replace(
+            "if (physical_cinematic) {",
+            "if (false) {",
+            1,
+        )
+        with self.assertRaisesRegex(
+            ValueError,
+            "physical-victory Matrix objective commit evidence is missing",
+        ):
+            self.validate(game_source=changed)
+
+    def test_rejects_unsynchronized_host_trace_stage(self) -> None:
+        changed = self.game_source.replace(
+            "    matrix_update_trace_stage(game);\n    phase_mode = game->mode;",
+            "    phase_mode = game->mode;",
+            1,
+        )
+        with self.assertRaisesRegex(
+            ValueError,
+            "combat-linked Matrix host phase evidence is missing",
+        ):
+            self.validate(game_source=changed)
+
+    def test_rejects_stale_trace_completion_predicate(self) -> None:
+        changed = self.game_source.replace(
+            "bool traced = game->matrix_trace_stage == CHUM_TRACE_LOCKED ||\n"
+            "                  game->trace >= 75 ||\n"
+            "                  game->matrix_trace_consequence != 0;",
+            "bool traced = game->matrix_trace_stage == CHUM_TRACE_LOCKED;",
+            1,
+        )
+        with self.assertRaisesRegex(
+            ValueError,
+            "physical-victory Matrix objective commit evidence is missing",
+        ):
+            self.validate(game_source=changed)
+
+    def test_rejects_discarded_dumpshock_event(self) -> None:
+        changed = self.game_source.replace(
+            "if (cycle_event != GAME_EVENT_NONE)\n            return cycle_event;",
+            "if (cycle_event != GAME_EVENT_NONE)\n            return GAME_EVENT_MATRIX;",
+            1,
+        )
+        with self.assertRaisesRegex(
+            ValueError,
+            "Matrix movement dumpshock propagation evidence is missing",
+        ):
+            self.validate(game_source=changed)
+
+    def test_rejects_available_matrix_operator(self) -> None:
+        changed = self.game_source.replace(
+            "if (index == unavailable_crew || !member_conscious(member))",
+            "if (index == game->active_crew || !member_conscious(member))",
+            1,
+        )
+        with self.assertRaisesRegex(
+            ValueError,
+            "Matrix operator companion exclusion evidence is missing",
+        ):
+            self.validate(game_source=changed)
+
+    def test_rejects_jacked_in_operator_overwatch(self) -> None:
+        changed = self.game_source.replace(
+            "if (index == unavailable_crew ||\n"
+            "            !member_conscious(member) || member->overwatch <= 0)",
+            "if (false ||\n"
+            "            !member_conscious(member) || member->overwatch <= 0)",
+            1,
+        )
+        with self.assertRaisesRegex(
+            ValueError,
+            "Matrix operator overwatch exclusion evidence is missing",
+        ):
+            self.validate(game_source=changed)
+
+    def test_rejects_preserved_overwatch_on_matrix_entry(self) -> None:
+        changed = self.game_source.replace(
+            "operator->overwatch = 0;",
+            "operator->overwatch = operator->overwatch;",
+            1,
+        )
+        with self.assertRaisesRegex(
+            ValueError, "combat-linked Matrix entry evidence is missing"
+        ):
+            self.validate(game_source=changed)
+
+    def test_rejects_ordinary_overwatch_suppression(self) -> None:
+        changed = self.game_source.replace(
+            "unavailable_crew : -1;",
+            "unavailable_crew : unavailable_crew;",
+            1,
+        )
+        with self.assertRaisesRegex(
+            ValueError,
+            "shared hostile and companion phase evidence is missing",
+        ):
+            self.validate(game_source=changed)
+
+    def test_rejects_removed_matrix_host_dumpshock(self) -> None:
+        changed = self.game_source.replace(
+            "game_matrix_disconnect(game, true);",
+            "game_matrix_disconnect(game, false);",
+        )
+        with self.assertRaisesRegex(
+            ValueError,
+            "Matrix host dumpshock boundary evidence is missing",
+        ):
+            self.validate(game_source=changed)
+
+    def test_rejects_hidden_matrix_host_status(self) -> None:
+        changed = self.render_source.replace(
+            '"HOST EXPOSED %.8s %d/%d TRACE %d%%"',
+            '"TRACE %d%%"',
+            1,
+        )
+        with self.assertRaisesRegex(
+            ValueError, "presentation evidence is missing"
+        ):
+            self.validate(render_source=changed)
 
     def test_rejects_runtime_clock_drift(self) -> None:
         changed = self.main_source.replace(

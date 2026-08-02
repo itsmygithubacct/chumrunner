@@ -6367,11 +6367,19 @@ static void draw_matrix(ki_td_soft_renderer *renderer,
         deck ? deck->max_condition : 0);
     text_at(canvas, ui_view, 4.0f, 164.0f, label,
             UINT32_C(0x4fd9d2), 1);
-    (void)snprintf(
-        label, sizeof label,
-        "TRACE %.9s %d%% MOVE 1AP",
-        game_matrix_trace_stage_name(game->matrix_trace_stage),
-        game->trace);
+    if (game->matrix_return_mode == GAME_MODE_ENCOUNTER) {
+        (void)snprintf(
+            label, sizeof label,
+            "HOST EXPOSED %.8s %d/%d TRACE %d%%",
+            game_crew_member_name(game, game->matrix_operator),
+            operator->hp, operator->max_hp, game->trace);
+    } else {
+        (void)snprintf(
+            label, sizeof label,
+            "TRACE %.9s %d%% MOVE 1AP",
+            game_matrix_trace_stage_name(game->matrix_trace_stage),
+            game->trace);
+    }
     text_at(canvas, ui_view, 4.0f, 175.0f,
             label, GAME_PROFILE.enemy, 1);
     (void)snprintf(

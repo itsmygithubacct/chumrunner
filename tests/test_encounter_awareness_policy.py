@@ -136,13 +136,10 @@ class EncounterAwarenessPolicyTests(unittest.TestCase):
             self.validate(game_source=changed)
 
     def test_rejects_killzones_on_retreat(self) -> None:
-        changed = self.sources["game_source"].replace(
-            "static bool move_enemy_away(game_state *game, int enemy_index,",
-            "static bool move_enemy_away(game_state *game, int enemy_index,",
-            1,
-        )
-        marker = "static bool move_enemy_away(game_state *game, int enemy_index,"
+        changed = self.sources["game_source"]
+        marker = "static bool move_enemy_away("
         start = changed.find(marker)
+        self.assertGreaterEqual(start, 0)
         brace = changed.find("{", start)
         changed = (
             changed[: brace + 1]
