@@ -65,11 +65,11 @@ contact visibility, inspect-message routing, leave-and-re-enter invariance, and
 save-and-load invariance. It also writes five deterministic 960 by 540 captures
 using these suffixes:
 
-- `baseline` (`dfcadc2f`)
-- `patch-on-deck` (`a88d173f`)
-- `swarm-destroyed` (`61d1f442`)
-- `swarm-rewritten` (`dfdcb655`)
-- `manual-control` (`d4d54a60`)
+- `baseline` (`f25c7129`)
+- `patch-on-deck` (`8142e754`)
+- `swarm-destroyed` (`059d0dac`)
+- `swarm-rewritten` (`2d35f3b2`)
+- `manual-control` (`b8e8ec40`)
 
 Every capture must differ from the other four. Nix is covered by the logic and
 actor-visibility replay; the two active-contact visits intentionally share the

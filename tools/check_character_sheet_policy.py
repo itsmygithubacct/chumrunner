@@ -314,9 +314,9 @@ def validate(
             "game_character_upgrade_preview(",
             "game_character_sheet_selftest(",
             "#define GAME_EXPECTED_CHARACTER_RENDER_CRC "
-            "UINT32_C(0x811379e7)",
+            "UINT32_C(0x5ad11818)",
             "#define GAME_EXPECTED_CHARACTER_DERIVED_RENDER_CRC "
-            "UINT32_C(0x8d275875)",
+            "UINT32_C(0x632cb422)",
         ),
         "character-sheet API",
     )

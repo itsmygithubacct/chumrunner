@@ -786,7 +786,7 @@ def validate(
             "game_safehouse_callback_pending_runner",
             "game_safehouse_callback_seen",
             "GAME_EXPECTED_SAFEHOUSE_CALLBACK_RENDER_CRC "
-            "UINT32_C(0x1b62455f)",
+            "UINT32_C(0x8344f021)",
         ),
         "story-context public contract",
     )

@@ -150,7 +150,7 @@
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "ebcdced5"
+        "crc32": "0490ac54"
       },
       {
         "id": "conversation-ready-controller",
@@ -158,7 +158,7 @@
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "ebcdced5"
+        "crc32": "0490ac54"
       },
       {
         "id": "conversation-principal-keyboard",
@@ -166,7 +166,7 @@
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "133ce1ee"
+        "crc32": "8b4e41ee"
       }
     ]
   },

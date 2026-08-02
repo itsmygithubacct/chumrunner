@@ -60,16 +60,16 @@ REQUIRED_CONTROLS = [
 ]
 CAPTURES = [
     {"id": "world-small", "crc32": "6599ac43"},
-    {"id": "dialogue-medium", "crc32": "146fd6fa"},
-    {"id": "terminal-large", "crc32": "f8216c98"},
-    {"id": "safehouse-callback-medium", "crc32": "24d0a556"},
+    {"id": "dialogue-medium", "crc32": "4d575341"},
+    {"id": "terminal-large", "crc32": "4234c721"},
+    {"id": "safehouse-callback-medium", "crc32": "63c1e383"},
     {
         "id": "safehouse-callback-controller-medium",
-        "crc32": "39dae7e7",
+        "crc32": "8c3db05e",
     },
     {
         "id": "safehouse-callback-archive-medium",
-        "crc32": "8b0c5c94",
+        "crc32": "90933157",
     },
     {"id": "glyph-repertoire", "crc32": "5a467744"},
 ]
@@ -99,7 +99,7 @@ EXPECTED_OUTPUT = (
     "PASS localization locale=qps-ploc entries=3308 formats=1 "
     "plural-branches=2 glyphs=95 modes=13 viewports=3 renders=39 "
     "required-draws=15 missing=0 clipped=0 unsupported=0 dynamic=385 "
-    "hashes=6767c429,146fd6fa,f8216c98,24d0a556,39dae7e7,8b0c5c94,"
+    "hashes=836660ff,4d575341,4234c721,63c1e383,8c3db05e,90933157,"
     "5a467744\n"
 )
 ARCHIVE_PATHS = {

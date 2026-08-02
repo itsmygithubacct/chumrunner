@@ -90,9 +90,9 @@ controller interruption, durable history, and three deterministic captures:
 
 | Capture | Size | Device | CRC-32 |
 |---|---:|---|---|
-| `conversation-reveal-keyboard` | 640×400 | keyboard | `e357ee7c` |
-| `conversation-ready-controller` | 960×540 | controller | `ebcdced5` |
-| `conversation-principal-keyboard` | 640×400 | keyboard | `133ce1ee` |
+| `conversation-reveal-keyboard` | 640×400 | keyboard | `7635a297` |
+| `conversation-ready-controller` | 960×540 | controller | `0490ac54` |
+| `conversation-principal-keyboard` | 640×400 | keyboard | `8b4e41ee` |
 
 The policy in `packaging/conversation-ui-policy.json` locks these counts,
 mappings, controls, dimensions, and hashes. The checker also replays the

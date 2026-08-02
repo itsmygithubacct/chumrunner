@@ -259,7 +259,7 @@ CAPTURES = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "1e7e4771",
+        "crc32": "6209e273",
     },
     {
         "id": "identity-equipment-controller",
@@ -267,7 +267,7 @@ CAPTURES = [
         "width": 640,
         "height": 400,
         "device": "controller",
-        "crc32": "1e7e4771",
+        "crc32": "6209e273",
     },
     {
         "id": "identity-spell-service",
@@ -275,7 +275,7 @@ CAPTURES = [
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "6a32c16a",
+        "crc32": "0309fb0c",
     },
     {
         "id": "identity-program-service",
@@ -283,7 +283,7 @@ CAPTURES = [
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "6a32c16a",
+        "crc32": "0309fb0c",
     },
     {
         "id": "identity-runner-service",
@@ -307,7 +307,7 @@ CAPTURES = [
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "4d2772cf",
+        "crc32": "384920b1",
     },
     {
         "id": "identity-cinematic-speaker",
@@ -315,7 +315,7 @@ CAPTURES = [
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "4d2772cf",
+        "crc32": "384920b1",
     },
 ]
 SUPPORT_PATHS = (
@@ -333,22 +333,22 @@ EXPECTED_ACCEPTANCE = {
     "support_files": list(SUPPORT_PATHS),
 }
 HASH_MACROS = {
-    "GAME_EXPECTED_IDENTITY_ITEMS_CRC": "98f1e26d",
-    "GAME_EXPECTED_IDENTITY_EQUIPMENT_CRC": "1e7e4771",
-    "GAME_EXPECTED_IDENTITY_SPELL_SERVICE_CRC": "e0e020a4",
-    "GAME_EXPECTED_IDENTITY_PROGRAM_SERVICE_CRC": "6a32c16a",
-    "GAME_EXPECTED_IDENTITY_RUNNER_SERVICE_CRC": "e6148bc7",
-    "GAME_EXPECTED_IDENTITY_MATRIX_CRC": "8910b258",
-    "GAME_EXPECTED_IDENTITY_ENCOUNTER_CRC": "5738b316",
-    "GAME_EXPECTED_IDENTITY_CINEMATIC_CRC": "4d2772cf",
+    "GAME_EXPECTED_IDENTITY_ITEMS_CRC": "b3b104e2",
+    "GAME_EXPECTED_IDENTITY_EQUIPMENT_CRC": "6209e273",
+    "GAME_EXPECTED_IDENTITY_SPELL_SERVICE_CRC": "9646ff56",
+    "GAME_EXPECTED_IDENTITY_PROGRAM_SERVICE_CRC": "0309fb0c",
+    "GAME_EXPECTED_IDENTITY_RUNNER_SERVICE_CRC": "634ff174",
+    "GAME_EXPECTED_IDENTITY_MATRIX_CRC": "275abc45",
+    "GAME_EXPECTED_IDENTITY_ENCOUNTER_CRC": "67fc5c17",
+    "GAME_EXPECTED_IDENTITY_CINEMATIC_CRC": "384920b1",
 }
 EXPECTED_OUTPUT = (
     "PASS identity-object-art portraits=20 states=2 "
     "portrait-cells=40 items=4 programs=12 equipment=51 "
     "spells=18 statuses=5 system=6 object-cells=96 "
     "placements=8 viewports=2 renders=8 "
-    "hashes=98f1e26d/1e7e4771/e0e020a4/6a32c16a/"
-    "e6148bc7/8910b258/5738b316/4d2772cf\n"
+    "hashes=b3b104e2/6209e273/9646ff56/0309fb0c/"
+    "634ff174/275abc45/67fc5c17/384920b1\n"
 )
 SPEAKER_TOKENS = (
     "ROOK",
@@ -1067,8 +1067,8 @@ def validate(
             "24×24",
             "40 portrait cells",
             "96 object cells",
-            "1e7e4771",
-            "4d2772cf",
+            "6209e273",
+            "384920b1",
         ),
         "identity/object documentation",
     )

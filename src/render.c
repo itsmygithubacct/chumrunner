@@ -134,52 +134,52 @@ typedef struct native_mission_site_profile {
 
 static const world_palette WORLD_PALETTES[CHUM_DISTRICT_COUNT] = {
     {
-        UINT32_C(0x172629), UINT32_C(0x213538),
-        UINT32_C(0x4c5b5c), UINT32_C(0x718080),
-        UINT32_C(0x263437), UINT32_C(0x123b49),
-        UINT32_C(0x4fc1bd), UINT32_C(0xd29b4b)
+        UINT32_C(0x0e161b), UINT32_C(0x17232a),
+        UINT32_C(0x38464b), UINT32_C(0x566a6d),
+        UINT32_C(0x141d21), UINT32_C(0x0c303e),
+        UINT32_C(0x35e8d2), UINT32_C(0xf0a63c)
     },
     {
-        UINT32_C(0x192431), UINT32_C(0x243445),
-        UINT32_C(0x4c6072), UINT32_C(0x71879a),
-        UINT32_C(0x263645), UINT32_C(0x13394f),
-        UINT32_C(0x49bcd3), UINT32_C(0xe0ad53)
+        UINT32_C(0x0e1520), UINT32_C(0x172232),
+        UINT32_C(0x35465c), UINT32_C(0x53687f),
+        UINT32_C(0x141c29), UINT32_C(0x0d3252),
+        UINT32_C(0x3ec9f5), UINT32_C(0xf2ae44)
     },
     {
-        UINT32_C(0x202a29), UINT32_C(0x2c3936),
-        UINT32_C(0x596b65), UINT32_C(0x82928a),
-        UINT32_C(0x2c3b38), UINT32_C(0x183d42),
-        UINT32_C(0x72c9a1), UINT32_C(0xd25c4f)
+        UINT32_C(0x121a17), UINT32_C(0x1c2823),
+        UINT32_C(0x40514a), UINT32_C(0x5f736a),
+        UINT32_C(0x18231f), UINT32_C(0x123a40),
+        UINT32_C(0x54e8a8), UINT32_C(0xe45543)
     },
     {
-        UINT32_C(0x24252a), UINT32_C(0x343138),
-        UINT32_C(0x65594f), UINT32_C(0x887669),
-        UINT32_C(0x372f2e), UINT32_C(0x193c48),
-        UINT32_C(0xb877d6), UINT32_C(0xc78c52)
+        UINT32_C(0x16141a), UINT32_C(0x221e26),
+        UINT32_C(0x4c4149), UINT32_C(0x685a60),
+        UINT32_C(0x201b22), UINT32_C(0x143550),
+        UINT32_C(0xcf62f0), UINT32_C(0xdf9448)
     },
     {
-        UINT32_C(0x1e2b24), UINT32_C(0x2b3b2e),
-        UINT32_C(0x506048), UINT32_C(0x75806a),
-        UINT32_C(0x29372a), UINT32_C(0x173f43),
-        UINT32_C(0x86b85f), UINT32_C(0xd1a052)
+        UINT32_C(0x121a12), UINT32_C(0x1c291d),
+        UINT32_C(0x3b4a34), UINT32_C(0x57684b),
+        UINT32_C(0x19241a), UINT32_C(0x104039),
+        UINT32_C(0x93e841), UINT32_C(0xe8a844)
     },
     {
-        UINT32_C(0x2b2522), UINT32_C(0x3d302a),
-        UINT32_C(0x675047), UINT32_C(0x8b6d5d),
-        UINT32_C(0x392c29), UINT32_C(0x263943),
-        UINT32_C(0xdd7048), UINT32_C(0xe0a24b)
+        UINT32_C(0x1a120e), UINT32_C(0x281b14),
+        UINT32_C(0x543a2e), UINT32_C(0x745442),
+        UINT32_C(0x241610), UINT32_C(0x1e3540),
+        UINT32_C(0xff7136), UINT32_C(0xf0a63c)
     },
     {
-        UINT32_C(0x28282e), UINT32_C(0x36343d),
-        UINT32_C(0x625e69), UINT32_C(0x89828f),
-        UINT32_C(0x35333c), UINT32_C(0x1d3c49),
-        UINT32_C(0xa692bb), UINT32_C(0xc5a15a)
+        UINT32_C(0x14131b), UINT32_C(0x201d29),
+        UINT32_C(0x453f50), UINT32_C(0x615a6e),
+        UINT32_C(0x1c1a25), UINT32_C(0x17323f),
+        UINT32_C(0xbfa2f8), UINT32_C(0xd9993f)
     },
     {
-        UINT32_C(0x171e27), UINT32_C(0x222d39),
-        UINT32_C(0x566a7b), UINT32_C(0x8295a5),
-        UINT32_C(0x293746), UINT32_C(0x123848),
-        UINT32_C(0xb8e4e8), UINT32_C(0xd87768)
+        UINT32_C(0x0d141d), UINT32_C(0x16202c),
+        UINT32_C(0x3a4f63), UINT32_C(0x587188),
+        UINT32_C(0x15202b), UINT32_C(0x0d3348),
+        UINT32_C(0x84e6ff), UINT32_C(0xe2b055)
     }
 };
 
@@ -3787,6 +3787,15 @@ static void draw_scrolling_world_environment(
     }
 }
 
+static void draw_noir_scene_grade(
+    ki_td_soft_renderer *renderer, const ki_td_view *view)
+{
+    ki_td_soft_fill_rect(
+        renderer, view, -2048.0f, -2048.0f,
+        4096.0f, 4096.0f,
+        UINT32_C(0x0b0e26), 0.34f);
+}
+
 static void draw_scrolling_world(
     ki_td_soft_renderer *renderer, const ki_td_view *view,
     const game_state *game)
@@ -3796,6 +3805,7 @@ static void draw_scrolling_world(
     draw_scrolling_world_environment(renderer, view, game);
     draw_scrolling_world_depth_layer(
         renderer, view, game, area, palette);
+    draw_noir_scene_grade(renderer, view);
 }
 
 static void draw_compact_meter(
@@ -3808,7 +3818,7 @@ static void draw_compact_meter(
     if (ratio > 1.0f) ratio = 1.0f;
     ki_td_soft_fill_rect(
         renderer, view, x, y, width, 4.0f,
-        UINT32_C(0x070b0e), 1.0f);
+        UINT32_C(0x0a0807), 1.0f);
     ki_td_soft_fill_rect(
         renderer, view, x + 1.0f, y + 1.0f,
         (width - 2.0f) * ratio, 2.0f, color, 1.0f);
@@ -3830,7 +3840,7 @@ static void draw_bottom_message_bar(
     size_t copy = length <= 36u ? length : 33u;
     ki_td_soft_fill_rect(
         renderer, view, 0.0f, 224.0f, 320.0f, 16.0f,
-        UINT32_C(0x080d11), 1.0f);
+        UINT32_C(0x0e0b09), 1.0f);
     ki_td_soft_fill_rect(
         renderer, view, 0.0f, 224.0f, 320.0f, 1.0f,
         GAME_PROFILE.wall, 1.0f);
@@ -3932,7 +3942,7 @@ static void draw_world_party_rail(
     int index;
     ki_td_soft_fill_rect(
         renderer, view, 256.0f, 0.0f, 64.0f, 224.0f,
-        UINT32_C(0x0a1116), 1.0f);
+        UINT32_C(0x0d0b0a), 1.0f);
     ki_td_soft_fill_rect(
         renderer, view, 256.0f, 0.0f, 2.0f, 224.0f,
         GAME_PROFILE.accent, 1.0f);
@@ -5391,9 +5401,10 @@ static void draw_tactical(ki_td_soft_renderer *renderer,
     draw_tactical_world_depth_layer(
         renderer, world_view, game, area, palette);
     draw_enemy_attack(renderer, world_view, game);
+    draw_noir_scene_grade(renderer, world_view);
     ki_td_soft_fill_rect(
         renderer, ui_view, 0.0f, 190.0f,
-        256.0f, 34.0f, UINT32_C(0x080d11), 0.96f);
+        256.0f, 34.0f, UINT32_C(0x0e0b09), 0.96f);
     ki_td_soft_fill_rect(
         renderer, ui_view, 0.0f, 190.0f,
         256.0f, 2.0f, palette->wall_shadow, 1.0f);
@@ -6813,13 +6824,13 @@ static void draw_dialogue_identity_card(
                    (sizeof skin_tones / sizeof skin_tones[0])];
     uint32_t coat =
         (seed & UINT32_C(1)) != 0u ?
-        palette->accent : palette->warm;
+        GAME_PROFILE.accent : palette->warm;
     int hair = (int)((seed >> 5) % UINT32_C(7));
     int gear = (int)((seed >> 11) % UINT32_C(8));
     int scan;
     ki_td_soft_fill_rect(
         renderer, view, 8.0f, 26.0f, 88.0f, 88.0f,
-        palette->accent, 1.0f);
+        GAME_PROFILE.accent, 1.0f);
     ki_td_soft_fill_rect(
         renderer, view, 10.0f, 28.0f, 84.0f, 84.0f,
         UINT32_C(0x0a1218), 1.0f);
@@ -6924,10 +6935,10 @@ static void draw_dialogue_identity_card(
         palette->wall_shadow, 1.0f);
     ki_td_soft_fill_rect(
         renderer, view, 43.0f, 54.0f, 3.0f, 2.0f,
-        palette->accent, 1.0f);
+        GAME_PROFILE.accent, 1.0f);
     ki_td_soft_fill_rect(
         renderer, view, 58.0f, 54.0f, 3.0f, 2.0f,
-        palette->accent, 1.0f);
+        GAME_PROFILE.accent, 1.0f);
     ki_td_soft_line(
         renderer, view, 47.0f, 68.0f,
         57.0f, 68.0f, 2.0f,
@@ -6936,7 +6947,7 @@ static void draw_dialogue_identity_card(
     if (gear == 0) {
         ki_td_soft_fill_rect(
             renderer, view, 37.0f, 51.0f, 30.0f, 7.0f,
-            palette->accent, 0.82f);
+            GAME_PROFILE.accent, 0.82f);
         ki_td_soft_fill_rect(
             renderer, view, 42.0f, 53.0f, 20.0f, 3.0f,
             UINT32_C(0x091018), 1.0f);
@@ -6944,10 +6955,10 @@ static void draw_dialogue_identity_card(
         ki_td_soft_line(
             renderer, view, 65.0f, 58.0f,
             78.0f, 74.0f, 3.0f,
-            palette->accent, 1.0f);
+            GAME_PROFILE.accent, 1.0f);
         ki_td_soft_fill_circle(
             renderer, view, 79.0f, 75.0f,
-            3.0f, palette->accent, 1.0f);
+            3.0f, GAME_PROFILE.accent, 1.0f);
     } else if (gear == 2) {
         ki_td_soft_fill_rect(
             renderer, view, 30.0f, 77.0f, 15.0f, 22.0f,
@@ -6955,28 +6966,28 @@ static void draw_dialogue_identity_card(
         ki_td_soft_line(
             renderer, view, 33.0f, 81.0f,
             42.0f, 96.0f, 2.0f,
-            palette->accent, 1.0f);
+            GAME_PROFILE.accent, 1.0f);
     } else if (gear == 3) {
         ki_td_soft_line(
             renderer, view, 38.0f, 79.0f,
             65.0f, 104.0f, 5.0f,
-            palette->accent, 0.88f);
+            GAME_PROFILE.accent, 0.88f);
     } else if (gear == 4) {
         ki_td_soft_fill_rect(
             renderer, view, 66.0f, 48.0f, 8.0f, 24.0f,
             palette->wall_light, 0.92f);
         ki_td_soft_fill_rect(
             renderer, view, 68.0f, 53.0f, 4.0f, 4.0f,
-            palette->accent, 1.0f);
+            GAME_PROFILE.accent, 1.0f);
     } else if (gear == 5) {
         ki_td_soft_line(
             renderer, view, 34.0f, 80.0f,
             52.0f, 91.0f, 4.0f,
-            palette->accent, 1.0f);
+            GAME_PROFILE.accent, 1.0f);
         ki_td_soft_line(
             renderer, view, 70.0f, 80.0f,
             52.0f, 91.0f, 4.0f,
-            palette->accent, 1.0f);
+            GAME_PROFILE.accent, 1.0f);
     } else if (gear == 6) {
         ki_td_soft_fill_rect(
             renderer, view, 33.0f, 81.0f, 38.0f, 5.0f,
@@ -6987,7 +6998,7 @@ static void draw_dialogue_identity_card(
     } else {
         ki_td_soft_fill_circle(
             renderer, view, 52.0f, 88.0f, 10.0f,
-            palette->accent, 0.58f);
+            GAME_PROFILE.accent, 0.58f);
         ki_td_soft_fill_circle(
             renderer, view, 52.0f, 88.0f, 6.0f,
             UINT32_C(0x091018), 1.0f);
@@ -6998,7 +7009,7 @@ static void draw_dialogue_identity_card(
             ki_td_soft_fill_rect(
                 renderer, view, 17.0f + (float)(scan * 7),
                 106.0f, 4.0f, 2.0f,
-                palette->accent, 0.84f);
+                GAME_PROFILE.accent, 0.84f);
 }
 
 static void draw_dialogue(ki_td_soft_renderer *renderer,
@@ -7056,10 +7067,10 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
         palette->wall_shadow, 1.0f);
     ki_td_soft_fill_rect(
         renderer, world_view, 0.0f, 23.0f, 320.0f, 2.0f,
-        palette->accent, 1.0f);
+        GAME_PROFILE.accent, 1.0f);
     text_at(
         canvas, ui_view, 8.0f, 7.0f,
-        "CONVERSATION", palette->accent, 1);
+        "CONVERSATION", GAME_PROFILE.accent, 1);
     (void)snprintf(
         header, sizeof header, "DECISION %02d/%02d",
         game->dialogue_id + 1, CHUM_DIALOGUE_COUNT);
@@ -7076,7 +7087,7 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
     text_at(
         canvas, ui_view, 104.0f, 58.0f,
         "PORTRAIT VERIFIED",
-        palette->accent, 1);
+        GAME_PROFILE.accent, 1);
     (void)snprintf(
         header, sizeof header, "AREA %.20s",
         area ? game_l10n_source(area->name) : "UNKNOWN");
@@ -7089,7 +7100,7 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
         text_complete ? palette->warm : GAME_PROFILE.text, 1);
     ki_td_soft_fill_rect(
         renderer, world_view, 8.0f, 116.0f, 304.0f, 38.0f,
-        palette->accent, 1.0f);
+        GAME_PROFILE.accent, 1.0f);
     ki_td_soft_fill_rect(
         renderer, world_view, 10.0f, 118.0f, 300.0f, 34.0f,
         UINT32_C(0x0b1217), 1.0f);
@@ -7183,7 +7194,7 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
         palette->wall_shadow, 1.0f);
     ki_td_soft_fill_rect(
         renderer, world_view, 0.0f, 220.0f, 320.0f, 1.0f,
-        palette->accent, 1.0f);
+        GAME_PROFILE.accent, 1.0f);
     text_at(
         canvas, ui_view, 8.0f, 226.0f,
         controls, GAME_PROFILE.text, 1);

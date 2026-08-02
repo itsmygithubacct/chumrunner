@@ -316,13 +316,13 @@ class PresentationParityPolicyTests(unittest.TestCase):
     def test_rejects_a_shortened_message_bar(self) -> None:
         original = (
             "        renderer, view, 0.0f, 224.0f, 320.0f, 16.0f,\n"
-            "        UINT32_C(0x080d11), 1.0f);"
+            "        UINT32_C(0x0e0b09), 1.0f);"
         )
         self.assertIn(original, self.inputs["render_source"])
         render = self.inputs["render_source"].replace(
             original,
             "        renderer, view, 0.0f, 224.0f, 320.0f, 8.0f,\n"
-            "        UINT32_C(0x080d11), 1.0f);",
+            "        UINT32_C(0x0e0b09), 1.0f);",
             1,
         )
         with self.assertRaisesRegex(

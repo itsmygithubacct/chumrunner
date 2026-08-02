@@ -49,13 +49,13 @@ const game_profile GAME_PROFILE = {
         "assets/audio/adaptive/score/breakwater.wav"
     },
     .encounter_stride = 96,
-    .background = UINT32_C(0x061018),
-    .panel = UINT32_C(0x102536),
-    .ground = UINT32_C(0x18384a),
-    .wall = UINT32_C(0x385a70),
-    .hazard = UINT32_C(0x8c255f),
-    .accent = UINT32_C(0x32f5d2),
+    .background = UINT32_C(0x07090c),
+    .panel = UINT32_C(0x161210),
+    .ground = UINT32_C(0x10161d),
+    .wall = UINT32_C(0x2c3a46),
+    .hazard = UINT32_C(0xc42e6e),
+    .accent = UINT32_C(0xf2a53c),
     .player = UINT32_C(0xffd166),
     .enemy = UINT32_C(0xff477e),
-    .text = UINT32_C(0xe6fbff)
+    .text = UINT32_C(0xf0e8d8)
 };

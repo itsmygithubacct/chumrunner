@@ -109,7 +109,7 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "controller",
-        "crc32": "44b9b4ed",
+        "crc32": "59e5f6ec",
     },
     {
         "id": "equipment-armor-keyboard",
@@ -117,7 +117,7 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "9c1dc321",
+        "crc32": "21cd9b5a",
     },
     {
         "id": "equipment-cyberware-controller",
@@ -125,7 +125,7 @@ RENDERS = [
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "d1ab386e",
+        "crc32": "0ca32462",
     },
 ]
 NATIVE = {
@@ -148,12 +148,12 @@ EXPECTED_OUTPUT = (
     "PASS equipment-preview families=3 records=51 stats=9 "
     "capacity=3 compatibility=6 tradeoffs=4 nonmutating=51 "
     "keyboard=6 controller=7 viewports=2 renders=3 "
-    "hashes=44b9b4ed/9c1dc321/d1ab386e\n"
+    "hashes=59e5f6ec/21cd9b5a/0ca32462\n"
 )
 HASH_MACROS = {
-    "GAME_EXPECTED_EQUIPMENT_PREVIEW_WEAPON_CRC": "44b9b4ed",
-    "GAME_EXPECTED_EQUIPMENT_PREVIEW_ARMOR_CRC": "9c1dc321",
-    "GAME_EXPECTED_EQUIPMENT_PREVIEW_CYBERWARE_CRC": "d1ab386e",
+    "GAME_EXPECTED_EQUIPMENT_PREVIEW_WEAPON_CRC": "59e5f6ec",
+    "GAME_EXPECTED_EQUIPMENT_PREVIEW_ARMOR_CRC": "21cd9b5a",
+    "GAME_EXPECTED_EQUIPMENT_PREVIEW_CYBERWARE_CRC": "0ca32462",
 }
 SUPPORT_PATHS = (
     "docs/equipment-previews.md",

@@ -116,11 +116,11 @@
       "manual-control"
     ],
     "crc32": [
-      "dfcadc2f",
-      "a88d173f",
-      "61d1f442",
-      "dfdcb655",
-      "d4d54a60"
+      "f25c7129",
+      "8142e754",
+      "059d0dac",
+      "2d35f3b2",
+      "b8e8ec40"
     ],
     "all_distinct": true,
     "nix_logic_only": true

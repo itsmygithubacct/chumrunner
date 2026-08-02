@@ -78,14 +78,14 @@ processes and writes eight deterministic captures:
 
 | Capture | Size | CRC-32 |
 |---|---:|---:|
-| `identity-items-keyboard` | 640×400 | `98f1e26d` |
-| `identity-equipment-controller` | 640×400 | `1e7e4771` |
-| `identity-spell-service` | 960×540 | `e0e020a4` |
-| `identity-program-service` | 960×540 | `6a32c16a` |
-| `identity-runner-service` | 640×400 | `e6148bc7` |
+| `identity-items-keyboard` | 640×400 | `b3b104e2` |
+| `identity-equipment-controller` | 640×400 | `6209e273` |
+| `identity-spell-service` | 960×540 | `9646ff56` |
+| `identity-program-service` | 960×540 | `0309fb0c` |
+| `identity-runner-service` | 640×400 | `634ff174` |
 | `identity-matrix-programs` | 960×540 | `d2f3c874` |
 | `identity-encounter-effects` | 960×540 | `71e9d098` |
-| `identity-cinematic-speaker` | 960×540 | `4d2772cf` |
+| `identity-cinematic-speaker` | 960×540 | `384920b1` |
 
 `packaging/identity-object-art-policy.json` also locks both atlas digests,
 palette and alpha limits, every content-family count, speaker coverage,
