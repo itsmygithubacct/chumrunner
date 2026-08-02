@@ -170,6 +170,68 @@
         {"id": "brine-ward-to-nix-dispatch", "verb": "enter", "trigger": "step", "effect": "travel", "at": [16, 8], "range": 0, "target": "nix-dispatch", "message": "Enter Nix Dispatch."},
         {"id": "brine-ward-to-sorrel-ferry-office", "verb": "enter", "trigger": "step", "effect": "travel", "at": [17, 8], "range": 0, "target": "sorrel-ferry-office", "message": "Enter Sorrel Ferry Office."}
       ],
+      "visits": [
+        {
+          "id": "swarm-destroyed",
+          "minimum_stage": 9,
+          "maximum_stage": 12,
+          "required_dialogue": "patch-swarm-plan",
+          "required_choice": 0,
+          "presentation": "disrupted",
+          "population_mask": 5,
+          "action_messages": [
+            {"action": "brine-ward-inspect", "message": "Dead pumps sit under emergency braces while crews work the terraces by hand."}
+          ]
+        },
+        {
+          "id": "swarm-rewritten",
+          "minimum_stage": 9,
+          "maximum_stage": 12,
+          "required_dialogue": "patch-swarm-plan",
+          "required_choice": 1,
+          "presentation": "monitored",
+          "population_mask": 10,
+          "action_messages": [
+            {"action": "brine-ward-inspect", "message": "Live pumps carry warning lamps for the swarm's isolated local channel."}
+          ]
+        },
+        {
+          "id": "manual-control",
+          "minimum_stage": 9,
+          "maximum_stage": 12,
+          "required_dialogue": "patch-swarm-plan",
+          "required_choice": 2,
+          "presentation": "manual",
+          "population_mask": 15,
+          "action_messages": [
+            {"action": "brine-ward-inspect", "message": "A hand-built switchboard runs the pumps without relationship telemetry."}
+          ]
+        },
+        {
+          "id": "patch-on-deck",
+          "minimum_stage": 8,
+          "maximum_stage": 8,
+          "presentation": "active",
+          "population_mask": 3,
+          "action_messages": []
+        },
+        {
+          "id": "nix-on-deck",
+          "minimum_stage": 3,
+          "maximum_stage": 3,
+          "presentation": "active",
+          "population_mask": 1,
+          "action_messages": []
+        },
+        {
+          "id": "baseline",
+          "minimum_stage": 0,
+          "maximum_stage": 12,
+          "presentation": "baseline",
+          "population_mask": 0,
+          "action_messages": []
+        }
+      ],
       "links": [
         {"at": [1, 10], "destination": "kestrel-lab", "arrival": [17, 10], "gate": "open", "gate_value": 0},
         {"at": [18, 10], "destination": "sump-gardens", "arrival": [2, 10], "gate": "mapped", "gate_value": 0},

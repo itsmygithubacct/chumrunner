@@ -1349,14 +1349,15 @@ static uint32_t text_visual_seed(const char *text)
 }
 
 static int area_actor_identity(
-    const chum_area *area, int x, int y)
+    const game_state *game, const chum_area *area, int x, int y)
 {
     size_t index;
     if (!area) return 0;
     for (index = 0u; index < area->action_count; ++index) {
         const chum_area_action *action = &area->actions[index];
         if (action->x != x || action->y != y) continue;
-        if (action->effect == CHUM_AREA_EFFECT_DIALOGUE)
+        if (action->effect == CHUM_AREA_EFFECT_DIALOGUE && game &&
+            action->target_id == game->mission_stage)
             return 64 + action->target_id;
         if (action->effect == CHUM_AREA_EFFECT_CONTACT)
             return area->host_contact_id >= 0 ?
@@ -2292,15 +2293,102 @@ static void draw_null_market_landmark_layer(
         3, phase);
 }
 
+static bool brine_ward_visual_area(const chum_area *area)
+{
+    return area && area == game_content_area(3);
+}
+
+static void draw_brine_visit_layer(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    const chum_area *area, const world_palette *palette,
+    const game_state *game)
+{
+    static const int resident_cells[4][2] = {
+        {5, 3}, {7, 6}, {5, 6}, {9, 6}
+    };
+    const chum_area_visit *visit;
+    size_t index;
+    float pump_x = 9.5f * (float)WORLD_TILE_SIZE;
+    float pump_y = 4.5f * (float)WORLD_TILE_SIZE;
+    if (!brine_ward_visual_area(area) || !game) return;
+    visit = game_area_visit(game, game->area_id);
+    if (!visit) return;
+
+    for (index = 0u; index < 4u; ++index) {
+        if ((visit->population_mask &
+             (UINT32_C(1) << (unsigned int)index)) == 0u)
+            continue;
+        draw_contact_actor(
+            renderer, view, palette,
+            ((float)resident_cells[index][0] + 0.5f) *
+                (float)WORLD_TILE_SIZE,
+            ((float)resident_cells[index][1] + 0.5f) *
+                (float)WORLD_TILE_SIZE,
+            192 + (int)visit->presentation * 8 + (int)index);
+    }
+
+    if (visit->presentation ==
+        CHUM_AREA_VISIT_PRESENTATION_DISRUPTED) {
+        ki_td_soft_fill_rect(
+            renderer, view, pump_x - 27.0f, pump_y - 12.0f,
+            54.0f, 24.0f, UINT32_C(0x101518), 0.96f);
+        ki_td_soft_line(
+            renderer, view, pump_x - 25.0f, pump_y + 13.0f,
+            pump_x + 25.0f, pump_y - 13.0f, 4.0f,
+            palette->warm, 0.86f);
+        ki_td_soft_line(
+            renderer, view, pump_x - 25.0f, pump_y - 13.0f,
+            pump_x + 25.0f, pump_y + 13.0f, 4.0f,
+            palette->warm, 0.86f);
+    } else if (visit->presentation ==
+               CHUM_AREA_VISIT_PRESENTATION_MONITORED) {
+        int lamp;
+        ki_td_soft_fill_rect(
+            renderer, view, pump_x - 30.0f, pump_y - 10.0f,
+            60.0f, 20.0f, palette->wall_shadow, 0.94f);
+        for (lamp = 0; lamp < 3; ++lamp) {
+            float lamp_x = pump_x - 20.0f + (float)lamp * 20.0f;
+            ki_td_soft_fill_circle(
+                renderer, view, lamp_x, pump_y,
+                5.0f, lamp == 1 ? palette->warm : palette->accent,
+                1.0f);
+        }
+        ki_td_soft_line(
+            renderer, view, pump_x - 28.0f, pump_y + 13.0f,
+            pump_x + 28.0f, pump_y + 13.0f, 2.0f,
+            palette->accent, 0.9f);
+    } else if (visit->presentation ==
+               CHUM_AREA_VISIT_PRESENTATION_MANUAL) {
+        int lever;
+        ki_td_soft_fill_rect(
+            renderer, view, pump_x - 31.0f, pump_y - 15.0f,
+            62.0f, 30.0f, palette->wall, 0.98f);
+        ki_td_soft_fill_rect(
+            renderer, view, pump_x - 27.0f, pump_y - 11.0f,
+            54.0f, 8.0f, palette->wall_shadow, 1.0f);
+        for (lever = 0; lever < 3; ++lever) {
+            float lever_x = pump_x - 18.0f + (float)lever * 18.0f;
+            ki_td_soft_line(
+                renderer, view, lever_x, pump_y + 9.0f,
+                lever_x + (lever == 1 ? 4.0f : -4.0f),
+                pump_y - 1.0f, 3.0f, palette->warm, 1.0f);
+        }
+    }
+}
+
 static void draw_null_market_semantic_prop(
     ki_td_soft_renderer *renderer, const ki_td_view *view,
     const chum_area *area, const world_palette *palette,
-    char tile, int x, int y, float cx, float cy)
+    const game_state *game, char tile, int x, int y,
+    float cx, float cy)
 {
     if (tile == 'N') {
+        if (!game ||
+            !game_area_actor_visible(game, game->area_id, x, y))
+            return;
         draw_contact_actor(
             renderer, view, palette, cx, cy,
-            area_actor_identity(area, x, y));
+            area_actor_identity(game, area, x, y));
         return;
     }
     if (tile == 'P') {
@@ -2612,13 +2700,17 @@ static void draw_vendor_badge(
 static void draw_world_prop(
     ki_td_soft_renderer *renderer, const ki_td_view *view,
     const chum_area *area, const world_palette *palette,
-    char tile, int x, int y, float cx, float cy)
+    const game_state *game, char tile, int x, int y,
+    float cx, float cy)
 {
     switch (tile) {
     case 'N':
+        if (!game ||
+            !game_area_actor_visible(game, game->area_id, x, y))
+            break;
         draw_contact_actor(
             renderer, view, palette, cx, cy,
-            area_actor_identity(area, x, y));
+            area_actor_identity(game, area, x, y));
         break;
     case 'T':
         ki_td_soft_fill_rect(
@@ -3522,6 +3614,8 @@ static void draw_scrolling_world_environment(
         renderer, view, area, palette, game);
     draw_district_ambient_layer(
         renderer, view, area, game);
+    draw_brine_visit_layer(
+        renderer, view, area, palette, game);
     for (y = 0; y < GAME_WORLD_ROWS; ++y) {
         for (x = 0; x < GAME_WORLD_COLUMNS; ++x) {
             char tile = visual_world_tile(area, x, y);
@@ -3536,11 +3630,11 @@ static void draw_scrolling_world_environment(
             if (null_market_visual_area(area))
                 draw_null_market_semantic_prop(
                     renderer, view, area, palette,
-                    tile, x, y, cx, cy);
+                    game, tile, x, y, cx, cy);
             else
                 draw_world_prop(
                     renderer, view, area, palette,
-                    tile, x, y, cx, cy);
+                    game, tile, x, y, cx, cy);
             if (opportunity) {
                 if (game_contract_optional_complete(
                         &game->generated_contract)) {

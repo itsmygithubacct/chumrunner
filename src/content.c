@@ -209,6 +209,7 @@ bool game_content_validate(char *error, size_t error_size)
     uint32_t enemy_role_tactics[CHUM_ENEMY_ROLE_COUNT] = {0u};
     size_t area_link_count = 0u;
     size_t area_action_count = 0u;
+    size_t area_visit_count = 0u;
     size_t contract_opportunity_count = 0u;
     size_t mission_goal_count = 0u;
     uint32_t area_action_verb_mask = 0u;
@@ -1260,6 +1261,113 @@ bool game_content_validate(char *error, size_t error_size)
             }
         }
         {
+            size_t visit_index;
+            if ((area->visit_count == 0u) != (area->visits == NULL) ||
+                area->visit_count > CHUM_AREA_VISIT_MAX_PER_AREA)
+                return content_fail(
+                    error, error_size,
+                    "compiled area visit collection invalid");
+            for (visit_index = 0u;
+                 visit_index < area->visit_count; ++visit_index) {
+                const chum_area_visit *visit =
+                    &area->visits[visit_index];
+                size_t earlier_visit;
+                size_t message_index;
+                if (!visit->id || visit->id[0] == '\0' ||
+                    visit->minimum_stage < 0 ||
+                    visit->minimum_stage > visit->maximum_stage ||
+                    visit->maximum_stage > CHUM_MISSION_COUNT ||
+                    visit->presentation <
+                        CHUM_AREA_VISIT_PRESENTATION_BASELINE ||
+                    visit->presentation >=
+                        CHUM_AREA_VISIT_PRESENTATION_COUNT ||
+                    (visit->population_mask &
+                     ~CHUM_AREA_VISIT_POPULATION_MAX) != 0u ||
+                    ((visit->action_message_count == 0u) !=
+                     (visit->action_messages == NULL)) ||
+                    visit->action_message_count >
+                        CHUM_AREA_VISIT_ACTION_MESSAGE_MAX ||
+                    visit->action_message_count > area->action_count)
+                    return content_fail(
+                        error, error_size,
+                        "compiled area visit metadata invalid");
+                if (visit->required_dialogue < 0) {
+                    if (visit->required_dialogue != -1 ||
+                        visit->required_choice != -1)
+                        return content_fail(
+                            error, error_size,
+                            "compiled area visit condition invalid");
+                } else {
+                    const chum_dialogue *dialogue =
+                        game_content_dialogue(
+                            visit->required_dialogue);
+                    if (!dialogue ||
+                        visit->required_choice < 0 ||
+                        (size_t)visit->required_choice >=
+                            dialogue->choice_count)
+                        return content_fail(
+                            error, error_size,
+                            "compiled area visit condition invalid");
+                }
+                for (earlier_visit = 0u;
+                     earlier_visit < visit_index; ++earlier_visit) {
+                    const chum_area_visit *earlier =
+                        &area->visits[earlier_visit];
+                    if (strcmp(visit->id, earlier->id) == 0 ||
+                        (visit->minimum_stage ==
+                             earlier->minimum_stage &&
+                         visit->maximum_stage ==
+                             earlier->maximum_stage &&
+                         visit->required_dialogue ==
+                             earlier->required_dialogue &&
+                         visit->required_choice ==
+                             earlier->required_choice))
+                        return content_fail(
+                            error, error_size,
+                            "compiled area visit records overlap");
+                }
+                for (message_index = 0u;
+                     message_index < visit->action_message_count;
+                     ++message_index) {
+                    const chum_area_visit_action_message *message =
+                        &visit->action_messages[message_index];
+                    size_t earlier_message;
+                    if (message->action_index < 0 ||
+                        (size_t)message->action_index >=
+                            area->action_count ||
+                        !message->message ||
+                        message->message[0] == '\0' ||
+                        strlen(message->message) > 95u)
+                        return content_fail(
+                            error, error_size,
+                            "compiled area visit action message invalid");
+                    for (earlier_message = 0u;
+                         earlier_message < message_index;
+                         ++earlier_message)
+                        if (visit->action_messages[earlier_message]
+                                .action_index ==
+                            message->action_index)
+                            return content_fail(
+                                error, error_size,
+                                "compiled area visit action duplicated");
+                }
+            }
+            if (area->visit_count > 0u) {
+                const chum_area_visit *fallback =
+                    &area->visits[area->visit_count - 1u];
+                if (fallback->minimum_stage != 0 ||
+                    fallback->maximum_stage != CHUM_MISSION_COUNT ||
+                    fallback->required_dialogue != -1 ||
+                    fallback->required_choice != -1 ||
+                    fallback->presentation !=
+                        CHUM_AREA_VISIT_PRESENTATION_BASELINE)
+                    return content_fail(
+                        error, error_size,
+                        "compiled area visit fallback invalid");
+            }
+            area_visit_count += area->visit_count;
+        }
+        {
             size_t link_index;
             for (link_index = 0u;
                  link_index < area->link_count; ++link_index) {
@@ -1311,6 +1419,7 @@ bool game_content_validate(char *error, size_t error_size)
                 "compiled public interior district coverage invalid");
     if (area_link_count != (size_t)CHUM_AREA_LINK_COUNT ||
         area_action_count != (size_t)CHUM_AREA_ACTION_COUNT ||
+        area_visit_count != (size_t)CHUM_AREA_VISIT_COUNT ||
         contract_opportunity_count !=
             (size_t)CHUM_CONTRACT_OPPORTUNITY_COUNT ||
         area_action_verb_mask !=

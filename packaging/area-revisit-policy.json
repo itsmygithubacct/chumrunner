@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-WORLD-005",
+  "document": "docs/area-revisits.md",
+  "area": {
+    "id": "brine-ward",
+    "index": 3,
+    "columns": 20,
+    "rows": 16,
+    "map_sha256": "175d5b12cdd09c8be0536f1b9f77cf2e45b016c7d8c43447b793134f61674647"
+  },
+  "selection": {
+    "precedence": [
+      "stage-and-dialogue",
+      "stage",
+      "fallback"
+    ],
+    "durable_inputs": [
+      "mission_stage",
+      "dialogue_flags",
+      "dialogue_choice_history"
+    ],
+    "dialogue_id": 8,
+    "first_aftermath_stage": 9
+  },
+  "visits": [
+    {
+      "id": "baseline",
+      "minimum_stage": 0,
+      "maximum_stage": 12,
+      "required_dialogue": -1,
+      "required_choice": -1,
+      "actor_dialogue": -1,
+      "presentation": "baseline",
+      "population_mask": 0,
+      "inspect_message": "Relay condensers hum beneath hand-painted warding knots.",
+      "render_capture": true
+    },
+    {
+      "id": "nix-on-deck",
+      "minimum_stage": 3,
+      "maximum_stage": 3,
+      "required_dialogue": -1,
+      "required_choice": -1,
+      "actor_dialogue": 3,
+      "presentation": "active",
+      "population_mask": 1,
+      "inspect_message": "Relay condensers hum beneath hand-painted warding knots.",
+      "render_capture": false
+    },
+    {
+      "id": "patch-on-deck",
+      "minimum_stage": 8,
+      "maximum_stage": 8,
+      "required_dialogue": -1,
+      "required_choice": -1,
+      "actor_dialogue": 8,
+      "presentation": "active",
+      "population_mask": 3,
+      "inspect_message": "Relay condensers hum beneath hand-painted warding knots.",
+      "render_capture": true
+    },
+    {
+      "id": "swarm-destroyed",
+      "minimum_stage": 9,
+      "maximum_stage": 12,
+      "required_dialogue": 8,
+      "required_choice": 0,
+      "actor_dialogue": -1,
+      "presentation": "disrupted",
+      "population_mask": 5,
+      "inspect_message": "Dead pumps sit under emergency braces while crews work the terraces by hand.",
+      "render_capture": true
+    },
+    {
+      "id": "swarm-rewritten",
+      "minimum_stage": 9,
+      "maximum_stage": 12,
+      "required_dialogue": 8,
+      "required_choice": 1,
+      "actor_dialogue": -1,
+      "presentation": "monitored",
+      "population_mask": 10,
+      "inspect_message": "Live pumps carry warning lamps for the swarm's isolated local channel.",
+      "render_capture": true
+    },
+    {
+      "id": "manual-control",
+      "minimum_stage": 9,
+      "maximum_stage": 12,
+      "required_dialogue": 8,
+      "required_choice": 2,
+      "actor_dialogue": -1,
+      "presentation": "manual",
+      "population_mask": 15,
+      "inspect_message": "A hand-built switchboard runs the pumps without relationship telemetry.",
+      "render_capture": true
+    }
+  ],
+  "persistence": {
+    "save_version": 17,
+    "new_save_fields": 0,
+    "save_version_change": false,
+    "visit_state_is_derived": true,
+    "leave_reenter_invariant": true,
+    "save_load_invariant": true
+  },
+  "captures": {
+    "width": 960,
+    "height": 540,
+    "visit_ids": [
+      "baseline",
+      "patch-on-deck",
+      "swarm-destroyed",
+      "swarm-rewritten",
+      "manual-control"
+    ],
+    "crc32": [
+      "fe386fee",
+      "8c601568",
+      "890d229c",
+      "34722100",
+      "64478941"
+    ],
+    "all_distinct": true,
+    "nix_logic_only": true
+  },
+  "native_test": {
+    "command": "--area-revisit-test FILE",
+    "visits": 6,
+    "active_visits": 2,
+    "aftermath_visits": 3,
+    "rejection_checks": 2,
+    "actor_checks": 6,
+    "message_checks": 6,
+    "transition_checks": 6,
+    "save_roundtrips": 6,
+    "render_captures": 5,
+    "save_version": 17,
+    "deterministic_process_pairs": 2,
+    "archive_support_files": 2,
+    "invalid_schema_rejection": true
+  }
+}

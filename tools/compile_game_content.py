@@ -20,6 +20,9 @@ MATRIX_H = 5
 DISTRICT_COUNT = 8
 CONTRACT_GOAL_MAX = 7
 MISSION_GOAL_COUNT = 52
+AREA_VISIT_COUNT = 6
+AREA_VISIT_MAX_PER_AREA = 8
+AREA_VISIT_ACTION_MESSAGE_MAX = 4
 WORLD_TILES = set("#.P~NcJTDE<>ISV")
 BATTLE_TILES = set(".#cdhot")
 MATRIX_TILES = set(".#SIOCDGXUE")
@@ -42,7 +45,7 @@ RECORD_SCHEMAS = {
             "id", "name", "kind", "district", "map", "entry",
             "actions", "links",
         }),
-        frozenset({"host_contact", "vendor", "services"}),
+        frozenset({"host_contact", "vendor", "services", "visits"}),
     ),
     "factions": (
         frozenset({"id", "name", "base_pay", "hostile_below", "allied_at"}),
@@ -226,6 +229,14 @@ AREA_ACTION_FIELDS = frozenset({
     "message",
 })
 AREA_ACTION_OPTIONAL_FIELDS = frozenset({"contract_opportunity"})
+AREA_VISIT_REQUIRED_FIELDS = frozenset({
+    "id", "minimum_stage", "maximum_stage", "presentation",
+    "population_mask", "action_messages",
+})
+AREA_VISIT_OPTIONAL_FIELDS = frozenset({
+    "required_dialogue", "required_choice",
+})
+AREA_VISIT_ACTION_MESSAGE_FIELDS = frozenset({"action", "message"})
 DIALOGUE_CHOICE_REQUIRED_FIELDS = frozenset({
     "label", "result", "outcome", "starts_contract",
 })
@@ -763,6 +774,13 @@ def validate(root: object) -> dict[str, object]:
         "vendor",
         "contact",
     }
+    area_visit_presentations = {
+        "baseline",
+        "active",
+        "disrupted",
+        "monitored",
+        "manual",
+    }
     area_service_names = {
         "stash",
         "rest",
@@ -788,6 +806,7 @@ def validate(root: object) -> dict[str, object]:
     area_reachable: list[set[tuple[int, int]]] = []
     area_links: list[list[dict[str, object]]] = []
     area_actions: list[list[dict[str, object]]] = []
+    area_visits: list[list[dict[str, object]]] = []
     kind_counts = {kind: 0 for kind in area_kinds}
     directed_edges: set[tuple[int, int]] = set()
     action_verb_coverage: set[str] = set()
@@ -1118,6 +1137,157 @@ def validate(root: object) -> dict[str, object]:
             action_positions[effect].add(action_position)
             action_verb_coverage.add(verb)
             checked_actions.append(checked)
+        visits = area.get("visits", [])
+        if (not isinstance(visits, list) or
+                len(visits) > AREA_VISIT_MAX_PER_AREA or
+                ("visits" in area and not visits)):
+            fail(
+                f"area {index} visits must contain 1-"
+                f"{AREA_VISIT_MAX_PER_AREA} entries when present"
+            )
+        checked_visits: list[dict[str, object]] = []
+        action_indices = {
+            action["id"]: action_index
+            for action_index, action in enumerate(checked_actions)
+        }
+        visit_conditions: set[tuple[int, int, int, int]] = set()
+        for visit_index, visit in enumerate(visits):
+            checked = check_object_fields(
+                visit,
+                f"area {index} visit {visit_index}",
+                AREA_VISIT_REQUIRED_FIELDS,
+                AREA_VISIT_OPTIONAL_FIELDS,
+            )
+            identifier = checked.get("id")
+            if (not isinstance(identifier, str) or
+                    len(identifier) > 48 or
+                    CONTENT_ID.fullmatch(identifier) is None):
+                fail(
+                    f"area {index} visit {visit_index} requires a "
+                    "lowercase kebab-case id"
+                )
+            if identifier in ids:
+                fail(f"duplicate content id: {identifier}")
+            ids.add(identifier)
+            minimum_stage = check_integer(
+                checked.get("minimum_stage"),
+                f"area {index} visit {visit_index} minimum_stage",
+                0,
+                len(missions),
+            )
+            maximum_stage = check_integer(
+                checked.get("maximum_stage"),
+                f"area {index} visit {visit_index} maximum_stage",
+                0,
+                len(missions),
+            )
+            if minimum_stage > maximum_stage:
+                fail(
+                    f"area {index} visit {visit_index} stage range is invalid"
+                )
+            has_required_dialogue = "required_dialogue" in checked
+            has_required_choice = "required_choice" in checked
+            if has_required_dialogue != has_required_choice:
+                fail(
+                    f"area {index} visit {visit_index} dialogue and choice "
+                    "requirements must be paired"
+                )
+            required_dialogue_id = -1
+            required_choice = -1
+            if has_required_dialogue:
+                required_dialogue = checked.get("required_dialogue")
+                if (not isinstance(required_dialogue, str) or
+                        required_dialogue not in dialogue_index):
+                    fail(
+                        f"area {index} visit {visit_index} required_dialogue "
+                        "is unknown"
+                    )
+                required_dialogue_id = dialogue_index[required_dialogue]
+                choices = dialogues[required_dialogue_id].get("choices")
+                if not isinstance(choices, list) or not choices:
+                    fail(
+                        f"area {index} visit {visit_index} required_dialogue "
+                        "has no choices"
+                    )
+                required_choice = check_integer(
+                    checked.get("required_choice"),
+                    f"area {index} visit {visit_index} required_choice",
+                    0,
+                    len(choices) - 1,
+                )
+            presentation = checked.get("presentation")
+            if (not isinstance(presentation, str) or
+                    presentation not in area_visit_presentations):
+                fail(
+                    f"area {index} visit {visit_index} presentation is invalid"
+                )
+            check_integer(
+                checked.get("population_mask"),
+                f"area {index} visit {visit_index} population_mask",
+                0,
+                15,
+            )
+            action_messages = checked.get("action_messages")
+            if (not isinstance(action_messages, list) or
+                    len(action_messages) > AREA_VISIT_ACTION_MESSAGE_MAX):
+                fail(
+                    f"area {index} visit {visit_index} action_messages must "
+                    f"contain at most {AREA_VISIT_ACTION_MESSAGE_MAX} entries"
+                )
+            messaged_actions: set[int] = set()
+            for message_index, message in enumerate(action_messages):
+                checked_message = check_object_fields(
+                    message,
+                    f"area {index} visit {visit_index} action message "
+                    f"{message_index}",
+                    AREA_VISIT_ACTION_MESSAGE_FIELDS,
+                )
+                action_id = checked_message.get("action")
+                if (not isinstance(action_id, str) or
+                        action_id not in action_indices):
+                    fail(
+                        f"area {index} visit {visit_index} action message "
+                        f"{message_index} action is unknown"
+                    )
+                action_id_index = action_indices[action_id]
+                if action_id_index in messaged_actions:
+                    fail(
+                        f"area {index} visit {visit_index} action messages "
+                        "must target distinct actions"
+                    )
+                messaged_actions.add(action_id_index)
+                check_text(
+                    checked_message.get("message"),
+                    f"area {index} visit {visit_index} action message "
+                    f"{message_index} text",
+                    95,
+                )
+            condition = (
+                minimum_stage,
+                maximum_stage,
+                required_dialogue_id,
+                required_choice,
+            )
+            if condition in visit_conditions:
+                fail(f"area {index} visit conditions must be unique")
+            visit_conditions.add(condition)
+            checked_visits.append(checked)
+        if checked_visits:
+            fallback = checked_visits[-1]
+            if (fallback["minimum_stage"] != 0 or
+                    fallback["maximum_stage"] != len(missions) or
+                    "required_dialogue" in fallback or
+                    "required_choice" in fallback or
+                    fallback["presentation"] != "baseline"):
+                fail(f"area {index} final visit must be the fallback")
+            for visit_index, visit in enumerate(checked_visits[:-1]):
+                if (visit["minimum_stage"] == 0 and
+                        visit["maximum_stage"] == len(missions) and
+                        "required_dialogue" not in visit and
+                        "required_choice" not in visit):
+                    fail(
+                        f"area {index} visit {visit_index} shadows its fallback"
+                    )
         if positions(rows, "N") != (
                 action_positions["dialogue"] |
                 action_positions["contact"]):
@@ -1174,6 +1344,7 @@ def validate(root: object) -> dict[str, object]:
         area_reachable.append(accessible)
         area_links.append(checked_links)
         area_actions.append(checked_actions)
+        area_visits.append(checked_visits)
     if kind_counts != {
             "exterior": 8,
             "public-interior": 20,
@@ -1198,6 +1369,10 @@ def validate(root: object) -> dict[str, object]:
         fail("area topology must contain exactly 58 directed links")
     if sum(len(actions) for actions in area_actions) != 174:
         fail("area action fixture must contain exactly 174 actions")
+    if sum(len(visits) for visits in area_visits) != AREA_VISIT_COUNT:
+        fail(
+            f"area visit fixture must contain exactly {AREA_VISIT_COUNT} visits"
+        )
     if action_verb_coverage != area_action_verbs:
         fail("area actions must cover all six verbs")
     if action_dialogue_targets != set(dialogue_index):
@@ -2429,6 +2604,13 @@ def emit(root: dict[str, object]) -> str:
         "restricted-interior": "CHUM_AREA_RESTRICTED_INTERIOR",
         "mission-instance": "CHUM_AREA_MISSION_INSTANCE",
     }
+    area_visit_presentation_ids = {
+        "baseline": "CHUM_AREA_VISIT_PRESENTATION_BASELINE",
+        "active": "CHUM_AREA_VISIT_PRESENTATION_ACTIVE",
+        "disrupted": "CHUM_AREA_VISIT_PRESENTATION_DISRUPTED",
+        "monitored": "CHUM_AREA_VISIT_PRESENTATION_MONITORED",
+        "manual": "CHUM_AREA_VISIT_PRESENTATION_MANUAL",
+    }
     area_gate_ids = {
         "open": "CHUM_AREA_GATE_OPEN",
         "mapped": "CHUM_AREA_GATE_MAPPED",
@@ -2528,6 +2710,65 @@ def emit(root: dict[str, object]) -> str:
                 "},"
             )
         lines.extend(["};", ""])
+    for area_index_value, area in enumerate(root["areas"]):
+        visits = area.get("visits", [])
+        if not visits:
+            continue
+        action_indices = {
+            action["id"]: action_index
+            for action_index, action in enumerate(area["actions"])
+        }
+        for visit_index, visit in enumerate(visits):
+            action_messages = visit["action_messages"]
+            if not action_messages:
+                continue
+            lines.append(
+                "static const chum_area_visit_action_message "
+                f"CHUM_GENERATED_AREA_VISIT_ACTION_MESSAGES_"
+                f"{area_index_value}_{visit_index}[] = {{"
+            )
+            for action_message in action_messages:
+                lines.append(
+                    "    {"
+                    f"{action_indices[action_message['action']]}, "
+                    f"{c_string(action_message['message'])}"
+                    "},"
+                )
+            lines.extend(["};", ""])
+        lines.append(
+            "static const chum_area_visit "
+            f"CHUM_GENERATED_AREA_VISITS_{area_index_value}[] = {{"
+        )
+        for visit_index, visit in enumerate(visits):
+            required_dialogue = (
+                dialogue_index[visit["required_dialogue"]]
+                if "required_dialogue" in visit else -1
+            )
+            required_choice = visit.get("required_choice", -1)
+            action_messages = visit["action_messages"]
+            if action_messages:
+                action_message_pointer = (
+                    "CHUM_GENERATED_AREA_VISIT_ACTION_MESSAGES_"
+                    f"{area_index_value}_{visit_index}"
+                )
+                action_message_count = (
+                    f"sizeof {action_message_pointer} / "
+                    f"sizeof {action_message_pointer}[0]"
+                )
+            else:
+                action_message_pointer = "NULL"
+                action_message_count = "0u"
+            lines.append(
+                "    {"
+                f"{c_string(visit['id'])}, "
+                f"{visit['minimum_stage']}, {visit['maximum_stage']}, "
+                f"{required_dialogue}, {required_choice}, "
+                f"{area_visit_presentation_ids[visit['presentation']]}, "
+                f"UINT32_C(0x{visit['population_mask']:08x}), "
+                f"{action_message_pointer}, {action_message_count}"
+                "},"
+            )
+        lines.extend(["};", ""])
     lines.append("static const chum_area CHUM_GENERATED_AREAS[CHUM_AREA_COUNT] = {")
     for index, area in enumerate(root["areas"]):
         rows = ", ".join(c_string(row) for row in area["map"])
@@ -2543,6 +2784,15 @@ def emit(root: dict[str, object]) -> str:
             contact_index[area["host_contact"]]
             if area.get("host_contact") is not None else -1
         )
+        visits = area.get("visits", [])
+        if visits:
+            visit_pointer = f"CHUM_GENERATED_AREA_VISITS_{index}"
+            visit_count = (
+                f"sizeof {visit_pointer} / sizeof {visit_pointer}[0]"
+            )
+        else:
+            visit_pointer = "NULL"
+            visit_count = "0u"
         lines.append(
             f"    {{{c_string(area['id'])}, {c_string(area['name'])}, "
             f"{{{rows}}}, {area['entry'][0]}, {area['entry'][1]}, "
@@ -2555,7 +2805,8 @@ def emit(root: dict[str, object]) -> str:
             f"sizeof CHUM_GENERATED_AREA_ACTIONS_{index}[0], "
             f"CHUM_GENERATED_AREA_LINKS_{index}, "
             f"sizeof CHUM_GENERATED_AREA_LINKS_{index} / "
-            f"sizeof CHUM_GENERATED_AREA_LINKS_{index}[0]"
+            f"sizeof CHUM_GENERATED_AREA_LINKS_{index}[0], "
+            f"{visit_pointer}, {visit_count}"
             "},"
         )
     lines.extend(["};", ""])

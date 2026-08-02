@@ -961,6 +961,70 @@ static const chum_area *current_area(const game_state *game)
     return game_content_area(game ? game->area_id : -1);
 }
 
+const chum_area_visit *game_area_visit(
+    const game_state *game, int area_id)
+{
+    const chum_area *area = game_content_area(area_id);
+    size_t index;
+    if (!game || !area) return NULL;
+    for (index = 0u; index < area->visit_count; ++index) {
+        const chum_area_visit *visit = &area->visits[index];
+        if (game->mission_stage < visit->minimum_stage ||
+            game->mission_stage > visit->maximum_stage)
+            continue;
+        if (visit->required_dialogue >= 0 &&
+            game_dialogue_recorded_choice(
+                game, visit->required_dialogue) !=
+                visit->required_choice)
+            continue;
+        return visit;
+    }
+    return NULL;
+}
+
+const char *game_area_action_message(
+    const game_state *game, const chum_area_action *action)
+{
+    const chum_area *area = current_area(game);
+    const chum_area_visit *visit;
+    size_t action_index;
+    size_t message_index;
+    if (!action) return NULL;
+    if (!area) return action->message;
+    visit = game_area_visit(game, game->area_id);
+    if (!visit) return action->message;
+    for (action_index = 0u;
+         action_index < area->action_count; ++action_index)
+        if (&area->actions[action_index] == action)
+            break;
+    if (action_index == area->action_count)
+        return action->message;
+    for (message_index = 0u;
+         message_index < visit->action_message_count; ++message_index)
+        if (visit->action_messages[message_index].action_index ==
+            (int)action_index)
+            return visit->action_messages[message_index].message;
+    return action->message;
+}
+
+bool game_area_actor_visible(
+    const game_state *game, int area_id, int x, int y)
+{
+    const chum_area *area = game_content_area(area_id);
+    size_t index;
+    if (!game || !area) return false;
+    for (index = 0u; index < area->action_count; ++index) {
+        const chum_area_action *action = &area->actions[index];
+        if (action->x != x || action->y != y) continue;
+        if (action->effect == CHUM_AREA_EFFECT_CONTACT)
+            return true;
+        if (action->effect == CHUM_AREA_EFFECT_DIALOGUE &&
+            action->target_id == game->mission_stage)
+            return true;
+    }
+    return false;
+}
+
 int game_player_world_position_x(const game_state *game)
 {
     if (!game) return 0;
@@ -6421,7 +6485,7 @@ static game_event area_contract_opportunity_action(
         !game_in_district(game, contract->target_area) ||
         (game_contract_optional_mask(contract) &
          CHUM_OBJECTIVE_OPPORTUNITY) == 0u) {
-        set_message(game, action->message);
+        set_message(game, game_area_action_message(game, action));
         return GAME_EVENT_CONFIRM;
     }
     if (!game_contract_optional_complete(contract)) {
@@ -6623,7 +6687,7 @@ static game_event execute_area_action(
     case CHUM_AREA_EFFECT_MESSAGE:
         if (action->contract_opportunity)
             return area_contract_opportunity_action(game, action);
-        set_message(game, action->message);
+        set_message(game, game_area_action_message(game, action));
         return GAME_EVENT_CONFIRM;
     case CHUM_AREA_EFFECT_DIALOGUE:
         if (action->target_id != game->mission_stage) {
@@ -6681,7 +6745,7 @@ static game_event execute_area_action(
         game->mode = GAME_MODE_TERMINAL;
         game->terminal_section = CHUM_TERMINAL_CONTACTS;
         game->terminal_cursor = ordinal;
-        set_message(game, action->message);
+        set_message(game, game_area_action_message(game, action));
         return GAME_EVENT_CONFIRM;
     }
     case CHUM_AREA_EFFECT_TRAVEL:
@@ -6743,7 +6807,8 @@ static game_event enter_world_cell(
     if (step_action) {
         action_event = execute_area_action(game, step_action, false);
         if (action_event != GAME_EVENT_NONE) return action_event;
-        set_message(game, step_action->message);
+        set_message(
+            game, game_area_action_message(game, step_action));
     } else {
         prompt_action = nearby_area_action(
             game, CHUM_AREA_TRIGGER_ACTION, -1, true);
@@ -6751,7 +6816,8 @@ static game_event enter_world_cell(
             prompt_action = nearby_area_action(
                 game, CHUM_AREA_TRIGGER_ACTION, -1, false);
         if (prompt_action)
-            set_message(game, prompt_action->message);
+            set_message(
+                game, game_area_action_message(game, prompt_action));
         else
             (void)snprintf(
                 game->message, sizeof game->message,

@@ -157,9 +157,9 @@ COORDINATES = [
     [[464, 208], [176, 128], [560, 144]],
 ]
 WORLD_CRCS = [
-    "caf776ec", "95b339e0", "42b572c5", "42d1cb5f", "147cdb3f",
+    "caf776ec", "67204195", "42b572c5", "42d1cb5f", "147cdb3f",
     "c1a618ae", "fb5916be", "1efc76ad", "e3946dd2", "54b78a4e",
-    "79bbe92c", "7990dfe1", "1e3fe7ac", "de0f5eb6", "a7ec2d60",
+    "b32c66a9", "7990dfe1", "1e3fe7ac", "de0f5eb6", "a7ec2d60",
     "b91ad256", "de69a2ac", "b40d9d8a", "98d8093b", "c765674c",
     "9d8b8da8", "f5c66e63", "e60271ca", "b502dcf4", "4f0f9f78",
     "27f65783", "1022186a", "c8e6a087", "80e2dd32", "84649cd1",
@@ -215,7 +215,7 @@ EXPECTED_CAPTURES = {
     "world_crc32": WORLD_CRCS,
     "encounter_crc32": ENCOUNTER_CRCS,
     "instance_crc32": INSTANCE_CRCS,
-    "aggregate_crc32": "f9bad1ef",
+    "aggregate_crc32": "b3b18faa",
 }
 EXPECTED_ACCEPTANCE = {
     "make_target": "test-mission-sites",
@@ -232,7 +232,7 @@ EXPECTED_OUTPUT = (
     f"world-crcs={','.join(WORLD_CRCS)} "
     f"encounter-crcs={','.join(ENCOUNTER_CRCS)} "
     f"instance-crcs={','.join(INSTANCE_CRCS)} "
-    "aggregate=f9bad1ef\n"
+    "aggregate=b3b18faa\n"
 )
 
 

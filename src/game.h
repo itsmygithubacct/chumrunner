@@ -35,6 +35,10 @@
 #define CHUM_AREA_COUNT 30
 #define CHUM_AREA_LINK_COUNT 58
 #define CHUM_AREA_ACTION_COUNT 174
+#define CHUM_AREA_VISIT_COUNT 6
+#define CHUM_AREA_VISIT_MAX_PER_AREA 8
+#define CHUM_AREA_VISIT_ACTION_MESSAGE_MAX 4
+#define CHUM_AREA_VISIT_POPULATION_MAX UINT32_C(15)
 #define CHUM_CONTRACT_OPPORTUNITY_COUNT 8
 #define CHUM_MISSION_COUNT 12
 #define CHUM_MISSION_GOAL_COUNT 52
@@ -204,6 +208,11 @@ _Static_assert(
 #define GAME_EXPECTED_IDENTITY_ENCOUNTER_CRC UINT32_C(0xa5cd1eb8)
 #define GAME_EXPECTED_IDENTITY_CINEMATIC_CRC UINT32_C(0x4d2772cf)
 #define GAME_EXPECTED_BRINE_RENDER_CRC UINT32_C(0x78bca02c)
+#define GAME_EXPECTED_AREA_REVISIT_BASELINE_CRC UINT32_C(0xfe386fee)
+#define GAME_EXPECTED_AREA_REVISIT_PATCH_CRC UINT32_C(0x8c601568)
+#define GAME_EXPECTED_AREA_REVISIT_DESTROYED_CRC UINT32_C(0x890d229c)
+#define GAME_EXPECTED_AREA_REVISIT_REWRITTEN_CRC UINT32_C(0x34722100)
+#define GAME_EXPECTED_AREA_REVISIT_MANUAL_CRC UINT32_C(0x64478941)
 #define GAME_EXPECTED_SUMP_RENDER_CRC UINT32_C(0xc8eeb6ad)
 #define GAME_EXPECTED_CINDER_RENDER_CRC UINT32_C(0xe148732f)
 #define GAME_EXPECTED_PALE_RENDER_CRC UINT32_C(0x41446ef4)
@@ -952,6 +961,15 @@ typedef enum chum_area_action_effect {
     CHUM_AREA_EFFECT_CONTACT = 10
 } chum_area_action_effect;
 
+typedef enum chum_area_visit_presentation {
+    CHUM_AREA_VISIT_PRESENTATION_BASELINE = 0,
+    CHUM_AREA_VISIT_PRESENTATION_ACTIVE = 1,
+    CHUM_AREA_VISIT_PRESENTATION_DISRUPTED = 2,
+    CHUM_AREA_VISIT_PRESENTATION_MONITORED = 3,
+    CHUM_AREA_VISIT_PRESENTATION_MANUAL = 4,
+    CHUM_AREA_VISIT_PRESENTATION_COUNT = 5
+} chum_area_visit_presentation;
+
 typedef enum chum_status {
     CHUM_STATUS_CLEAR = 0,
     CHUM_STATUS_MARKED = 1,
@@ -983,6 +1001,23 @@ typedef struct chum_area_action {
     bool contract_opportunity;
 } chum_area_action;
 
+typedef struct chum_area_visit_action_message {
+    int action_index;
+    const char *message;
+} chum_area_visit_action_message;
+
+typedef struct chum_area_visit {
+    const char *id;
+    int minimum_stage;
+    int maximum_stage;
+    int required_dialogue;
+    int required_choice;
+    chum_area_visit_presentation presentation;
+    uint32_t population_mask;
+    const chum_area_visit_action_message *action_messages;
+    size_t action_message_count;
+} chum_area_visit;
+
 typedef struct chum_area {
     const char *id;
     const char *name;
@@ -998,6 +1033,8 @@ typedef struct chum_area {
     size_t action_count;
     const chum_area_link *links;
     size_t link_count;
+    const chum_area_visit *visits;
+    size_t visit_count;
 } chum_area;
 
 typedef struct chum_mission_goal {
@@ -2169,6 +2206,11 @@ typedef struct game_state {
 extern const game_profile GAME_PROFILE;
 
 const chum_area *game_content_area(int index);
+const chum_area_visit *game_area_visit(const game_state *game, int area_id);
+const char *game_area_action_message(
+    const game_state *game, const chum_area_action *action);
+bool game_area_actor_visible(
+    const game_state *game, int area_id, int x, int y);
 const chum_mission *game_content_mission(int index);
 const chum_site_kit *game_content_site_kit(int index);
 const chum_dialogue *game_content_dialogue(int index);

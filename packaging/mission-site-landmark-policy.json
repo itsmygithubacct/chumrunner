@@ -336,7 +336,7 @@
     ],
     "world_crc32": [
       "caf776ec",
-      "95b339e0",
+      "67204195",
       "42b572c5",
       "42d1cb5f",
       "147cdb3f",
@@ -345,7 +345,7 @@
       "1efc76ad",
       "e3946dd2",
       "54b78a4e",
-      "79bbe92c",
+      "b32c66a9",
       "7990dfe1",
       "1e3fe7ac",
       "de0f5eb6",
@@ -392,7 +392,7 @@
       "cc010998",
       "a6ba93cb"
     ],
-    "aggregate_crc32": "f9bad1ef"
+    "aggregate_crc32": "b3b18faa"
   },
   "acceptance": {
     "make_target": "test-mission-sites",

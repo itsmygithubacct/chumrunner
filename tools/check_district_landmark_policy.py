@@ -157,20 +157,20 @@ STORY_LABELS = [
     "foreground-railing",
 ]
 AREA_CRCS = [
-    "27149513", "4fa64366", "020a6b55", "b9ce0d2e", "690d4ab6",
-    "a8a45601", "a72b5100", "d6a9402d", "fab2c7c3", "cf03896e",
+    "27149513", "5d3e3e1f", "e0914574", "824f6dcf", "e34e790e",
+    "feeeac36", "d6c5a929", "d6a9402d", "fab2c7c3", "cf03896e",
     "51ceb223", "0a702d1e", "8ddefda4", "d2340459", "3d49191e",
     "5fdc8d3c", "ca24dfff", "2e361ccf", "30b2b198", "b5516fa7",
     "66e6047d", "fcdbdb9b", "d8b37417", "2e48dea7", "4f754348",
     "1f832737", "dc998a5a", "dacfa1f9", "75df5317", "1474afb2",
 ]
 EXTERIOR_CRCS = [
-    "8923f38d", "56fba358", "9a44a02d", "a4286005", "9c345e22",
-    "f39b3616", "2ac67157", "aeb743ba", "9d90fc8e", "d4ceccfa",
-    "b0f0b1f1", "68968201", "266203c4", "c632d7f4",
+    "a083276a", "56fba358", "976742d6", "a4286005", "9c345e22",
+    "934227db", "2ac67157", "c58612aa", "9d90fc8e", "d2e37524",
+    "b0f0b1f1", "09eeb186", "676c7991", "79f8a5aa",
 ]
 RESIDENT_CRCS = [
-    "097d44b9", "2fa82e3f", "a79e910d", "f52212ce",
+    "097d44b9", "2fa82e3f", "b133c697", "f52212ce",
     "e3fdf61e", "e4186357", "015ddcaa", "d6c1af81",
 ]
 STORY_CRCS = ["71d9c632", "e760eeeb", "84b5bf2a", "8a87debd"]
@@ -223,8 +223,8 @@ EXPECTED_CAPTURES = {
     "exterior_crc32": EXTERIOR_CRCS,
     "resident_crc32": RESIDENT_CRCS,
     "story_crc32": STORY_CRCS,
-    "reduced_crc32": "4fa64366",
-    "aggregate_crc32": "0a14b8b2",
+    "reduced_crc32": "5d3e3e1f",
+    "aggregate_crc32": "d630dbbb",
 }
 EXPECTED_OUTPUT = (
     "PASS district-landmarks areas=30 exterior=14 residents=8 "
@@ -233,7 +233,7 @@ EXPECTED_OUTPUT = (
     f"exterior-crcs={','.join(EXTERIOR_CRCS)} "
     f"resident-crcs={','.join(RESIDENT_CRCS)} "
     f"story-crcs={','.join(STORY_CRCS)} "
-    "reduced=4fa64366 aggregate=0a14b8b2\n"
+    "reduced=5d3e3e1f aggregate=d630dbbb\n"
 )
 
 

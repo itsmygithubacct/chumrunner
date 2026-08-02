@@ -97,6 +97,48 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign["areas"][1]["actions"].pop(4)
         self.rejected(campaign, "T tiles and matrix actions differ")
 
+    def test_rejects_unexpected_area_visit_field(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["areas"][3]["visits"][0]["unexpected"] = True
+        self.rejected(campaign, "unexpected=['unexpected']")
+
+    def test_rejects_unpaired_area_visit_choice(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        del campaign["areas"][3]["visits"][0]["required_choice"]
+        self.rejected(
+            campaign,
+            "dialogue and choice requirements must be paired",
+        )
+
+    def test_rejects_invalid_area_visit_stage_range(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["areas"][3]["visits"][0]["minimum_stage"] = 10
+        campaign["areas"][3]["visits"][0]["maximum_stage"] = 9
+        self.rejected(campaign, "stage range is invalid")
+
+    def test_rejects_unknown_area_visit_action(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["areas"][3]["visits"][0]["action_messages"][0][
+            "action"
+        ] = "missing-action"
+        self.rejected(campaign, "action is unknown")
+
+    def test_rejects_invalid_area_visit_presentation(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["areas"][3]["visits"][0]["presentation"] = "flooded"
+        self.rejected(campaign, "presentation is invalid")
+
+    def test_rejects_area_visit_population_outside_renderer_mask(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        campaign["areas"][3]["visits"][0]["population_mask"] = 16
+        self.rejected(campaign, "population_mask")
+
+    def test_rejects_area_visit_fallback_before_specific_visits(self) -> None:
+        campaign = copy.deepcopy(self.campaign)
+        visits = campaign["areas"][3]["visits"]
+        visits[0], visits[-1] = visits[-1], visits[0]
+        self.rejected(campaign, "final visit must be the fallback")
+
     def test_rejects_mission_instance_gate_for_wrong_district(self) -> None:
         campaign = copy.deepcopy(self.campaign)
         campaign["areas"][9]["links"][1]["gate_value"] = 3

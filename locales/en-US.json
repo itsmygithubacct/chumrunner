@@ -1559,6 +1559,24 @@
       "context": "authored-content"
     },
     {
+      "id": "content.areas.brine-ward.visits.manual-control.action_messages.1.message",
+      "kind": "text",
+      "source": "A hand-built switchboard runs the pumps without relationship telemetry.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.brine-ward.visits.swarm-destroyed.action_messages.1.message",
+      "kind": "text",
+      "source": "Dead pumps sit under emergency braces while crews work the terraces by hand.",
+      "context": "authored-content"
+    },
+    {
+      "id": "content.areas.brine-ward.visits.swarm-rewritten.action_messages.1.message",
+      "kind": "text",
+      "source": "Live pumps carry warning lamps for the swarm's isolated local channel.",
+      "context": "authored-content"
+    },
+    {
       "id": "content.areas.cinder-steps.actions.cinder-steps-extraction.message",
       "kind": "text",
       "source": "An extraction route is marked here.",
