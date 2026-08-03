@@ -315,7 +315,7 @@
       "id": "district-native",
       "path": "assets/graphics/atlases/null-market-native.png",
       "source": "tools/generate_native_environment.py",
-      "sha256": "beef495a9231f568405e27a8d052aab2d2c72098b1e5e3275befd0096c816b84",
+      "sha256": "23239b07fe1424f886d8cf2225cea5a87d6c28fa43d6954bdb2c199a051b7527",
       "alpha_required": false,
       "grid": {
         "columns": 8,

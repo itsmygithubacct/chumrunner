@@ -157,9 +157,9 @@ COORDINATES = [
     [[528, 208], [464, 64], [560, 144]],
     [[464, 208], [176, 128], [560, 144]],
 ]
-WORLD_CRCS = ["ebad6a19", "07fb1ca4", "06f6dc0d", "163e403b", "1a1bc0be", "25c39854", "12d5f150", "9a5eea2a", "9919597b", "a5b4a188", "d750c4f1", "2cf7642b", "d9fdbdc0", "a648eb88", "e32990b9", "2ac3179d", "4879b9f0", "95ee10c4", "9d63a880", "8e76e8e3", "992b64dc", "627fd7bb", "40aef083", "c4ce687f", "972493cc", "70b373b3", "1c2e5aaa", "f90ea7ae", "99e27fb6", "c35e9dd2", "88006634", "eb45e35c", "718d4680", "d3450280", "e302ae3f", "b9d2c715"]
-ENCOUNTER_CRCS = ["0f28c9a1", "eee3f6a3", "ab7e4e21", "a8fd82a2", "af41f562", "fde31e17", "d571344f", "3e92ba90", "9ac1625b", "9378d649", "ec0bcc0f", "ca6487f4"]
-INSTANCE_CRCS = ["552f0978", "dc122783", "6b5a3e16", "e70e8082"]
+WORLD_CRCS = ["acc98d98", "dc5a8acf", "c1b6ced9", "0f0998f6", "dc0ad9ff", "714b19b2", "4d2fbbe6", "f185e2fe", "c33424f4", "ddc8df8f", "0f2e1974", "b00a6b25", "b0b200ee", "354dd67c", "8a662d97", "a646dfa3", "06dab600", "62909ed2", "715baa8c", "d0fa9ce5", "71428e05", "169b6ea3", "2308cd0c", "e8df15fe", "05c758ea", "c44566ca", "a3693c38", "0845aa7f", "d6769842", "0f462871", "d8ae5593", "d22303d4", "47775922", "fb31fbf6", "276ecc0b", "fde40306"]
+ENCOUNTER_CRCS = ["07c84709", "b8f86b97", "1edbc076", "e36ccce7", "14a1223f", "79e275fc", "57dc3ab1", "3bfded51", "51c2db75", "8db6febb", "c4f670de", "e60df592"]
+INSTANCE_CRCS = ["4cf08045", "23058fbb", "128123a4", "4aa33ef3"]
 ATLAS_SHA256 = (
     "caaefc85e4cb63b5c5fbb61827874526331653e9cd6783e9598eab155ccd7f51"
 )
@@ -202,7 +202,7 @@ EXPECTED_CAPTURES = {
     "world_crc32": WORLD_CRCS,
     "encounter_crc32": ENCOUNTER_CRCS,
     "instance_crc32": INSTANCE_CRCS,
-    "aggregate_crc32": "5a7f9014",
+    "aggregate_crc32": "cdf7ca27",
 }
 EXPECTED_ACCEPTANCE = {
     "make_target": "test-mission-sites",
@@ -219,7 +219,7 @@ EXPECTED_OUTPUT = (
     f"world-crcs={','.join(WORLD_CRCS)} "
     f"encounter-crcs={','.join(ENCOUNTER_CRCS)} "
     f"instance-crcs={','.join(INSTANCE_CRCS)} "
-    "aggregate=5a7f9014\n"
+    "aggregate=cdf7ca27\n"
 )
 
 

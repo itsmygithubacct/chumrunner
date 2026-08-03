@@ -99,7 +99,7 @@ EXPECTED_OUTPUT = (
     "PASS localization locale=qps-ploc entries=3308 formats=1 "
     "plural-branches=2 glyphs=95 modes=13 viewports=3 renders=39 "
     "required-draws=15 missing=0 clipped=0 unsupported=0 dynamic=385 "
-    "hashes=836660ff,4d575341,4234c721,63c1e383,8c3db05e,90933157,"
+    "hashes=da856b44,4d575341,4234c721,63c1e383,8c3db05e,90933157,"
     "5a467744\n"
 )
 ARCHIVE_PATHS = {

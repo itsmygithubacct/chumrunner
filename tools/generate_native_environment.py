@@ -40,81 +40,179 @@ COLUMN_LABELS = (
     "door",
 )
 
-# Each district deliberately stays within a compact final-resolution palette.
-# Geometry, not color alone, distinguishes every row and semantic column.
+LADDER = (0x00, 0x24, 0x49, 0x6D, 0x92, 0xB6, 0xDB, 0xFF)
+
+
+def q(rgb: tuple[int, int, int]) -> tuple[int, int, int]:
+    """Snap an RGB triple to the nearest Genesis VDP ladder entries."""
+    assert len(rgb) == 3
+    assert all(isinstance(channel, int) and 0 <= channel <= 0xFF
+               for channel in rgb)
+
+    def nearest(channel: int) -> int:
+        return min(LADDER, key=lambda step: (abs(step - channel), step))
+
+    return (nearest(rgb[0]), nearest(rgb[1]), nearest(rgb[2]))
+
+
+BLACK = q((0x00, 0x00, 0x00))
+CABINET = q((0x24, 0x24, 0x24))
+AMBER = q((0xDB, 0x92, 0x24))
+
+# Values marked with an asterisk in the brief deliberately pass through q().
 PALETTES = (
     {
-        "ink": (5, 10, 13), "seam": (8, 16, 20),
-        "ground": (17, 29, 34), "ground_light": (24, 42, 47),
-        "ground_mid": (20, 35, 40), "wall_dark": (22, 31, 34),
-        "wall": (49, 63, 65), "wall_light": (91, 105, 100),
-        "hazard_dark": (18, 77, 82), "hazard": (50, 190, 183),
-        "accent_dark": (13, 48, 60), "accent": (42, 111, 122),
-        "warm_dark": (103, 70, 31), "warm": (215, 157, 61),
+        "base": q((0x24, 0x24, 0x30)),
+        "base_dark": q((0x00, 0x00, 0x00)),
+        "slab": q((0x49, 0x49, 0x52)),
+        "slab_light": q((0x6D, 0x6D, 0x6D)),
+        "wall_face": q((0x49, 0x49, 0x36)),
+        "wall_dark": q((0x24, 0x24, 0x24)),
+        "mortar": q((0x00, 0x00, 0x00)),
+        "accent": q((0x24, 0x92, 0x92)),
+        "accent_bright": q((0x49, 0xDB, 0xDB)),
+        "amber": AMBER,
     },
     {
-        "ink": (5, 9, 15), "seam": (10, 20, 31),
-        "ground": (22, 34, 48), "ground_light": (34, 54, 73),
-        "ground_mid": (27, 44, 61), "wall_dark": (30, 43, 55),
-        "wall": (65, 83, 101), "wall_light": (111, 139, 159),
-        "hazard_dark": (13, 62, 91), "hazard": (54, 178, 215),
-        "accent_dark": (19, 65, 91), "accent": (74, 194, 215),
-        "warm_dark": (112, 76, 24), "warm": (230, 180, 70),
+        "base": q((0x24, 0x24, 0x2C)),
+        "base_dark": q((0x00, 0x00, 0x24)),
+        "slab": q((0x49, 0x49, 0x58)),
+        "slab_light": q((0x6D, 0x6D, 0x92)),
+        "wall_face": q((0x49, 0x49, 0x6D)),
+        "wall_dark": q((0x24, 0x24, 0x49)),
+        "mortar": q((0x00, 0x00, 0x00)),
+        "accent": q((0x24, 0xB6, 0xDB)),
+        "accent_bright": q((0x6D, 0xDB, 0xFF)),
+        "amber": AMBER,
     },
     {
-        "ink": (5, 12, 12), "seam": (12, 24, 23),
-        "ground": (28, 41, 38), "ground_light": (44, 60, 54),
-        "ground_mid": (34, 50, 46), "wall_dark": (35, 49, 45),
-        "wall": (79, 96, 87), "wall_light": (139, 154, 141),
-        "hazard_dark": (19, 67, 70), "hazard": (91, 193, 155),
-        "accent_dark": (27, 80, 66), "accent": (111, 208, 168),
-        "warm_dark": (109, 42, 42), "warm": (218, 91, 78),
+        "base": q((0x24, 0x24, 0x24)),
+        "base_dark": q((0x00, 0x00, 0x00)),
+        "slab": q((0x49, 0x49, 0x49)),
+        "slab_light": q((0x6D, 0x6D, 0x6D)),
+        "wall_face": q((0x49, 0x6D, 0x6D)),
+        "wall_dark": q((0x24, 0x49, 0x49)),
+        "mortar": q((0x00, 0x24, 0x24)),
+        "accent": q((0x49, 0xDB, 0x92)),
+        "accent_bright": q((0x92, 0xFF, 0xB6)),
+        "amber": AMBER,
     },
     {
-        "ink": (9, 9, 13), "seam": (22, 18, 26),
-        "ground": (36, 34, 39), "ground_light": (54, 49, 58),
-        "ground_mid": (45, 41, 48), "wall_dark": (49, 40, 39),
-        "wall": (91, 75, 65), "wall_light": (137, 111, 92),
-        "hazard_dark": (22, 61, 72), "hazard": (80, 153, 172),
-        "accent_dark": (71, 42, 84), "accent": (178, 109, 205),
-        "warm_dark": (104, 65, 31), "warm": (207, 143, 72),
+        "base": q((0x24, 0x1F, 0x24)),
+        "base_dark": q((0x00, 0x00, 0x00)),
+        "slab": q((0x49, 0x42, 0x49)),
+        "slab_light": q((0x6D, 0x49, 0x6D)),
+        "wall_face": q((0x6D, 0x49, 0x49)),
+        "wall_dark": q((0x49, 0x24, 0x24)),
+        "mortar": q((0x24, 0x00, 0x00)),
+        "accent": q((0xB6, 0x49, 0xDB)),
+        "accent_bright": q((0xDB, 0x92, 0xFF)),
+        "amber": AMBER,
     },
     {
-        "ink": (6, 11, 8), "seam": (14, 25, 17),
-        "ground": (27, 43, 31), "ground_light": (43, 61, 46),
-        "ground_mid": (34, 52, 38), "wall_dark": (37, 50, 37),
-        "wall": (73, 91, 65), "wall_light": (119, 133, 99),
-        "hazard_dark": (19, 69, 63), "hazard": (88, 169, 91),
-        "accent_dark": (39, 76, 45), "accent": (130, 184, 91),
-        "warm_dark": (107, 75, 33), "warm": (211, 163, 78),
+        "base": q((0x24, 0x24, 0x00)),
+        "base_dark": q((0x00, 0x00, 0x00)),
+        "slab": q((0x49, 0x49, 0x24)),
+        "slab_light": q((0x6D, 0x6D, 0x49)),
+        "wall_face": q((0x49, 0x6D, 0x24)),
+        "wall_dark": q((0x24, 0x49, 0x00)),
+        "mortar": q((0x00, 0x24, 0x00)),
+        "accent": q((0x92, 0xDB, 0x24)),
+        "accent_bright": q((0xB6, 0xFF, 0x49)),
+        "amber": AMBER,
     },
     {
-        "ink": (12, 8, 7), "seam": (29, 19, 15),
-        "ground": (46, 35, 30), "ground_light": (65, 47, 38),
-        "ground_mid": (55, 40, 34), "wall_dark": (57, 39, 34),
-        "wall": (101, 73, 62), "wall_light": (145, 101, 80),
-        "hazard_dark": (75, 43, 26), "hazard": (223, 104, 64),
-        "accent_dark": (94, 42, 27), "accent": (223, 111, 66),
-        "warm_dark": (117, 75, 24), "warm": (229, 170, 68),
+        "base": q((0x24, 0x24, 0x24)),
+        "base_dark": q((0x00, 0x00, 0x00)),
+        "slab": q((0x49, 0x42, 0x42)),
+        "slab_light": q((0x6D, 0x49, 0x49)),
+        "wall_face": q((0x6D, 0x24, 0x24)),
+        "wall_dark": q((0x49, 0x24, 0x00)),
+        "mortar": q((0x24, 0x00, 0x00)),
+        "accent": q((0xDB, 0x6D, 0x24)),
+        "accent_bright": q((0xFF, 0x92, 0x49)),
+        "amber": AMBER,
     },
     {
-        "ink": (8, 8, 12), "seam": (22, 21, 29),
-        "ground": (40, 39, 47), "ground_light": (57, 55, 67),
-        "ground_mid": (49, 47, 57), "wall_dark": (48, 46, 55),
-        "wall": (91, 87, 101), "wall_light": (143, 137, 153),
-        "hazard_dark": (28, 63, 72), "hazard": (126, 153, 177),
-        "accent_dark": (67, 55, 80), "accent": (169, 145, 192),
-        "warm_dark": (103, 77, 34), "warm": (207, 174, 91),
+        "base": q((0x24, 0x24, 0x49)),
+        "base_dark": q((0x00, 0x00, 0x24)),
+        "slab": q((0x49, 0x49, 0x49)),
+        "slab_light": q((0x6D, 0x6D, 0x92)),
+        "wall_face": q((0x49, 0x49, 0x6D)),
+        "wall_dark": q((0x24, 0x24, 0x49)),
+        "mortar": q((0x00, 0x00, 0x24)),
+        "accent": q((0xB6, 0x92, 0xDB)),
+        "accent_bright": q((0xDB, 0xB6, 0xFF)),
+        "amber": AMBER,
     },
     {
-        "ink": (4, 8, 13), "seam": (9, 19, 29),
-        "ground": (20, 31, 44), "ground_light": (31, 48, 65),
-        "ground_mid": (25, 39, 54), "wall_dark": (34, 49, 61),
-        "wall": (79, 101, 119), "wall_light": (139, 165, 181),
-        "hazard_dark": (14, 57, 73), "hazard": (78, 176, 191),
-        "accent_dark": (39, 73, 91), "accent": (184, 228, 232),
-        "warm_dark": (112, 55, 50), "warm": (221, 119, 105),
+        "base": q((0x00, 0x24, 0x24)),
+        "base_dark": q((0x00, 0x00, 0x00)),
+        "slab": q((0x24, 0x49, 0x49)),
+        "slab_light": q((0x49, 0x6D, 0x6D)),
+        "wall_face": q((0x24, 0x6D, 0x92)),
+        "wall_dark": q((0x00, 0x49, 0x6D)),
+        "mortar": q((0x00, 0x24, 0x49)),
+        "accent": q((0x6D, 0xDB, 0xFF)),
+        "accent_bright": q((0xB6, 0xFF, 0xFF)),
+        "amber": AMBER,
     },
+)
+
+FRONTAGES = (
+    "brick", "panel", "panel", "brick",
+    "brick", "brick", "panel", "panel",
+)
+
+ASPHALT_PATCHES = (
+    (1, 1, 15, 12),
+    (17, 1, 14, 12),
+    (7, 14, 18, 3),
+    (1, 21, 15, 10),
+    (17, 21, 14, 10),
+)
+
+CRACKS = (
+    ((3, 7), (7, 9), (9, 14), (14, 16), (13, 21)),
+    ((22, 3), (20, 8), (24, 11), (21, 16), (25, 20), (23, 27)),
+    ((5, 25), (8, 21), (7, 17), (12, 13), (11, 8)),
+    ((27, 7), (22, 9), (20, 13), (16, 12), (13, 17), (8, 18)),
+    ((4, 5), (8, 8), (7, 12), (12, 15), (11, 20), (15, 24)),
+    ((24, 26), (21, 22), (22, 18), (18, 15), (19, 10), (15, 7)),
+    ((6, 10), (11, 11), (13, 8), (17, 10), (20, 6)),
+    ((26, 23), (22, 20), (23, 16), (19, 13), (20, 9), (16, 6)),
+)
+
+CHIPS = (
+    (25, 5), (4, 25), (24, 24), (5, 5),
+    (25, 26), (4, 4), (26, 12), (3, 17),
+)
+
+POOL_SPANS = (
+    (4, 13, 20),
+    (5, 9, 24),
+    (6, 7, 26),
+    (7, 5, 28),
+    (8, 4, 29),
+    (9, 3, 29),
+    (10, 3, 30),
+    (11, 2, 29),
+    (12, 2, 30),
+    (13, 3, 29),
+    (14, 2, 29),
+    (15, 3, 30),
+    (16, 2, 30),
+    (17, 3, 29),
+    (18, 2, 29),
+    (19, 3, 30),
+    (20, 3, 29),
+    (21, 4, 29),
+    (22, 4, 28),
+    (23, 5, 28),
+    (24, 5, 27),
+    (25, 6, 27),
+    (26, 8, 25),
+    (27, 11, 23),
 )
 
 
@@ -125,8 +223,9 @@ class Canvas:
     def pixel(self, x: int, y: int, color: tuple[int, int, int]) -> None:
         if x < 0 or y < 0 or x >= WIDTH or y >= HEIGHT:
             return
+        assert all(channel in LADDER for channel in color)
         offset = (y * WIDTH + x) * 3
-        self.pixels[offset : offset + 3] = bytes(color)
+        self.pixels[offset:offset + 3] = bytes(color)
 
     def rect(
         self,
@@ -183,9 +282,7 @@ class Tile:
         height: int,
         color: tuple[int, int, int],
     ) -> None:
-        self.canvas.rect(
-            self.left + x, self.top + y, width, height, color
-        )
+        self.canvas.rect(self.left + x, self.top + y, width, height, color)
 
     def line(
         self,
@@ -204,357 +301,270 @@ class Tile:
         )
 
 
-def framed_rect(
+def checker_rect(
     tile: Tile,
     x: int,
     y: int,
     width: int,
     height: int,
-    face: tuple[int, int, int],
-    edge: tuple[int, int, int],
-    ink: tuple[int, int, int],
+    first: tuple[int, int, int],
+    second: tuple[int, int, int],
 ) -> None:
-    tile.rect(x, y, width, height, ink)
-    if width > 2 and height > 2:
-        tile.rect(x + 1, y + 1, width - 2, height - 2, face)
-        tile.line(x + 1, y + 1, x + width - 2, y + 1, edge)
-        tile.line(x + 1, y + 1, x + 1, y + height - 2, edge)
+    """Fill a rectangle with a hard-edged 2x2 Genesis checker."""
+    for py in range(y, y + height):
+        for px in range(x, x + width):
+            color = first if ((px // 2 + py // 2) & 1) == 0 else second
+            tile.pixel(px, py, color)
 
 
-def floor(tile: Tile, p: dict[str, tuple[int, int, int]], row: int,
-          variant: int) -> None:
-    tile.rect(0, 0, CELL, CELL, p["ground"])
-    tile.rect(0, 0, CELL, 1, p["seam"])
-    tile.rect(0, 31, CELL, 1, p["ink"])
-    tile.rect(0, 0, 1, CELL, p["seam"])
-    tile.rect(31, 0, 1, CELL, p["ink"])
+def polyline(
+    tile: Tile,
+    points: tuple[tuple[int, int], ...],
+    color: tuple[int, int, int],
+) -> None:
+    for start, end in zip(points, points[1:]):
+        tile.line(start[0], start[1], end[0], end[1], color)
 
-    if row == 0:  # cracked market slabs
-        tile.line(15, 1, 15, 30, p["seam"])
-        tile.line(1, 15, 30, 15, p["seam"])
-        cracks = (
-            ((4, 8, 9, 10), (9, 10, 7, 15), (21, 4, 18, 9)),
-            ((3, 23, 9, 20), (9, 20, 12, 25), (21, 9, 28, 5)),
-        )[variant & 1]
-        for x0, y0, x1, y1 in cracks:
-            tile.line(x0, y0, x1, y1, p["wall_dark"])
-    elif row == 1:  # transit platform panels
-        tile.line(1, 7, 30, 7, p["ground_light"])
-        tile.line(1, 24, 30, 24, p["seam"])
-        for x in range(4 + variant * 3, 30, 8):
-            tile.rect(x, 14, 5, 2, p["warm"])
-    elif row == 2:  # sterile laboratory hex/panel floor
-        tile.rect(3, 3, 26, 26, p["ground_mid"])
-        tile.rect(5, 5, 22, 22, p["ground"])
-        for x, y in ((5, 5), (24, 5), (5, 24), (24, 24)):
-            tile.rect(x, y, 3, 3, p["accent_dark"])
-    elif row == 3:  # riveted quay grating
-        for y in range(4, 29, 6):
-            tile.line(2, y, 29, y, p["ground_light"])
-        for x in range(5 + variant * 3, 30, 9):
-            tile.rect(x, 2, 2, 28, p["seam"])
-        for x, y in ((3, 3), (27, 3), (3, 27), (27, 27)):
-            tile.pixel(x, y, p["warm"])
-    elif row == 4:  # garden stone and root seams
-        tile.line(1, 10, 30, 7 + variant * 4, p["ground_light"])
-        tile.line(7, 1, 11, 30, p["seam"])
-        tile.line(21, 1, 18, 30, p["accent_dark"])
-        for x, y in ((5, 24), (14, 5), (25, 19)):
-            tile.rect(x, y, 3, 2, p["accent"])
-    elif row == 5:  # ash plate with hazard scoring
-        for offset in range(-16, 33, 10):
-            tile.line(offset, 30, offset + 18, 12, p["warm_dark"])
-        tile.rect(2, 2, 28, 4, p["ground_mid"])
-        for x, y in ((5, 22), (16, 9), (26, 25)):
-            tile.pixel(x, y, p["hazard"])
-    elif row == 6:  # pale quarter stone/clinic mosaic
-        tile.rect(3, 3, 12, 12, p["ground_mid"])
-        tile.rect(17, 3, 12, 12, p["ground_light"])
-        tile.rect(3, 17, 12, 12, p["ground_light"])
-        tile.rect(17, 17, 12, 12, p["ground_mid"])
-        tile.rect(14, 14, 4, 4, p["accent_dark"])
-    else:  # glassbank reflective floor
-        tile.rect(2, 2, 28, 28, p["ground_mid"])
-        tile.line(2, 2, 29, 29, p["ground_light"])
-        tile.line(29, 2, 2, 29, p["wall_dark"])
-        tile.rect(5 + variant * 12, 6, 2, 20, p["accent_dark"])
 
-    if variant:
-        framed_rect(
-            tile, 4, 20, 11, 8, p["ground_mid"],
-            p["wall"], p["ink"]
+def darkest_accent(
+    palette: dict[str, tuple[int, int, int]],
+) -> tuple[int, int, int]:
+    """Reduce an accent to a grime-range hue without leaving the ladder."""
+    dark = tuple(
+        LADDER[min(2, max(0, LADDER.index(channel) - 4))]
+        for channel in palette["accent"]
+    )
+    if dark == BLACK:
+        return q((0x00, 0x24, 0x24))
+    return q((dark[0], dark[1], dark[2]))
+
+
+def asphalt(tile: Tile, palette: dict[str, tuple[int, int, int]]) -> None:
+    """Paint quiet asphalt with roughly 35 percent dark checker pixels."""
+    tile.rect(0, 0, CELL, CELL, palette["base"])
+    for x, y, width, height in ASPHALT_PATCHES:
+        checker_rect(
+            tile, x, y, width, height,
+            palette["base"], palette["base_dark"],
         )
-        tile.rect(19, 5, 8, 3, p["warm_dark"])
-        tile.pixel(24, 6, p["warm"])
 
 
-def frontage(tile: Tile, p: dict[str, tuple[int, int, int]],
-             row: int) -> None:
-    floor(tile, p, row, 0)
-    tile.rect(2, 2, 28, 27, p["wall_dark"])
-    tile.rect(4, 4, 24, 11, p["accent_dark"])
-    tile.line(5, 5, 26, 5, p["accent"])
-    if row in (0, 4, 5):
-        for x in range(6, 27, 5):
-            tile.line(x, 6, x - 2, 14, p["ground_light"])
-    elif row in (1, 7):
-        tile.rect(6, 7, 20, 5, p["ink"])
-        for x in range(8, 25, 5):
-            tile.rect(x, 8, 3, 3, p["accent"])
-    else:
-        tile.rect(7, 7, 18, 6, p["ground_mid"])
-        tile.rect(9, 8, 14, 1, p["wall_light"])
-    tile.rect(4, 15, 24, 2, p["ink"])
-    framed_rect(
-        tile, 5, 18, 22, 10, p["wall_dark"],
-        p["warm"], p["ink"]
-    )
-    tile.rect(8, 21, 6, 4, p["ground_mid"])
-    tile.rect(17, 20, 7, 5, p["warm_dark"])
-    tile.pixel(22, 21, p["warm"])
+def floor_primary(
+    tile: Tile,
+    palette: dict[str, tuple[int, int, int]],
+    row: int,
+) -> None:
+    asphalt(tile, palette)
+    polyline(tile, CRACKS[row], BLACK)
+    chip_x, chip_y = CHIPS[row]
+    tile.rect(chip_x, chip_y, 2, 2, palette["slab_light"])
 
 
-def terminal(tile: Tile, p: dict[str, tuple[int, int, int]],
-             row: int) -> None:
-    floor(tile, p, row, 1)
-    tile.rect(6, 5, 22, 25, p["ink"])
-    framed_rect(
-        tile, 8, 2, 18, 27, p["wall_dark"],
-        p["wall_light"], p["ink"]
-    )
-    tile.rect(11, 6, 12, 8, p["accent_dark"])
-    tile.rect(12, 7, 10, 6, p["ink"])
-    if row in (1, 3):
-        tile.line(13, 8, 20, 12, p["accent"])
-        tile.line(20, 8, 13, 12, p["accent"])
-    elif row in (2, 6):
-        tile.rect(14, 8, 7, 1, p["accent"])
-        tile.rect(13, 10, 9, 1, p["accent"])
-        tile.rect(15, 12, 5, 1, p["accent"])
-    else:
-        for y, width in ((8, 7), (10, 9), (12, 5)):
-            tile.rect(13, y, width, 1, p["accent"])
-    tile.rect(11, 17, 8, 2, p["wall"])
-    tile.rect(20, 17, 3, 3, p["warm_dark"])
-    tile.pixel(21, 18, p["warm"])
-    tile.rect(11, 23, 12, 3, p["wall"])
+def floor_feature(
+    tile: Tile,
+    palette: dict[str, tuple[int, int, int]],
+    row: int,
+) -> None:
+    tile.rect(0, 0, CELL, CELL, palette["slab"])
+    tile.line(0, 15, 31, 15, BLACK)
+    tile.line(15, 0, 15, 31, BLACK)
+
+    for x, y, width, height in (
+        (2, 2, 3, 2),
+        (27, 3, 3, 2),
+        (3, 27, 2, 3),
+        (27, 27, 3, 2),
+    ):
+        tile.rect(x, y, width, height, palette["slab_light"])
+
+    # A compact ribbed utility grate occupies the lower-right slab quadrant.
+    tile.rect(21, 21, 8, 8, BLACK)
+    tile.rect(22, 22, 6, 6, darkest_accent(palette))
+    for y in (23, 25, 27):
+        tile.line(22, y, 27, y, BLACK)
+    tile.pixel(22, 22, palette["slab_light"])
+    tile.pixel(27, 22, palette["slab_light"])
 
 
-def cover(tile: Tile, p: dict[str, tuple[int, int, int]],
-          row: int) -> None:
-    floor(tile, p, row, 0)
-    tile.rect(3, 27, 27, 3, p["ink"])
-    framed_rect(
-        tile, 4, 4, 13, 12, p["wall_dark"],
-        p["wall_light"], p["ink"]
-    )
-    framed_rect(
-        tile, 17, 8, 11, 11, p["accent_dark"],
-        p["wall_light"], p["ink"]
-    )
-    framed_rect(
-        tile, 7, 16, 12, 12, p["ground_mid"],
-        p["wall_light"], p["ink"]
-    )
-    framed_rect(
-        tile, 19, 19, 10, 9, p["warm_dark"],
-        p["warm"], p["ink"]
-    )
-    if row == 4:
-        tile.rect(7, 2, 4, 5, p["accent"])
-        tile.rect(21, 12, 4, 5, p["accent"])
-    elif row == 5:
-        tile.line(5, 14, 16, 3, p["hazard"])
-        tile.line(17, 19, 27, 9, p["hazard"])
-    elif row == 7:
-        tile.rect(9, 6, 2, 20, p["accent"])
-        tile.rect(22, 10, 2, 16, p["warm"])
-    else:
-        tile.rect(22, 21, 4, 1, p["warm"])
+def wall_material(
+    tile: Tile,
+    palette: dict[str, tuple[int, int, int]],
+    row: int,
+) -> None:
+    """Paint the district's uninterrupted brick or metal construction."""
+    tile.rect(0, 0, CELL, CELL, palette["wall_face"])
+    if FRONTAGES[row] == "brick":
+        for y in range(3, CELL, 4):
+            tile.line(0, y, 31, y, palette["mortar"])
+        for course, y in enumerate(range(0, CELL, 4)):
+            first_joint = 7 if (course & 1) == 0 else 3
+            for x in range(first_joint, CELL, 8):
+                tile.rect(x, y, 1, min(3, CELL - y), palette["mortar"])
+        return
 
-
-def hazard(tile: Tile, p: dict[str, tuple[int, int, int]],
-           row: int) -> None:
-    floor(tile, p, row, 1)
-    spans = (
-        (9, 12, 21), (10, 8, 25), (11, 6, 27),
-        (12, 5, 28), (13, 4, 29), (14, 5, 29),
-        (15, 4, 28), (16, 6, 27), (17, 7, 26),
-        (18, 10, 23), (19, 12, 21),
-    )
-    for y, start, end in spans:
-        tile.rect(start, y, end - start + 1, 1, p["hazard_dark"])
-    tile.rect(9, 12, 9, 1, p["hazard"])
-    tile.rect(17, 15, 8, 1, p["wall_light"])
-    tile.rect(12, 18, 6, 1, p["hazard"])
-    if row == 5:
-        tile.rect(13, 11, 6, 6, p["warm"])
-        tile.rect(14, 10, 4, 8, p["hazard"])
-    elif row == 4:
-        tile.rect(6, 13, 3, 7, p["accent"])
-        tile.rect(24, 10, 3, 6, p["accent"])
-    framed_rect(
-        tile, 2, 22, 7, 7, p["ink"], p["wall"], p["ink"]
-    )
-    tile.line(4, 24, 7, 24, p["wall"])
-    tile.line(4, 26, 7, 26, p["wall"])
-
-
-def wall(tile: Tile, p: dict[str, tuple[int, int, int]],
-         row: int) -> None:
-    tile.rect(0, 0, CELL, CELL, p["wall_dark"])
-    tile.rect(0, 0, CELL, 2, p["wall_light"])
-    tile.rect(0, 29, CELL, 3, p["ink"])
-    for y in (7, 15, 23):
-        tile.line(1, y, 30, y, p["seam"])
-    if row in (1, 3, 5):
-        for x in (4, 13, 22):
-            tile.rect(x, 4, 5, 22, p["ground_mid"])
-            tile.rect(x + 1, 5, 1, 20, p["wall_light"])
-    elif row in (2, 7):
-        for x in (3, 11, 19, 27):
-            tile.rect(x, 3, 2, 24, p["accent_dark"])
-        tile.rect(7, 8, 18, 10, p["ground_mid"])
-        tile.rect(9, 10, 14, 2, p["accent"])
-    elif row == 4:
-        tile.line(4, 3, 12, 28, p["accent_dark"])
-        tile.line(20, 3, 14, 28, p["accent"])
-        tile.rect(21, 7, 7, 15, p["ground_mid"])
-    else:
-        for y in (3, 11, 19):
-            for x in (2, 10, 18, 26):
-                tile.rect(x, y, 6, 4, p["ground_mid"])
-        tile.rect(4, 4, 2, 24, p["wall"])
-        tile.rect(19, 7, 8, 15, p["ink"])
-        tile.rect(20, 8, 6, 13, p["wall"])
-        tile.rect(21, 10, 4, 2, p["warm_dark"])
-        tile.pixel(23, 10, p["warm"])
-
-
-def door(tile: Tile, p: dict[str, tuple[int, int, int]],
-         row: int) -> None:
-    tile.rect(0, 0, CELL, CELL, p["wall_dark"])
-    tile.rect(0, 0, CELL, 2, p["wall_light"])
-    tile.rect(0, 29, CELL, 3, p["ink"])
-    tile.rect(2, 4, 28, 24, p["ground_mid"])
-    tile.rect(4, 6, 24, 20, p["wall_dark"])
-    if row in (1, 2, 7):
-        tile.rect(7, 8, 18, 18, p["ink"])
-        tile.rect(9, 9, 6, 17, p["wall"])
-        tile.rect(17, 9, 6, 17, p["wall"])
-        tile.rect(15, 9, 2, 17, p["accent_dark"])
-    elif row == 3:
-        tile.rect(6, 8, 20, 18, p["ink"])
-        tile.rect(8, 10, 16, 14, p["wall"])
-        tile.rect(10, 12, 12, 3, p["warm_dark"])
-        for x, y in ((9, 9), (23, 9), (9, 23), (23, 23)):
-            tile.pixel(x, y, p["warm"])
-    else:
-        tile.rect(7, 8, 18, 18, p["ink"])
-        tile.rect(9, 9, 14, 17, p["wall"])
-        tile.rect(10, 10, 12, 3, p["wall_dark"])
-        tile.rect(12, 11, 8, 1, p["warm_dark"])
-    tile.rect(21, 17, 2, 5, p["ink"])
-    tile.pixel(20, 20, p["accent"])
-    tile.line(27, 2, 27, 29, p["wall_light"])
-    tile.line(29, 2, 29, 29, p["ink"])
-
-
-
-ROOT = Path(__file__).resolve().parents[1]
-DISTRICT_SOURCE_DIR = ROOT / "assets/graphics/source/district"
-
-
-def decode_source_png(data: bytes, label: str) -> tuple[int, int, bytes]:
-    """Decode an 8-bit RGBA, non-interlaced, filter-0 PNG tile."""
-    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
-        raise SystemExit(f"{label} is not PNG")
-    offset = 8
-    width = height = 0
-    compressed = bytearray()
-    while offset + 12 <= len(data):
-        length = struct.unpack(">I", data[offset:offset + 4])[0]
-        kind = data[offset + 4:offset + 8]
-        payload = data[offset + 8:offset + 8 + length]
-        if kind == b"IHDR":
-            width, height, depth, color_type = struct.unpack(
-                ">IIBB", payload[:10])
-            if depth != 8 or color_type != 6:
-                raise SystemExit(f"{label} must be 8-bit RGBA")
-        elif kind == b"IDAT":
-            compressed.extend(payload)
-        elif kind == b"IEND":
-            break
-        offset += 12 + length
-    scanlines = zlib.decompress(bytes(compressed))
-    stride = width * 4
-    rows = []
-    for row in range(height):
-        start = row * (stride + 1)
-        if scanlines[start] != 0:
-            raise SystemExit(f"{label} must use PNG filter 0")
-        rows.append(scanlines[start + 1:start + stride + 1])
-    return width, height, b"".join(rows)
-
-
-def load_district_tile(district: str, column: str):
-    """Return one authored 32x32 district tile, or None."""
-    path = DISTRICT_SOURCE_DIR / f"{district}-{column}.png"
-    if not path.exists():
-        return None
-    width, height, pixels = decode_source_png(path.read_bytes(), path.name)
-    if (width, height) != (CELL, CELL):
-        raise SystemExit(f"{path.name} must be {CELL}x{CELL}")
-    colors = {
-        tuple(pixels[index:index + 3])
-        for index in range(0, len(pixels), 4)
-        if pixels[index + 3] != 0
-    }
-    if len(colors) < 2:
-        raise SystemExit(f"{path.name} must contain at least two visible colors")
-    if len(colors) > MAX_COLORS_PER_CELL:
-        raise SystemExit(
-            f"{path.name} exceeds the {MAX_COLORS_PER_CELL}-color limit")
-    return pixels
-
-
-def blit_tile(canvas: "Canvas", column: int, row: int, pixels) -> bool:
-    """Copy one authored RGBA tile into the opaque RGB district canvas."""
-    if pixels is None:
-        return False
-    for index in range(0, len(pixels), 4):
-        red, green, blue, alpha = pixels[index:index + 4]
-        if alpha == 0:
+    for y in range(5, CELL, 6):
+        tile.line(0, y, 31, y, palette["wall_dark"])
+    for course, y in enumerate(range(0, 30, 6)):
+        if (course + row) & 1:
             continue
-        cell_index = index // 4
-        x = column * CELL + cell_index % CELL
-        y = row * CELL + cell_index // CELL
-        offset = (y * WIDTH + x) * 3
-        canvas.pixels[offset:offset + 3] = bytes((red, green, blue))
-    return True
+        x = 3 + ((row * 5 + course * 7) % 24)
+        tile.rect(x, y + 2, 2, 1, palette["slab_light"])
+
+
+def frontage(
+    tile: Tile,
+    palette: dict[str, tuple[int, int, int]],
+    row: int,
+) -> None:
+    wall_material(tile, palette, row)
+    tile.rect(10, 12, 12, 8, BLACK)
+    tile.rect(11, 13, 10, 2, palette["accent"])
+    tile.rect(11, 15, 10, 2, BLACK)
+    tile.rect(11, 17, 10, 2, palette["accent"])
+
+
+def terminal(
+    tile: Tile,
+    palette: dict[str, tuple[int, int, int]],
+    row: int,
+) -> None:
+    asphalt(tile, palette)
+
+    # The outer 20x26 cabinet is itself the required one-pixel black outline.
+    tile.rect(6, 3, 20, 26, BLACK)
+    tile.rect(7, 4, 18, 24, CABINET)
+
+    tile.rect(10, 6, 12, 8, BLACK)
+    tile.rect(11, 7, 10, 6, palette["accent_bright"])
+    tile.line(11, 9, 20, 9, palette["accent"])
+    tile.line(11, 11, 20, 11, palette["accent"])
+
+    tile.pixel(11, 17, palette["amber"])
+    tile.pixel(14, 17, palette["accent"])
+    tile.rect(10, 21, 12, 3, BLACK)
+    tile.line(11, 22, 20, 22, palette["wall_dark"])
+    tile.rect(7, 29, 18, 2, BLACK)
+
+
+def drum(
+    tile: Tile,
+    x: int,
+    y: int,
+    palette: dict[str, tuple[int, int, int]],
+) -> None:
+    outer_spans = (
+        (3, 4), (1, 8), (0, 10), (0, 10), (0, 10),
+        (0, 10), (0, 10), (0, 10), (1, 8), (3, 4),
+    )
+    inner_spans = (
+        (3, 4), (2, 6), (1, 8), (1, 8),
+        (1, 8), (1, 8), (2, 6), (3, 4),
+    )
+    for dy, (start, width) in enumerate(outer_spans):
+        tile.rect(x + start, y + dy, width, 1, BLACK)
+    for dy, (start, width) in enumerate(inner_spans, start=1):
+        tile.rect(x + start, y + dy, width, 1, palette["slab"])
+
+    tile.rect(x + 2, y + 4, 6, 2, palette["accent"])
+    for px, py in ((x + 3, y + 2), (x + 2, y + 3), (x + 2, y + 4)):
+        tile.pixel(px, py, palette["slab_light"])
+
+
+def cover(
+    tile: Tile,
+    palette: dict[str, tuple[int, int, int]],
+    row: int,
+) -> None:
+    asphalt(tile, palette)
+    drum(tile, 6, 11, palette)
+    drum(tile, 17, 11, palette)
+
+
+def hazard(
+    tile: Tile,
+    palette: dict[str, tuple[int, int, int]],
+    row: int,
+) -> None:
+    tile.rect(0, 0, CELL, CELL, palette["base"])
+    pool_color = darkest_accent(palette)
+    for index, (y, start, end) in enumerate(POOL_SPANS):
+        tile.rect(start, y, end - start + 1, 1, BLACK)
+        if index in (0, len(POOL_SPANS) - 1):
+            continue
+        for x in range(start + 1, end):
+            if ((x // 2 + y // 2) & 1) == 0:
+                tile.pixel(x, y, pool_color)
+
+    polyline(tile, ((13, 4), (10, 5), (7, 6), (5, 8), (3, 11)),
+             palette["accent"])
+    for x, y in ((13, 10), (22, 12), (10, 18), (20, 23)):
+        tile.pixel(x, y, palette["accent_bright"])
+
+
+def wall(
+    tile: Tile,
+    palette: dict[str, tuple[int, int, int]],
+    row: int,
+) -> None:
+    wall_material(tile, palette, row)
+    tile.line(0, 31, 31, 31, BLACK)
+
+
+def door(
+    tile: Tile,
+    palette: dict[str, tuple[int, int, int]],
+    row: int,
+) -> None:
+    wall_material(tile, palette, row)
+
+    # One-pixel outer outline, two-pixel metal frame, then a 16x24 opening.
+    tile.rect(5, 2, 22, 30, BLACK)
+    tile.rect(6, 3, 20, 28, palette["wall_face"])
+    tile.rect(8, 5, 16, 24, BLACK)
+    checker_rect(
+        tile, 9, 17, 14, 11,
+        palette["base"], palette["base_dark"],
+    )
+
+    tile.pixel(24, 12, palette["amber"])
+    tile.pixel(24, 13, palette["amber"])
+    tile.line(7, 29, 24, 29, BLACK)
+
+
+def cell_colors(canvas: Canvas, column: int, row: int) -> set[bytes]:
+    colors = set()
+    for y in range(row * CELL, (row + 1) * CELL):
+        for x in range(column * CELL, (column + 1) * CELL):
+            offset = (y * WIDTH + x) * 3
+            colors.add(bytes(canvas.pixels[offset:offset + 3]))
+    return colors
 
 
 def render() -> bytes:
-    """Compose the district atlas from authored tiles.
-
-    Districts provide authored 32x32 tiles under
-    assets/graphics/source/district. The procedural draw routines remain as
-    the fallback for any semantic tile without an authored source, so the
-    atlas is always complete.
-    """
+    """Compose all 64 district cells from deterministic pixel painters."""
     canvas = Canvas()
-    fallbacks = (floor, floor, frontage, terminal, cover, hazard, wall, door)
+    painters = (
+        floor_primary,
+        floor_feature,
+        frontage,
+        terminal,
+        cover,
+        hazard,
+        wall,
+        door,
+    )
     for row, palette in enumerate(PALETTES):
-        district = DISTRICTS[row]
-        for column, label in enumerate(COLUMN_LABELS):
-            if blit_tile(canvas, column, row,
-                         load_district_tile(district, label)):
-                continue
-            draw = fallbacks[column]
-            if column < 2:
-                draw(Tile(canvas, column, row), palette, row, column)
-            else:
-                draw(Tile(canvas, column, row), palette, row)
+        for column, painter in enumerate(painters):
+            painter(Tile(canvas, column, row), palette, row)
+            colors = cell_colors(canvas, column, row)
+            label = f"{DISTRICTS[row]}-{COLUMN_LABELS[column]}"
+            if len(colors) < 2:
+                raise SystemExit(f"{label} must contain at least two colors")
+            if len(colors) > MAX_COLORS_PER_CELL:
+                raise SystemExit(
+                    f"{label} exceeds the "
+                    f"{MAX_COLORS_PER_CELL}-color limit"
+                )
     return bytes(canvas.pixels)
 
 
