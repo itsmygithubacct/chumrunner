@@ -131,9 +131,9 @@ EXPECTED_BEHAVIORS = {
     "mode_commands": "context-command-strip",
 }
 EXPECTED_REVISIONS = {
-    "game_sdk_revision": "fb01e56cb6a7c638db29a512b1ede50c09302ffa",
-    "terminal_session_revision": "7085770615e95d6257b89eb40c8615bfaacd3190",
-    "input_revision": "dc85958127b37a50e34d975334c3bc6c5a349c41",
+    "game_sdk_revision": "5920a616a169d6a7b044bc2407df087ebdc118a8",
+    "terminal_session_revision": "8078e69a935452ffe3768d8908bafb80f8081073",
+    "input_revision": "5337f3f74fbc5a5f4c7b682f635691ec0dd255c0",
 }
 EXPECTED_AUTOMATED = {
     "function": "game_input_mapper_selftest",
@@ -630,7 +630,11 @@ def checked_out_revisions(project: Path) -> dict[str, str]:
             str(project / "third_party/kilix-game-kit"),
         )
     )
-    game_sdk = game_kit.parent
+    # kilix-game-kit is a symlink into the SDK checkout, so the SDK is the
+    # parent of the RESOLVED path. Taking the parent of the link itself yields
+    # third_party/, whose revision is this repository's own HEAD -- which made
+    # this check pass only until Chumrunner's next commit.
+    game_sdk = game_kit.resolve().parent
     session = game_kit / "third_party/kitty-terminal-session"
     input_root = session / "third_party/kitty-input"
     return {

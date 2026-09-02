@@ -58,34 +58,102 @@
     "digit-9"
   ],
   "modes": [
-    {"id": "world", "value": 0},
-    {"id": "encounter", "value": 1},
-    {"id": "matrix", "value": 2},
-    {"id": "dialogue", "value": 3},
-    {"id": "cinematic", "value": 4},
-    {"id": "journal", "value": 5},
-    {"id": "interlude", "value": 6},
-    {"id": "new-game", "value": 7},
-    {"id": "character", "value": 8},
-    {"id": "inventory", "value": 9},
-    {"id": "vendor", "value": 10},
-    {"id": "services", "value": 11},
-    {"id": "terminal", "value": 12}
+    {
+      "id": "world",
+      "value": 0
+    },
+    {
+      "id": "encounter",
+      "value": 1
+    },
+    {
+      "id": "matrix",
+      "value": 2
+    },
+    {
+      "id": "dialogue",
+      "value": 3
+    },
+    {
+      "id": "cinematic",
+      "value": 4
+    },
+    {
+      "id": "journal",
+      "value": 5
+    },
+    {
+      "id": "interlude",
+      "value": 6
+    },
+    {
+      "id": "new-game",
+      "value": 7
+    },
+    {
+      "id": "character",
+      "value": 8
+    },
+    {
+      "id": "inventory",
+      "value": 9
+    },
+    {
+      "id": "vendor",
+      "value": 10
+    },
+    {
+      "id": "services",
+      "value": 11
+    },
+    {
+      "id": "terminal",
+      "value": 12
+    }
   ],
   "devices": [
-    {"id": "keyboard", "prompt_value": 0},
-    {"id": "controller", "prompt_value": 1}
+    {
+      "id": "keyboard",
+      "prompt_value": 0
+    },
+    {
+      "id": "controller",
+      "prompt_value": 1
+    }
   ],
   "controller_surface": {
-    "left": ["A0-", "A6-"],
-    "right": ["A0+", "A6+"],
-    "up": ["A1-", "A7-"],
-    "down": ["A1+", "A7+"],
-    "confirm": ["B0"],
-    "cancel": ["B1"],
-    "command_execute": ["B2", "B3"],
-    "command_previous": ["B4"],
-    "command_next": ["B5"]
+    "left": [
+      "A0-",
+      "A6-"
+    ],
+    "right": [
+      "A0+",
+      "A6+"
+    ],
+    "up": [
+      "A1-",
+      "A7-"
+    ],
+    "down": [
+      "A1+",
+      "A7+"
+    ],
+    "confirm": [
+      "B0"
+    ],
+    "cancel": [
+      "B1"
+    ],
+    "command_execute": [
+      "B2",
+      "B3"
+    ],
+    "command_previous": [
+      "B4"
+    ],
+    "command_next": [
+      "B5"
+    ]
   },
   "defaults": {
     "config_path": "controls.cfg",
@@ -106,9 +174,9 @@
     "mode_commands": "context-command-strip"
   },
   "shared_runtime": {
-    "game_sdk_revision": "fb01e56cb6a7c638db29a512b1ede50c09302ffa",
-    "terminal_session_revision": "7085770615e95d6257b89eb40c8615bfaacd3190",
-    "input_revision": "dc85958127b37a50e34d975334c3bc6c5a349c41"
+    "game_sdk_revision": "5920a616a169d6a7b044bc2407df087ebdc118a8",
+    "terminal_session_revision": "8078e69a935452ffe3768d8908bafb80f8081073",
+    "input_revision": "5337f3f74fbc5a5f4c7b682f635691ec0dd255c0"
   },
   "automated_test": {
     "function": "game_input_mapper_selftest",
