@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-PRESENT-015",
+  "command": "--capture-replay",
+  "document": "docs/capture-replay.md",
+  "script": "packaging/capture/traversal.replay",
+  "script_crc32": "0d51486a",
+  "size": {
+    "width": 960,
+    "height": 540
+  },
+  "ticks": 1800,
+  "every": 60,
+  "frames": 30,
+  "distinct_frames": 28,
+  "modes": {
+    "world": 28,
+    "cinematic": 1,
+    "new-game": 1
+  },
+  "required_modes": [
+    "new-game",
+    "cinematic",
+    "world"
+  ],
+  "digest": "c775a235"
+}

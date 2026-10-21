@@ -196,10 +196,13 @@ record, not in a checker.
 `CR-PRESENT-015` is `PARTIAL`. The six store screenshots have been
 recaptured from a frozen revision, and their digests live in the private
 production record. The trailer is still the cut from a human-played screen
-recording, and the binary has no deterministic gameplay capture mode that
-could reproduce it. No store capture manifest exists in this tree. The row
-closes only when reproducible trailer footage and a manifest that the
-`store-revision-lock` scan finds both land.
+recording. The binary can now reproduce gameplay footage:
+`--capture-replay` plays a scripted session through the real input path
+and writes frames plus a checksummed manifest (see `docs/capture-replay.md`).
+`make test-capture-replay` keeps a sample replay byte-identical and locked.
+No store capture manifest exists in this tree yet. The row closes only when
+a trailer recut from replays and a manifest that the `store-revision-lock`
+scan finds both land.
 
 ## Release review
 

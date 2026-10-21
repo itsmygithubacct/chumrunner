@@ -922,6 +922,7 @@ static void usage(const char *program)
 {
     (void)fprintf(stderr,
         "usage: %s [--selftest | --render-test FILE | "
+        "--capture-replay SCRIPT DIR | "
         "--physical-actors-test FILE | "
         "--district-landmarks-test FILE | "
         "--mission-sites-test FILE | "
@@ -1141,6 +1142,8 @@ int main(int argc, char **argv)
             graphics_ready);
     if (argc == 3 && strcmp(argv[1], "--render-test") == 0)
         return render_test(argv[2]);
+    if (argc == 4 && strcmp(argv[1], "--capture-replay") == 0)
+        return capture_replay(argv[2], argv[3]);
     if (argc == 3 && strcmp(argv[1], "--physical-actors-test") == 0)
         return physical_actor_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--district-landmarks-test") == 0)

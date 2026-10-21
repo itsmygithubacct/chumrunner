@@ -397,6 +397,14 @@ status line. Encounters, the Matrix and other modes keep their context. A
 message longer than the bar wraps onto a second line wherever the canvas is
 tall enough, instead of being cut at 36 characters.
 
+`./chumrunner --capture-replay SCRIPT DIR` plays a scripted session through
+the real input path and writes frames plus a checksummed manifest, so
+gameplay footage can be regenerated from a revision.
+`make test-capture-replay` runs the sample in
+`packaging/capture/traversal.replay` twice and holds it to
+`packaging/capture-replay-policy.json`. The script format is in
+`docs/capture-replay.md`.
+
 Presentation and feel parity is tracked separately from the systemic profile.
 `packaging/presentation-parity-policy.json` is the machine-readable ledger for
 the fifteen `CR-PRESENT-*` and ten `CR-FEEL-*` rows, with a four-word status

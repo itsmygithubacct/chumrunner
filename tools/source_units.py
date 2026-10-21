@@ -44,6 +44,7 @@ SOURCE_UNITS: dict[str, tuple[str, ...]] = {
         "src/main_input_tests.c",
         "src/main_ui_tests.c",
         "src/main_release_tests.c",
+        "src/main_capture.c",
         "src/main_internal.h",
     ),
     "src/render.c": (

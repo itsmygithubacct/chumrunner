@@ -79,6 +79,9 @@ int telemetry_report(const char *path);
 int audio_config_check(const char *path);
 int audio_state_test(const char *path);
 
+/* main_capture.c */
+int capture_replay(const char *script_path, const char *output_dir);
+
 /* main_render_tests.c */
 bool write_scenario_render(ki_td_soft_renderer *renderer,
                                   const char *base_path,

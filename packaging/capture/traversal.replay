@@ -1,0 +1,39 @@
+# Deterministic gameplay capture: a new runner, the combat drill, the
+# opening cinematic, then traversal from Null Market through its interior
+# into Rook's ready room. Run with:
+#   ./chumrunner --capture-replay packaging/capture/traversal.replay DIR
+# Ticks are fixed 30 Hz updates; a capture is written after every 60th.
+size 960 540
+ticks 1800
+every 60
+start new-game
+
+# Starter archetype, attribute primer, then the combat drill route.
+20 tap enter
+50 tap enter
+80 tap 1
+# Opening cinematic pages.
+110 tap enter
+140 tap enter
+170 tap enter
+
+# Null Market and its interior.
+200 press d
+290 release d
+300 press s
+420 release s
+430 press d
+560 release d
+570 press s
+700 release s
+710 press a
+860 release a
+870 press w
+1000 release w
+
+# Through to the ready room, then an empty interaction.
+1010 press d
+1200 release d
+1210 press s
+1400 release s
+1410 tap enter

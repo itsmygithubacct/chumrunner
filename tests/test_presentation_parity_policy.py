@@ -119,13 +119,24 @@ class PresentationParityPolicyTests(unittest.TestCase):
         ):
             self.validate(changed)
 
-    def test_rejects_a_fail_row_promoted_to_done(self) -> None:
+    def test_rejects_a_done_row_without_evidence(self) -> None:
+        changed = self.changed()
+        row = self.row(changed, "CR-PRESENT-004")
+        self.assertEqual(row["status"], "DONE")
+        row["evidence"] = []
+        with self.assertRaisesRegex(
+            ValueError, "CR-PRESENT-004 claims DONE with no evidence"
+        ):
+            self.validate(changed)
+
+    def test_rejects_the_store_row_promoted_to_done(self) -> None:
         changed = self.changed()
         row = self.row(changed, "CR-PRESENT-015")
         row["status"] = "DONE"
         row["blocker"] = None
         with self.assertRaisesRegex(
-            ValueError, "CR-PRESENT-015 claims DONE with no evidence"
+            ValueError,
+            "CR-PRESENT-015 claims DONE while these thresholds are unmet",
         ):
             self.validate(changed)
 
