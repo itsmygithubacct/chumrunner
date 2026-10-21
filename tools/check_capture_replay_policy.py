@@ -154,17 +154,20 @@ def parse_manifest(text: str) -> dict[str, Any]:
         fail("capture manifest header differs")
     script = re.fullmatch(r"script ([0-9a-f]{8})", lines[1])
     size = re.fullmatch(r"size (\d+)x(\d+)", lines[2])
-    timing = re.fullmatch(r"ticks (\d+) every (\d+)", lines[3])
+    timing = re.fullmatch(
+        r"ticks (\d+) every (\d+)(?: from (\d+))?", lines[3]
+    )
     footer = re.fullmatch(r"frames (\d+) digest ([0-9a-f]{8})", lines[-1])
     if not script or not size or not timing or not footer:
         fail("capture manifest header differs")
     every = int(timing.group(2))
+    first = int(timing.group(3) or every)
     frames = []
     for index, line in enumerate(lines[4:-1], start=1):
         match = FRAME_LINE.fullmatch(line)
         if not match or match.group(1) != match.group(3):
             fail(f"capture manifest frame line differs: {index}")
-        if int(match.group(1)) != index * every:
+        if int(match.group(1)) != first + (index - 1) * every:
             fail(f"capture manifest frame tick differs: {index}")
         if match.group(4) not in MODE_ORDER:
             fail(f"capture manifest names an unknown mode: {index}")
@@ -187,6 +190,7 @@ def parse_manifest(text: str) -> dict[str, Any]:
         },
         "ticks": int(timing.group(1)),
         "every": every,
+        "from": first,
         "frames": len(frames),
         "distinct_frames": len({checksum for _, checksum, _ in frames}),
         "modes": {

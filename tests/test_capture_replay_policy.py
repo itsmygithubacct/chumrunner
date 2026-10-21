@@ -88,6 +88,20 @@ class CaptureReplayPolicyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "frame tick differs"):
             CAPTURE.parse_manifest("\n".join(lines))
 
+    def test_late_start_matches_the_full_capture(self) -> None:
+        full = CAPTURE.parse_manifest(self.manifest)
+        every = full["every"]
+        first = every * (full["frames"] - 4)
+        script = (ROOT / self.policy["script"]).read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as directory:
+            late = Path(directory) / "late.replay"
+            late.write_text(f"from {first}\n{script}", encoding="utf-8")
+            manifest, _ = CAPTURE.run_capture(BINARY, late, "tests")
+        measured = CAPTURE.parse_manifest(manifest)
+        self.assertEqual(measured["from"], first)
+        self.assertEqual(measured["ticks_list"], full["ticks_list"][-5:])
+        self.assertEqual(measured["checksums"], full["checksums"][-5:])
+
     def test_frame_checksum_covers_opaque_rgba(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             frame = Path(directory) / "capture-000060.ppm"
@@ -140,6 +154,10 @@ class CaptureReplayPolicyTests(unittest.TestCase):
             "event falls after the last tick": (
                 "ticks 60\nevery 30\n60 tap enter\n"
             ),
+            "first capture falls after the last tick": (
+                "ticks 60\nevery 30\nfrom 61\n"
+            ),
+            "too many captures": "ticks 5000\nevery 1\nfrom 1\n",
         }
         with tempfile.TemporaryDirectory() as directory:
             for reason, text in cases.items():

@@ -23,6 +23,7 @@ One directive or event per line, `#` starting a comment:
 | `size WIDTH HEIGHT` | Canvas in pixels, 320x240 to 3840x2160 (default 960x540) |
 | `ticks N` | Fixed updates to run (required, at most one hour) |
 | `every N` | Capture after every Nth update (required) |
+| `from N` | First update to capture after (default: the `every` value) |
 | `start new-game` or `start world` | Fresh session (default) or the bare world state |
 | `TICK press KEY` | Key down before update `TICK` |
 | `TICK release KEY` | Key up before update `TICK` |
@@ -35,9 +36,12 @@ walks for as long as it is held, as it does at a keyboard.
 
 ## Output
 
-`DIR/capture-TTTTTT.ppm` is the frame after update `TTTTTT`. Next to the
-frames, `DIR/manifest.txt` records the script's CRC-32, the canvas size,
-the tick plan, and one line per frame with its tick, the CRC-32 of its
+`DIR/capture-TTTTTT.ppm` is the frame after update `TTTTTT`. Frames are
+taken after update `from` and every `every` updates after it, so a clip
+can start late in a session without writing the frames before it. Next
+to the frames, `DIR/manifest.txt` records the script's CRC-32, the canvas
+size, the tick plan (with `from` when the script sets it), and one line
+per frame with its tick, the CRC-32 of its
 packed RGBA pixels, its file name, and the game mode shown. The last line
 gives the frame count and a digest: the CRC-32 of the frame checksums in
 order, each as four little-endian bytes. The same script on the same

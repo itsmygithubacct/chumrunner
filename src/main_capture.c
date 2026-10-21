@@ -27,6 +27,7 @@ typedef struct capture_script {
     int height;
     uint32_t ticks;
     uint32_t every;
+    uint32_t from;
     bool new_game;
     size_t count;
     capture_event events[CAPTURE_EVENT_CAPACITY];
@@ -104,11 +105,18 @@ static bool capture_fail(const char *path, unsigned line,
     return false;
 }
 
+/* The first capture follows update `from`, or update `every` by default. */
+static uint32_t capture_first_tick(const capture_script *script)
+{
+    return script->from != 0u ? script->from : script->every;
+}
+
 /*
  * Script lines, '#' starting a comment:
  *   size WIDTH HEIGHT    canvas in pixels (default 960 540)
  *   ticks N              fixed updates to run (required)
  *   every N              capture after every Nth update (required)
+ *   from N               first update to capture after (default: every)
  *   start new-game|world new session (default) or the bare world state
  *   TICK press KEY       key down before update TICK
  *   TICK release KEY     key up before update TICK
@@ -185,6 +193,10 @@ static bool load_capture_script(const char *path, capture_script *script,
                    capture_number(tokens[1], CAPTURE_TICK_LIMIT, &first) &&
                    first > 0u) {
             script->every = first;
+        } else if (strcmp(tokens[0], "from") == 0 && count == 2 &&
+                   capture_number(tokens[1], CAPTURE_TICK_LIMIT, &first) &&
+                   first > 0u) {
+            script->from = first;
         } else if (strcmp(tokens[0], "start") == 0 && count == 2 &&
                    (strcmp(tokens[1], "new-game") == 0 ||
                     strcmp(tokens[1], "world") == 0)) {
@@ -217,7 +229,11 @@ static bool load_capture_script(const char *path, capture_script *script,
     }
     if (script->ticks == 0u || script->every == 0u)
         return capture_fail(path, number, "ticks and every are required");
-    if (script->ticks / script->every > CAPTURE_FRAME_CAPACITY)
+    if (capture_first_tick(script) > script->ticks)
+        return capture_fail(path, number,
+                            "first capture falls after the last tick");
+    if ((script->ticks - capture_first_tick(script)) / script->every >=
+        CAPTURE_FRAME_CAPACITY)
         return capture_fail(path, number, "too many captures");
     if (script->count > 0u &&
         script->events[script->count - 1u].tick >= script->ticks)
@@ -283,9 +299,12 @@ int capture_replay(const char *script_path, const char *output_dir)
                   "chumrunner capture-replay 1\n"
                   "script %08" PRIx32 "\n"
                   "size %dx%d\n"
-                  "ticks %" PRIu32 " every %" PRIu32 "\n",
+                  "ticks %" PRIu32 " every %" PRIu32,
                   script_checksum, script.width, script.height,
                   script.ticks, script.every);
+    if (script.from != 0u)
+        (void)fprintf(manifest, " from %" PRIu32, script.from);
+    (void)fputc('\n', manifest);
 
     for (tick = 0u; ok && tick < script.ticks && !game.quit; ++tick) {
         int64_t now_ms = (int64_t)tick * INT64_C(1000) /
@@ -309,7 +328,8 @@ int capture_replay(const char *script_path, const char *output_dir)
         game_set_prompt_device(&game, game_input_prompt_device(&input));
         last_ms = now_ms;
         game_update(&game);
-        if ((tick + 1u) % script.every == 0u) {
+        if (tick + 1u >= capture_first_tick(&script) &&
+            (tick + 1u - capture_first_tick(&script)) % script.every == 0u) {
             const uint8_t *rgba;
             uint32_t checksum;
             size_t offset = (size_t)frames * 4u;
