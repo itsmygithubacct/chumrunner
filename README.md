@@ -420,6 +420,12 @@ portrait column or speaker name stops pointing at the same person.
 `docs/principal-continuity.md` records the inventory for the human
 model-sheet review.
 
+`make test-collision-materials` reads the world collision rule and the
+environment material rule from the source and checks every cell of the
+thirty authored areas: solid cells must look solid and walkable cells
+must never wear a wall or hazard. `docs/collision-materials.md` lists the
+result, including the vendor frontage that walls also use.
+
 Presentation and feel parity is tracked separately from the systemic profile.
 `packaging/presentation-parity-policy.json` is the machine-readable ledger for
 the fifteen `CR-PRESENT-*` and ten `CR-FEEL-*` rows, with a four-word status

@@ -58,11 +58,11 @@ class PresentationParityPolicyTests(unittest.TestCase):
         self.assertEqual(report["priorities"], {"P0": 14, "P1": 11})
         self.assertEqual(
             report["statuses"],
-            {"DONE": 10, "PARTIAL": 5, "HUMAN-GATE": 10, "FAIL": 0},
+            {"DONE": 10, "PARTIAL": 4, "HUMAN-GATE": 11, "FAIL": 0},
         )
         self.assertEqual(
             report["by_priority"]["P0"],
-            {"DONE": 6, "PARTIAL": 4, "HUMAN-GATE": 4, "FAIL": 0},
+            {"DONE": 6, "PARTIAL": 3, "HUMAN-GATE": 5, "FAIL": 0},
         )
         self.assertEqual(
             report["by_priority"]["P1"],

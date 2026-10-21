@@ -156,12 +156,13 @@ ledger refuses to pick one silently.
 
 Fifteen of the twenty-five rows are not `DONE`. They fall into three groups.
 
-### Human protocols (ten rows)
+### Human protocols (eleven rows)
 
 No test this repository can run will ever close these. They need a person.
 
 | Row | Protocol that would close it |
 |---|---|
+| `CR-PRESENT-003` | No-marker navigation record that the materials in `docs/collision-materials.md` read as collision. |
 | `CR-PRESENT-009` | Signed native-1x readability approval of the dialogue composition. |
 | `CR-PRESENT-010` | Native-scale readability and hierarchy audit of every service screen. |
 | `CR-PRESENT-011` | Reference-blind classification panel: >= 80% "embodied Matrix, not menu/map". |
@@ -182,12 +183,11 @@ capture sets, the deterministic replays. What is missing is a response, a
 signature, or a recorded session. Those belong in the release qualification
 record, not in a checker.
 
-### Engineering work remains (four rows)
+### Engineering work remains (three rows)
 
 | Row | What is still missing in code or content |
 |---|---|
 | `CR-PRESENT-001` | 0.333 percentage points of world area on the whole-frame basis. |
-| `CR-PRESENT-003` | The human navigation record for the visual/collision fixture clause. |
 | `CR-PRESENT-008` | The whole-frame split it shares with `CR-PRESENT-001`. |
 | `CR-PRESENT-012` | All 13 inventoried effect families draw off the logical pixel grid (`docs/effect-inventory.md`). |
 

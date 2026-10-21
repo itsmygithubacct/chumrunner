@@ -64,22 +64,25 @@
       "priority": "P0",
       "requirement": "Shipping world rendering uses layered environment art aligned with collision",
       "required_evidence": "Compiler coverage plus visual/collision fixture",
-      "status": "PARTIAL",
+      "status": "HUMAN-GATE",
       "evidence": [
         "packaging/district-landmark-policy.json",
         "packaging/mission-site-landmark-policy.json",
         "docs/district-landmarks.md",
-        "docs/mission-site-landmarks.md"
+        "docs/mission-site-landmarks.md",
+        "packaging/collision-material-policy.json",
+        "docs/collision-materials.md"
       ],
-      "evidence_pointer": "packaging/district-landmark-policy.json and packaging/mission-site-landmark-policy.json, locked by make test-district-landmarks and make test-mission-sites.",
+      "evidence_pointer": "packaging/district-landmark-policy.json and packaging/mission-site-landmark-policy.json, locked by make test-district-landmarks and make test-mission-sites, and the visual/collision fixture in packaging/collision-material-policy.json, locked by make test-collision-materials.",
       "make_targets": [
         "test-district-landmarks",
-        "test-mission-sites"
+        "test-mission-sites",
+        "test-collision-materials"
       ],
       "thresholds": [],
-      "blocker": "Layered collision-aligned art covers every district and area kind and the locked district/site captures pass; the human navigation record that the visual/collision fixture clause calls for is not recorded.",
-      "human_protocol": null,
-      "note": null,
+      "blocker": "Layered collision-aligned art covers every district and area kind and the locked district/site captures pass. make test-collision-materials reads the collision rule and the material rule from the source and proves that all 9600 cells of the thirty authored areas draw a material their collision allows. Whether a player reads those materials as collision without markers is the human navigation record the row still needs.",
+      "human_protocol": "No-marker human navigation record across the authored areas, confirming that the materials docs/collision-materials.md locks read as the collision they encode.",
+      "note": "The five vendor cells are walkable and draw the frontage material that some solid wall faces also use; the fixture records this as a shared material.",
       "external_evidence": null
     },
     {

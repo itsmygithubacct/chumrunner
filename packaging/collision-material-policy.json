@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-PRESENT-003",
+  "document": "docs/collision-materials.md",
+  "materials": [
+    "floor-primary",
+    "floor-feature",
+    "frontage",
+    "terminal",
+    "cover",
+    "hazard",
+    "wall",
+    "door"
+  ],
+  "tiles": {
+    "#": {
+      "collision": "solid",
+      "materials": [
+        "frontage",
+        "wall"
+      ],
+      "cells": 2864
+    },
+    ".": {
+      "collision": "walkable",
+      "materials": [
+        "floor-feature",
+        "floor-primary"
+      ],
+      "cells": 4586
+    },
+    "<": {
+      "collision": "walkable",
+      "materials": [
+        "door"
+      ],
+      "cells": 7
+    },
+    ">": {
+      "collision": "walkable",
+      "materials": [
+        "door"
+      ],
+      "cells": 7
+    },
+    "D": {
+      "collision": "door",
+      "materials": [
+        "door"
+      ],
+      "cells": 6
+    },
+    "E": {
+      "collision": "walkable",
+      "materials": [
+        "door"
+      ],
+      "cells": 7
+    },
+    "I": {
+      "collision": "walkable",
+      "materials": [
+        "door"
+      ],
+      "cells": 44
+    },
+    "J": {
+      "collision": "walkable",
+      "materials": [
+        "terminal"
+      ],
+      "cells": 9
+    },
+    "N": {
+      "collision": "walkable",
+      "materials": [
+        "floor-feature",
+        "floor-primary"
+      ],
+      "cells": 29
+    },
+    "P": {
+      "collision": "walkable",
+      "materials": [
+        "floor-feature"
+      ],
+      "cells": 2
+    },
+    "S": {
+      "collision": "walkable",
+      "materials": [
+        "terminal"
+      ],
+      "cells": 12
+    },
+    "T": {
+      "collision": "walkable",
+      "materials": [
+        "terminal"
+      ],
+      "cells": 11
+    },
+    "V": {
+      "collision": "walkable",
+      "materials": [
+        "frontage"
+      ],
+      "cells": 5
+    },
+    "c": {
+      "collision": "walkable",
+      "materials": [
+        "cover"
+      ],
+      "cells": 58
+    },
+    "~": {
+      "collision": "solid",
+      "materials": [
+        "hazard"
+      ],
+      "cells": 1953
+    }
+  },
+  "acceptance": {
+    "areas": 30,
+    "cells": 9600,
+    "solid_cells": 4817,
+    "door_cells": 6,
+    "walkable_cells": 4777,
+    "mismatched_cells": 0,
+    "shared_materials": [
+      "frontage"
+    ]
+  }
+}
