@@ -15,6 +15,7 @@
       "libm.so.6",
       "libz.so.1"
     ],
+    "maximum_glibc_version": "2.34",
     "forbidden_dynamic_tags": [
       "RPATH",
       "RUNPATH"

@@ -58,6 +58,35 @@ class ReleaseReadinessTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "platform contract"):
             self.validate(changed)
 
+    def test_rejects_a_raised_glibc_baseline(self) -> None:
+        changed = copy.deepcopy(self.policy)
+        changed["platform"]["maximum_glibc_version"] = "2.38"
+        with self.assertRaisesRegex(ValueError, "platform contract"):
+            self.validate(changed)
+
+    def test_names_symbol_versions_above_the_glibc_baseline(self) -> None:
+        needs = "\n".join(
+            [
+                "  000000: Version: 1  File: libz.so.1  Cnt: 1",
+                "  0x0010:   Name: ZLIB_1.2.0  Flags: none  Version: 9",
+                "  0x0020: Version: 1  File: libm.so.6  Cnt: 2",
+                "  0x0030:   Name: GLIBC_2.38  Flags: none  Version: 8",
+                "  0x0040:   Name: GLIBC_2.2.5  Flags: none  Version: 7",
+                "  0x0050: Version: 1  File: libc.so.6  Cnt: 3",
+                "  0x0060:   Name: GLIBC_2.34  Flags: none  Version: 6",
+                "  0x0070:   Name: GLIBC_2.3.2  Flags: none  Version: 5",
+                "  0x0080:   Name: GLIBC_2.4  Flags: none  Version: 4",
+            ]
+        )
+        self.assertEqual(
+            READINESS.newer_glibc_versions(needs, "2.34"), ["GLIBC_2.38"]
+        )
+        self.assertEqual(READINESS.newer_glibc_versions(needs, "2.38"), [])
+        self.assertEqual(
+            READINESS.newer_glibc_versions(needs, "2.3.2"),
+            ["GLIBC_2.4", "GLIBC_2.34", "GLIBC_2.38"],
+        )
+
     def test_rejects_writable_install_contract(self) -> None:
         changed = copy.deepcopy(self.policy)
         changed["runtime"]["read_only_install"] = False

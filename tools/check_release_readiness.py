@@ -30,6 +30,7 @@ EXPECTED_PLATFORM = {
     "object_type": "DYN",
     "interpreter": "/lib64/ld-linux-x86-64.so.2",
     "dynamic_dependencies": ["libc.so.6", "libm.so.6", "libz.so.1"],
+    "maximum_glibc_version": "2.34",
     "forbidden_dynamic_tags": ["RPATH", "RUNPATH"],
     "require_pie": True,
     "require_relro": True,
@@ -518,11 +519,34 @@ def run_readelf(binary: Path, option: str) -> str:
     return result.stdout
 
 
+def glibc_version(name: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in name.split("."))
+
+
+def newer_glibc_versions(version_needs: str, maximum: str) -> list[str]:
+    """Return the needed GLIBC_ symbol versions above the declared baseline.
+
+    A symbol version names the oldest glibc that provides it, so one above
+    the baseline stops the executable from loading on that baseline even
+    when the dependency allowlist is unchanged.
+    """
+    limit = glibc_version(maximum)
+    names = set(
+        re.findall(r"Name: GLIBC_([0-9]+(?:\.[0-9]+)+)\b", version_needs)
+    )
+    return [
+        f"GLIBC_{name}"
+        for name in sorted(names, key=glibc_version)
+        if glibc_version(name) > limit
+    ]
+
+
 def validate_elf(binary: Path, platform: dict[str, Any]) -> None:
     header = run_readelf(binary, "-hW")
     program = run_readelf(binary, "-lW")
     dynamic = run_readelf(binary, "-dW")
     sections = run_readelf(binary, "-SW")
+    versions = run_readelf(binary, "-VW")
     require_tokens(
         header,
         [
@@ -544,6 +568,16 @@ def validate_elf(binary: Path, platform: dict[str, Any]) -> None:
     )
     if dependencies != sorted(platform["dynamic_dependencies"]):
         fail(f"packaged ELF dependencies differ: {dependencies}")
+    if "Version needs section '.gnu.version_r'" not in versions:
+        fail("packaged ELF has no symbol version requirements")
+    newer = newer_glibc_versions(
+        versions, platform["maximum_glibc_version"]
+    )
+    if newer:
+        fail(
+            "packaged ELF needs glibc newer than "
+            f"{platform['maximum_glibc_version']}: {', '.join(newer)}"
+        )
     for tag in platform["forbidden_dynamic_tags"]:
         if re.search(rf"\({re.escape(tag)}\)", dynamic):
             fail(f"packaged ELF contains forbidden {tag}")

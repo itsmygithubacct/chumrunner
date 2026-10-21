@@ -6,9 +6,13 @@ The release archive targets Linux x86-64 with the little-endian System V
 ELF64 ABI and the glibc x86-64 loader. The executable is a position-independent
 `DYN` object with RELRO, immediate binding, and a non-executable stack. Its
 complete dynamic-library allowlist is `libc.so.6`, `libm.so.6`, and
-`libz.so.1`; RPATH and RUNPATH are prohibited. The archived executable is
-stripped. Debug/static-symbol sections, private build paths, and credential
-markers are prohibited.
+`libz.so.1`; RPATH and RUNPATH are prohibited. No imported symbol may need
+a glibc version newer than 2.34, so the executable still loads on Ubuntu
+22.04 LTS (glibc 2.35) when it is built on a newer host. glibc 2.38 gave
+`fmodf` a new symbol version, and the game kit calls it; the link wraps
+`fmodf` and `src/glibc_baseline.c` binds it to the original x86-64 symbol.
+The archived executable is stripped. Debug/static-symbol sections, private
+build paths, and credential markers are prohibited.
 
 Extract `chumrunner-0.66.0.tar.gz`, enter its top-level directory, and run
 `./chumrunner`. The archive is self-contained and requires no network access.

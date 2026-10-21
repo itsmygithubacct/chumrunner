@@ -37,6 +37,7 @@ CFLAGS ?= -O2 -g -std=c11 -Wall -Wextra -Wpedantic
 PATH_MAP_CFLAGS := -ffile-prefix-map=$(CURDIR)=.
 HARDEN_CFLAGS := -fPIE
 HARDEN_LDFLAGS := -pie -Wl,-z,relro,-z,now
+GLIBC_BASELINE_LDFLAGS := -Wl,--wrap=fmodf
 LDLIBS := $(KILIX_ASSETS_LDLIBS) $(KILIX_WORLD_LDLIBS) \
 	$(KILIX_GAME_KIT_LDLIBS)
 STRICT_CFLAGS := -O2 -g -std=c11 -Wall -Wextra -Wpedantic -Werror \
@@ -61,7 +62,8 @@ RENDER_SRC := src/render.c src/render_assets.c src/render_world.c \
 	src/render_story.c src/render_workstation.c
 SRC := $(MAIN_SRC) src/input.c src/accessibility.c $(GAME_SRC) \
 	src/contracts.c $(RENDER_SRC) src/audio.c src/telemetry.c src/profile.c \
-	src/content.c src/localization.c src/release.c src/save_corruption.c
+	src/content.c src/localization.c src/release.c src/save_corruption.c \
+	src/glibc_baseline.c
 OBJ := $(patsubst src/%.c,build/%.o,$(SRC))
 
 CONTENT_SOURCE := content/campaign.json
@@ -221,7 +223,8 @@ all: $(BIN)
 
 $(BIN): $(OBJ) $(KILIX_UI_LIB) $(KILIX_WORLD_LIBS) $(KILIX_TD_LIBS) \
 	$(KILIX_ASSETS_LIB) $(KILIX_STORY_LIB) $(KILIX_GAME_KIT_LIB)
-	$(CC) $(CFLAGS) $(HARDEN_LDFLAGS) -o $@ $(OBJ) \
+	$(CC) $(CFLAGS) $(HARDEN_LDFLAGS) $(GLIBC_BASELINE_LDFLAGS) \
+		-o $@ $(OBJ) \
 		$(KILIX_UI_LIB) $(KILIX_WORLD_LIBS) \
 		$(KILIX_TD_LIBS) \
 		$(KILIX_ASSETS_LIB) $(KILIX_STORY_LIB) $(KILIX_GAME_KIT_LIB) $(LDLIBS)
