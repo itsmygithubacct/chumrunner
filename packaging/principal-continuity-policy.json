@@ -1,0 +1,433 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-PRESENT-014",
+  "document": "docs/principal-continuity.md",
+  "principals": [
+    {
+      "id": "rook",
+      "speakers": [
+        "ROOK"
+      ],
+      "portrait_column": 0,
+      "world_sprite_row": 0,
+      "party_rail": true,
+      "dialogues": [],
+      "interlude_pages": [
+        "voss-stop-running/4"
+      ],
+      "cinematic_lines": [
+        "the-missed-call",
+        "ghost-carriage",
+        "sump-votes-at-midnight",
+        "last-good-order",
+        "no-one-is-bait",
+        "the-price-of-friends"
+      ],
+      "cinematic_depictions": [
+        "the-missed-call",
+        "glass-ledger",
+        "ghost-carriage",
+        "mercy-protocol",
+        "dead-letters-live-wires",
+        "last-good-order",
+        "chumrunner-extraction",
+        "voss-calls",
+        "no-one-is-bait",
+        "choir-of-locks"
+      ]
+    },
+    {
+      "id": "cipher",
+      "speakers": [
+        "CIPHER"
+      ],
+      "portrait_column": 1,
+      "world_sprite_row": 1,
+      "party_rail": true,
+      "dialogues": [
+        "cipher-release-graph"
+      ],
+      "interlude_pages": [
+        "low-tide-reveal/5",
+        "voss-stop-running/6"
+      ],
+      "cinematic_lines": [
+        "glass-ledger",
+        "ghost-carriage",
+        "knife-with-a-receipt",
+        "last-good-order",
+        "no-such-passenger",
+        "the-things-we-repair",
+        "all-our-names",
+        "choir-of-locks",
+        "breakwater",
+        "glass-harbor"
+      ],
+      "cinematic_depictions": [
+        "the-missed-call",
+        "glass-ledger",
+        "ghost-carriage",
+        "mercy-protocol",
+        "chumrunner-extraction",
+        "voss-calls",
+        "no-such-passenger",
+        "the-things-we-repair",
+        "all-our-names",
+        "choir-of-locks",
+        "glass-harbor"
+      ]
+    },
+    {
+      "id": "patch",
+      "speakers": [
+        "PATCH"
+      ],
+      "portrait_column": 2,
+      "world_sprite_row": 2,
+      "party_rail": true,
+      "dialogues": [
+        "patch-swarm-plan"
+      ],
+      "interlude_pages": [
+        "voss-stop-running/7"
+      ],
+      "cinematic_lines": [
+        "glass-ledger",
+        "mercy-protocol",
+        "dead-letters-live-wires",
+        "chumrunner-extraction",
+        "the-things-we-repair",
+        "all-our-names",
+        "breakwater"
+      ],
+      "cinematic_depictions": [
+        "the-missed-call",
+        "glass-ledger",
+        "ghost-carriage",
+        "mercy-protocol",
+        "sump-votes-at-midnight",
+        "chumrunner-extraction",
+        "voss-calls",
+        "the-things-we-repair"
+      ]
+    },
+    {
+      "id": "moth",
+      "speakers": [
+        "MOTH"
+      ],
+      "portrait_column": 3,
+      "world_sprite_row": 3,
+      "party_rail": true,
+      "dialogues": [],
+      "interlude_pages": [],
+      "cinematic_lines": [
+        "dead-letters-live-wires",
+        "all-our-names",
+        "choir-of-locks"
+      ],
+      "cinematic_depictions": [
+        "all-our-names",
+        "choir-of-locks"
+      ]
+    },
+    {
+      "id": "latch",
+      "speakers": [
+        "LATCH"
+      ],
+      "portrait_column": 4,
+      "world_sprite_row": 4,
+      "party_rail": true,
+      "dialogues": [],
+      "interlude_pages": [],
+      "cinematic_lines": [],
+      "cinematic_depictions": []
+    },
+    {
+      "id": "tern",
+      "speakers": [
+        "TERN"
+      ],
+      "portrait_column": 5,
+      "world_sprite_row": 5,
+      "party_rail": true,
+      "dialogues": [],
+      "interlude_pages": [],
+      "cinematic_lines": [],
+      "cinematic_depictions": []
+    },
+    {
+      "id": "kilo",
+      "speakers": [
+        "KILO"
+      ],
+      "portrait_column": 6,
+      "world_sprite_row": 6,
+      "party_rail": true,
+      "dialogues": [],
+      "interlude_pages": [],
+      "cinematic_lines": [],
+      "cinematic_depictions": []
+    },
+    {
+      "id": "canto",
+      "speakers": [
+        "CANTO"
+      ],
+      "portrait_column": 7,
+      "world_sprite_row": 7,
+      "party_rail": true,
+      "dialogues": [],
+      "interlude_pages": [],
+      "cinematic_lines": [],
+      "cinematic_depictions": []
+    },
+    {
+      "id": "oriel",
+      "speakers": [
+        "ORIEL"
+      ],
+      "portrait_column": 8,
+      "world_sprite_row": 8,
+      "party_rail": true,
+      "dialogues": [],
+      "interlude_pages": [],
+      "cinematic_lines": [],
+      "cinematic_depictions": []
+    },
+    {
+      "id": "knell",
+      "speakers": [
+        "KNELL"
+      ],
+      "portrait_column": 9,
+      "world_sprite_row": 9,
+      "party_rail": true,
+      "dialogues": [],
+      "interlude_pages": [],
+      "cinematic_lines": [],
+      "cinematic_depictions": []
+    },
+    {
+      "id": "mara-velle",
+      "speakers": [
+        "MARA",
+        "MARA VELLE"
+      ],
+      "portrait_column": 10,
+      "world_sprite_row": 10,
+      "party_rail": false,
+      "dialogues": [
+        "mara-velle",
+        "finch-hunt"
+      ],
+      "interlude_pages": [],
+      "cinematic_lines": [
+        "no-one-is-bait"
+      ],
+      "cinematic_depictions": [
+        "no-one-is-bait"
+      ]
+    },
+    {
+      "id": "sera-voss",
+      "speakers": [
+        "VOSS",
+        "SERA VOSS"
+      ],
+      "portrait_column": 11,
+      "world_sprite_row": null,
+      "party_rail": false,
+      "dialogues": [
+        "voss-core-settlement"
+      ],
+      "interlude_pages": [
+        "voss-stop-running/1",
+        "voss-stop-running/3",
+        "voss-stop-running/5"
+      ],
+      "cinematic_lines": [
+        "voss-calls",
+        "the-price-of-friends"
+      ],
+      "cinematic_depictions": [
+        "voss-calls"
+      ]
+    },
+    {
+      "id": "anja-lo",
+      "speakers": [
+        "ANJA",
+        "ANJA LO",
+        "DR. ANJA LO"
+      ],
+      "portrait_column": 12,
+      "world_sprite_row": null,
+      "party_rail": false,
+      "dialogues": [],
+      "interlude_pages": [
+        "low-tide-reveal/1",
+        "low-tide-reveal/2",
+        "low-tide-reveal/3",
+        "low-tide-reveal/4",
+        "low-tide-reveal/6",
+        "voss-stop-running/2"
+      ],
+      "cinematic_lines": [
+        "mercy-protocol",
+        "voss-calls",
+        "choir-of-locks",
+        "glass-harbor"
+      ],
+      "cinematic_depictions": [
+        "mercy-protocol",
+        "chumrunner-extraction",
+        "voss-calls",
+        "all-our-names",
+        "glass-harbor"
+      ]
+    },
+    {
+      "id": "doctor-pale",
+      "speakers": [
+        "DOCTOR PALE"
+      ],
+      "portrait_column": 13,
+      "world_sprite_row": null,
+      "party_rail": false,
+      "dialogues": [
+        "doctor-pale"
+      ],
+      "interlude_pages": [],
+      "cinematic_lines": [
+        "mercy-protocol"
+      ],
+      "cinematic_depictions": []
+    },
+    {
+      "id": "edda-moss",
+      "speakers": [
+        "EDDA MOSS"
+      ],
+      "portrait_column": 14,
+      "world_sprite_row": null,
+      "party_rail": false,
+      "dialogues": [
+        "edda-moss"
+      ],
+      "interlude_pages": [],
+      "cinematic_lines": [
+        "sump-votes-at-midnight"
+      ],
+      "cinematic_depictions": [
+        "sump-votes-at-midnight"
+      ]
+    },
+    {
+      "id": "morrow-finch",
+      "speakers": [
+        "FINCH",
+        "MORROW FINCH"
+      ],
+      "portrait_column": 15,
+      "world_sprite_row": null,
+      "party_rail": false,
+      "dialogues": [],
+      "interlude_pages": [],
+      "cinematic_lines": [
+        "knife-with-a-receipt"
+      ],
+      "cinematic_depictions": [
+        "knife-with-a-receipt"
+      ]
+    },
+    {
+      "id": "darrow-senn",
+      "speakers": [
+        "DARROW SENN"
+      ],
+      "portrait_column": 16,
+      "world_sprite_row": null,
+      "party_rail": false,
+      "dialogues": [
+        "darrow-senn"
+      ],
+      "interlude_pages": [],
+      "cinematic_lines": [],
+      "cinematic_depictions": [
+        "last-good-order"
+      ]
+    },
+    {
+      "id": "uncle-static",
+      "speakers": [
+        "UNCLE STATIC"
+      ],
+      "portrait_column": 17,
+      "world_sprite_row": null,
+      "party_rail": false,
+      "dialogues": [
+        "uncle-static",
+        "static-passenger-loop"
+      ],
+      "interlude_pages": [],
+      "cinematic_lines": [],
+      "cinematic_depictions": []
+    },
+    {
+      "id": "nix-bell",
+      "speakers": [
+        "NIX BELL"
+      ],
+      "portrait_column": 18,
+      "world_sprite_row": null,
+      "party_rail": false,
+      "dialogues": [
+        "nix-bell"
+      ],
+      "interlude_pages": [],
+      "cinematic_lines": [],
+      "cinematic_depictions": []
+    },
+    {
+      "id": "choir-nine",
+      "speakers": [
+        "CHOIR NINE"
+      ],
+      "portrait_column": 19,
+      "world_sprite_row": null,
+      "party_rail": false,
+      "dialogues": [
+        "choir-nine-locks"
+      ],
+      "interlude_pages": [],
+      "cinematic_lines": [],
+      "cinematic_depictions": []
+    }
+  ],
+  "acceptance": {
+    "principals": 20,
+    "world_sprites": 11,
+    "party_rail": 10,
+    "in_story": 11,
+    "in_gameplay": 18,
+    "cross_medium": 9,
+    "story_only": [
+      "anja-lo",
+      "morrow-finch"
+    ],
+    "gameplay_only": [
+      "latch",
+      "tern",
+      "kilo",
+      "canto",
+      "oriel",
+      "knell",
+      "uncle-static",
+      "nix-bell",
+      "choir-nine"
+    ],
+    "unresolved_speakers": 0
+  }
+}

@@ -413,6 +413,13 @@ how many of them fall off the logical pixel grid.
 the world, none is yet direct-pixel art, and three attack effects draw
 nothing in reduced motion.
 
+`make test-principal-continuity` lists all twenty principals and every
+medium that shows each one: cinematic art and captions, interlude pages,
+dialogues, the world sprite and the party rail. It fails if a sprite row,
+portrait column or speaker name stops pointing at the same person.
+`docs/principal-continuity.md` records the inventory for the human
+model-sheet review.
+
 Presentation and feel parity is tracked separately from the systemic profile.
 `packaging/presentation-parity-policy.json` is the machine-readable ledger for
 the fifteen `CR-PRESENT-*` and ten `CR-FEEL-*` rows, with a four-word status
