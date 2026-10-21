@@ -15,8 +15,8 @@ static void draw_enemy_attack(ki_td_soft_renderer *renderer,
     float target_y;
     float progress;
     int elapsed;
+    bool reduced;
     if (game->enemy_attack_ticks <= 0 ||
-        game->cinematic_reduced_motion ||
         game->enemy_attack_actor < 0 ||
         game->enemy_attack_actor >= game->enemy_count ||
         game->enemy_attack_target < 0 ||
@@ -33,20 +33,35 @@ static void draw_enemy_attack(ki_td_soft_renderer *renderer,
     elapsed = CHUM_ENEMY_ATTACK_TICKS - game->enemy_attack_ticks;
     progress = (float)(elapsed + 2) / 8.0f;
     if (progress > 1.0f) progress = 1.0f;
-    ki_td_soft_line(renderer, view, source_x, source_y,
-                    target_x, target_y, 3.0f,
-                    UINT32_C(0x120711), 0.78f);
-    ki_td_soft_line(renderer, view, source_x, source_y,
-                    target_x, target_y, 1.5f,
-                    UINT32_C(0xff6075), 0.94f);
-    ki_td_soft_fill_circle(
-        renderer, view,
-        source_x + (target_x - source_x) * progress,
-        source_y + (target_y - source_y) * progress,
-        2.5f, UINT32_C(0xffd36a), 1.0f);
-    ki_td_soft_fill_circle(renderer, view, target_x, target_y,
-                           5.0f + (float)(elapsed % 3),
-                           UINT32_C(0xff6075), 0.24f);
+    /* Reduced motion keeps the still line of fire and the struck runner,
+     * without the travelling round or the pulsing ring. */
+    reduced = game->cinematic_reduced_motion != 0;
+    grid_line(renderer, view, source_x, source_y,
+              target_x, target_y, 3.0f,
+              UINT32_C(0x120711), 0.78f);
+    grid_line(renderer, view, source_x, source_y,
+              target_x, target_y, 1.5f,
+              UINT32_C(0xff6075), 0.94f);
+    if (!reduced)
+        grid_circle(
+            renderer, view,
+            source_x + (target_x - source_x) * progress,
+            source_y + (target_y - source_y) * progress,
+            2.5f, UINT32_C(0xffd36a), 1.0f);
+    grid_circle(renderer, view, target_x, target_y,
+                reduced ? 5.0f : 5.0f + (float)(elapsed % 3),
+                UINT32_C(0xff6075), 0.24f);
+}
+
+/*
+ * Result tags are UI text in the shared screen font. The effect inventory
+ * hides them to measure the effect art alone, then counts them apart.
+ */
+static bool effect_tags_hidden;
+
+void game_render_hide_effect_tags(bool hidden)
+{
+    effect_tags_hidden = hidden;
 }
 
 static void draw_target_anchored_tag(
@@ -89,10 +104,10 @@ static void draw_target_anchored_tag(
         left = (float)WORLD_VIEW_WIDTH - 2.0f - width;
     if (top > (float)WORLD_VIEW_HEIGHT - 13.0f)
         top = (float)WORLD_VIEW_HEIGHT - 13.0f;
-    ki_td_soft_fill_rect(
+    grid_rect(
         renderer, ui_view, left, top, width, 11.0f,
         GAME_PROFILE.background, 0.92f);
-    ki_td_soft_fill_rect(
+    grid_rect(
         renderer, ui_view, left, top, 2.0f, 11.0f,
         color, 1.0f);
     text_at(
@@ -107,7 +122,6 @@ void draw_special_feedback(
     const game_state *game)
 {
     const chum_special_feedback *feedback;
-    sr_canvas *canvas;
     char label[64];
     float source_x = 0.0f;
     float source_y = 0.0f;
@@ -121,7 +135,6 @@ void draw_special_feedback(
         game->special_feedback.ticks <= 0)
         return;
     feedback = &game->special_feedback;
-    canvas = ki_td_soft_canvas(renderer);
     reduced = game->cinematic_reduced_motion != 0;
     elapsed = CHUM_SPECIAL_FEEDBACK_TICKS - feedback->ticks;
 
@@ -171,20 +184,20 @@ void draw_special_feedback(
                 label, sizeof label, "* F%d R-- D%d %s",
                 feedback->force, feedback->drain, result);
         if (have_source) {
-            ki_td_soft_fill_circle(
+            grid_circle(
                 renderer, world_view, source_x, source_y,
                 6.5f, UINT32_C(0xa87dff), 0.28f);
-            text_at(canvas, world_view, source_x - 2.0f, source_y - 4.0f,
-                    "*", GAME_PROFILE.text, 1);
+            grid_icon(renderer, world_view, source_x, source_y,
+                      '*', GAME_PROFILE.text);
         }
         if (have_target &&
             feedback->outcome == CHUM_SPECIAL_RESISTED) {
-            ki_td_soft_line(
+            grid_line(
                 renderer, world_view,
                 target_x - 4.0f, target_y - 4.0f,
                 target_x + 4.0f, target_y + 4.0f,
                 1.5f, GAME_PROFILE.text, 1.0f);
-            ki_td_soft_line(
+            grid_line(
                 renderer, world_view,
                 target_x + 4.0f, target_y - 4.0f,
                 target_x - 4.0f, target_y + 4.0f,
@@ -192,11 +205,11 @@ void draw_special_feedback(
         }
         if (!reduced && have_source) {
             float pulse = 8.0f + (float)(elapsed % 6);
-            ki_td_soft_fill_circle(
+            grid_circle(
                 renderer, world_view, source_x, source_y,
                 pulse, UINT32_C(0x8f6cff), 0.12f);
             if (have_target)
-                ki_td_soft_line(
+                grid_line(
                     renderer, world_view,
                     source_x, source_y, target_x, target_y,
                     1.5f,
@@ -213,15 +226,15 @@ void draw_special_feedback(
             equipment ? equipment->name : "AUGMENT",
             feedback->force);
         if (have_source) {
-            ki_td_soft_fill_rect(
+            grid_rect(
                 renderer, world_view,
                 source_x - 6.0f, source_y - 6.0f,
                 12.0f, 12.0f, UINT32_C(0x37e4cf), 0.22f);
-            text_at(canvas, world_view, source_x - 2.0f, source_y - 4.0f,
-                    "#", GAME_PROFILE.text, 1);
+            grid_icon(renderer, world_view, source_x, source_y,
+                      '#', GAME_PROFILE.text);
             if (!reduced) {
                 float pulse = 7.0f + (float)(elapsed % 5);
-                ki_td_soft_fill_circle(
+                grid_circle(
                     renderer, world_view, source_x, source_y,
                     pulse, UINT32_C(0x37e4cf), 0.13f);
             }
@@ -237,14 +250,14 @@ void draw_special_feedback(
             feedback->outcome == CHUM_SPECIAL_BLOCKED ?
             "WAIT" : "ARMED");
         if (have_source) {
-            ki_td_soft_fill_rect(
+            grid_rect(
                 renderer, world_view,
                 source_x - 7.0f, source_y - 7.0f,
                 14.0f, 14.0f, UINT32_C(0xf0d36b), 0.18f);
-            text_at(canvas, world_view, source_x - 2.0f, source_y - 4.0f,
-                    "@", GAME_PROFILE.text, 1);
+            grid_icon(renderer, world_view, source_x, source_y,
+                      '@', GAME_PROFILE.text);
             if (!reduced)
-                ki_td_soft_fill_circle(
+                grid_circle(
                     renderer, world_view, source_x, source_y,
                     8.0f + (float)(elapsed % 4),
                     UINT32_C(0xf0d36b), 0.10f);
@@ -255,39 +268,37 @@ void draw_special_feedback(
             label, sizeof label, "! IMPACT %d VS A%d",
             feedback->force, feedback->resistance);
         if (have_source)
-            ki_td_soft_fill_circle(
+            grid_circle(
                 renderer, world_view, source_x, source_y,
                 5.0f, UINT32_C(0xffb14a), 0.18f);
         if (have_target) {
             float reach =
                 reduced ? 6.0f : 6.0f + (float)(elapsed % 3);
-            ki_td_soft_fill_circle(
+            grid_circle(
                 renderer, world_view, target_x, target_y,
                 reach, UINT32_C(0xff5f6d), 0.20f);
-            ki_td_soft_line(
+            grid_line(
                 renderer, world_view,
                 target_x - reach, target_y,
                 target_x - 2.0f, target_y,
                 1.5f, UINT32_C(0xffd36a), 1.0f);
-            ki_td_soft_line(
+            grid_line(
                 renderer, world_view,
                 target_x + 2.0f, target_y,
                 target_x + reach, target_y,
                 1.5f, UINT32_C(0xffd36a), 1.0f);
-            ki_td_soft_line(
+            grid_line(
                 renderer, world_view,
                 target_x, target_y - reach,
                 target_x, target_y - 2.0f,
                 1.5f, UINT32_C(0xffd36a), 1.0f);
-            ki_td_soft_line(
+            grid_line(
                 renderer, world_view,
                 target_x, target_y + 2.0f,
                 target_x, target_y + reach,
                 1.5f, UINT32_C(0xffd36a), 1.0f);
-            text_at(
-                canvas, world_view,
-                target_x - 2.0f, target_y - 4.0f,
-                "!", GAME_PROFILE.text, 1);
+            grid_icon(renderer, world_view, target_x, target_y,
+                      '!', GAME_PROFILE.text);
         }
     } else if (
         feedback->kind == CHUM_SPECIAL_FEEDBACK_RELOAD) {
@@ -298,20 +309,18 @@ void draw_special_feedback(
             int round;
             float shift =
                 reduced ? 0.0f : (float)(elapsed % 4) * 0.5f;
-            ki_td_soft_fill_rect(
+            grid_rect(
                 renderer, world_view,
                 source_x - 8.0f, source_y - 12.0f,
                 16.0f, 8.0f, UINT32_C(0x132029), 0.92f);
             for (round = 0; round < 3; ++round)
-                ki_td_soft_fill_rect(
+                grid_rect(
                     renderer, world_view,
                     source_x - 5.5f + (float)round * 4.0f,
                     source_y - 10.0f + shift,
                     2.0f, 4.0f, UINT32_C(0xf0d36b), 1.0f);
-            text_at(
-                canvas, world_view,
-                source_x - 2.0f, source_y - 20.0f,
-                "=", GAME_PROFILE.text, 1);
+            grid_icon(renderer, world_view, source_x, source_y - 16.0f,
+                      '=', GAME_PROFILE.text);
         }
     } else if (
         feedback->kind == CHUM_SPECIAL_FEEDBACK_MATRIX_TRAVEL) {
@@ -324,10 +333,8 @@ void draw_special_feedback(
             label, sizeof label, "> ROUTE %s",
             directions[direction]);
         if (have_source)
-            text_at(
-                canvas, world_view,
-                source_x - 2.0f, source_y - 4.0f,
-                ">", GAME_PROFILE.text, 1);
+            grid_icon(renderer, world_view, source_x, source_y,
+                      '>', GAME_PROFILE.text);
     } else if (
         feedback->kind == CHUM_SPECIAL_FEEDBACK_MATRIX_ICE) {
         static const char *const states[] = {
@@ -340,47 +347,45 @@ void draw_special_feedback(
         (void)snprintf(
             label, sizeof label, "! ICE %s",
             states[state]);
-        text_at(
-            canvas, world_view, 171.0f, 61.0f,
-            "!", GAME_PROFILE.text, 1);
+        grid_icon(renderer, world_view, 173.0f, 65.0f,
+                  '!', GAME_PROFILE.text);
     } else {
         (void)snprintf(
             label, sizeof label, "+ SUPPORT %d RESTORE",
             feedback->force);
         if (have_source) {
-            ki_td_soft_fill_circle(
+            grid_circle(
                 renderer, world_view, source_x, source_y,
                 7.0f, UINT32_C(0x69f7b2), 0.18f);
-            text_at(
-                canvas, world_view,
-                source_x - 2.0f, source_y - 4.0f,
-                "+", GAME_PROFILE.text, 1);
+            grid_icon(renderer, world_view, source_x, source_y,
+                      '+', GAME_PROFILE.text);
         }
         if (have_target) {
             float radius =
                 reduced ? 8.0f : 8.0f + (float)(elapsed % 4);
-            ki_td_soft_fill_circle(
+            grid_circle(
                 renderer, world_view, target_x, target_y,
                 radius, UINT32_C(0x69f7b2), 0.16f);
-            ki_td_soft_line(
+            grid_line(
                 renderer, world_view,
                 target_x - 5.0f, target_y,
                 target_x + 5.0f, target_y,
                 2.0f, UINT32_C(0x69f7b2), 1.0f);
-            ki_td_soft_line(
+            grid_line(
                 renderer, world_view,
                 target_x, target_y - 5.0f,
                 target_x, target_y + 5.0f,
                 2.0f, UINT32_C(0x69f7b2), 1.0f);
             if (!reduced && have_source)
-                ki_td_soft_line(
+                grid_line(
                     renderer, world_view,
                     source_x, source_y, target_x, target_y,
                     1.5f, UINT32_C(0x69f7b2), 0.78f);
         }
     }
-    if (game->mode != GAME_MODE_MATRIX ||
-        game->matrix_map_visible == 0)
+    if (!effect_tags_hidden &&
+        (game->mode != GAME_MODE_MATRIX ||
+         game->matrix_map_visible == 0))
         draw_target_anchored_tag(
             renderer, ui_view, game,
             have_target ? target_x : source_x,
@@ -437,21 +442,21 @@ static void draw_encounter_retreat_marker(
         game->cinematic_reduced_motion ?
         0.0f : (float)((game->tick / UINT32_C(4)) % UINT32_C(4));
     uint32_t color = UINT32_C(0x69f7b2);
-    ki_td_soft_fill_ellipse(
+    grid_ellipse(
         renderer, view, cx, cy + 9.0f,
         10.0f + pulse, 4.0f + pulse * 0.25f,
         color, 0.17f);
-    ki_td_soft_line(
+    grid_line(
         renderer, view, cx - 8.0f - pulse, cy - 4.0f,
         cx - 3.0f, cy, 2.0f, color, 0.94f);
-    ki_td_soft_line(
+    grid_line(
         renderer, view, cx - 3.0f, cy,
         cx - 8.0f - pulse, cy + 4.0f,
         2.0f, color, 0.94f);
-    ki_td_soft_line(
+    grid_line(
         renderer, view, cx + 8.0f + pulse, cy - 4.0f,
         cx + 3.0f, cy, 2.0f, color, 0.94f);
-    ki_td_soft_line(
+    grid_line(
         renderer, view, cx + 3.0f, cy,
         cx + 8.0f + pulse, cy + 4.0f,
         2.0f, color, 0.94f);
@@ -496,14 +501,14 @@ static void draw_actor_vital_bar(
     if (current < 0) current = 0;
     if (current > maximum) current = maximum;
     fill = 16.0f * (float)current / (float)maximum;
-    ki_td_soft_fill_rect(
+    grid_rect(
         renderer, view, center_x - 9.0f, top_y - 1.0f,
         18.0f, 4.0f, UINT32_C(0x05080b), 0.9f);
-    ki_td_soft_fill_rect(
+    grid_rect(
         renderer, view, center_x - 8.0f, top_y,
         16.0f, 2.0f, UINT32_C(0x263039), 1.0f);
     if (fill > 0.0f)
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, center_x - 8.0f, top_y,
             fill, 2.0f, color, 1.0f);
 }
@@ -662,143 +667,143 @@ static void draw_enemy_role_overlay(
          UINT32_C(0x55d8e6) : GAME_PROFILE.enemy);
     switch (ai) {
     case CHUM_AI_ASSAULT:
-        ki_td_soft_line(
+        grid_line(
             renderer, view, foot_x - 8.0f, foot_y - 18.0f,
             foot_x - 2.0f, foot_y - 13.0f,
             2.0f, color, alpha);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, foot_x + 8.0f, foot_y - 18.0f,
             foot_x + 2.0f, foot_y - 13.0f,
             2.0f, color, alpha);
         break;
     case CHUM_AI_RANGED:
-        ki_td_soft_line(
+        grid_line(
             renderer, view, foot_x - 5.0f, foot_y - 13.0f,
             foot_x + 12.0f, foot_y - 17.0f,
             2.0f, color, alpha);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, foot_x + 9.0f, foot_y - 19.0f,
             5.0f, 3.0f, color, alpha);
         break;
     case CHUM_AI_COVER:
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, foot_x - 11.0f, foot_y - 19.0f,
             7.0f, 16.0f, color, alpha);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, foot_x - 9.0f, foot_y - 16.0f,
             3.0f, 10.0f, palette->wall_shadow, alpha);
         break;
     case CHUM_AI_HUNTER:
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, foot_x - 6.0f, foot_y - 23.0f,
             12.0f, 2.0f, color, alpha);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, foot_x - 5.0f, foot_y - 24.0f,
             foot_x - 8.0f, foot_y - 28.0f,
             1.5f, color, alpha);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, foot_x + 5.0f, foot_y - 24.0f,
             foot_x + 8.0f, foot_y - 28.0f,
             1.5f, color, alpha);
         break;
     case CHUM_AI_SENTRY:
-        ki_td_soft_line(
+        grid_line(
             renderer, view, foot_x, foot_y - 24.0f,
             foot_x, foot_y - 31.0f,
             1.5f, color, alpha);
-        ki_td_soft_fill_circle(
+        grid_circle(
             renderer, view, foot_x, foot_y - 32.0f,
             2.0f, color, alpha);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, foot_x - 7.0f, foot_y - 12.0f,
             14.0f, 2.0f, color, alpha);
         break;
     case CHUM_AI_SUPPORT:
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, foot_x - 5.0f, foot_y - 16.0f,
             10.0f, 3.0f, color, alpha);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, foot_x - 1.5f, foot_y - 19.5f,
             3.0f, 10.0f, color, alpha);
         break;
     case CHUM_AI_BREACHER:
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, foot_x - 11.0f, foot_y - 21.0f,
             8.0f, 7.0f, color, alpha);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, foot_x + 3.0f, foot_y - 21.0f,
             8.0f, 7.0f, color, alpha);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, foot_x + 6.0f, foot_y - 12.0f,
             foot_x + 11.0f, foot_y - 3.0f,
             3.0f, color, alpha);
         break;
     case CHUM_AI_SUPPRESSOR:
-        ki_td_soft_line(
+        grid_line(
             renderer, view, foot_x - 6.0f, foot_y - 14.0f,
             foot_x + 14.0f, foot_y - 14.0f,
             3.0f, color, alpha);
-        ki_td_soft_fill_circle(
+        grid_circle(
             renderer, view, foot_x + 14.0f, foot_y - 14.0f,
             2.5f, color, alpha);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, foot_x - 7.0f, foot_y - 9.0f,
             14.0f, 2.0f, color, alpha);
         break;
     case CHUM_AI_CONTROLLER:
-        ki_td_soft_fill_circle(
+        grid_circle(
             renderer, view, foot_x, foot_y - 24.0f,
             8.0f, color, alpha * 0.36f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, foot_x - 5.0f, foot_y - 25.0f,
             foot_x - 8.0f, foot_y - 31.0f,
             1.5f, color, alpha);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, foot_x + 5.0f, foot_y - 25.0f,
             foot_x + 8.0f, foot_y - 31.0f,
             1.5f, color, alpha);
         break;
     case CHUM_AI_SABOTEUR:
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, foot_x + 4.0f, foot_y - 15.0f,
             7.0f, 9.0f, color, alpha);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, foot_x + 7.0f, foot_y - 7.0f,
             foot_x + 12.0f, foot_y - 2.0f,
             1.5f, color, alpha);
-        ki_td_soft_fill_circle(
+        grid_circle(
             renderer, view, foot_x + 13.0f, foot_y - 1.0f,
             2.0f, color, alpha);
         break;
     case CHUM_AI_ADEPT:
-        ki_td_soft_fill_ellipse(
+        grid_ellipse(
             renderer, view, foot_x, foot_y - 13.0f,
             10.0f, 16.0f, color, alpha * 0.22f);
-        ki_td_soft_fill_circle(
+        grid_circle(
             renderer, view, foot_x - 9.0f, foot_y - 11.0f,
             2.0f, color, alpha);
-        ki_td_soft_fill_circle(
+        grid_circle(
             renderer, view, foot_x + 9.0f, foot_y - 11.0f,
             2.0f, color, alpha);
         break;
     case CHUM_AI_MATRIX_LINKED:
-        ki_td_soft_line(
+        grid_line(
             renderer, view, foot_x, foot_y - 29.0f,
             foot_x + 5.0f, foot_y - 24.0f,
             2.0f, color, alpha);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, foot_x + 5.0f, foot_y - 24.0f,
             foot_x, foot_y - 19.0f,
             2.0f, color, alpha);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, foot_x, foot_y - 19.0f,
             foot_x - 5.0f, foot_y - 24.0f,
             2.0f, color, alpha);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, foot_x - 5.0f, foot_y - 24.0f,
             foot_x, foot_y - 29.0f,
             2.0f, color, alpha);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, foot_x, foot_y - 19.0f,
             foot_x, foot_y - 8.0f,
             1.5f, color, alpha);
@@ -835,14 +840,14 @@ static void draw_tactical_crew_actor(
     py = crew_encounter_foot_y(game, index);
     standard_attack_recoil_offset(
         game, index, &recoil_x, &recoil_y);
-    ki_td_soft_fill_ellipse(
+    grid_ellipse(
         renderer, view, px, py + 1.0f,
         7.5f, 2.5f, UINT32_C(0x030609), 0.62f);
     if (index == game->active_crew) {
-        ki_td_soft_line(
+        grid_line(
             renderer, view, px - 4.0f, py - 27.0f,
             px, py - 23.0f, 2.0f, GAME_PROFILE.text, 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, px, py - 23.0f,
             px + 4.0f, py - 27.0f, 2.0f,
             GAME_PROFILE.text, 1.0f);
@@ -860,7 +865,7 @@ static void draw_tactical_crew_actor(
         return;
     }
     if (member->sustained_spell >= 0)
-        ki_td_soft_fill_ellipse(
+        grid_ellipse(
             renderer, view, px, py - 7.0f,
             8.5f, 13.0f, UINT32_C(0x8f6cff), 0.24f);
     if (member->sustained_spell >= 0)
@@ -878,7 +883,7 @@ static void draw_tactical_crew_actor(
             renderer, view, runner_id,
             px + recoil_x, py + recoil_y, 1.0f);
     } else {
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view,
             px - 5.0f + recoil_x, py - 18.0f + recoil_y,
             10.0f, 18.0f,
@@ -920,24 +925,24 @@ static void draw_tactical_enemy_actor(
     direction = encounter_enemy_direction(game, index);
     state = encounter_enemy_state(game, index, down, surrendered);
     actor_alpha = down ? 0.68f : (surrendered ? 0.58f : 1.0f);
-    ki_td_soft_fill_ellipse(
+    grid_ellipse(
         renderer, view, px, py + 1.0f,
         down ? 9.0f : 7.5f, down ? 3.0f : 2.5f,
         UINT32_C(0x030609), down ? 0.78f : 0.62f);
     if (index == game->target_enemy && !down) {
-        ki_td_soft_line(
+        grid_line(
             renderer, view, px - 8.0f, py - 20.0f,
             px - 3.0f, py - 20.0f, 1.5f,
             GAME_PROFILE.enemy, 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, px - 8.0f, py - 20.0f,
             px - 8.0f, py - 15.0f, 1.5f,
             GAME_PROFILE.enemy, 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, px + 8.0f, py - 20.0f,
             px + 3.0f, py - 20.0f, 1.5f,
             GAME_PROFILE.enemy, 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, px + 8.0f, py - 20.0f,
             px + 8.0f, py - 15.0f, 1.5f,
             GAME_PROFILE.enemy, 1.0f);
@@ -954,7 +959,7 @@ static void draw_tactical_enemy_actor(
                 renderer, view, archetype->ai,
                 palette, px, py, surrendered ? 0.48f : 1.0f);
     } else {
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, px - 4.0f, py - 18.0f,
             index == game->target_enemy ? 9.0f : 7.0f, 18.0f,
             index == game->target_enemy ? GAME_PROFILE.enemy :
@@ -1028,27 +1033,29 @@ void draw_tactical(ki_td_soft_renderer *renderer,
                     UINT32_C(0x69f7b2) :
                     (has_aim_preview && aim_preview.line_of_sight ?
                      UINT32_C(0xffc85b) : UINT32_C(0xff6f6f));
-        ki_td_soft_line(renderer, world_view, aim_x, aim_y,
-                        target_x, target_y, 1.0f,
-                        aim_color, 0.78f);
-        ki_td_soft_fill_circle(renderer, world_view, target_x, target_y,
-                               7.0f, aim_color, 0.22f);
-        ki_td_soft_line(renderer, world_view,
-                        target_x - 7.0f, target_y,
-                        target_x + 7.0f, target_y,
-                        1.0f, aim_color, 1.0f);
-        ki_td_soft_line(renderer, world_view,
-                        target_x, target_y - 7.0f,
-                        target_x, target_y + 7.0f,
-                        1.0f, aim_color, 1.0f);
+        grid_line(renderer, world_view, aim_x, aim_y,
+                  target_x, target_y, 1.0f,
+                  aim_color, 0.78f);
+        grid_circle(renderer, world_view, target_x, target_y,
+                    7.0f, aim_color, 0.22f);
+        grid_line(renderer, world_view,
+                  target_x - 7.0f, target_y,
+                  target_x + 7.0f, target_y,
+                  1.0f, aim_color, 1.0f);
+        grid_line(renderer, world_view,
+                  target_x, target_y - 7.0f,
+                  target_x, target_y + 7.0f,
+                  1.0f, aim_color, 1.0f);
     }
-    if (!game->cinematic_reduced_motion &&
-        game->standard_attack_ticks > 0 &&
+    /* Reduced motion holds each attack still: a fixed slash or a
+     * steady tracer for the same ticks, so the action stays readable. */
+    if (game->standard_attack_ticks > 0 &&
         game->standard_attack_actor >= 0 &&
         game->standard_attack_actor < CHUM_CREW_COUNT) {
         int target_index;
         bool melee =
             game_standard_attack_melee_target(game, &target_index);
+        bool reduced = game->cinematic_reduced_motion != 0;
         const chum_enemy *target;
         int elapsed =
             CHUM_STANDARD_ATTACK_TICKS - game->standard_attack_ticks;
@@ -1069,7 +1076,7 @@ void draw_tactical(ki_td_soft_renderer *renderer,
             float length =
                 sqrtf(direction_x * direction_x +
                       direction_y * direction_y);
-            float sweep = (float)elapsed / 9.0f;
+            float sweep = reduced ? 0.5f : (float)elapsed / 9.0f;
             if (length > 0.001f) {
                 float normal_x = direction_x / length;
                 float normal_y = direction_y / length;
@@ -1081,13 +1088,13 @@ void draw_tactical(ki_td_soft_renderer *renderer,
                 float tip_y =
                     source_y + normal_y * 11.0f +
                     side_y * (4.5f - sweep * 9.0f);
-                ki_td_soft_line(
+                grid_line(
                     renderer, world_view,
                     source_x + normal_x * 2.0f,
                     source_y + normal_y * 2.0f,
                     tip_x, tip_y, 2.0f,
                     UINT32_C(0xffb14a), 0.92f);
-                ki_td_soft_fill_circle(
+                grid_circle(
                     renderer, world_view, tip_x, tip_y,
                     1.8f, UINT32_C(0xffe0a1), 1.0f);
             }
@@ -1104,36 +1111,37 @@ void draw_tactical(ki_td_soft_renderer *renderer,
                 enemy_encounter_center_x(game, target_index);
             float target_y =
                 enemy_encounter_center_y(game, target_index);
-            float alpha = 0.92f - (float)elapsed * 0.12f;
+            float alpha =
+                reduced ? 0.92f : 0.92f - (float)elapsed * 0.12f;
             standard_attack_recoil_offset(
                 game, game->standard_attack_actor,
                 &recoil_x, &recoil_y);
             start_x += recoil_x;
             start_y += recoil_y;
-            ki_td_soft_line(renderer, world_view,
-                            start_x, start_y, target_x, target_y,
-                            1.5f, UINT32_C(0xffd36a), alpha);
-            ki_td_soft_fill_circle(renderer, world_view,
-                                   start_x, start_y, 2.5f,
-                                   UINT32_C(0xffa43a), alpha);
+            grid_line(renderer, world_view,
+                      start_x, start_y, target_x, target_y,
+                      1.5f, UINT32_C(0xffd36a), alpha);
+            grid_circle(renderer, world_view,
+                        start_x, start_y, 2.5f,
+                        UINT32_C(0xffa43a), alpha);
         }
     }
     draw_tactical_world_depth_layer(
         renderer, world_view, game, area, palette);
     draw_enemy_attack(renderer, world_view, game);
     draw_noir_scene_grade(renderer, world_view);
-    ki_td_soft_fill_rect(
+    grid_rect(
         renderer, ui_view, 0.0f, 190.0f,
         256.0f, 34.0f, UINT32_C(0x0e0b09), 0.96f);
-    ki_td_soft_fill_rect(
+    grid_rect(
         renderer, ui_view, 0.0f, 190.0f,
         256.0f, 2.0f, palette->wall_shadow, 1.0f);
     if (game->combat_paused) {
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, ui_view, 0.0f, 190.0f,
             256.0f, 2.0f, palette->warm, 1.0f);
     } else {
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, ui_view, 0.0f, 190.0f,
             256.0f *
                 (float)game->combat_cadence_ticks /

@@ -162,27 +162,27 @@ STORY_LABELS = [
     "foreground-railing",
 ]
 AREA_CRCS = [
-    "0389f0aa", "3b5e93f7", "18d3fe51", "d6d87bb8",
-    "a73431e2", "eb84820a", "1469f1ac", "190cf71c",
-    "7eb307ec", "a62710a8", "26401945", "1b88168a",
-    "ad8c7b77", "f2342e89", "1fa2d78f", "6cc23749",
-    "448e1ab5", "0261aa8a", "1398ea51", "7c891dab",
-    "abe92cda", "7833ce37", "1a0a658a", "8a74abf1",
-    "75f6bb20", "ada718e9", "11f2cb4c", "5de027dc",
-    "190edf23", "28666618",
+    "981bd1ea", "cdf2e5d5", "9780fd18", "e4852ad8",
+    "40f0ab3d", "5423faaf", "014482bc", "f7c0935d",
+    "d6919ca2", "da5dca7a", "a0dbbb95", "bbc7143b",
+    "023604b4", "20c180c0", "a1616a5b", "fe67de0f",
+    "9ef16051", "dfddedbd", "be780c66", "1aa4c1f5",
+    "67428672", "efa9192c", "0258d7b5", "173197d1",
+    "b50b0ed0", "d3af7176", "8e65b9f9", "d41702d7",
+    "6320e342", "d882a29c",
 ]
 EXTERIOR_CRCS = [
-    "f5a0cd67", "b7d56a00", "f5340290", "de3cd0bd",
-    "f155e3f3", "816b67ca", "40d508f8", "368b3395",
-    "ce496d88", "977cf288", "c90283f8", "85ca9e97",
-    "9930e572", "5c5aea5d",
+    "0f14d399", "2194d26a", "a2c4ce42", "38b419f4",
+    "2c22b2af", "775dcc0b", "0bf90345", "d3429eb6",
+    "141ac36f", "f17c46b3", "cc84c535", "0f3bbb66",
+    "3ab83bc2", "2144f947",
 ]
 RESIDENT_CRCS = [
-    "bc63e71c", "7bb936cc", "f30c56de", "35afffb0",
-    "3ce1e327", "fdea896c", "67599a1c", "e4b4521a",
+    "049136a8", "d92bf23e", "130020dc", "42a7e6cb",
+    "305e3175", "2eb19694", "29aa3416", "eb0e92cb",
 ]
 STORY_CRCS = [
-    "abf51f57", "faa902fa", "b8b400c7", "8469b655",
+    "ac9d8cf8", "0f4cb259", "25056c1e", "0bb872a8",
 ]
 ATLAS_SHA256 = (
     "d59e78697aa90e92af3c87e142594994d5ff8a63cc822cfe228aa85d8047dc6f"
@@ -235,8 +235,8 @@ EXPECTED_CAPTURES = {
     "exterior_crc32": EXTERIOR_CRCS,
     "resident_crc32": RESIDENT_CRCS,
     "story_crc32": STORY_CRCS,
-    "reduced_crc32": "3b5e93f7",
-    "aggregate_crc32": "ce97856a",
+    "reduced_crc32": "cdf2e5d5",
+    "aggregate_crc32": "69e95888",
 }
 EXPECTED_OUTPUT = (
     "PASS district-landmarks areas=30 exterior=14 residents=8 "
@@ -245,7 +245,7 @@ EXPECTED_OUTPUT = (
     f"exterior-crcs={','.join(EXTERIOR_CRCS)} "
     f"resident-crcs={','.join(RESIDENT_CRCS)} "
     f"story-crcs={','.join(STORY_CRCS)} "
-    "reduced=3b5e93f7 aggregate=ce97856a\n"
+    "reduced=cdf2e5d5 aggregate=69e95888\n"
 )
 
 

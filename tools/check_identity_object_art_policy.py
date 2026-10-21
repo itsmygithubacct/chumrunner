@@ -302,7 +302,7 @@ CAPTURES = [
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "155e6e1d",
+        "crc32": "18560b7a",
     },
     {
         "id": "identity-encounter-effects",
@@ -310,7 +310,7 @@ CAPTURES = [
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "ac7bcd55",
+        "crc32": "7f4a6a6d",
     },
     {
         "id": "identity-cinematic-speaker",

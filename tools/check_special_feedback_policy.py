@@ -97,54 +97,54 @@ REDUCED = {
     "modes": 2,
 }
 RENDERS = [
-    {"id": "spell", "width": 960, "height": 540, "crc32": "bbab128a"},
+    {"id": "spell", "width": 960, "height": 540, "crc32": "3f70286c"},
     {
         "id": "spell-resisted",
         "width": 960,
         "height": 540,
-        "crc32": "edbf545e",
+        "crc32": "56d3dd56",
     },
     {
         "id": "spell-reduced",
         "width": 960,
         "height": 540,
-        "crc32": "d859ee43",
+        "crc32": "18428560",
     },
     {
         "id": "cyberware",
         "width": 960,
         "height": 540,
-        "crc32": "dd170f9b",
+        "crc32": "73b1dedb",
     },
     {
         "id": "cooldown",
         "width": 960,
         "height": 540,
-        "crc32": "40507a13",
+        "crc32": "9a52d702",
     },
     {
         "id": "impact-reaction",
         "width": 960,
         "height": 540,
-        "crc32": "90afb9e4",
+        "crc32": "9d5ee131",
     },
     {
         "id": "reload",
         "width": 960,
         "height": 540,
-        "crc32": "ad88c5c5",
+        "crc32": "0e285047",
     },
     {
         "id": "support",
         "width": 960,
         "height": 540,
-        "crc32": "d58ce34c",
+        "crc32": "0b9d26c0",
     },
     {
         "id": "enemy-defeated",
         "width": 960,
         "height": 540,
-        "crc32": "2358dc36",
+        "crc32": "4975ed6b",
     },
 ]
 AUDIO_CUES = [
@@ -535,15 +535,15 @@ def validate(
             '"APPLY"',
             '"WAIT"',
             '"ARMED"',
-            'text_at(canvas, world_view, source_x - 2.0f, source_y - 4.0f,\n'
-            '                    "*",',
-            'text_at(canvas, world_view, source_x - 2.0f, source_y - 4.0f,\n'
-            '                    "#",',
-            'text_at(canvas, world_view, source_x - 2.0f, source_y - 4.0f,\n'
-            '                    "@",',
-            '                "!", GAME_PROFILE.text, 1);',
-            '                "=", GAME_PROFILE.text, 1);',
-            '                "+", GAME_PROFILE.text, 1);',
+            "grid_icon(renderer, world_view, source_x, source_y,\n"
+            "                      '*', GAME_PROFILE.text);",
+            "grid_icon(renderer, world_view, source_x, source_y,\n"
+            "                      '#', GAME_PROFILE.text);",
+            "grid_icon(renderer, world_view, source_x, source_y,\n"
+            "                      '@', GAME_PROFILE.text);",
+            "                      '!', GAME_PROFILE.text);",
+            "                      '=', GAME_PROFILE.text);",
+            "                      '+', GAME_PROFILE.text);",
             "if (!reduced && have_source)",
             "if (!reduced)",
             "draw_target_anchored_tag(",

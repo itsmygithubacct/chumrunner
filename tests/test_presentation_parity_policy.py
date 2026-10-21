@@ -58,7 +58,7 @@ class PresentationParityPolicyTests(unittest.TestCase):
         self.assertEqual(report["priorities"], {"P0": 14, "P1": 11})
         self.assertEqual(
             report["statuses"],
-            {"DONE": 10, "PARTIAL": 4, "HUMAN-GATE": 11, "FAIL": 0},
+            {"DONE": 10, "PARTIAL": 3, "HUMAN-GATE": 12, "FAIL": 0},
         )
         self.assertEqual(
             report["by_priority"]["P0"],
@@ -66,7 +66,7 @@ class PresentationParityPolicyTests(unittest.TestCase):
         )
         self.assertEqual(
             report["by_priority"]["P1"],
-            {"DONE": 4, "PARTIAL": 1, "HUMAN-GATE": 6, "FAIL": 0},
+            {"DONE": 4, "PARTIAL": 0, "HUMAN-GATE": 7, "FAIL": 0},
         )
         self.assertEqual(report["thresholds"], 9)
         self.assertEqual(report["thresholds_met"], 7)
@@ -189,9 +189,9 @@ class PresentationParityPolicyTests(unittest.TestCase):
 
     def test_rejects_an_open_row_without_a_blocker(self) -> None:
         changed = self.changed()
-        self.row(changed, "CR-PRESENT-012")["blocker"] = None
+        self.row(changed, "CR-PRESENT-001")["blocker"] = None
         with self.assertRaisesRegex(
-            ValueError, "CR-PRESENT-012 is PARTIAL without a blocker"
+            ValueError, "CR-PRESENT-001 is PARTIAL without a blocker"
         ):
             self.validate(changed)
 

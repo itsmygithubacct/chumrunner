@@ -62,7 +62,7 @@ REQUIRED_CONTROLS = [
     "ui.world.keyboard-controls",
 ]
 CAPTURES = [
-    {"id": "world-small", "crc32": "59efed12"},
+    {"id": "world-small", "crc32": "d788b7d3"},
     {"id": "dialogue-medium", "crc32": "4d575341"},
     {"id": "terminal-large", "crc32": "4234c721"},
     {"id": "safehouse-callback-medium", "crc32": "63c1e383"},

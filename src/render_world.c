@@ -29,7 +29,7 @@ static void draw_contact_actor(
 
     if (identity == 0) {
         ki_td_rgba8 mara;
-        ki_td_soft_fill_ellipse(
+        grid_ellipse(
             renderer, view, cx, foot, 8.0f, 2.5f,
             UINT32_C(0x030609), 0.62f);
         if (actor_cell(
@@ -41,7 +41,7 @@ static void draw_contact_actor(
             return;
     }
 
-    ki_td_soft_fill_ellipse(
+    grid_ellipse(
         renderer, view, cx, foot, 8.0f, 2.5f,
         UINT32_C(0x030609), 0.62f);
     ki_td_soft_fill_rect(
@@ -407,7 +407,7 @@ static void draw_null_market_resident(
                      (activity == 2 ? palette->ground_detail :
                                       palette->wall));
 
-    ki_td_soft_fill_ellipse(
+    grid_ellipse(
         renderer, view, foot_x, foot_y + 1.0f,
         6.0f, 2.0f, UINT32_C(0x030609), 0.48f);
 
@@ -1388,127 +1388,127 @@ void draw_runner_identity_overlay(
         runner_id >= 0 && runner_id < CHUM_RECRUITABLE_RUNNER_COUNT ?
         runner_id : 0;
     if (identity == 0) {
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, foot_x - 8.0f, foot_y - 18.0f,
             5.0f, 3.0f, color, alpha);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, foot_x + 3.0f, foot_y - 18.0f,
             5.0f, 3.0f, color, alpha);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, foot_x - 2.0f, foot_y - 15.0f,
             foot_x + 3.0f, foot_y - 10.0f,
             1.5f, color, alpha);
     } else if (identity == 1) {
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, foot_x - 5.0f, foot_y - 22.0f,
             10.0f, 2.0f, color, alpha);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, foot_x + 5.0f, foot_y - 21.0f,
             foot_x + 9.0f, foot_y - 11.0f,
             1.5f, color, alpha);
-        ki_td_soft_fill_circle(
+        grid_circle(
             renderer, view, foot_x + 9.0f, foot_y - 10.0f,
             1.5f, color, alpha);
     } else if (identity == 2) {
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, foot_x + 5.0f, foot_y - 17.0f,
             5.0f, 10.0f, color, alpha);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, foot_x + 7.0f, foot_y - 17.0f,
             foot_x + 9.0f, foot_y - 23.0f,
             1.5f, color, alpha);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, foot_x - 6.0f, foot_y - 13.0f,
             foot_x + 4.0f, foot_y - 9.0f,
             2.0f, color, alpha);
     } else if (identity == 3) {
-        ki_td_soft_line(
+        grid_line(
             renderer, view, foot_x, foot_y - 27.0f,
             foot_x - 7.0f, foot_y - 18.0f,
             2.0f, color, alpha);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, foot_x, foot_y - 27.0f,
             foot_x + 7.0f, foot_y - 18.0f,
             2.0f, color, alpha);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, foot_x - 7.0f, foot_y - 10.0f,
             foot_x - 9.0f, foot_y - 3.0f,
             2.0f, color, alpha);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, foot_x + 7.0f, foot_y - 10.0f,
             foot_x + 9.0f, foot_y - 3.0f,
             2.0f, color, alpha);
     } else if (identity == 4) {
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, foot_x - 5.0f, foot_y - 22.0f,
             7.0f, 2.0f, color, alpha);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, foot_x + 5.0f, foot_y - 14.0f,
             foot_x + 10.0f, foot_y - 7.0f,
             2.0f, color, alpha);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, foot_x + 8.0f, foot_y - 8.0f,
             foot_x + 10.0f, foot_y - 12.0f,
             1.0f, color, alpha);
     } else if (identity == 5) {
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, foot_x - 5.0f, foot_y - 15.0f,
             10.0f, 3.0f, color, alpha);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, foot_x - 1.5f, foot_y - 18.5f,
             3.0f, 10.0f, color, alpha);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, foot_x + 6.0f, foot_y - 12.0f,
             4.0f, 7.0f, color, alpha);
     } else if (identity == 6) {
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, foot_x - 10.0f, foot_y - 19.0f,
             7.0f, 6.0f, color, alpha);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, foot_x + 3.0f, foot_y - 19.0f,
             7.0f, 6.0f, color, alpha);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, foot_x - 8.0f, foot_y - 10.0f,
             16.0f, 3.0f, color, alpha);
     } else if (identity == 7) {
-        ki_td_soft_line(
+        grid_line(
             renderer, view, foot_x - 6.0f, foot_y - 21.0f,
             foot_x, foot_y - 14.0f,
             2.0f, color, alpha);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, foot_x + 6.0f, foot_y - 21.0f,
             foot_x, foot_y - 14.0f,
             2.0f, color, alpha);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, foot_x, foot_y - 14.0f,
             foot_x + 7.0f, foot_y - 7.0f,
             2.0f, color, alpha);
     } else if (identity == 8) {
-        ki_td_soft_fill_circle(
+        grid_circle(
             renderer, view, foot_x, foot_y - 13.0f,
             8.5f, color, alpha * 0.42f);
-        ki_td_soft_fill_circle(
+        grid_circle(
             renderer, view, foot_x, foot_y - 13.0f,
             6.0f, UINT32_C(0x081016), alpha);
-        ki_td_soft_fill_circle(
+        grid_circle(
             renderer, view, foot_x, foot_y - 13.0f,
             2.0f, color, alpha);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, foot_x - 5.0f, foot_y - 23.0f,
             foot_x + 5.0f, foot_y - 23.0f,
             1.5f, color, alpha);
     } else {
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, foot_x - 10.0f, foot_y - 18.0f,
             6.0f, 15.0f, color, alpha);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, foot_x - 8.0f, foot_y - 15.0f,
             2.0f, 9.0f, UINT32_C(0x081016), alpha);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, foot_x + 5.0f, foot_y - 17.0f,
             foot_x + 9.0f, foot_y - 4.0f,
             2.0f, color, alpha);
-        ki_td_soft_fill_circle(
+        grid_circle(
             renderer, view, foot_x + 9.0f, foot_y - 3.0f,
             2.0f, color, alpha);
     }
@@ -1610,12 +1610,12 @@ static void draw_scrolling_party_actor(
     member = &game->crew[crew_index];
     down = member->hp <= 0 || member->stun >= member->max_stun ||
            member->runner_state == CHUM_RUNNER_INCAPACITATED;
-    ki_td_soft_fill_ellipse(
+    grid_ellipse(
         renderer, view, actor->foot_x,
         actor->foot_y + 1.0f, 8.0f, 3.0f,
         UINT32_C(0x030609), 0.66f);
     if (crew_index == game->active_crew)
-        ki_td_soft_fill_ellipse(
+        grid_ellipse(
             renderer, view, actor->foot_x,
             actor->foot_y, 10.0f, 4.0f,
             GAME_PROFILE.player, 0.34f);

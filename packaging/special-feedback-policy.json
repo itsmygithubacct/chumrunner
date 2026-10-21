@@ -131,55 +131,55 @@
         "id": "spell",
         "width": 960,
         "height": 540,
-        "crc32": "bbab128a"
+        "crc32": "3f70286c"
       },
       {
         "id": "spell-resisted",
         "width": 960,
         "height": 540,
-        "crc32": "edbf545e"
+        "crc32": "56d3dd56"
       },
       {
         "id": "spell-reduced",
         "width": 960,
         "height": 540,
-        "crc32": "d859ee43"
+        "crc32": "18428560"
       },
       {
         "id": "cyberware",
         "width": 960,
         "height": 540,
-        "crc32": "dd170f9b"
+        "crc32": "73b1dedb"
       },
       {
         "id": "cooldown",
         "width": 960,
         "height": 540,
-        "crc32": "40507a13"
+        "crc32": "9a52d702"
       },
       {
         "id": "impact-reaction",
         "width": 960,
         "height": 540,
-        "crc32": "90afb9e4"
+        "crc32": "9d5ee131"
       },
       {
         "id": "reload",
         "width": 960,
         "height": 540,
-        "crc32": "ad88c5c5"
+        "crc32": "0e285047"
       },
       {
         "id": "support",
         "width": 960,
         "height": 540,
-        "crc32": "d58ce34c"
+        "crc32": "0b9d26c0"
       },
       {
         "id": "enemy-defeated",
         "width": 960,
         "height": 540,
-        "crc32": "2358dc36"
+        "crc32": "4975ed6b"
       }
     ]
   },

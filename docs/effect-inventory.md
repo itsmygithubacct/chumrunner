@@ -27,31 +27,60 @@ once with only the effect state cleared. Both are rendered at 960x540,
 where the 320x240 logical frame is drawn at integer scale 2. Each logical
 pixel then covers a 2x2 block of screen pixels. A logical pixel belongs to
 the effect when any of its screen pixels differs between the two frames.
-For each family the test records:
+The art is rendered with the UI-font result tags hidden, then once more
+with them shown. For each family the test records:
 
 - `world` and `hud`: effect logical pixels inside and outside the 256x224
   world view;
 - `split`: effect logical pixels whose 2x2 block holds more than one
   colour. Art drawn on the logical pixel grid never splits a block;
 - `colors`: distinct colours among the changed screen pixels;
+- `text`: logical pixels the result tag adds. The tag is UI text in the
+  screen-resolution font, like the message bar, and is counted apart from
+  the art;
 - `box`: the logical bounding box of the effect inside the world view.
 
 The fixtures run again in reduced motion and record the same counts.
 
+Last, the test draws each grid primitive at half alpha into a frame at
+scale 1.25, where a logical pixel is one or two screen pixels wide. Every
+screen pixel a primitive touches must be blended exactly once. A seam or
+an overlap between neighbouring logical pixels shows as a pixel blended
+zero or two times, and the summary reports the count as
+`fractional-seams`.
+
+## How the effects stay on the grid
+
+Effect art draws through the grid primitives in `src/render.c`:
+`grid_rect`, `grid_line`, `grid_circle`, `grid_ellipse`, `grid_icon` and
+`matrix_fill_quad`. Each one fills whole logical pixels and maps both
+edges of a pixel through the view, so neighbouring pixels share a screen
+edge at any scale. Lines step one logical pixel at a time, with a brush
+of whole pixels. Circles and ellipses fill the pixels whose centres fall
+inside them. The banner marks that were font glyphs are five-pixel icons
+authored on the grid. Foot-anchored actor sprites, including recoil and
+knockback offsets, land on whole logical pixels. The checker rejects an
+effect function that calls the coverage-blended `ki_td_soft_line`,
+`ki_td_soft_fill_circle` or `ki_td_soft_fill_ellipse`.
+
+In reduced motion the attacks keep a still cue for the same ticks. The
+ranged tracer holds at full strength instead of fading. The enemy attack
+keeps its line of fire and a fixed ring on the struck runner, without the
+travelling round or the pulse. The melee slash draws at its midpoint
+sweep.
+
 ## What it shows
 
-All thirteen families draw inside the world view. None stays on the
-logical pixel grid. The effects are procedural lines, circles and
-alpha-blended fills placed at screen resolution, and their banners use
-the screen-resolution font. Even the authored downed and defeated poses
-split 12 and 48 cells. Ten families keep a cue in reduced motion. The
-ranged, melee and enemy attack effects are gated on
-`cinematic_reduced_motion` and draw nothing there, so other channels,
-such as the message bar and audio, have to carry the action.
+All thirteen families draw inside the world view, and all thirteen stay
+on the logical pixel grid in both normal and reduced motion: no family
+splits a single logical pixel. Every family keeps a cue in reduced motion.
+Eight families carry a result tag. The primitives report no fractional
+seams.
 
-These are measurements, not passes. Moving the effects onto the logical
-pixel grid needs authored effect sprites. A reduced-motion cue for
-attacks is a design choice. Until both are made, `CR-PRESENT-012` stays
-`PARTIAL`. `make test-effect-inventory` keeps the inventory and every
-count locked, and a change to an effect must update the policy in the
-same commit.
+The checker requires all of this. A family that splits a pixel, vanishes
+in reduced motion, or draws through a coverage-blended shape fails
+`make test-effect-inventory`, as does a seam at the fractional scale.
+These are measurements of where the art lands. Whether the effect art
+reads well at 1x is a signed art review, so `CR-PRESENT-012` is
+`HUMAN-GATE` rather than `DONE`. A change to an effect must update the
+policy in the same commit.

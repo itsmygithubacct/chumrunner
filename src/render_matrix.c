@@ -31,119 +31,119 @@ static void draw_matrix_node_shape(
     uint32_t hostile = UINT32_C(0xeb5372);
     uint32_t warm = UINT32_C(0xf2c35b);
     if (!mapped) {
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, cx - 5.0f, cy - 5.0f,
             10.0f, 10.0f, UINT32_C(0x13232f), 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, cx - 4.0f, cy - 4.0f,
             cx + 4.0f, cy + 4.0f, 1.0f,
             UINT32_C(0x315269), 0.58f);
         return;
     }
-    ki_td_soft_fill_circle(
+    grid_circle(
         renderer, view, cx, cy, 10.0f, base, 0.74f);
     switch (node) {
     case 'S':
-        ki_td_soft_fill_circle(
+        grid_circle(
             renderer, view, cx, cy, 6.0f, ink, 0.34f);
-        ki_td_soft_fill_circle(
+        grid_circle(
             renderer, view, cx, cy, 2.5f, warm, 1.0f);
         break;
     case 'C':
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, cx - 7.0f, cy - 7.0f,
             14.0f, 14.0f, ink, 0.82f);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, cx - 4.0f, cy - 3.0f,
             8.0f, 2.0f, base, 1.0f);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, cx - 4.0f, cy + 2.0f,
             8.0f, 2.0f, base, 1.0f);
         break;
     case 'D':
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, cx - 7.0f, cy - 6.0f,
             14.0f, 5.0f, ink, 1.0f);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, cx - 5.0f, cy + 1.0f,
             10.0f, 5.0f, ink, 0.72f);
         break;
     case 'E':
-        ki_td_soft_line(
+        grid_line(
             renderer, view, cx - 7.0f, cy,
             cx + 5.0f, cy, 2.5f, warm, 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, cx, cy - 6.0f,
             cx + 6.0f, cy, 2.5f, warm, 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, cx + 6.0f, cy,
             cx, cy + 6.0f, 2.5f, warm, 1.0f);
         break;
     case 'G':
-        ki_td_soft_line(
+        grid_line(
             renderer, view, cx, cy - 8.0f,
             cx + 8.0f, cy, 2.0f, ink, 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, cx + 8.0f, cy,
             cx, cy + 8.0f, 2.0f, ink, 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, cx, cy + 8.0f,
             cx - 8.0f, cy, 2.0f, ink, 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, cx - 8.0f, cy,
             cx, cy - 8.0f, 2.0f, ink, 1.0f);
         break;
     case 'U':
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, cx - 2.0f, cy - 8.0f,
             4.0f, 16.0f, ink, 1.0f);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, cx - 8.0f, cy - 2.0f,
             16.0f, 4.0f, ink, 1.0f);
         break;
     case 'O':
-        ki_td_soft_fill_circle(
+        grid_circle(
             renderer, view, cx, cy, 8.0f, ink, 0.34f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, cx, cy - 5.0f,
             cx + 5.0f, cy, 1.5f, warm, 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, cx + 5.0f, cy,
             cx, cy + 5.0f, 1.5f, warm, 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, cx, cy + 5.0f,
             cx - 5.0f, cy, 1.5f, warm, 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, cx - 5.0f, cy,
             cx, cy - 5.0f, 1.5f, warm, 1.0f);
         break;
     case 'I':
     case 'X':
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, cx - 6.0f, cy - 6.0f,
             12.0f, 12.0f, hostile, 0.74f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, cx - 8.0f, cy - 8.0f,
             cx + 8.0f, cy + 8.0f,
             node == 'X' ? 2.5f : 1.5f, hostile, 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, cx + 8.0f, cy - 8.0f,
             cx - 8.0f, cy + 8.0f,
             node == 'X' ? 2.5f : 1.5f, hostile, 1.0f);
         break;
     default:
-        ki_td_soft_fill_circle(
+        grid_circle(
             renderer, view, cx, cy, 4.0f, ink, 1.0f);
         break;
     }
     if (current) {
-        ki_td_soft_fill_circle(
+        grid_circle(
             renderer, view, cx, cy, 3.0f, warm, 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, cx - 4.0f, cy - 13.0f,
             cx, cy - 9.0f, 2.0f,
             GAME_PROFILE.text, 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, cx, cy - 9.0f,
             cx + 4.0f, cy - 13.0f, 2.0f,
             GAME_PROFILE.text, 1.0f);
@@ -173,100 +173,100 @@ static void draw_matrix_portal_glyph(
     uint32_t color = mapped ?
         matrix_node_accent(node) : UINT32_C(0x5a7280);
     if (!mapped) {
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, cx - 4.0f, cy - 4.0f,
             8.0f, 8.0f, UINT32_C(0x142531), 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, cx - 3.0f, cy - 3.0f,
             cx + 3.0f, cy + 3.0f, 1.0f, color, 1.0f);
         return;
     }
     switch (node) {
     case 'E':
-        ki_td_soft_line(
+        grid_line(
             renderer, view, cx - 4.0f, cy,
             cx + 4.0f, cy, 1.5f, color, 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, cx, cy - 4.0f,
             cx + 4.0f, cy, 1.5f, color, 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, cx + 4.0f, cy,
             cx, cy + 4.0f, 1.5f, color, 1.0f);
         break;
     case 'O':
-        ki_td_soft_fill_circle(
+        grid_circle(
             renderer, view, cx, cy, 5.0f, color, 0.34f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, cx, cy - 4.0f,
             cx + 4.0f, cy, 1.0f, color, 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, cx + 4.0f, cy,
             cx, cy + 4.0f, 1.0f, color, 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, cx, cy + 4.0f,
             cx - 4.0f, cy, 1.0f, color, 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, cx - 4.0f, cy,
             cx, cy - 4.0f, 1.0f, color, 1.0f);
         break;
     case 'I':
     case 'X':
-        ki_td_soft_line(
+        grid_line(
             renderer, view, cx - 4.0f, cy - 4.0f,
             cx + 4.0f, cy + 4.0f,
             node == 'X' ? 2.0f : 1.0f, color, 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, cx + 4.0f, cy - 4.0f,
             cx - 4.0f, cy + 4.0f,
             node == 'X' ? 2.0f : 1.0f, color, 1.0f);
         break;
     case 'C':
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, cx - 5.0f, cy - 4.0f,
             10.0f, 8.0f, color, 0.82f);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, cx - 3.0f, cy - 1.0f,
             6.0f, 2.0f, UINT32_C(0x071722), 1.0f);
         break;
     case 'D':
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, cx - 5.0f, cy - 4.0f,
             10.0f, 3.0f, color, 1.0f);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, cx - 4.0f, cy + 1.0f,
             8.0f, 3.0f, color, 0.72f);
         break;
     case 'G':
-        ki_td_soft_line(
+        grid_line(
             renderer, view, cx, cy - 5.0f,
             cx + 5.0f, cy, 1.5f, color, 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, cx + 5.0f, cy,
             cx, cy + 5.0f, 1.5f, color, 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, cx, cy + 5.0f,
             cx - 5.0f, cy, 1.5f, color, 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, cx - 5.0f, cy,
             cx, cy - 5.0f, 1.5f, color, 1.0f);
         break;
     case 'U':
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, cx - 1.0f, cy - 5.0f,
             2.0f, 10.0f, color, 1.0f);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, cx - 5.0f, cy - 1.0f,
             10.0f, 2.0f, color, 1.0f);
         break;
     case 'S':
-        ki_td_soft_fill_circle(
+        grid_circle(
             renderer, view, cx, cy, 4.0f, color, 1.0f);
-        ki_td_soft_fill_circle(
+        grid_circle(
             renderer, view, cx, cy, 1.5f,
             UINT32_C(0x071722), 1.0f);
         break;
     default:
-        ki_td_soft_fill_circle(
+        grid_circle(
             renderer, view, cx, cy, 3.0f, color, 1.0f);
         break;
     }
@@ -291,45 +291,45 @@ static void draw_matrix_program_icon(
 {
     switch (role) {
     case CHUM_PROGRAM_ATTACK:
-        ki_td_soft_line(
+        grid_line(
             renderer, view, x - 2.0f, y + 3.0f,
             x + 2.0f, y - 3.0f, 1.5f, color, 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, x, y - 3.0f,
             x + 3.0f, y - 2.0f, 1.0f, color, 1.0f);
         break;
     case CHUM_PROGRAM_DEFENSE:
-        ki_td_soft_line(
+        grid_line(
             renderer, view, x, y - 3.0f,
             x + 3.0f, y, 1.0f, color, 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, x + 3.0f, y,
             x, y + 3.0f, 1.0f, color, 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, x, y + 3.0f,
             x - 3.0f, y, 1.0f, color, 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, x - 3.0f, y,
             x, y - 3.0f, 1.0f, color, 1.0f);
         break;
     case CHUM_PROGRAM_MASKING:
-        ki_td_soft_fill_circle(
+        grid_circle(
             renderer, view, x, y, 3.0f, color, 0.32f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, x - 3.0f, y + 2.0f,
             x + 3.0f, y - 2.0f, 1.0f, color, 1.0f);
         break;
     case CHUM_PROGRAM_SENSING:
-        ki_td_soft_fill_circle(
+        grid_circle(
             renderer, view, x, y, 3.5f, color, 0.28f);
-        ki_td_soft_fill_circle(
+        grid_circle(
             renderer, view, x, y, 1.0f, color, 1.0f);
         break;
     case CHUM_PROGRAM_UTILITY:
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, x - 1.0f, y - 3.0f,
             2.0f, 6.0f, color, 1.0f);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, x - 3.0f, y - 1.0f,
             6.0f, 2.0f, color, 1.0f);
         break;
@@ -358,7 +358,7 @@ static void draw_matrix_node_architecture(
 {
     ki_td_rgba8 architecture;
     int column = matrix_node_art_column(node);
-    ki_td_soft_fill_rect(
+    grid_rect(
         renderer, view, 51.0f, 121.0f,
         50.0f, 5.0f, UINT32_C(0x02070d), 0.82f);
     if (matrix_art_cell(column, 0, &architecture))
@@ -366,20 +366,20 @@ static void draw_matrix_node_architecture(
             renderer, view, 52.0f, 61.0f,
             &architecture, 1.0f);
     else {
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, 60.0f, 72.0f,
             34.0f, 48.0f, UINT32_C(0x102b36), 1.0f);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, 64.0f, 76.0f,
             26.0f, 4.0f, accent, 1.0f);
     }
-    ki_td_soft_fill_rect(
+    grid_rect(
         renderer, view, 55.0f, 124.0f,
         42.0f, 2.0f, accent, 0.72f);
-    ki_td_soft_fill_rect(
+    grid_rect(
         renderer, view, 58.0f, 128.0f,
         3.0f, 3.0f, accent, 0.50f);
-    ki_td_soft_fill_rect(
+    grid_rect(
         renderer, view, 91.0f, 128.0f,
         3.0f, 3.0f, accent, 0.50f);
 }
@@ -436,7 +436,7 @@ static void draw_matrix_ice_actor(
           row != (int)CHUM_MATRIX_VISUAL_IDLE + 1 ?
         0.0f : (float)((game->tick / UINT32_C(6)) % UINT32_C(3)) - 1.0f;
     y = 69.0f + bob;
-    ki_td_soft_fill_ellipse(
+    grid_ellipse(
         renderer, view, x, 133.0f, 22.0f, 5.0f,
         UINT32_C(0x020507), 0.82f);
     switch (ice->family) {
@@ -521,18 +521,19 @@ static void draw_matrix_persona(
         if (direction < 0 || direction >= 4) direction = 0;
         if (progress < 0.0f) progress = 0.0f;
         if (progress > 1.0f) progress = 1.0f;
-        x = start_x[direction] +
-            (107.0f - start_x[direction]) * progress;
-        sprite_y = start_y[direction] +
-            (79.0f - start_y[direction]) * progress;
+        /* The persona travels in whole logical pixels. */
+        x = floorf(start_x[direction] +
+                   (107.0f - start_x[direction]) * progress + 0.5f);
+        sprite_y = floorf(start_y[direction] +
+                          (79.0f - start_y[direction]) * progress + 0.5f);
         art_column = 7;
         if (game->cinematic_reduced_motion == 0) {
-            ki_td_soft_line(
+            grid_line(
                 renderer, view, start_x[direction],
                 start_y[direction] + 44.0f,
                 x, sprite_y + 44.0f, 3.0f,
                 UINT32_C(0x1f6572), 0.52f);
-            ki_td_soft_line(
+            grid_line(
                 renderer, view, start_x[direction],
                 start_y[direction] + 44.0f,
                 x, sprite_y + 44.0f, 1.0f,
@@ -546,14 +547,14 @@ static void draw_matrix_persona(
     }
     center_y = sprite_y + 40.0f;
     shadow_y = sprite_y + 65.0f;
-    ki_td_soft_fill_ellipse(
+    grid_ellipse(
         renderer, view, x, shadow_y, 18.0f, 4.0f,
         UINT32_C(0x020507), 0.88f);
     if (game->matrix_shield > 0) {
-        ki_td_soft_fill_circle(
+        grid_circle(
             renderer, view, x, center_y, 23.0f,
             UINT32_C(0x8d7fe8), 0.10f);
-        ki_td_soft_fill_circle(
+        grid_circle(
             renderer, view, x, center_y, 20.0f,
             UINT32_C(0x071722), 0.30f);
     }
@@ -561,14 +562,14 @@ static void draw_matrix_persona(
         ki_td_soft_rgba_pixel_art(
             renderer, view, x - 24.0f, sprite_y, &actor, 1.0f);
     else {
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, x - 7.0f, sprite_y + 15.0f,
             14.0f, 25.0f, UINT32_C(0x315b69), 1.0f);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, x - 4.0f, sprite_y + 6.0f,
             8.0f, 8.0f, UINT32_C(0x8ed9d4), 1.0f);
     }
-    ki_td_soft_fill_rect(
+    grid_rect(
         renderer, view, x - 2.0f, sprite_y + 20.0f,
         4.0f, 8.0f, program_color, active ? 1.0f : 0.42f);
     if (program) {
@@ -579,14 +580,14 @@ static void draw_matrix_persona(
     if (action) {
         float target_x = game->matrix_ice_hp > 0 ? 174.0f : 128.0f;
         float target_y = game->matrix_ice_hp > 0 ? 91.0f : 56.0f;
-        ki_td_soft_line(
+        grid_line(
             renderer, view, x + 17.0f, sprite_y + 45.0f,
             target_x, target_y, 4.0f,
             UINT32_C(0x041015), 0.92f);
-        ki_td_soft_line(
+        grid_line(
             renderer, view, x + 17.0f, sprite_y + 45.0f,
             target_x, target_y, 1.5f, program_color, 1.0f);
-        ki_td_soft_fill_circle(
+        grid_circle(
             renderer, view, target_x, target_y, 5.0f,
             program_color, 0.34f);
     }
@@ -599,13 +600,13 @@ static void draw_matrix_topology_overlay(
     sr_canvas *canvas = ki_td_soft_canvas(renderer);
     int x;
     int y;
-    ki_td_soft_fill_rect(
+    grid_rect(
         renderer, view, 7.0f, 19.0f, 242.0f, 128.0f,
         UINT32_C(0x03090e), 0.96f);
-    ki_td_soft_fill_rect(
+    grid_rect(
         renderer, view, 7.0f, 19.0f, 242.0f, 2.0f,
         UINT32_C(0xf2c35b), 1.0f);
-    ki_td_soft_fill_rect(
+    grid_rect(
         renderer, view, 7.0f, 145.0f, 242.0f, 2.0f,
         UINT32_C(0xf2c35b), 1.0f);
     text_at(
@@ -637,14 +638,14 @@ static void draw_matrix_topology_overlay(
                 if (next == '#' ||
                     (!current_edge && (!mapped || !next_mapped)))
                     continue;
-                ki_td_soft_line(
+                grid_line(
                     renderer, view,
                     matrix_node_center_x(x),
                     matrix_node_center_y(y),
                     matrix_node_center_x(next_x),
                     matrix_node_center_y(next_y),
                     3.0f, UINT32_C(0x02080d), 0.92f);
-                ki_td_soft_line(
+                grid_line(
                     renderer, view,
                     matrix_node_center_x(x),
                     matrix_node_center_y(y),
@@ -689,10 +690,10 @@ void draw_matrix_rail(
     char label[24];
     int active_row = 0;
     int program_id;
-    ki_td_soft_fill_rect(
+    grid_rect(
         renderer, view, 256.0f, 0.0f, 64.0f, 224.0f,
         UINT32_C(0x071722), 1.0f);
-    ki_td_soft_fill_rect(
+    grid_rect(
         renderer, view, 256.0f, 0.0f, 2.0f, 224.0f,
         UINT32_C(0x4fd9d2), 1.0f);
     text_at(
@@ -752,7 +753,7 @@ void draw_matrix_rail(
             9, 9, program_id == (int)game->matrix_program ?
             1.0f : 0.84f);
         if (program_id == (int)game->matrix_program)
-            ki_td_soft_fill_rect(
+            grid_rect(
                 renderer, view, 258.0f,
                 75.0f + (float)active_row * 11.0f,
                 1.0f, 9.0f, GAME_PROFILE.player, 1.0f);
@@ -810,16 +811,16 @@ static void draw_matrix_pixel_strata(
         float right_x = 248.0f - (float)(index * 12);
         uint32_t face = (index & 1) != 0 ?
             UINT32_C(0x102c39) : UINT32_C(0x0b222f);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, left_x, 47.0f - height,
             8.0f, height, face, 1.0f);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, right_x, 47.0f - height,
             8.0f, height, face, 1.0f);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, left_x + 2.0f, 50.0f - height,
             4.0f, 2.0f, accent, index == phase ? 0.92f : 0.34f);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, right_x + 2.0f, 50.0f - height,
             4.0f, 2.0f, accent,
             (6 - index) == phase ? 0.92f : 0.34f);
@@ -828,11 +829,11 @@ static void draw_matrix_pixel_strata(
         float y = 78.0f + (float)(index * 7);
         float spread = 8.0f + (float)(index * 11);
         float width = index < 4 ? 2.0f : 4.0f;
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, 128.0f - spread, y,
             width, 2.0f, accent,
             ((index + phase) & 3) == 0 ? 0.82f : 0.28f);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, view, 128.0f + spread - width, y,
             width, 2.0f, accent,
             ((index + phase + 2) & 3) == 0 ? 0.82f : 0.28f);
@@ -870,13 +871,13 @@ static void draw_matrix_perspective_stage(
     float scan_y;
     int depth;
 
-    ki_td_soft_fill_rect(
+    grid_rect(
         renderer, world_view, 0.0f, 0.0f,
         256.0f, 224.0f, UINT32_C(0x050b12), 1.0f);
-    ki_td_soft_fill_rect(
+    grid_rect(
         renderer, world_view, 0.0f, 18.0f,
         256.0f, 130.0f, UINT32_C(0x07131e), 1.0f);
-    ki_td_soft_fill_rect(
+    grid_rect(
         renderer, world_view, 0.0f, 18.0f,
         256.0f, 25.0f, UINT32_C(0x0a1b28), 1.0f);
 
@@ -901,7 +902,7 @@ static void draw_matrix_perspective_stage(
         renderer, world_view, game, accent);
 
     for (depth = -3; depth <= 3; ++depth)
-        ki_td_soft_line(
+        grid_line(
             renderer, world_view, 128.0f, 67.0f,
             128.0f + (float)depth * 42.0f, 148.0f,
             depth == 0 ? 1.5f : 1.0f,
@@ -912,41 +913,41 @@ static void draw_matrix_perspective_stage(
             75.0f, 85.0f, 99.0f, 118.0f, 143.0f
         };
         float spread = (line_y[depth] - 67.0f) * 1.58f;
-        ki_td_soft_line(
+        grid_line(
             renderer, world_view,
             128.0f - spread, line_y[depth],
             128.0f + spread, line_y[depth],
             1.0f, UINT32_C(0x397f96), 0.42f);
     }
-    ki_td_soft_line(
+    grid_line(
         renderer, world_view, 94.0f, 47.0f,
         0.0f, 18.0f, 1.0f, accent, 0.28f);
-    ki_td_soft_line(
+    grid_line(
         renderer, world_view, 162.0f, 47.0f,
         256.0f, 18.0f, 1.0f, accent, 0.28f);
-    ki_td_soft_line(
+    grid_line(
         renderer, world_view, 94.0f, 73.0f,
         0.0f, 143.0f, 1.0f, accent, 0.42f);
-    ki_td_soft_line(
+    grid_line(
         renderer, world_view, 162.0f, 73.0f,
         256.0f, 143.0f, 1.0f, accent, 0.42f);
 
     if (up_node != '#') {
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, world_view, 102.0f, 32.0f,
             52.0f, 43.0f, UINT32_C(0x030a10), 1.0f);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, world_view, 106.0f, 36.0f,
             44.0f, 35.0f,
             up_mapped ? UINT32_C(0x123448) :
                         UINT32_C(0x101d27), 1.0f);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, world_view, 102.0f, 32.0f,
             52.0f, 2.0f, matrix_node_accent(up_node), 1.0f);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, world_view, 102.0f, 32.0f,
             2.0f, 43.0f, matrix_node_accent(up_node), 0.86f);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, world_view, 152.0f, 32.0f,
             2.0f, 43.0f, matrix_node_accent(up_node), 0.86f);
         draw_matrix_portal_glyph(
@@ -956,10 +957,10 @@ static void draw_matrix_perspective_stage(
             canvas, ui_view, 119.0f, 76.0f,
             "^ U", GAME_PROFILE.text, 1);
     } else {
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, world_view, 105.0f, 37.0f,
             46.0f, 35.0f, UINT32_C(0x12232d), 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, world_view, 105.0f, 37.0f,
             151.0f, 72.0f, 2.0f,
             UINT32_C(0x243e4d), 0.72f);
@@ -975,11 +976,11 @@ static void draw_matrix_perspective_stage(
             48.0f, 111.0f, 12.0f, 127.0f,
             left_mapped ? UINT32_C(0x123448) :
                           UINT32_C(0x101d27), 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, world_view, 7.0f, 58.0f,
             54.0f, 69.0f, 2.0f,
             matrix_node_accent(left_node), 0.86f);
-        ki_td_soft_line(
+        grid_line(
             renderer, world_view, 54.0f, 69.0f,
             54.0f, 116.0f, 2.0f,
             matrix_node_accent(left_node), 0.86f);
@@ -990,11 +991,11 @@ static void draw_matrix_perspective_stage(
             canvas, ui_view, 7.0f, 129.0f,
             "< L", GAME_PROFILE.text, 1);
     } else {
-        ki_td_soft_line(
+        grid_line(
             renderer, world_view, 12.0f, 60.0f,
             49.0f, 75.0f, 2.0f,
             UINT32_C(0x25404f), 0.48f);
-        ki_td_soft_line(
+        grid_line(
             renderer, world_view, 49.0f, 75.0f,
             49.0f, 117.0f, 2.0f,
             UINT32_C(0x25404f), 0.48f);
@@ -1010,11 +1011,11 @@ static void draw_matrix_perspective_stage(
             244.0f, 127.0f, 208.0f, 111.0f,
             right_mapped ? UINT32_C(0x123448) :
                            UINT32_C(0x101d27), 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, world_view, 202.0f, 69.0f,
             249.0f, 58.0f, 2.0f,
             matrix_node_accent(right_node), 0.86f);
-        ki_td_soft_line(
+        grid_line(
             renderer, world_view, 202.0f, 69.0f,
             202.0f, 116.0f, 2.0f,
             matrix_node_accent(right_node), 0.86f);
@@ -1025,11 +1026,11 @@ static void draw_matrix_perspective_stage(
             canvas, ui_view, 226.0f, 129.0f,
             "R >", GAME_PROFILE.text, 1);
     } else {
-        ki_td_soft_line(
+        grid_line(
             renderer, world_view, 207.0f, 75.0f,
             244.0f, 60.0f, 2.0f,
             UINT32_C(0x25404f), 0.48f);
-        ki_td_soft_line(
+        grid_line(
             renderer, world_view, 207.0f, 75.0f,
             207.0f, 117.0f, 2.0f,
             UINT32_C(0x25404f), 0.48f);
@@ -1046,7 +1047,7 @@ static void draw_matrix_perspective_stage(
             66.0f, 144.0f,
             down_mapped ? UINT32_C(0x123448) :
                           UINT32_C(0x101d27), 1.0f);
-        ki_td_soft_line(
+        grid_line(
             renderer, world_view, 69.0f, 132.0f,
             187.0f, 132.0f, 2.0f,
             matrix_node_accent(down_node), 0.88f);
@@ -1063,15 +1064,15 @@ static void draw_matrix_perspective_stage(
     draw_matrix_ice_actor(renderer, world_view, game, ice);
 
     if (game->matrix_blocked != 0 && game->matrix_ice_hp > 0) {
-        ki_td_soft_line(
+        grid_line(
             renderer, world_view, 98.0f, 40.0f,
             158.0f, 68.0f, 2.0f,
             UINT32_C(0xff6075), 0.76f);
-        ki_td_soft_line(
+        grid_line(
             renderer, world_view, 158.0f, 40.0f,
             98.0f, 68.0f, 2.0f,
             UINT32_C(0xff6075), 0.76f);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, world_view, 96.0f, 61.0f,
             64.0f, 3.0f, UINT32_C(0xff6075), 0.56f);
     }
@@ -1081,12 +1082,12 @@ static void draw_matrix_perspective_stage(
             88.0f :
             27.0f + (float)((game->tick / UINT32_C(2)) %
                             UINT32_C(108));
-        ki_td_soft_line(
+        grid_line(
             renderer, world_view, 0.0f, scan_y,
             256.0f, scan_y, 1.0f, trace_color,
             game->matrix_trace_stage >= CHUM_TRACE_ESCALATED ?
             0.42f : 0.22f);
-        ki_td_soft_fill_rect(
+        grid_rect(
             renderer, world_view, 0.0f, 18.0f,
             2.0f + 2.52f * (float)game->trace, 2.0f,
             trace_color, 0.86f);
@@ -1095,7 +1096,7 @@ static void draw_matrix_perspective_stage(
     draw_matrix_persona(
         renderer, world_view, game, program);
 
-    ki_td_soft_fill_rect(
+    grid_rect(
         renderer, world_view, 0.0f, 0.0f,
         256.0f, 18.0f, UINT32_C(0x071722), 0.96f);
     (void)snprintf(
@@ -1171,10 +1172,10 @@ void draw_matrix(ki_td_soft_renderer *renderer,
     if (game->matrix_map_visible != 0)
         draw_matrix_topology_overlay(
             renderer, world_view, game);
-    ki_td_soft_fill_rect(
+    grid_rect(
         renderer, world_view, 0.0f, 148.0f,
         256.0f, 76.0f, UINT32_C(0x071018), 0.97f);
-    ki_td_soft_fill_rect(
+    grid_rect(
         renderer, world_view, 0.0f, 148.0f,
         256.0f, 2.0f, UINT32_C(0x4fd9d2), 1.0f);
     (void)snprintf(

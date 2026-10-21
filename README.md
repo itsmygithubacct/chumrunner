@@ -408,10 +408,11 @@ gameplay footage can be regenerated from a revision.
 `make test-effect-inventory` lists all thirteen combat and Matrix effect
 families and renders each with and without its effect, in normal and
 reduced motion. It locks how many logical pixels each effect draws and
-how many of them fall off the logical pixel grid.
-`docs/effect-inventory.md` records the result: every effect is drawn in
-the world, none is yet direct-pixel art, and three attack effects draw
-nothing in reduced motion.
+fails if any of them falls off the logical pixel grid, if an effect
+vanishes in reduced motion, or if the grid primitives seam at a
+fractional scale. `docs/effect-inventory.md` records the result: all
+thirteen effects draw in the world on the logical grid, and each keeps a
+still cue in reduced motion.
 
 `make test-principal-continuity` lists all twenty principals and every
 medium that shows each one: cinematic art and captions, interlude pages,

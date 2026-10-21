@@ -17,10 +17,11 @@
       "function": "draw_tactical",
       "trigger": "standard_attack_ticks",
       "measure": {
-        "world": 351,
+        "world": 214,
         "hud": 0,
-        "split": 259,
-        "colors": 13,
+        "split": 0,
+        "colors": 6,
+        "text": 0,
         "box": [
           118,
           105,
@@ -29,9 +30,10 @@
         ]
       },
       "reduced": {
-        "world": 0,
+        "world": 119,
         "hud": 0,
-        "split": 0
+        "split": 0,
+        "text": 0
       }
     },
     {
@@ -39,10 +41,11 @@
       "function": "draw_tactical",
       "trigger": "game_standard_attack_melee_target",
       "measure": {
-        "world": 214,
+        "world": 186,
         "hud": 0,
-        "split": 81,
-        "colors": 24,
+        "split": 0,
+        "colors": 7,
+        "text": 0,
         "box": [
           120,
           105,
@@ -51,9 +54,10 @@
         ]
       },
       "reduced": {
-        "world": 0,
+        "world": 21,
         "hud": 0,
-        "split": 0
+        "split": 0,
+        "text": 0
       }
     },
     {
@@ -61,10 +65,11 @@
       "function": "draw_enemy_attack",
       "trigger": "enemy_attack_ticks",
       "measure": {
-        "world": 664,
+        "world": 523,
         "hud": 0,
-        "split": 564,
-        "colors": 57,
+        "split": 0,
+        "colors": 13,
+        "text": 0,
         "box": [
           121,
           105,
@@ -73,9 +78,10 @@
         ]
       },
       "reduced": {
-        "world": 0,
+        "world": 449,
         "hud": 0,
-        "split": 0
+        "split": 0,
+        "text": 0
       }
     },
     {
@@ -83,21 +89,23 @@
       "function": "draw_special_feedback",
       "trigger": "CHUM_SPECIAL_FEEDBACK_SPELL",
       "measure": {
-        "world": 2122,
+        "world": 624,
         "hud": 0,
-        "split": 590,
-        "colors": 101,
+        "split": 0,
+        "colors": 19,
+        "text": 1386,
         "box": [
           115,
-          78,
-          253,
+          99,
+          224,
           124
         ]
       },
       "reduced": {
-        "world": 1542,
+        "world": 124,
         "hud": 0,
-        "split": 314
+        "split": 0,
+        "text": 1386
       }
     },
     {
@@ -105,21 +113,23 @@
       "function": "draw_special_feedback",
       "trigger": "CHUM_SPECIAL_FEEDBACK_CYBERWARE",
       "measure": {
-        "world": 1934,
+        "world": 384,
         "hud": 0,
-        "split": 414,
-        "colors": 37,
+        "split": 0,
+        "colors": 10,
+        "text": 1518,
         "box": [
-          116,
-          78,
-          253,
+          117,
+          101,
+          138,
           122
         ]
       },
       "reduced": {
-        "world": 1662,
+        "world": 144,
         "hud": 0,
-        "split": 336
+        "split": 0,
+        "text": 1518
       }
     },
     {
@@ -127,21 +137,23 @@
       "function": "draw_special_feedback",
       "trigger": "CHUM_SPECIAL_FEEDBACK_COOLDOWN",
       "measure": {
-        "world": 1350,
+        "world": 220,
         "hud": 0,
-        "split": 523,
-        "colors": 74,
+        "split": 0,
+        "colors": 13,
+        "text": 1122,
         "box": [
-          56,
-          82,
-          157,
+          99,
+          108,
+          114,
           123
         ]
       },
       "reduced": {
-        "world": 1318,
+        "world": 196,
         "hud": 0,
-        "split": 473
+        "split": 0,
+        "text": 1122
       }
     },
     {
@@ -149,21 +161,23 @@
       "function": "draw_special_feedback",
       "trigger": "CHUM_SPECIAL_FEEDBACK_IMPACT",
       "measure": {
-        "world": 1508,
+        "world": 290,
         "hud": 0,
-        "split": 343,
-        "colors": 44,
+        "split": 0,
+        "colors": 7,
+        "text": 1188,
         "box": [
           123,
-          78,
-          253,
+          104,
+          232,
           120
         ]
       },
       "reduced": {
-        "world": 1416,
+        "world": 194,
         "hud": 0,
-        "split": 319
+        "split": 0,
+        "text": 1188
       }
     },
     {
@@ -171,21 +185,23 @@
       "function": "draw_special_feedback",
       "trigger": "CHUM_SPECIAL_FEEDBACK_RELOAD",
       "measure": {
-        "world": 1330,
+        "world": 148,
         "hud": 0,
-        "split": 347,
-        "colors": 44,
+        "split": 0,
+        "colors": 8,
+        "text": 1188,
         "box": [
-          74,
-          78,
-          181,
+          120,
+          95,
+          135,
           107
         ]
       },
       "reduced": {
-        "world": 1330,
+        "world": 148,
         "hud": 0,
-        "split": 335
+        "split": 0,
+        "text": 1188
       }
     },
     {
@@ -193,21 +209,23 @@
       "function": "draw_special_feedback",
       "trigger": "CHUM_SPECIAL_FEEDBACK_SUPPORT",
       "measure": {
-        "world": 1842,
+        "world": 460,
         "hud": 0,
-        "split": 523,
-        "colors": 88,
+        "split": 0,
+        "colors": 16,
+        "text": 1320,
         "box": [
-          134,
+          215,
           41,
-          253,
+          232,
           120
         ]
       },
       "reduced": {
-        "world": 1716,
+        "world": 364,
         "hud": 0,
-        "split": 405
+        "split": 0,
+        "text": 1320
       }
     },
     {
@@ -215,21 +233,23 @@
       "function": "draw_special_feedback",
       "trigger": "CHUM_SPECIAL_FEEDBACK_MATRIX_TRAVEL",
       "measure": {
-        "world": 2353,
+        "world": 1444,
         "hud": 0,
-        "split": 767,
-        "colors": 299,
+        "split": 0,
+        "colors": 36,
+        "text": 924,
         "box": [
-          29,
+          31,
           80,
-          148,
+          128,
           147
         ]
       },
       "reduced": {
-        "world": 934,
+        "world": 8,
         "hud": 0,
-        "split": 367
+        "split": 0,
+        "text": 924
       }
     },
     {
@@ -237,21 +257,23 @@
       "function": "draw_special_feedback",
       "trigger": "CHUM_SPECIAL_FEEDBACK_MATRIX_ICE",
       "measure": {
-        "world": 864,
+        "world": 8,
         "hud": 0,
-        "split": 321,
-        "colors": 23,
+        "split": 0,
+        "colors": 2,
+        "text": 858,
         "box": [
-          68,
-          63,
           173,
-          92
+          63,
+          174,
+          68
         ]
       },
       "reduced": {
-        "world": 864,
+        "world": 8,
         "hud": 0,
-        "split": 321
+        "split": 0,
+        "text": 858
       }
     },
     {
@@ -259,21 +281,23 @@
       "function": "encounter_crew_state",
       "trigger": "PHYSICAL_ACTOR_DOWN",
       "measure": {
-        "world": 238,
+        "world": 214,
         "hud": 42,
-        "split": 12,
-        "colors": 10,
+        "split": 0,
+        "colors": 3,
+        "text": 0,
         "box": [
           59,
           165,
-          74,
+          73,
           186
         ]
       },
       "reduced": {
-        "world": 238,
+        "world": 214,
         "hud": 42,
-        "split": 12
+        "split": 0,
+        "text": 0
       }
     },
     {
@@ -281,33 +305,33 @@
       "function": "encounter_enemy_state",
       "trigger": "PHYSICAL_ACTOR_DOWN",
       "measure": {
-        "world": 288,
+        "world": 272,
         "hud": 0,
-        "split": 48,
-        "colors": 22,
+        "split": 0,
+        "colors": 4,
+        "text": 0,
         "box": [
-          214,
+          215,
           91,
-          233,
+          232,
           126
         ]
       },
       "reduced": {
-        "world": 288,
+        "world": 272,
         "hud": 0,
-        "split": 48
+        "split": 0,
+        "text": 0
       }
     }
   ],
   "acceptance": {
     "families": 13,
     "visible_in_world": 13,
-    "on_logical_grid": 0,
-    "reduced_motion_cues": 10,
-    "reduced_motion_blank": [
-      "ranged-attack",
-      "melee-attack",
-      "enemy-attack"
-    ]
+    "on_logical_grid": 13,
+    "reduced_motion_cues": 13,
+    "reduced_motion_blank": [],
+    "ui_tagged": 8,
+    "fractional_seams": 0
   }
 }

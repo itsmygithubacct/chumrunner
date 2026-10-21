@@ -214,12 +214,234 @@ bool draw_foot_anchored(ki_td_soft_renderer *renderer,
     float anchor_x;
     float anchor_y;
     if (!sprite_anchor(image, &anchor_x, &anchor_y)) return false;
+    /* Whole logical pixels keep the authored sprite on the art grid. */
     ki_td_soft_rgba_resized(
         renderer, view,
-        foot_x - anchor_x * (float)width / (float)image->width,
-        foot_y - anchor_y * (float)height / (float)image->height,
+        floorf(foot_x - anchor_x * (float)width /
+               (float)image->width + 0.5f),
+        floorf(foot_y - anchor_y * (float)height /
+               (float)image->height + 0.5f),
         image, width, height, alpha);
     return true;
+}
+
+/*
+ * Grid drawing for effects and actor marks. Each call covers whole
+ * logical pixels and blends each screen pixel once, so the result stays
+ * on the same logical grid as the atlas art beneath it at any scale.
+ */
+static bool grid_value(float value)
+{
+    return isfinite(value) && value > -4096.0f && value < 4096.0f;
+}
+
+static int grid_round(float value)
+{
+    return (int)floorf(value + 0.5f);
+}
+
+/* Both edges map through the view, so neighbouring logical pixels share
+ * a screen edge and tile without seams at fractional scales. */
+static void grid_fill(ki_td_soft_renderer *renderer, const ki_td_view *view,
+                      int left, int top, int right, int bottom,
+                      uint32_t rgb, float alpha)
+{
+    int screen_left = ki_td_screen_x(view, (float)left);
+    int screen_top = ki_td_screen_y(view, (float)top);
+    int screen_right = ki_td_screen_x(view, (float)right);
+    int screen_bottom = ki_td_screen_y(view, (float)bottom);
+    if (screen_right <= screen_left || screen_bottom <= screen_top) return;
+    ki_td_soft_fill_rect_px(
+        renderer, (float)screen_left, (float)screen_top,
+        (float)(screen_right - screen_left),
+        (float)(screen_bottom - screen_top), rgb, alpha);
+}
+
+void grid_rect(ki_td_soft_renderer *renderer, const ki_td_view *view,
+               float x, float y, float width, float height,
+               uint32_t rgb, float alpha)
+{
+    int left;
+    int top;
+    int right;
+    int bottom;
+    if (!grid_value(x) || !grid_value(y) || !grid_value(width) ||
+        !grid_value(height) || width <= 0.0f || height <= 0.0f)
+        return;
+    left = grid_round(x);
+    top = grid_round(y);
+    right = grid_round(x + width);
+    bottom = grid_round(y + height);
+    if (right <= left) right = left + 1;
+    if (bottom <= top) bottom = top + 1;
+    grid_fill(renderer, view, left, top, right, bottom, rgb, alpha);
+}
+
+void grid_line(ki_td_soft_renderer *renderer, const ki_td_view *view,
+               float x0, float y0, float x1, float y1, float width,
+               uint32_t rgb, float alpha)
+{
+    int x;
+    int y;
+    int end_x;
+    int end_y;
+    int step_x;
+    int step_y;
+    int delta_x;
+    int delta_y;
+    int error;
+    int brush = (int)(width + 0.25f);
+    bool x_major;
+    if (!grid_value(x0) || !grid_value(y0) ||
+        !grid_value(x1) || !grid_value(y1) || !grid_value(width))
+        return;
+    if (brush < 1) brush = 1;
+    x = (int)floorf(x0);
+    y = (int)floorf(y0);
+    end_x = (int)floorf(x1);
+    end_y = (int)floorf(y1);
+    delta_x = abs(end_x - x);
+    delta_y = -abs(end_y - y);
+    step_x = x < end_x ? 1 : -1;
+    step_y = y < end_y ? 1 : -1;
+    error = delta_x + delta_y;
+    x_major = delta_x >= -delta_y;
+    for (;;) {
+        int twice = 2 * error;
+        if (x_major)
+            grid_fill(renderer, view, x, y - (brush - 1) / 2,
+                      x + 1, y - (brush - 1) / 2 + brush, rgb, alpha);
+        else
+            grid_fill(renderer, view, x - (brush - 1) / 2, y,
+                      x - (brush - 1) / 2 + brush, y + 1, rgb, alpha);
+        if (x == end_x && y == end_y) break;
+        if (twice >= delta_y) {
+            error += delta_y;
+            x += step_x;
+        }
+        if (twice <= delta_x) {
+            error += delta_x;
+            y += step_y;
+        }
+    }
+}
+
+void grid_ellipse(ki_td_soft_renderer *renderer, const ki_td_view *view,
+                  float x, float y, float radius_x, float radius_y,
+                  uint32_t rgb, float alpha)
+{
+    int row;
+    int bottom;
+    if (!grid_value(x) || !grid_value(y) || !grid_value(radius_x) ||
+        !grid_value(radius_y) || radius_x <= 0.0f || radius_y <= 0.0f)
+        return;
+    bottom = (int)ceilf(y + radius_y);
+    for (row = (int)floorf(y - radius_y); row <= bottom; ++row) {
+        float offset = ((float)row + 0.5f - y) / radius_y;
+        float span;
+        int left;
+        int right;
+        if (offset * offset > 1.0f) continue;
+        span = radius_x * sqrtf(1.0f - offset * offset);
+        left = (int)ceilf(x - span - 0.5f);
+        right = (int)floorf(x + span - 0.5f);
+        if (right < left) continue;
+        grid_fill(renderer, view, left, row, right + 1, row + 1, rgb, alpha);
+    }
+}
+
+void grid_circle(ki_td_soft_renderer *renderer, const ki_td_view *view,
+                 float x, float y, float radius, uint32_t rgb, float alpha)
+{
+    grid_ellipse(renderer, view, x, y, radius, radius, rgb, alpha);
+}
+
+typedef struct grid_icon_art {
+    char glyph;
+    const char *rows[5];
+} grid_icon_art;
+
+/* Five-pixel marks for the effect families, authored on the grid. */
+static const grid_icon_art GRID_ICONS[] = {
+    {'*', {"..#..", "#.#.#", ".###.", "#.#.#", "..#.."}},
+    {'#', {".#.#.", "#####", ".#.#.", "#####", ".#.#."}},
+    {'@', {".###.", "#.#.#", "#.###", "#...#", ".###."}},
+    {'!', {"..#..", "..#..", "..#..", ".....", "..#.."}},
+    {'=', {".....", "#####", ".....", "#####", "....."}},
+    {'>', {".#...", "..#..", "...#.", "..#..", ".#..."}},
+    {'+', {"..#..", "..#..", "#####", "..#..", "..#.."}},
+};
+
+void grid_icon(ki_td_soft_renderer *renderer, const ki_td_view *view,
+               float x, float y, char glyph, uint32_t rgb)
+{
+    const grid_icon_art *art = NULL;
+    size_t index;
+    int left;
+    int top;
+    int pass;
+    if (!grid_value(x) || !grid_value(y)) return;
+    for (index = 0u; index < sizeof GRID_ICONS / sizeof GRID_ICONS[0];
+         ++index)
+        if (GRID_ICONS[index].glyph == glyph) art = &GRID_ICONS[index];
+    if (!art) return;
+    left = (int)floorf(x) - 2;
+    top = (int)floorf(y) - 2;
+    /* A one-pixel drop shadow, then the mark, as the UI text draws. */
+    for (pass = 0; pass < 2; ++pass) {
+        int row;
+        for (row = 0; row < 5; ++row) {
+            int column;
+            for (column = 0; column < 5; ++column) {
+                if (art->rows[row][column] != '#') continue;
+                int shift = pass == 0 ? 1 : 0;
+                grid_fill(renderer, view, left + column + shift,
+                          top + row + shift, left + column + shift + 1,
+                          top + row + shift + 1,
+                          pass == 0 ? UINT32_C(0x000000) : rgb,
+                          pass == 0 ? 0.75f : 1.0f);
+            }
+        }
+    }
+}
+
+int game_render_grid_seams(void)
+{
+    /* At 1.25x a logical pixel is one or two screen pixels wide, so any
+     * seam or overlap between neighbouring fills shows as a pixel blended
+     * zero or two times at half alpha. */
+    const ki_td_view view = {GAME_LOGICAL_WIDTH, GAME_LOGICAL_HEIGHT,
+                             1.25f, 0, 0, 0, 0};
+    const uint32_t mark = UINT32_C(0xffffff);
+    ki_td_soft_renderer renderer = {0};
+    const uint8_t *rgba;
+    int width = ki_td_screen_x(&view, (float)GAME_LOGICAL_WIDTH);
+    int height = ki_td_screen_y(&view, (float)GAME_LOGICAL_HEIGHT);
+    int drawn = 0;
+    int seams = 0;
+    size_t pixel;
+    if (!ki_td_soft_renderer_init(&renderer, width, height)) return -1;
+    ki_td_soft_clear(&renderer, UINT32_C(0x000000));
+    grid_line(&renderer, &view, 8.0f, 8.0f, 150.0f, 61.0f, 1.0f, mark, 0.5f);
+    grid_line(&renderer, &view, 8.0f, 72.0f, 61.0f, 200.0f, 2.0f, mark,
+              0.5f);
+    grid_rect(&renderer, &view, 170.3f, 10.6f, 40.4f, 20.2f, mark, 0.5f);
+    grid_circle(&renderer, &view, 200.0f, 120.0f, 13.5f, mark, 0.5f);
+    grid_ellipse(&renderer, &view, 270.0f, 60.0f, 30.0f, 9.5f, mark, 0.5f);
+    matrix_fill_quad(&renderer, &view, 180.0f, 170.0f, 300.0f, 160.0f,
+                     310.0f, 230.0f, 170.0f, 225.0f, mark, 0.5f);
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    if (!rgba) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return -1;
+    }
+    for (pixel = 0u; pixel < (size_t)width * (size_t)height; ++pixel) {
+        uint8_t red = rgba[pixel * 4u];
+        if (red == 127u) drawn++;
+        else if (red != 0u) seams++;
+    }
+    ki_td_soft_renderer_destroy(&renderer);
+    return drawn > 0 ? seams : -1;
 }
 
 float world_cell_center(int cell)
@@ -294,21 +516,53 @@ void matrix_fill_quad(
     float x2, float y2, float x3, float y3,
     uint32_t color, float alpha)
 {
-    sr_canvas *canvas;
-    float xs[4];
-    float ys[4];
+    const float xs[4] = {x0, x1, x2, x3};
+    const float ys[4] = {y0, y1, y2, y3};
+    float top = ys[0];
+    float bottom = ys[0];
+    int corner;
+    int row;
     if (!renderer || !view) return;
-    canvas = ki_td_soft_canvas(renderer);
-    if (!canvas) return;
-    xs[0] = (float)ki_td_screen_x(view, x0);
-    xs[1] = (float)ki_td_screen_x(view, x1);
-    xs[2] = (float)ki_td_screen_x(view, x2);
-    xs[3] = (float)ki_td_screen_x(view, x3);
-    ys[0] = (float)ki_td_screen_y(view, y0);
-    ys[1] = (float)ki_td_screen_y(view, y1);
-    ys[2] = (float)ki_td_screen_y(view, y2);
-    ys[3] = (float)ki_td_screen_y(view, y3);
-    sr_fill_convex(canvas, xs, ys, 4u, color, alpha);
+    for (corner = 0; corner < 4; ++corner) {
+        if (!grid_value(xs[corner]) || !grid_value(ys[corner])) return;
+        if (ys[corner] < top) top = ys[corner];
+        if (ys[corner] > bottom) bottom = ys[corner];
+    }
+    /* Scan the convex quad one logical row at a time, filling the whole
+     * pixels whose centres fall inside it. */
+    for (row = (int)floorf(top); row <= (int)ceilf(bottom); ++row) {
+        float center = (float)row + 0.5f;
+        float left = 0.0f;
+        float right = 0.0f;
+        bool crossed = false;
+        int first;
+        int last;
+        for (corner = 0; corner < 4; ++corner) {
+            int next = (corner + 1) % 4;
+            float ya = ys[corner];
+            float yb = ys[next];
+            float x;
+            if ((center < ya && center < yb) ||
+                (center > ya && center > yb) || ya == yb)
+                continue;
+            x = xs[corner] +
+                (xs[next] - xs[corner]) * (center - ya) / (yb - ya);
+            if (!crossed) {
+                left = x;
+                right = x;
+                crossed = true;
+            } else {
+                if (x < left) left = x;
+                if (x > right) right = x;
+            }
+        }
+        if (!crossed) continue;
+        first = (int)ceilf(left - 0.5f);
+        last = (int)floorf(right - 0.5f);
+        if (last < first) continue;
+        grid_fill(renderer, view, first, row, last + 1, row + 1, color,
+                  alpha);
+    }
 }
 
 void standard_attack_recoil_offset(const game_state *game, int actor,

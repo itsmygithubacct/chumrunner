@@ -1,7 +1,9 @@
 /*
  * Effect-family inventory: every combat and Matrix effect is rendered
  * with and without its effect state, in normal and reduced motion, and
- * the pixels it owns are measured on the logical 320x240 grid.
+ * the pixels it owns are measured on the logical 320x240 grid. The art
+ * is measured with the UI-font result tags hidden; the tags are counted
+ * on their own.
  */
 
 #include "main_internal.h"
@@ -25,6 +27,7 @@ typedef struct effect_measure {
     int hud_cells;
     int split_cells;
     int colors;
+    int text_cells;
     int left;
     int top;
     int right;
@@ -332,7 +335,7 @@ static bool effect_measure_frames(
     int ly;
     size_t slot;
 
-    *measure = (effect_measure){0, 0, 0, 0, GAME_LOGICAL_WIDTH,
+    *measure = (effect_measure){0, 0, 0, 0, 0, GAME_LOGICAL_WIDTH,
                                 GAME_LOGICAL_HEIGHT, -1, -1};
     for (slot = 0; slot < EFFECT_COLOR_SLOTS; ++slot)
         colors[slot] = EFFECT_COLOR_EMPTY;
@@ -388,11 +391,44 @@ static bool effect_measure_frames(
     return true;
 }
 
+/* Logical pixels whose screen block differs at all between two frames. */
+static int effect_changed_cells(
+    const uint8_t *first, const uint8_t *second, const ki_td_view *view)
+{
+    int scale = (int)ki_td_screen_scale(view, 1.0f);
+    int origin_x = ki_td_screen_x(view, 0.0f);
+    int origin_y = ki_td_screen_y(view, 0.0f);
+    int cells = 0;
+    int lx;
+    int ly;
+    for (ly = 0; ly < GAME_LOGICAL_HEIGHT; ++ly) {
+        for (lx = 0; lx < GAME_LOGICAL_WIDTH; ++lx) {
+            bool changed = false;
+            int dy;
+            for (dy = 0; dy < scale && !changed; ++dy) {
+                size_t offset =
+                    ((size_t)(origin_y + ly * scale + dy) *
+                         EFFECT_CANVAS_WIDTH +
+                     (size_t)(origin_x + lx * scale)) * 4u;
+                changed = memcmp(first + offset, second + offset,
+                                 (size_t)scale * 4u) != 0;
+            }
+            if (changed) cells++;
+        }
+    }
+    return cells;
+}
+
 static bool effect_render(ki_td_soft_renderer *renderer,
-                          const game_state *game, uint8_t *copy)
+                          const game_state *game, bool tags,
+                          uint8_t *copy)
 {
     const uint8_t *rgba;
-    if (!game_render(renderer, game)) return false;
+    bool drawn;
+    game_render_hide_effect_tags(!tags);
+    drawn = game_render(renderer, game);
+    game_render_hide_effect_tags(false);
+    if (!drawn) return false;
     rgba = ki_td_soft_pack_rgba(renderer);
     if (!rgba) return false;
     (void)memcpy(copy, rgba, renderer->rgba_size);
@@ -420,9 +456,11 @@ int effect_inventory_test(void)
     game_state baseline;
     uint8_t *effect_rgba = NULL;
     uint8_t *baseline_rgba = NULL;
+    uint8_t *tagged_rgba = NULL;
     size_t family;
     int on_grid = 0;
     int reduced_cues = 0;
+    int seams;
     int status = EXIT_FAILURE;
 
     if (!effect_view(&view) ||
@@ -433,7 +471,8 @@ int effect_inventory_test(void)
     }
     effect_rgba = malloc(renderer.rgba_size);
     baseline_rgba = malloc(renderer.rgba_size);
-    if (!effect_rgba || !baseline_rgba) {
+    tagged_rgba = malloc(renderer.rgba_size);
+    if (!effect_rgba || !baseline_rgba || !tagged_rgba) {
         (void)fprintf(stderr, "FAIL effect inventory buffers\n");
         goto done;
     }
@@ -452,39 +491,54 @@ int effect_inventory_test(void)
             }
             effect.cinematic_reduced_motion = motion;
             baseline.cinematic_reduced_motion = motion;
-            if (!effect_render(&renderer, &effect, effect_rgba) ||
-                !effect_render(&renderer, &baseline, baseline_rgba) ||
+            if (!effect_render(&renderer, &effect, false, effect_rgba) ||
+                !effect_render(&renderer, &baseline, false,
+                               baseline_rgba) ||
+                !effect_render(&renderer, &effect, true, tagged_rgba) ||
                 !effect_measure_frames(effect_rgba, baseline_rgba,
                                        &view, measure)) {
                 (void)fprintf(stderr, "FAIL effect measurement %s\n",
                               EFFECT_FAMILIES[family].id);
                 goto done;
             }
+            measure->text_cells =
+                effect_changed_cells(tagged_rgba, effect_rgba, &view);
         }
         if (normal.world_cells == 0) {
             (void)fprintf(stderr, "FAIL effect %s is not drawn in the "
                           "world\n", EFFECT_FAMILIES[family].id);
             goto done;
         }
-        if (normal.split_cells == 0) on_grid++;
+        if (normal.split_cells == 0 && reduced.split_cells == 0)
+            on_grid++;
         if (reduced.world_cells + reduced.hud_cells > 0) reduced_cues++;
         (void)printf(
-            "effect %s world=%d hud=%d split=%d colors=%d "
+            "effect %s world=%d hud=%d split=%d colors=%d text=%d "
             "box=%d,%d,%d,%d reduced-world=%d reduced-hud=%d "
-            "reduced-split=%d\n",
+            "reduced-split=%d reduced-text=%d\n",
             EFFECT_FAMILIES[family].id, normal.world_cells,
             normal.hud_cells, normal.split_cells, normal.colors,
+            normal.text_cells,
             normal.left, normal.top, normal.right, normal.bottom,
-            reduced.world_cells, reduced.hud_cells, reduced.split_cells);
+            reduced.world_cells, reduced.hud_cells, reduced.split_cells,
+            reduced.text_cells);
+    }
+    seams = game_render_grid_seams();
+    if (seams != 0) {
+        (void)fprintf(stderr, "FAIL effect grid seams=%d at 1.25x\n",
+                      seams);
+        goto done;
     }
     (void)printf(
-        "PASS effect-inventory families=%zu on-grid=%d reduced-cues=%d\n",
+        "PASS effect-inventory families=%zu on-grid=%d reduced-cues=%d "
+        "fractional-seams=%d\n",
         sizeof EFFECT_FAMILIES / sizeof EFFECT_FAMILIES[0], on_grid,
-        reduced_cues);
+        reduced_cues, seams);
     status = EXIT_SUCCESS;
 done:
     free(effect_rgba);
     free(baseline_rgba);
+    free(tagged_rgba);
     ki_td_soft_renderer_destroy(&renderer);
     return status;
 }

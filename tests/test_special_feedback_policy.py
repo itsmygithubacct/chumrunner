@@ -131,8 +131,8 @@ class SpecialFeedbackPolicyTests(unittest.TestCase):
 
     def test_rejects_missing_static_semantic_marker(self) -> None:
         source = self.sources["render_source"].replace(
-            '                    "*",',
-            '                    "?",',
+            "                      '*', GAME_PROFILE.text);",
+            "                      '?', GAME_PROFILE.text);",
             1,
         )
         with self.assertRaisesRegex(

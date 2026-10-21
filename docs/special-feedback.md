@@ -48,6 +48,9 @@ playfield edge. It no longer occupies a fixed panel over unrelated action.
 Reduced-motion mode removes animated pulses and spell beams. Reduced-flash mode
 removes screen shake. Both modes retain the static marker, numeric
 banner, explicit outcome word, message text, and semantic audio route.
+The world markers are five-pixel icons drawn on the logical pixel grid,
+with the same one-pixel shadow as the banner text, which keeps the
+matching glyph.
 
 The deterministic capture set covers applied, resisted, and reduced-effects
 spells; cyberware activation; blocked cooldown; impact reaction; reload;

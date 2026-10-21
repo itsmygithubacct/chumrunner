@@ -207,7 +207,7 @@
     {
       "id": "CR-PRESENT-009",
       "priority": "P0",
-      "requirement": "Dialogue uses a full-screen portrait/text/choice composition readable at native 1\u00d7",
+      "requirement": "Dialogue uses a full-screen portrait/text/choice composition readable at native 1×",
       "required_evidence": "Keyboard/controller workflow and capture",
       "status": "HUMAN-GATE",
       "evidence": [
@@ -280,9 +280,9 @@
     {
       "id": "CR-PRESENT-012",
       "priority": "P1",
-      "requirement": "Direct-pixel art rules, palette files, and 1\u00d7 review apply to tiles, sprites, icons, UI, and runtime cinematics",
+      "requirement": "Direct-pixel art rules, palette files, and 1× review apply to tiles, sprites, icons, UI, and runtime cinematics",
       "required_evidence": "Asset checker and signed art review",
-      "status": "PARTIAL",
+      "status": "HUMAN-GATE",
       "evidence": [
         "packaging/identity-object-art-policy.json",
         "packaging/physical-actor-policy.json",
@@ -293,7 +293,7 @@
         "docs/effect-inventory.md",
         "assets/graphics/manifest.json"
       ],
-      "evidence_pointer": "The per-atlas direct-pixel checkers listed above, measurable_thresholds/identity-atlas-cells for the portrait and object inventories, and the effect-family inventory in packaging/effect-inventory-policy.json.",
+      "evidence_pointer": "The per-atlas direct-pixel checkers listed above, measurable_thresholds/identity-atlas-cells for the portrait and object inventories, and the effect-family inventory in packaging/effect-inventory-policy.json, which requires every effect family to stay on the logical pixel grid in normal and reduced motion.",
       "make_targets": [
         "test-identity-object-art",
         "test-physical-actors",
@@ -303,9 +303,9 @@
       "thresholds": [
         "identity-atlas-cells"
       ],
-      "blocker": "Direct-pixel rules now cover the district material rows, the authored-area, mission-site and Matrix atlases, the complete physical actor inventory, and the new portrait and object atlases. make test-effect-inventory enumerates all 13 combat and Matrix effect families and measures them on the logical grid. All 13 draw in the world view, but none stays on the logical pixel grid: the effects are procedural screen-resolution primitives with screen-resolution banner text, not authored direct-pixel art. The signed 1x art review remains a human step.",
-      "human_protocol": null,
-      "note": "Automated work remains, because the effects need authored direct-pixel sprites, so this is PARTIAL rather than HUMAN-GATE. The inventory also shows that the ranged, melee and enemy attack effects draw nothing in reduced motion.",
+      "blocker": "Direct-pixel rules cover the district material rows, the authored-area, mission-site and Matrix atlases, the complete physical actor inventory, and the portrait and object atlases. make test-effect-inventory enumerates all 13 combat and Matrix effect families and requires each one to draw on the logical pixel grid: effect art draws through grid primitives that fill whole logical pixels, banner marks are authored five-pixel icons, and foot-anchored sprites land on whole pixels. All 13 split no logical pixel in normal or reduced motion, all 13 keep a reduced-motion cue, and the primitives tile without seams at a fractional scale. Whether the art reads well at 1x is a visual judgement, so the row exits on the signed art review.",
+      "human_protocol": "Signed native-1x art review of the tiles, sprites, icons, UI and runtime cinematics, including the thirteen effect families in docs/effect-inventory.md in normal and reduced motion.",
+      "note": "Result tags stay UI text in the shared screen font, like the message bar; the inventory counts them apart from the effect art.",
       "external_evidence": null
     },
     {
@@ -808,7 +808,7 @@
       ],
       "entry_function": "draw_scrolling_world",
       "text_function": "text_at",
-      "closure_functions": 71,
+      "closure_functions": 78,
       "text_emitters": 0,
       "required_text_emitters": 0,
       "meets_threshold": true

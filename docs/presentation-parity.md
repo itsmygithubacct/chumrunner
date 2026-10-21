@@ -156,7 +156,7 @@ ledger refuses to pick one silently.
 
 Fifteen of the twenty-five rows are not `DONE`. They fall into three groups.
 
-### Human protocols (eleven rows)
+### Human protocols (twelve rows)
 
 No test this repository can run will ever close these. They need a person.
 
@@ -166,6 +166,7 @@ No test this repository can run will ever close these. They need a person.
 | `CR-PRESENT-009` | Signed native-1x readability approval of the dialogue composition. |
 | `CR-PRESENT-010` | Native-scale readability and hierarchy audit of every service screen. |
 | `CR-PRESENT-011` | Reference-blind classification panel: >= 80% "embodied Matrix, not menu/map". |
+| `CR-PRESENT-012` | Signed native-1x art review, including the thirteen on-grid effect families in `docs/effect-inventory.md`. |
 | `CR-PRESENT-014` | Independent model-sheet and transition review of the nine cross-medium principals (`docs/principal-continuity.md`). |
 | `CR-FEEL-003` | Independent no-HUD comprehension record of a party-AI encounter. |
 | `CR-FEEL-005` | No-marker human navigation session across the authored areas. |
@@ -183,13 +184,12 @@ capture sets, the deterministic replays. What is missing is a response, a
 signature, or a recorded session. Those belong in the release qualification
 record, not in a checker.
 
-### Engineering work remains (three rows)
+### Engineering work remains (two rows)
 
 | Row | What is still missing in code or content |
 |---|---|
 | `CR-PRESENT-001` | 0.333 percentage points of world area on the whole-frame basis. |
 | `CR-PRESENT-008` | The whole-frame split it shares with `CR-PRESENT-001`. |
-| `CR-PRESENT-012` | All 13 inventoried effect families draw off the logical pixel grid (`docs/effect-inventory.md`). |
 
 ### Superseded media (one row)
 

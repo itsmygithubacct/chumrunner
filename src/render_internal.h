@@ -192,6 +192,19 @@ bool draw_foot_anchored(ki_td_soft_renderer *renderer,
                                const ki_td_rgba8 *image,
                                float foot_x, float foot_y,
                                int width, int height, float alpha);
+void grid_rect(ki_td_soft_renderer *renderer, const ki_td_view *view,
+               float x, float y, float width, float height,
+               uint32_t rgb, float alpha);
+void grid_line(ki_td_soft_renderer *renderer, const ki_td_view *view,
+               float x0, float y0, float x1, float y1, float width,
+               uint32_t rgb, float alpha);
+void grid_ellipse(ki_td_soft_renderer *renderer, const ki_td_view *view,
+                  float x, float y, float radius_x, float radius_y,
+                  uint32_t rgb, float alpha);
+void grid_circle(ki_td_soft_renderer *renderer, const ki_td_view *view,
+                 float x, float y, float radius, uint32_t rgb, float alpha);
+void grid_icon(ki_td_soft_renderer *renderer, const ki_td_view *view,
+               float x, float y, char glyph, uint32_t rgb);
 float world_cell_center(int cell);
 float encounter_position_pixel(int position);
 float crew_encounter_center_x(

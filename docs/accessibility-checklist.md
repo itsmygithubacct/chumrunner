@@ -91,7 +91,8 @@ Before a release:
    and working residents from geometry alone.
 5. Enable reduced motion and reduced flash. Verify a static cinematic crop,
    frozen Null Market steam, signs, and water glints, static character poses
-   during movement and attacks, no projectile travel, and no camera shake.
+   during movement and attacks, a still line of fire or slash for each attack
+   with no projectile travel, and no camera shake.
    Confirm that impact, reload, support, and defeated states retain their
    authored poses and `!`, `=`, or `+` semantic markers.
 6. Exercise both `hold` and `toggle` cinematic skip with keyboard and

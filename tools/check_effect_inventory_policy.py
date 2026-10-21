@@ -28,14 +28,16 @@ ROOT_KEYS = {
     "acceptance",
 }
 FAMILY_KEYS = {"id", "function", "trigger", "measure", "reduced"}
-MEASURE_KEYS = {"world", "hud", "split", "colors", "box"}
-REDUCED_KEYS = {"world", "hud", "split"}
+MEASURE_KEYS = {"world", "hud", "split", "colors", "text", "box"}
+REDUCED_KEYS = {"world", "hud", "split", "text"}
 ACCEPTANCE_KEYS = {
     "families",
     "visible_in_world",
     "on_logical_grid",
     "reduced_motion_cues",
     "reduced_motion_blank",
+    "ui_tagged",
+    "fractional_seams",
 }
 COMMAND = "--effect-inventory-test"
 EXPECTED_FRAME = {
@@ -56,6 +58,13 @@ STATE_FAMILIES = {
     "defeated": "encounter_enemy_state",
 }
 FEEDBACK_FUNCTION = "draw_special_feedback"
+# Coverage-blended SDK shapes fall between logical pixels; effect art
+# draws through the grid primitives instead.
+OFF_GRID_CALLS = (
+    "ki_td_soft_line(",
+    "ki_td_soft_fill_circle(",
+    "ki_td_soft_fill_ellipse(",
+)
 FEEDBACK_ENUM = "chum_special_feedback_kind"
 SUPPORT_PATHS = (
     "docs/effect-inventory.md",
@@ -78,12 +87,13 @@ DOCUMENT_TOKENS = (
 )
 LINE = re.compile(
     r"effect ([a-z-]+) world=(\d+) hud=(\d+) split=(\d+) colors=(\d+) "
-    r"box=(-?\d+),(-?\d+),(-?\d+),(-?\d+) reduced-world=(\d+) "
-    r"reduced-hud=(\d+) reduced-split=(\d+)\Z"
+    r"text=(\d+) box=(-?\d+),(-?\d+),(-?\d+),(-?\d+) "
+    r"reduced-world=(\d+) reduced-hud=(\d+) reduced-split=(\d+) "
+    r"reduced-text=(\d+)\Z"
 )
 SUMMARY = re.compile(
     r"PASS effect-inventory families=(\d+) on-grid=(\d+) "
-    r"reduced-cues=(\d+)\Z"
+    r"reduced-cues=(\d+) fractional-seams=(\d+)\Z"
 )
 
 
@@ -146,7 +156,9 @@ def feedback_kinds(header: str) -> list[str]:
     return [kind for kind in kinds if kind != "CHUM_SPECIAL_FEEDBACK_NONE"]
 
 
-def summarize(families: list[dict[str, Any]]) -> dict[str, Any]:
+def summarize(
+    families: list[dict[str, Any]], seams: int = 0
+) -> dict[str, Any]:
     blank = [
         family["id"] for family in families
         if family["reduced"]["world"] + family["reduced"]["hud"] == 0
@@ -157,10 +169,16 @@ def summarize(families: list[dict[str, Any]]) -> dict[str, Any]:
             1 for family in families if family["measure"]["world"] > 0
         ),
         "on_logical_grid": sum(
-            1 for family in families if family["measure"]["split"] == 0
+            1 for family in families
+            if family["measure"]["split"] == 0
+            and family["reduced"]["split"] == 0
         ),
         "reduced_motion_cues": len(families) - len(blank),
         "reduced_motion_blank": blank,
+        "ui_tagged": sum(
+            1 for family in families if family["measure"]["text"] > 0
+        ),
+        "fractional_seams": seams,
     }
 
 
@@ -221,15 +239,18 @@ def validate(
             "CHUM_SPECIAL_FEEDBACK_"
         ):
             fail(f"effect function never tests its trigger: {family_id}")
+        off_grid = [call for call in OFF_GRID_CALLS if call in body]
+        if off_grid:
+            fail(f"effect function draws off the logical grid: {off_grid}")
         measure = exact_object(
             checked["measure"], MEASURE_KEYS, f"{family_id} measure"
         )
-        for key in ("world", "hud", "split", "colors"):
+        for key in ("world", "hud", "split", "colors", "text"):
             count(measure[key], f"{family_id} {key}")
         if measure["world"] == 0:
             fail(f"effect family is not drawn in the world: {family_id}")
-        if measure["split"] > measure["world"] + measure["hud"]:
-            fail(f"effect family splits more cells than it draws: {family_id}")
+        if measure["split"] != 0:
+            fail(f"effect family leaves the logical grid: {family_id}")
         box = measure["box"]
         if (
             not isinstance(box, list)
@@ -244,14 +265,13 @@ def validate(
         )
         for key in REDUCED_KEYS:
             count(reduced[key], f"{family_id} reduced {key}")
-        if (
-            reduced["world"] + reduced["hud"] == 0
-            and "cinematic_reduced_motion" not in body
-        ):
+        if reduced["split"] != 0:
             fail(
-                f"{family_id} vanishes in reduced motion without a "
-                "reduced-motion gate"
+                f"effect family leaves the logical grid in reduced motion: "
+                f"{family_id}"
             )
+        if reduced["world"] + reduced["hud"] == 0:
+            fail(f"effect family vanishes in reduced motion: {family_id}")
 
     missing_kinds = [kind for kind in kinds if kind not in seen_kinds]
     if missing_kinds:
@@ -275,6 +295,8 @@ def validate(
     if root["acceptance"] != summarize(families):
         fail("effect inventory acceptance disagrees with its families")
     exact_object(root["acceptance"], ACCEPTANCE_KEYS, "effect acceptance")
+    if "game_render_grid_seams()" not in effect_source:
+        fail("native effect fixture never checks fractional seams")
 
     if f'strcmp(argv[1], "{COMMAND}")' not in main_source:
         fail("effect inventory command is not dispatched")
@@ -310,16 +332,19 @@ def expected_output(policy: dict[str, Any]) -> str:
         lines.append(
             f"effect {family['id']} world={measure['world']} "
             f"hud={measure['hud']} split={measure['split']} "
-            f"colors={measure['colors']} box={box} "
+            f"colors={measure['colors']} text={measure['text']} "
+            f"box={box} "
             f"reduced-world={reduced['world']} "
             f"reduced-hud={reduced['hud']} "
-            f"reduced-split={reduced['split']}\n"
+            f"reduced-split={reduced['split']} "
+            f"reduced-text={reduced['text']}\n"
         )
     acceptance = policy["acceptance"]
     lines.append(
         f"PASS effect-inventory families={acceptance['families']} "
         f"on-grid={acceptance['on_logical_grid']} "
-        f"reduced-cues={acceptance['reduced_motion_cues']}\n"
+        f"reduced-cues={acceptance['reduced_motion_cues']} "
+        f"fractional-seams={acceptance['fractional_seams']}\n"
     )
     return "".join(lines)
 
@@ -341,12 +366,14 @@ def parse_output(text: str) -> list[dict[str, Any]]:
                 "hud": values[1],
                 "split": values[2],
                 "colors": values[3],
-                "box": values[4:8],
+                "text": values[4],
+                "box": values[5:9],
             },
             "reduced": {
-                "world": values[8],
-                "hud": values[9],
-                "split": values[10],
+                "world": values[9],
+                "hud": values[10],
+                "split": values[11],
+                "text": values[12],
             },
         })
     summary = SUMMARY.fullmatch(lines[-2])
@@ -359,6 +386,8 @@ def parse_output(text: str) -> list[dict[str, Any]]:
         or int(summary.group(3)) != expected["reduced_motion_cues"]
     ):
         fail("effect inventory summary disagrees with its lines")
+    if int(summary.group(4)) != 0:
+        fail("effect grid primitives seam at a fractional scale")
     return families
 
 
@@ -505,6 +534,7 @@ def main() -> int:
         f"world={acceptance['visible_in_world']} "
         f"on-grid={acceptance['on_logical_grid']} "
         f"reduced-cues={acceptance['reduced_motion_cues']} "
+        f"seams={acceptance['fractional_seams']} "
         f"replays={replays}"
     )
     return 0
