@@ -90,6 +90,9 @@ SAVE_BOUNDARY_POLICY := packaging/save-boundary-policy.json
 SAVE_BOUNDARY_CHECKER := tools/check_save_boundary_policy.py
 SAVE_CORRUPTION_POLICY := packaging/save-corruption-policy.json
 SAVE_CORRUPTION_CHECKER := tools/check_save_corruption_policy.py
+# Seconds each native replay may take. A sanitized build needs about 120
+# CPU seconds for the 65,536 mutations, so `sanitize` raises the limit.
+SAVE_CORRUPTION_TIMEOUT ?= 120
 FAILURE_MATRIX := packaging/failure-recovery-matrix.json
 FAILURE_MATRIX_CHECKER := tools/check_failure_recovery_matrix.py
 ARCHETYPE_ROUTE_MATRIX := packaging/archetype-route-matrix.json
@@ -513,7 +516,8 @@ test-save-corruption: $(BIN) | build
 	$(RM) -r build/save-corruption
 	$(PYTHON) $(SAVE_CORRUPTION_CHECKER) \
 		$(SAVE_CORRUPTION_POLICY) --project-root . \
-		--binary ./$(BIN) --state-root build/save-corruption
+		--binary ./$(BIN) --state-root build/save-corruption \
+		--timeout $(SAVE_CORRUPTION_TIMEOUT)
 
 test-failures: $(BIN)
 	$(PYTHON) $(FAILURE_MATRIX_CHECKER) $(FAILURE_MATRIX) \
@@ -986,7 +990,8 @@ sanitize:
 	$(MAKE) clean
 	ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 \
 	UBSAN_OPTIONS=halt_on_error=1 \
-		$(MAKE) test CC=clang CFLAGS="$(SANITIZE_CFLAGS)"
+		$(MAKE) test CC=clang CFLAGS="$(SANITIZE_CFLAGS)" \
+		SAVE_CORRUPTION_TIMEOUT=600
 
 release-gate:
 	$(MAKE) test

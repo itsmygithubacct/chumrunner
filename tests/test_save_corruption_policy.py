@@ -6,6 +6,7 @@ import copy
 import importlib.util
 import json
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 
@@ -96,6 +97,17 @@ class SaveCorruptionPolicyTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "output differs"):
                 CORRUPTION.run_replay(
                     self.policy, binary, root / "state"
+                )
+
+    def test_replay_stops_at_its_timeout(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            binary = root / "stalled"
+            binary.write_text("#!/bin/sh\nexec sleep 30\n", encoding="utf-8")
+            binary.chmod(0o755)
+            with self.assertRaises(subprocess.TimeoutExpired):
+                CORRUPTION.run_replay(
+                    self.policy, binary, root / "state", timeout=0.5
                 )
 
     def test_rejects_public_state_permissions(self) -> None:

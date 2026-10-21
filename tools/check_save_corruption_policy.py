@@ -385,6 +385,7 @@ def run_replay(
     state_root: Path,
     *,
     asset_root: Path | None = None,
+    timeout: float = 120,
 ) -> tuple[str, str]:
     executable = binary.resolve()
     if not executable.is_file() or executable.is_symlink():
@@ -411,7 +412,7 @@ def run_replay(
         text=True,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
-        timeout=120,
+        timeout=timeout,
         check=False,
     )
     if result.returncode != 0:
@@ -425,7 +426,11 @@ def run_replay(
 
 
 def run_native_replays(
-    policy: dict[str, Any], binary: Path, state_root: Path
+    policy: dict[str, Any],
+    binary: Path,
+    state_root: Path,
+    *,
+    timeout: float = 120,
 ) -> dict[str, int]:
     root = state_root.resolve()
     if root.exists():
@@ -436,7 +441,7 @@ def run_native_replays(
     root.chmod(0o700)
     evidence = [
         run_replay(
-            policy, binary, root / f"native-{index + 1}"
+            policy, binary, root / f"native-{index + 1}", timeout=timeout
         )
         for index in range(policy["determinism"]["native_replays"])
     ]
@@ -514,8 +519,16 @@ def main() -> int:
     parser.add_argument("--binary", type=Path)
     parser.add_argument("--state-root", type=Path)
     parser.add_argument("--archive", type=Path)
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=120,
+        help="seconds each native replay may run before it fails",
+    )
     args = parser.parse_args()
     try:
+        if args.timeout <= 0:
+            fail("--timeout must be positive")
         project = args.project_root.resolve()
         policy = validate_policy(
             load_json(args.policy, "save-corruption policy")
@@ -527,7 +540,7 @@ def main() -> int:
             if not args.state_root:
                 fail("--state-root is required with --binary")
             native = run_native_replays(
-                policy, args.binary, args.state_root
+                policy, args.binary, args.state_root, timeout=args.timeout
             )
         elif args.state_root:
             fail("--state-root requires --binary")
