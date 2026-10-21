@@ -35,6 +35,10 @@ override CPPFLAGS += -D_DEFAULT_SOURCE -D_POSIX_C_SOURCE=200809L \
 	$(KILIX_UI_CPPFLAGS) $(KILIX_STORY_CPPFLAGS)
 CFLAGS ?= -O2 -g -std=c11 -Wall -Wextra -Wpedantic
 PATH_MAP_CFLAGS := -ffile-prefix-map=$(CURDIR)=.
+# The SDK libraries are built by recursive makes. Hand them the same map, so
+# their debug info, and with it the linker's build ID in the stripped
+# release, does not depend on where the tree is checked out.
+export EXTRA_CFLAGS += $(PATH_MAP_CFLAGS)
 HARDEN_CFLAGS := -fPIE
 HARDEN_LDFLAGS := -pie -Wl,-z,relro,-z,now
 GLIBC_BASELINE_LDFLAGS := -Wl,--wrap=fmodf
@@ -236,6 +240,12 @@ $(BIN): $(OBJ) $(KILIX_UI_LIB) $(KILIX_WORLD_LIBS) $(KILIX_TD_LIBS) \
 
 $(RELEASE_BIN): $(BIN) | build
 	@set -eu; \
+		if LC_ALL=C grep -qF "$(CURDIR)" "$<"; then \
+			echo "FAIL release-build: $< records the checkout path;" \
+				"rebuild its objects and the SDK libraries with" \
+				"PATH_MAP_CFLAGS" >&2; \
+			exit 1; \
+		fi; \
 		temporary="$@.tmp"; \
 		cp "$<" "$$temporary"; \
 		$(STRIP) --strip-all "$$temporary"; \

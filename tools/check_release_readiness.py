@@ -299,6 +299,8 @@ def validate(
             "HARDEN_CFLAGS := -fPIE",
             "HARDEN_LDFLAGS := -pie -Wl,-z,relro,-z,now",
             "PATH_MAP_CFLAGS := -ffile-prefix-map=$(CURDIR)=.",
+            "export EXTRA_CFLAGS += $(PATH_MAP_CFLAGS)",
+            'grep -qF "$(CURDIR)" "$<"',
             "RELEASE_BIN := build/chumrunner-release",
             "$(STRIP) --strip-all",
             "--binary ./$(RELEASE_BIN) --archive $(DIST_ARCHIVE)",

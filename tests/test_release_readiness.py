@@ -122,6 +122,13 @@ class ReleaseReadinessTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "atomic state dependency"):
             self.validate(state_source=source)
 
+    def test_rejects_sdk_libraries_built_without_the_path_map(self) -> None:
+        makefile = self.sources["makefile"].replace(
+            "export EXTRA_CFLAGS += $(PATH_MAP_CFLAGS)\n", ""
+        )
+        with self.assertRaisesRegex(ValueError, "release Makefile"):
+            self.validate(makefile=makefile)
+
     def test_rejects_missing_packager_support(self) -> None:
         source = self.sources["packager_source"].replace(
             '    "docs/release-readiness.md",\n', ""

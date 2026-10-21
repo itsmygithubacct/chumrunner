@@ -1163,7 +1163,9 @@ allowlist, glibc 2.34 symbol-version ceiling, PIE/RELRO/immediate-binding
 hardening, non-executable stack, and absence of embedded runtime search paths.
 The archived executable is stripped, and the package gate rejects
 debug/static-symbol sections, private build paths, and credential markers
-while developer builds remain debuggable.
+while developer builds remain debuggable. Every object, the SDK libraries
+included, maps the checkout path out of its debug info, so two checkouts
+of one revision build a byte-identical executable.
 
 Interactive saves and the bounded structured log live under
 `$XDG_DATA_HOME/chumrunner`, falling back to

@@ -14,6 +14,15 @@ a glibc version newer than 2.34, so the executable still loads on Ubuntu
 The archived executable is stripped. Debug/static-symbol sections, private
 build paths, and credential markers are prohibited.
 
+The executable does not depend on where the tree is checked out. The game
+objects and the SDK libraries all compile with
+`-ffile-prefix-map=$(CURDIR)=.`, so the debug info that the linker hashes
+into the GNU build ID names no checkout path, and stripping leaves the same
+bytes from any directory. The release build refuses an unstripped
+executable that still records the checkout path. Before the SDK libraries
+took the map, two clones of one revision built the same executable except
+for its 20-byte build ID.
+
 Extract `chumrunner-0.66.0.tar.gz`, enter its top-level directory, and run
 `./chumrunner`. The archive is self-contained and requires no network access.
 When a launcher starts the executable from another working directory, it sets
