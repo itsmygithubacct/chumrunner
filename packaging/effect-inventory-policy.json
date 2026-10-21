@@ -1,0 +1,313 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-PRESENT-012",
+  "command": "--effect-inventory-test",
+  "document": "docs/effect-inventory.md",
+  "frame": {
+    "canvas_width": 960,
+    "canvas_height": 540,
+    "logical_width": 320,
+    "logical_height": 240,
+    "world_width": 256,
+    "world_height": 224
+  },
+  "families": [
+    {
+      "id": "ranged-attack",
+      "function": "draw_tactical",
+      "trigger": "standard_attack_ticks",
+      "measure": {
+        "world": 351,
+        "hud": 0,
+        "split": 259,
+        "colors": 13,
+        "box": [
+          118,
+          105,
+          251,
+          122
+        ]
+      },
+      "reduced": {
+        "world": 0,
+        "hud": 0,
+        "split": 0
+      }
+    },
+    {
+      "id": "melee-attack",
+      "function": "draw_tactical",
+      "trigger": "game_standard_attack_melee_target",
+      "measure": {
+        "world": 214,
+        "hud": 0,
+        "split": 81,
+        "colors": 24,
+        "box": [
+          120,
+          105,
+          140,
+          122
+        ]
+      },
+      "reduced": {
+        "world": 0,
+        "hud": 0,
+        "split": 0
+      }
+    },
+    {
+      "id": "enemy-attack",
+      "function": "draw_enemy_attack",
+      "trigger": "enemy_attack_ticks",
+      "measure": {
+        "world": 664,
+        "hud": 0,
+        "split": 564,
+        "colors": 57,
+        "box": [
+          121,
+          105,
+          255,
+          118
+        ]
+      },
+      "reduced": {
+        "world": 0,
+        "hud": 0,
+        "split": 0
+      }
+    },
+    {
+      "id": "spell",
+      "function": "draw_special_feedback",
+      "trigger": "CHUM_SPECIAL_FEEDBACK_SPELL",
+      "measure": {
+        "world": 2122,
+        "hud": 0,
+        "split": 590,
+        "colors": 101,
+        "box": [
+          115,
+          78,
+          253,
+          124
+        ]
+      },
+      "reduced": {
+        "world": 1542,
+        "hud": 0,
+        "split": 314
+      }
+    },
+    {
+      "id": "cyberware",
+      "function": "draw_special_feedback",
+      "trigger": "CHUM_SPECIAL_FEEDBACK_CYBERWARE",
+      "measure": {
+        "world": 1934,
+        "hud": 0,
+        "split": 414,
+        "colors": 37,
+        "box": [
+          116,
+          78,
+          253,
+          122
+        ]
+      },
+      "reduced": {
+        "world": 1662,
+        "hud": 0,
+        "split": 336
+      }
+    },
+    {
+      "id": "cooldown",
+      "function": "draw_special_feedback",
+      "trigger": "CHUM_SPECIAL_FEEDBACK_COOLDOWN",
+      "measure": {
+        "world": 1350,
+        "hud": 0,
+        "split": 523,
+        "colors": 74,
+        "box": [
+          56,
+          82,
+          157,
+          123
+        ]
+      },
+      "reduced": {
+        "world": 1318,
+        "hud": 0,
+        "split": 473
+      }
+    },
+    {
+      "id": "impact",
+      "function": "draw_special_feedback",
+      "trigger": "CHUM_SPECIAL_FEEDBACK_IMPACT",
+      "measure": {
+        "world": 1508,
+        "hud": 0,
+        "split": 343,
+        "colors": 44,
+        "box": [
+          123,
+          78,
+          253,
+          120
+        ]
+      },
+      "reduced": {
+        "world": 1416,
+        "hud": 0,
+        "split": 319
+      }
+    },
+    {
+      "id": "reload",
+      "function": "draw_special_feedback",
+      "trigger": "CHUM_SPECIAL_FEEDBACK_RELOAD",
+      "measure": {
+        "world": 1330,
+        "hud": 0,
+        "split": 347,
+        "colors": 44,
+        "box": [
+          74,
+          78,
+          181,
+          107
+        ]
+      },
+      "reduced": {
+        "world": 1330,
+        "hud": 0,
+        "split": 335
+      }
+    },
+    {
+      "id": "support",
+      "function": "draw_special_feedback",
+      "trigger": "CHUM_SPECIAL_FEEDBACK_SUPPORT",
+      "measure": {
+        "world": 1842,
+        "hud": 0,
+        "split": 523,
+        "colors": 88,
+        "box": [
+          134,
+          41,
+          253,
+          120
+        ]
+      },
+      "reduced": {
+        "world": 1716,
+        "hud": 0,
+        "split": 405
+      }
+    },
+    {
+      "id": "matrix-travel",
+      "function": "draw_special_feedback",
+      "trigger": "CHUM_SPECIAL_FEEDBACK_MATRIX_TRAVEL",
+      "measure": {
+        "world": 2353,
+        "hud": 0,
+        "split": 767,
+        "colors": 299,
+        "box": [
+          29,
+          80,
+          148,
+          147
+        ]
+      },
+      "reduced": {
+        "world": 934,
+        "hud": 0,
+        "split": 367
+      }
+    },
+    {
+      "id": "matrix-ice",
+      "function": "draw_special_feedback",
+      "trigger": "CHUM_SPECIAL_FEEDBACK_MATRIX_ICE",
+      "measure": {
+        "world": 864,
+        "hud": 0,
+        "split": 321,
+        "colors": 23,
+        "box": [
+          68,
+          63,
+          173,
+          92
+        ]
+      },
+      "reduced": {
+        "world": 864,
+        "hud": 0,
+        "split": 321
+      }
+    },
+    {
+      "id": "downed",
+      "function": "encounter_crew_state",
+      "trigger": "PHYSICAL_ACTOR_DOWN",
+      "measure": {
+        "world": 238,
+        "hud": 42,
+        "split": 12,
+        "colors": 10,
+        "box": [
+          59,
+          165,
+          74,
+          186
+        ]
+      },
+      "reduced": {
+        "world": 238,
+        "hud": 42,
+        "split": 12
+      }
+    },
+    {
+      "id": "defeated",
+      "function": "encounter_enemy_state",
+      "trigger": "PHYSICAL_ACTOR_DOWN",
+      "measure": {
+        "world": 288,
+        "hud": 0,
+        "split": 48,
+        "colors": 22,
+        "box": [
+          214,
+          91,
+          233,
+          126
+        ]
+      },
+      "reduced": {
+        "world": 288,
+        "hud": 0,
+        "split": 48
+      }
+    }
+  ],
+  "acceptance": {
+    "families": 13,
+    "visible_in_world": 13,
+    "on_logical_grid": 0,
+    "reduced_motion_cues": 10,
+    "reduced_motion_blank": [
+      "ranged-attack",
+      "melee-attack",
+      "enemy-attack"
+    ]
+  }
+}

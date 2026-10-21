@@ -82,6 +82,9 @@ int audio_state_test(const char *path);
 /* main_capture.c */
 int capture_replay(const char *script_path, const char *output_dir);
 
+/* main_effect_tests.c */
+int effect_inventory_test(void);
+
 /* main_render_tests.c */
 bool write_scenario_render(ki_td_soft_renderer *renderer,
                                   const char *base_path,

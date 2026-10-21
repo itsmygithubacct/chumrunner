@@ -1,0 +1,154 @@
+"""Contracts for the enumerated combat and Matrix effect-family inventory."""
+
+from __future__ import annotations
+
+import copy
+import importlib.util
+import json
+from pathlib import Path
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+BINARY = ROOT / "chumrunner"
+SPEC = importlib.util.spec_from_file_location(
+    "chumrunner_effect_inventory_policy",
+    ROOT / "tools/check_effect_inventory_policy.py",
+)
+assert SPEC is not None and SPEC.loader is not None
+EFFECTS = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(EFFECTS)
+
+
+class EffectInventoryPolicyTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.policy = json.loads(
+            (ROOT / "packaging/effect-inventory-policy.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        self.sources = EFFECTS.load_inputs(ROOT)
+
+    def validate(
+        self, policy: object | None = None, **changes: object
+    ) -> dict[str, object]:
+        sources = dict(self.sources)
+        sources.update(changes)
+        return EFFECTS.validate(
+            self.policy if policy is None else policy, **sources
+        )
+
+    def changed(self) -> dict[str, object]:
+        return copy.deepcopy(self.policy)
+
+    def family(self, policy: dict[str, object], family_id: str) -> dict:
+        for family in policy["families"]:
+            if family["id"] == family_id:
+                return family
+        raise AssertionError(family_id)
+
+    def test_current_policy_matches_the_native_measurement(self) -> None:
+        checked = self.validate()
+        self.assertEqual(checked["acceptance"]["families"], 13)
+        self.assertEqual(checked["acceptance"]["visible_in_world"], 13)
+        EFFECTS.verify_binary(checked, BINARY)
+
+    def test_every_feedback_kind_is_inventoried(self) -> None:
+        kinds = EFFECTS.feedback_kinds(self.sources["header"])
+        triggers = {family["trigger"] for family in self.policy["families"]}
+        self.assertEqual(len(kinds), 8)
+        self.assertTrue(set(kinds) <= triggers)
+
+    def test_rejects_a_new_feedback_kind_left_out(self) -> None:
+        original = "    CHUM_SPECIAL_FEEDBACK_MATRIX_ICE = 8\n"
+        self.assertIn(original, self.sources["header"])
+        header = self.sources["header"].replace(
+            original,
+            "    CHUM_SPECIAL_FEEDBACK_MATRIX_ICE = 8,\n"
+            "    CHUM_SPECIAL_FEEDBACK_SHOCKWAVE = 9\n",
+            1,
+        )
+        with self.assertRaisesRegex(
+            ValueError, "special feedback kinds are not inventoried"
+        ):
+            self.validate(header=header)
+
+    def test_rejects_a_dropped_state_family(self) -> None:
+        changed = self.changed()
+        changed["families"] = [
+            family for family in changed["families"]
+            if family["id"] != "downed"
+        ]
+        changed["acceptance"] = EFFECTS.summarize(changed["families"])
+        with self.assertRaisesRegex(
+            ValueError, "effect families are not inventoried"
+        ):
+            self.validate(changed)
+
+    def test_rejects_a_flattered_grid_count(self) -> None:
+        changed = self.changed()
+        changed["acceptance"]["on_logical_grid"] = 13
+        with self.assertRaisesRegex(
+            ValueError, "acceptance disagrees with its families"
+        ):
+            self.validate(changed)
+
+    def test_rejects_an_effect_missing_from_the_world(self) -> None:
+        changed = self.changed()
+        self.family(changed, "reload")["measure"]["world"] = 0
+        with self.assertRaisesRegex(ValueError, "not drawn in the world"):
+            self.validate(changed)
+
+    def test_rejects_a_box_outside_the_world_view(self) -> None:
+        changed = self.changed()
+        self.family(changed, "spell")["measure"]["box"] = [0, 0, 300, 10]
+        with self.assertRaisesRegex(ValueError, "leaves the world view"):
+            self.validate(changed)
+
+    def test_rejects_an_ungated_reduced_motion_blank(self) -> None:
+        changed = self.changed()
+        self.family(changed, "downed")["reduced"] = {
+            "world": 0, "hud": 0, "split": 0,
+        }
+        changed["acceptance"] = EFFECTS.summarize(changed["families"])
+        with self.assertRaisesRegex(
+            ValueError, "downed vanishes in reduced motion"
+        ):
+            self.validate(changed)
+
+    def test_rejects_fixtures_that_drift_from_the_inventory(self) -> None:
+        source = self.sources["effect_source"].replace(
+            '{"defeated", setup_defeated}', '{"defeat", setup_defeated}', 1
+        )
+        with self.assertRaisesRegex(
+            ValueError, "native effect fixtures differ"
+        ):
+            self.validate(effect_source=source)
+
+    def test_rejects_a_measurement_edited_after_the_run(self) -> None:
+        changed = self.changed()
+        self.family(changed, "impact")["measure"]["split"] -= 1
+        with self.assertRaisesRegex(
+            ValueError, "disagrees with the native measurement"
+        ):
+            EFFECTS.verify_binary(changed, BINARY)
+
+    def test_rejects_a_summary_that_disagrees_with_its_lines(self) -> None:
+        output = EFFECTS.expected_output(self.policy).replace(
+            "on-grid=0", "on-grid=4", 1
+        )
+        with self.assertRaisesRegex(ValueError, "summary disagrees"):
+            EFFECTS.parse_output(output)
+
+    def test_rejects_support_left_out_of_the_release(self) -> None:
+        package = self.sources["package_source"].replace(
+            '"docs/effect-inventory.md",\n', "", 1
+        )
+        with self.assertRaisesRegex(
+            ValueError, "release package omits effect inventory support"
+        ):
+            self.validate(package_source=package)
+
+
+if __name__ == "__main__":
+    unittest.main()

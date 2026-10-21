@@ -286,20 +286,23 @@
         "packaging/district-landmark-policy.json",
         "packaging/mission-site-landmark-policy.json",
         "packaging/matrix-ui-policy.json",
+        "packaging/effect-inventory-policy.json",
+        "docs/effect-inventory.md",
         "assets/graphics/manifest.json"
       ],
-      "evidence_pointer": "The per-atlas direct-pixel checkers listed above, plus measurable_thresholds/identity-atlas-cells for the portrait and object inventories.",
+      "evidence_pointer": "The per-atlas direct-pixel checkers listed above, measurable_thresholds/identity-atlas-cells for the portrait and object inventories, and the effect-family inventory in packaging/effect-inventory-policy.json.",
       "make_targets": [
         "test-identity-object-art",
         "test-physical-actors",
-        "test-matrix-ui"
+        "test-matrix-ui",
+        "test-effect-inventory"
       ],
       "thresholds": [
         "identity-atlas-cells"
       ],
-      "blocker": "Direct-pixel rules now cover the district material rows, the authored-area, mission-site and Matrix atlases, the complete physical actor inventory, and the new portrait and object atlases. The effect-family inventory is still not enumerated by any checker, and the signed 1x art review remains a human step.",
+      "blocker": "Direct-pixel rules now cover the district material rows, the authored-area, mission-site and Matrix atlases, the complete physical actor inventory, and the new portrait and object atlases. make test-effect-inventory enumerates all 13 combat and Matrix effect families and measures them on the logical grid. All 13 draw in the world view, but none stays on the logical pixel grid: the effects are procedural screen-resolution primitives with screen-resolution banner text, not authored direct-pixel art. The signed 1x art review remains a human step.",
       "human_protocol": null,
-      "note": "Automated work remains, so this is PARTIAL rather than HUMAN-GATE.",
+      "note": "Automated work remains, because the effects need authored direct-pixel sprites, so this is PARTIAL rather than HUMAN-GATE. The inventory also shows that the ranged, melee and enemy attack effects draw nothing in reduced motion.",
       "external_evidence": null
     },
     {

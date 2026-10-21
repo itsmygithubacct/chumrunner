@@ -405,6 +405,14 @@ gameplay footage can be regenerated from a revision.
 `packaging/capture-replay-policy.json`. The script format is in
 `docs/capture-replay.md`.
 
+`make test-effect-inventory` lists all thirteen combat and Matrix effect
+families and renders each with and without its effect, in normal and
+reduced motion. It locks how many logical pixels each effect draws and
+how many of them fall off the logical pixel grid.
+`docs/effect-inventory.md` records the result: every effect is drawn in
+the world, none is yet direct-pixel art, and three attack effects draw
+nothing in reduced motion.
+
 Presentation and feel parity is tracked separately from the systemic profile.
 `packaging/presentation-parity-policy.json` is the machine-readable ledger for
 the fifteen `CR-PRESENT-*` and ten `CR-FEEL-*` rows, with a four-word status

@@ -942,6 +942,7 @@ static void usage(const char *program)
         "--combat-choice-test | --recovery-economy-test | "
         "--special-test | --content-breadth-test | "
         "--special-feedback-test | --feedback-latency-test | "
+        "--effect-inventory-test | "
         "--world-scroll-test | "
         "--matrix-test | "
         "--matrix-ui-test FILE | "
@@ -1015,6 +1016,8 @@ int main(int argc, char **argv)
         return special_feedback_test();
     if (argc == 2 && strcmp(argv[1], "--feedback-latency-test") == 0)
         return feedback_latency_test();
+    if (argc == 2 && strcmp(argv[1], "--effect-inventory-test") == 0)
+        return effect_inventory_test();
     if (argc == 2 && strcmp(argv[1], "--world-scroll-test") == 0)
         return world_scroll_test();
     if (argc == 2 && strcmp(argv[1], "--content-breadth-test") == 0)

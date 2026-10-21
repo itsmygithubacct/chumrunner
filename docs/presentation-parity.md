@@ -188,7 +188,7 @@ record, not in a checker.
 | `CR-PRESENT-001` | 0.333 percentage points of world area on the whole-frame basis. |
 | `CR-PRESENT-003` | The human navigation record for the visual/collision fixture clause. |
 | `CR-PRESENT-008` | The whole-frame split it shares with `CR-PRESENT-001`. |
-| `CR-PRESENT-012` | The effect-family inventory is not enumerated by any checker. |
+| `CR-PRESENT-012` | All 13 inventoried effect families draw off the logical pixel grid (`docs/effect-inventory.md`). |
 | `CR-PRESENT-014` | Recurring-principal model continuity across cinematics and gameplay. |
 
 ### Superseded media (one row)
