@@ -134,9 +134,9 @@ EXPECTED_BEHAVIORS = {
     "mode_commands": "context-command-strip",
 }
 EXPECTED_REVISIONS = {
-    "game_sdk_revision": "5920a616a169d6a7b044bc2407df087ebdc118a8",
-    "terminal_session_revision": "8078e69a935452ffe3768d8908bafb80f8081073",
-    "input_revision": "5337f3f74fbc5a5f4c7b682f635691ec0dd255c0",
+    "game_sdk_revision": "d01f00f7b009e908965bf6da19a19a34afd07ccb",
+    "terminal_session_revision": "da9502913c0e07948a0e439c04b6765f2d8857bd",
+    "input_revision": "fca32e2d0f641344eeadb8f242147225d41bff55",
 }
 EXPECTED_AUTOMATED = {
     "function": "game_input_mapper_selftest",

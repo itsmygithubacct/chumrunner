@@ -934,7 +934,7 @@ test-shared:
 		SOFT_RASTER_DIR="$(SOFT_RASTER_DIR)" test
 	$(MAKE) -C $(KILIX_STORY_ROOT) test
 	$(MAKE) -C $(KILIX_GAME_TOOLS_ROOT) test
-	cd $(KILIX_CONTENT_DIR) && $(PYTHON) -m unittest discover -s tests -v
+	$(MAKE) -C $(KILIX_CONTENT_DIR) PYTHON=$(PYTHON) test
 
 test-clang:
 	$(MAKE) clean
