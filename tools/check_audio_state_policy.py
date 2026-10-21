@@ -10,6 +10,9 @@ from pathlib import Path
 import sys
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -473,8 +476,8 @@ def validate(
     require_tokens(
         main_source,
         (
-            "static int audio_config_check(",
-            "static int audio_state_test(",
+            "int audio_config_check(",
+            "int audio_state_test(",
             "game_audio_sync(&audio, &game)",
             "--audio-state-test",
             "--audio-check",
@@ -670,7 +673,7 @@ def check(policy_path: Path, project_root: Path) -> dict[str, int]:
         profile_source=(project / "src/profile.c").read_text(
             encoding="utf-8"
         ),
-        main_source=(project / "src/main.c").read_text(encoding="utf-8"),
+        main_source=read_source(project, "src/main.c"),
         makefile=(project / "Makefile").read_text(encoding="utf-8"),
         readme=(project / "README.md").read_text(encoding="utf-8"),
         checklist=(project / "docs/audio-state-checklist.md").read_text(

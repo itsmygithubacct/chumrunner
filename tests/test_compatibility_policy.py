@@ -7,11 +7,14 @@ import importlib.util
 import json
 from pathlib import Path
 import shutil
+import sys
 import tempfile
 import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from source_units import read_source  # noqa: E402
 POLICY_SOURCE = ROOT / "packaging/compatibility-policy.json"
 SPEC = importlib.util.spec_from_file_location(
     "chumrunner_compatibility_policy",
@@ -33,7 +36,7 @@ class CompatibilityPolicyTests(unittest.TestCase):
                 encoding="utf-8"
             )
         )
-        self.game_source = (ROOT / "src/game.c").read_text(encoding="utf-8")
+        self.game_source = read_source(ROOT, "src/game.c")
         self.header_source = (ROOT / "src/game.h").read_text(encoding="utf-8")
         self.fixtures = ROOT / "tests/fixtures"
 

@@ -13,6 +13,9 @@ import re
 import sys
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -299,10 +302,13 @@ FILL_RECT = re.compile(
     r"([0-9]+)\.0f,\s*([0-9]+)\.0f,\s*([0-9]+)\.0f,\s*([0-9]+)\.0f,"
 )
 STATIC_DEFINITION = re.compile(
-    r"^static\s+(?:[A-Za-z_][A-Za-z0-9_]*\s+|\*)+"
+    r"^(?:static\s+)?(?:[A-Za-z_][A-Za-z0-9_]*\s+|\*)+"
     r"([A-Za-z_][A-Za-z0-9_]*)\s*\(",
     re.M,
 )
+# Declarations and definitions start in column 0 with only type words before
+# the name; every call is indented or follows an expression.
+DECLARATION_PREFIX = re.compile(r"(?:[A-Za-z_][A-Za-z0-9_]*\s+|\*)*")
 CALL_NAME = re.compile(r"(?<![A-Za-z0-9_])([A-Za-z_][A-Za-z0-9_]*)\s*\(")
 TUPLE_LITERAL = re.compile(r"^([A-Z_]+) = \(\n(.*?)\n\)", re.M | re.S)
 
@@ -356,9 +362,10 @@ def integer_macro(source: str, macro: str, label: str) -> int:
 
 def function_body(source: str, name: str, label: str) -> str:
     match = re.search(
-        r"static\s+(?:[A-Za-z_][A-Za-z0-9_]*\s+|\*)+"
+        r"^(?:static\s+)?(?:[A-Za-z_][A-Za-z0-9_]*\s+|\*)+"
         rf"{re.escape(name)}\s*\(",
         source,
+        re.M,
     )
     if not match:
         fail(f"{label} function is missing: {name}")
@@ -384,7 +391,9 @@ def require_live_call(source: str, name: str) -> None:
     live = [
         match
         for match in re.finditer(rf"(?<![A-Za-z0-9_]){name}\s*\(", outside)
-        if "static" not in outside[max(0, match.start() - 48):match.start()]
+        if not DECLARATION_PREFIX.fullmatch(
+            outside, outside.rfind("\n", 0, match.start()) + 1, match.start()
+        )
     ]
     if not live:
         fail(f"renderer function is never called: {name}")
@@ -430,7 +439,7 @@ def static_bodies(source: str) -> dict[str, str]:
         if name in bodies:
             continue
         start = source.find("{", match.end())
-        if start < 0:
+        if start < 0 or ";" in source[match.end():start]:
             continue
         depth = 0
         for index in range(start, len(source)):
@@ -1160,7 +1169,7 @@ def validate(
 
 def load_inputs(root: Path) -> dict[str, Any]:
     def text(path: str) -> str:
-        return (root / path).read_text(encoding="utf-8")
+        return read_source(root, path)
 
     def document(path: str) -> dict[str, Any]:
         return json.loads(text(path))

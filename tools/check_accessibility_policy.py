@@ -9,6 +9,9 @@ from pathlib import Path
 import sys
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -367,7 +370,7 @@ def validate(
     require_tokens(
         main_source,
         (
-            "static int accessibility_test(",
+            "int accessibility_test(",
             "accessibility_text_speed_selftest(",
             "accessibility_battle_speed_selftest(",
             "accessibility_story_mode_selftest(",
@@ -548,10 +551,10 @@ def check(policy_path: Path, project_root: Path) -> dict[str, int]:
             encoding="utf-8"
         ),
         game_header=(project / "src/game.h").read_text(encoding="utf-8"),
-        game_source=(project / "src/game.c").read_text(encoding="utf-8"),
+        game_source=read_source(project, "src/game.c"),
         input_source=(project / "src/input.c").read_text(encoding="utf-8"),
-        main_source=(project / "src/main.c").read_text(encoding="utf-8"),
-        render_source=(project / "src/render.c").read_text(encoding="utf-8"),
+        main_source=read_source(project, "src/main.c"),
+        render_source=read_source(project, "src/render.c"),
         makefile=(project / "Makefile").read_text(encoding="utf-8"),
         readme=(project / "README.md").read_text(encoding="utf-8"),
         checklist=(project / "docs/accessibility-checklist.md").read_text(

@@ -16,6 +16,9 @@ import tarfile
 import tempfile
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -611,7 +614,7 @@ def validate(
         "area revisit presentation",
     )
 
-    replay = function_body(main_source, "static int area_revisit_test(")
+    replay = function_body(main_source, "int area_revisit_test(")
     require_tokens(
         replay,
         (
@@ -911,11 +914,9 @@ def load_inputs(root: Path) -> dict[str, object]:
         "content_source": (root / "src/content.c").read_text(
             encoding="utf-8"
         ),
-        "game_source": (root / "src/game.c").read_text(encoding="utf-8"),
-        "render_source": (
-            root / "src/render.c"
-        ).read_text(encoding="utf-8"),
-        "main_source": (root / "src/main.c").read_text(encoding="utf-8"),
+        "game_source": read_source(root, "src/game.c"),
+        "render_source": read_source(root, "src/render.c"),
+        "main_source": read_source(root, "src/main.c"),
         "document": (
             root / "docs/area-revisits.md"
         ).read_text(encoding="utf-8"),

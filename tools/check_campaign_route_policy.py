@@ -13,6 +13,9 @@ import tarfile
 import tempfile
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -347,7 +350,7 @@ def validate(
     require_tokens(
         main_source,
         (
-            "static int campaign_routes_test(void)",
+            "int campaign_routes_test(void)",
             'strcmp(argv[1], "--campaign-routes-test")',
             "game_campaign_route_selftest(",
             "PASS campaign-routes routes=%d missions=%d",
@@ -550,8 +553,8 @@ def main() -> int:
         counts = validate(
             load_json(args.policy, "campaign route policy"),
             header=(root / "src/game.h").read_text(encoding="utf-8"),
-            game_source=(root / "src/game.c").read_text(encoding="utf-8"),
-            main_source=(root / "src/main.c").read_text(encoding="utf-8"),
+            game_source=read_source(root, "src/game.c"),
+            main_source=read_source(root, "src/main.c"),
             makefile=(root / "Makefile").read_text(encoding="utf-8"),
             ci_source=(root / ".github/workflows/ci.yml").read_text(
                 encoding="utf-8"

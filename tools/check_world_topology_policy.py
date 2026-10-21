@@ -11,6 +11,9 @@ import re
 import sys
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -465,7 +468,7 @@ def validate(
     ):
         if token not in selftest:
             fail(f"native traversal evidence is missing: {token}")
-    if "static int world_topology_test(void)" not in main_source or \
+    if "int world_topology_test(void)" not in main_source or \
             'strcmp(argv[1], "--world-topology-test")' not in main_source:
         fail("world-topology command is missing")
     if re.search(
@@ -511,12 +514,8 @@ def main() -> int:
                 )
             ),
             header=(root / "src/game.h").read_text(encoding="utf-8"),
-            game_source=(
-                root / "src/game.c"
-            ).read_text(encoding="utf-8"),
-            main_source=(
-                root / "src/main.c"
-            ).read_text(encoding="utf-8"),
+            game_source=read_source(root, "src/game.c"),
+            main_source=read_source(root, "src/main.c"),
             makefile=(root / "Makefile").read_text(encoding="utf-8"),
             readme=(root / "README.md").read_text(encoding="utf-8"),
         )

@@ -14,6 +14,9 @@ import tarfile
 import tempfile
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -457,7 +460,7 @@ def validate(
         "crew reload feedback",
     )
     enemy_body = function_body(
-        game_source, "static bool physical_combat_phase("
+        game_source, "bool physical_combat_phase("
     )
     require_tokens(
         enemy_body,
@@ -469,7 +472,7 @@ def validate(
         "hostile action feedback",
     )
     support_body = function_body(
-        game_source, "static bool support_heal("
+        game_source, "bool support_heal("
     )
     require_tokens(
         support_body,
@@ -508,7 +511,7 @@ def validate(
     )
 
     render_body = function_body(
-        render_source, "static void draw_special_feedback("
+        render_source, "void draw_special_feedback("
     )
     require_tokens(
         render_body,
@@ -756,9 +759,9 @@ def archive_replay(archive_path: Path) -> None:
 def load_inputs(root: Path) -> dict[str, object]:
     return {
         "header": (root / "src/game.h").read_text(encoding="utf-8"),
-        "game_source": (root / "src/game.c").read_text(encoding="utf-8"),
-        "main_source": (root / "src/main.c").read_text(encoding="utf-8"),
-        "render_source": (root / "src/render.c").read_text(encoding="utf-8"),
+        "game_source": read_source(root, "src/game.c"),
+        "main_source": read_source(root, "src/main.c"),
+        "render_source": read_source(root, "src/render.c"),
         "profile_source": (root / "src/profile.c").read_text(encoding="utf-8"),
         "audio_manifest": json.loads(
             (root / "assets/audio/core/noir/manifest.json").read_text(

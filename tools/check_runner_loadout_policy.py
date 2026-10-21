@@ -9,6 +9,9 @@ from pathlib import Path
 import re
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -428,7 +431,7 @@ def validate(
         if token not in replay:
             fail(f"native runner-loadout coverage is missing: {token}")
 
-    handle = function_body(main_source, "static void handle_key(")
+    handle = function_body(main_source, "void handle_key(")
     for token in (
         "game_quick_action(game, CHUM_QUICK_WEAPON_CYCLE)",
         "game_quick_action(game, CHUM_QUICK_ARMOR_CYCLE)",
@@ -530,9 +533,9 @@ def main() -> int:
         report = validate(
             json.loads(args.policy.read_text(encoding="utf-8")),
             header=(root / "src/game.h").read_text(encoding="utf-8"),
-            game_source=(root / "src/game.c").read_text(encoding="utf-8"),
-            main_source=(root / "src/main.c").read_text(encoding="utf-8"),
-            render_source=(root / "src/render.c").read_text(encoding="utf-8"),
+            game_source=read_source(root, "src/game.c"),
+            main_source=read_source(root, "src/main.c"),
+            render_source=read_source(root, "src/render.c"),
             makefile=(root / "Makefile").read_text(encoding="utf-8"),
             readme=(root / "README.md").read_text(encoding="utf-8"),
             profile=json.loads(

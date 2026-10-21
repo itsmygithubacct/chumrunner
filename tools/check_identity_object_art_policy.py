@@ -18,6 +18,9 @@ import tempfile
 from typing import Any
 import zlib
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -611,7 +614,7 @@ def manifest_atlas(
 
 def load_inputs(root: Path) -> dict[str, Any]:
     def text(path: str) -> str:
-        return (root / path).read_text(encoding="utf-8")
+        return read_source(root, path)
 
     def data(path: str) -> Any:
         return json.loads(text(path))
@@ -900,26 +903,26 @@ def validate(
             "#define OBJECT_SYSTEM_START",
             "_Static_assert(",
             "OBJECT_ART_CELL_COUNT ==",
-            "static bool object_art_cell(",
-            "static int item_art_index(",
-            "static int program_art_index(",
-            "static int equipment_art_index(",
-            "static int spell_art_index(",
-            "static int status_art_index(",
-            "static void draw_object_art(",
+            "bool object_art_cell(",
+            "int item_art_index(",
+            "int program_art_index(",
+            "int equipment_art_index(",
+            "int spell_art_index(",
+            "int status_art_index(",
+            "void draw_object_art(",
         ),
         "stable identity/object runtime mapping",
     )
     renderer_contracts = (
         (
-            "static void draw_world_party_rail(",
+            "void draw_world_party_rail(",
             (
                 "portrait_cell(runner_id, 0, &portrait)",
                 "equipment_art_index(member->weapon_id)",
             ),
         ),
         (
-            "static void draw_matrix_rail(",
+            "void draw_matrix_rail(",
             (
                 "portrait_cell(",
                 "program_art_index(program_id)",
@@ -932,7 +935,7 @@ def validate(
             ),
         ),
         (
-            "static void draw_inventory(",
+            "void draw_inventory(",
             (
                 "draw_workstation_object_badge(",
                 "economy_art_index(",
@@ -940,7 +943,7 @@ def validate(
             ),
         ),
         (
-            "static void draw_vendor(",
+            "void draw_vendor(",
             (
                 "draw_workstation_object_badge(",
                 "economy_art_index(",
@@ -948,7 +951,7 @@ def validate(
             ),
         ),
         (
-            "static void draw_services(",
+            "void draw_services(",
             (
                 "draw_workstation_runner_badge(",
                 "equipment_art_index(game->service_option)",
@@ -957,7 +960,7 @@ def validate(
             ),
         ),
         (
-            "static void draw_tactical(",
+            "void draw_tactical(",
             ("draw_tactical_world_depth_layer(",),
         ),
         (
@@ -971,14 +974,14 @@ def validate(
             ),
         ),
         (
-            "static void draw_dialogue(",
+            "void draw_dialogue(",
             (
                 "game_dialogue_portrait_cell(",
                 "selected_portrait, localized_speaker",
             ),
         ),
         (
-            "static void draw_cinematic(",
+            "void draw_cinematic(",
             (
                 "game_speaker_portrait_cell(",
                 "draw_story_speaker_chip(",
@@ -986,7 +989,7 @@ def validate(
             ),
         ),
         (
-            "static void draw_interlude(",
+            "void draw_interlude(",
             (
                 "game_speaker_portrait_cell(",
                 "draw_story_speaker_chip(",
@@ -1002,7 +1005,7 @@ def validate(
         )
 
     test_body = function_body(
-        main_source, "static int identity_object_art_test(")
+        main_source, "int identity_object_art_test(")
     require_tokens(
         test_body,
         tuple(f'"{capture["id"]}"' for capture in CAPTURES) + (

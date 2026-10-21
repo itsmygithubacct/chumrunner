@@ -10,6 +10,9 @@ import re
 import sys
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -241,7 +244,7 @@ def validate(
             "game_advancement_selftest(" not in header:
         fail("advancement report or policy API is missing")
 
-    earn = function_body(game_source, "static void advance_member(")
+    earn = function_body(game_source, "void advance_member(")
     require_tokens(
         earn,
         (
@@ -329,7 +332,7 @@ def validate(
     ) is None:
         fail("README does not explain specialization advancement")
 
-    if "static int advancement_test(void)" not in main_source or \
+    if "int advancement_test(void)" not in main_source or \
             'strcmp(argv[1], "--advancement-test")' not in main_source:
         fail("advancement command is missing")
     if re.search(
@@ -366,11 +369,9 @@ def main() -> int:
             policy,
             root=root,
             header=(root / "src/game.h").read_text(encoding="utf-8"),
-            game_source=(root / "src/game.c").read_text(encoding="utf-8"),
-            render_source=(root / "src/render.c").read_text(
-                encoding="utf-8"
-            ),
-            main_source=(root / "src/main.c").read_text(encoding="utf-8"),
+            game_source=read_source(root, "src/game.c"),
+            render_source=read_source(root, "src/render.c"),
+            main_source=read_source(root, "src/main.c"),
             makefile=(root / "Makefile").read_text(encoding="utf-8"),
             readme=(root / "README.md").read_text(encoding="utf-8"),
         )

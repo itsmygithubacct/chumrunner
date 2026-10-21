@@ -10,6 +10,9 @@ import re
 import sys
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -485,12 +488,8 @@ def main() -> int:
                 args.policy.resolve().read_text(encoding="utf-8")
             ),
             header=(root / "src/game.h").read_text(encoding="utf-8"),
-            game_source=(root / "src/game.c").read_text(
-                encoding="utf-8"
-            ),
-            main_source=(root / "src/main.c").read_text(
-                encoding="utf-8"
-            ),
+            game_source=read_source(root, "src/game.c"),
+            main_source=read_source(root, "src/main.c"),
             makefile=(root / "Makefile").read_text(encoding="utf-8"),
             readme=(root / "README.md").read_text(encoding="utf-8"),
             package_source=(

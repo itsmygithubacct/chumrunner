@@ -111,7 +111,7 @@ class IdentityObjectArtPolicyTests(unittest.TestCase):
 
     def test_rejects_inventory_icon_regression(self) -> None:
         changed = self.inputs["render_source"].replace(
-            "static void draw_inventory(",
+            "void draw_inventory(",
             "static void missing_draw_inventory(",
             1,
         )

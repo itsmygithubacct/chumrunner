@@ -18,7 +18,33 @@
     "content/campaign.json",
     "assets/graphics/cinematics/index.json",
     "src/render.c",
+    "src/render_assets.c",
+    "src/render_world.c",
+    "src/render_hud.c",
+    "src/render_combat.c",
+    "src/render_matrix.c",
+    "src/render_story.c",
+    "src/render_workstation.c",
+    "src/render_internal.h",
     "src/game.c",
+    "src/game_world.c",
+    "src/game_crew.c",
+    "src/game_economy.c",
+    "src/game_combat.c",
+    "src/game_story.c",
+    "src/game_matrix.c",
+    "src/game_validate.c",
+    "src/game_save.c",
+    "src/game_selftest.c",
+    "src/game_selftest_economy.c",
+    "src/game_selftest_campaign.c",
+    "src/game_selftest_combat.c",
+    "src/game_selftest_systems.c",
+    "src/game_selftest_story.c",
+    "src/game_selftest_state.c",
+    "src/game_selftest_roster.c",
+    "src/game_selftest_routes.c",
+    "src/game_internal.h",
     "src/input.c",
     "src/profile.c",
     "src/accessibility.c"
@@ -7052,12 +7078,6 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.accessibility-h.8d112a3201",
-      "kind": "text",
-      "source": "accessibility.h",
-      "context": "runtime-presentation"
-    },
-    {
       "id": "source.accessible-runner-could-not-transfer-to-the-stash.3a13cd4af7",
       "kind": "text",
       "source": "accessible runner could not transfer to the stash",
@@ -11924,12 +11944,6 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.game-h.530aa1c0a1",
-      "kind": "text",
-      "source": "game.h",
-      "context": "runtime-presentation"
-    },
-    {
       "id": "source.game-mode-is-invalid.f07017a105",
       "kind": "text",
       "source": "game mode is invalid",
@@ -12458,12 +12472,6 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.input-h.c379b75788",
-      "kind": "text",
-      "source": "input.h",
-      "context": "runtime-presentation"
-    },
-    {
       "id": "source.inspect-fixture-action-is-missing.b3be5eaf69",
       "kind": "text",
       "source": "inspect fixture action is missing",
@@ -12890,18 +12898,6 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.kilix-assets-h.70f84552a1",
-      "kind": "text",
-      "source": "kilix_assets.h",
-      "context": "runtime-presentation"
-    },
-    {
-      "id": "source.kilix-ui-h.da1550246a",
-      "kind": "text",
-      "source": "kilix_ui.h",
-      "context": "runtime-presentation"
-    },
-    {
       "id": "source.killzone-alternate-route-fixture-was-malformed.568c6aecda",
       "kind": "text",
       "source": "killzone alternate route fixture was malformed",
@@ -13163,12 +13159,6 @@
       "id": "source.local-services.39c861f93f",
       "kind": "text",
       "source": "LOCAL SERVICES",
-      "context": "runtime-presentation"
-    },
-    {
-      "id": "source.localization-h.148aaacb7b",
-      "kind": "text",
-      "source": "localization.h",
       "context": "runtime-presentation"
     },
     {

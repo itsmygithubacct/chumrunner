@@ -14,6 +14,9 @@ import tarfile
 import tempfile
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -509,13 +512,13 @@ def validate(
             fail(f"Matrix UI hash macro differs: {macro}")
 
     draw_body = function_body(
-        render_source, "static void draw_matrix("
+        render_source, "void draw_matrix("
     )
     node_body = function_body(
         render_source, "static void draw_matrix_node_shape("
     )
     rail_body = function_body(
-        render_source, "static void draw_matrix_rail("
+        render_source, "void draw_matrix_rail("
     )
     stage_body = function_body(
         render_source, "static void draw_matrix_perspective_stage("
@@ -663,7 +666,7 @@ def validate(
 
     move_body = function_body(
         game_source,
-        "static game_event move_matrix(game_state *game, int dx, int dy)\n{",
+        "game_event move_matrix(game_state *game, int dx, int dy)\n{",
     )
     load_body = function_body(
         game_source, "game_event game_matrix_load_program("
@@ -684,10 +687,10 @@ def validate(
         "Matrix movement cost",
     )
     spawn_body = function_body(
-        game_source, "static void matrix_spawn_ice("
+        game_source, "void matrix_spawn_ice("
     )
     turn_body = function_body(
-        game_source, "static game_event matrix_turn("
+        game_source, "game_event matrix_turn("
     )
     require_tokens(
         spawn_body,
@@ -755,7 +758,7 @@ def validate(
         "Matrix controller command coverage",
     )
 
-    test_body = function_body(main_source, "static int matrix_ui_test(")
+    test_body = function_body(main_source, "int matrix_ui_test(")
     require_tokens(
         test_body,
         (
@@ -931,9 +934,9 @@ def archive_replay(archive_path: Path) -> None:
 def load_inputs(root: Path) -> dict[str, object]:
     return {
         "header": (root / "src/game.h").read_text(encoding="utf-8"),
-        "game_source": (root / "src/game.c").read_text(encoding="utf-8"),
-        "main_source": (root / "src/main.c").read_text(encoding="utf-8"),
-        "render_source": (root / "src/render.c").read_text(encoding="utf-8"),
+        "game_source": read_source(root, "src/game.c"),
+        "main_source": read_source(root, "src/main.c"),
+        "render_source": read_source(root, "src/render.c"),
         "input_source": (root / "src/input.c").read_text(encoding="utf-8"),
         "makefile": (root / "Makefile").read_text(encoding="utf-8"),
         "readme": (root / "README.md").read_text(encoding="utf-8"),

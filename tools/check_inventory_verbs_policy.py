@@ -9,6 +9,9 @@ from pathlib import Path
 import sys
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -334,7 +337,7 @@ def validate(
     if native != EXPECTED_NATIVE:
         fail("native inventory verb contract differs")
 
-    handler = function_body(main_source, "static void handle_key(")
+    handler = function_body(main_source, "void handle_key(")
     require_tokens(
         handler,
         (
@@ -408,7 +411,7 @@ def validate(
         fail("controller replay protected-rejection count differs")
 
     inventory_view = function_body(
-        render_source, "static void draw_inventory("
+        render_source, "void draw_inventory("
     )
     require_tokens(
         inventory_view,
@@ -439,7 +442,7 @@ def validate(
         "shared inventory equipment presentation",
     )
     terminal_view = function_body(
-        render_source, "static void draw_terminal("
+        render_source, "void draw_terminal("
     )
     require_tokens(
         terminal_view,
@@ -534,15 +537,9 @@ def main() -> int:
             json.loads(
                 args.policy.resolve().read_text(encoding="utf-8")
             ),
-            game_source=(root / "src/game.c").read_text(
-                encoding="utf-8"
-            ),
-            main_source=(root / "src/main.c").read_text(
-                encoding="utf-8"
-            ),
-            render_source=(root / "src/render.c").read_text(
-                encoding="utf-8"
-            ),
+            game_source=read_source(root, "src/game.c"),
+            main_source=read_source(root, "src/main.c"),
+            render_source=read_source(root, "src/render.c"),
             makefile=(root / "Makefile").read_text(encoding="utf-8"),
             readme=(root / "README.md").read_text(encoding="utf-8"),
             package_source=(

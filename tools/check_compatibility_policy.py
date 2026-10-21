@@ -10,6 +10,9 @@ from pathlib import Path
 import re
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 EXPECTED_GROUPS = (
     "areas",
@@ -245,7 +248,7 @@ def main() -> int:
             load_json(args.policy),
             load_json(root / "content/campaign.json"),
             load_json(root / "assets/graphics/cinematics/index.json"),
-            (root / "src/game.c").read_text(encoding="utf-8"),
+            read_source(root, "src/game.c"),
             (root / "src/game.h").read_text(encoding="utf-8"),
             root / "tests/fixtures",
         )

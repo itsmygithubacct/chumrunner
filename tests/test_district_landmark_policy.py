@@ -125,7 +125,7 @@ class DistrictLandmarkPolicyTests(unittest.TestCase):
             self.validate(render_source=changed)
 
     def test_rejects_encounter_depth_regression(self) -> None:
-        marker = "static void draw_tactical("
+        marker = "void draw_tactical("
         offset = self.inputs["render_source"].index(marker)
         prefix = self.inputs["render_source"][:offset]
         suffix = self.inputs["render_source"][offset:].replace(

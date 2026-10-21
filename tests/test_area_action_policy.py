@@ -5,11 +5,14 @@ from __future__ import annotations
 import copy
 import importlib.util
 import json
+import sys
 from pathlib import Path
 import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from source_units import read_source  # noqa: E402
 POLICY_PATH = ROOT / "packaging/area-action-policy.json"
 SPEC = importlib.util.spec_from_file_location(
     "chumrunner_area_action_policy",
@@ -36,12 +39,8 @@ class AreaActionPolicyTests(unittest.TestCase):
         cls.content_source = (
             ROOT / "src/content.c"
         ).read_text(encoding="utf-8")
-        cls.game_source = (
-            ROOT / "src/game.c"
-        ).read_text(encoding="utf-8")
-        cls.main_source = (
-            ROOT / "src/main.c"
-        ).read_text(encoding="utf-8")
+        cls.game_source = read_source(ROOT, "src/game.c")
+        cls.main_source = read_source(ROOT, "src/main.c")
         cls.makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
         cls.readme = (ROOT / "README.md").read_text(encoding="utf-8")
         cls.package_source = (
@@ -134,7 +133,7 @@ class AreaActionPolicyTests(unittest.TestCase):
 
     def test_rejects_generic_dispatch_effect_removal(self) -> None:
         marker = self.game_source.index(
-            "static game_event execute_area_action("
+            "game_event execute_area_action("
         )
         changed = (
             self.game_source[:marker]

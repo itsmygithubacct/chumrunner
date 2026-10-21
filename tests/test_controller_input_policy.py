@@ -6,11 +6,14 @@ import copy
 import importlib.util
 import json
 import os
+import sys
 from pathlib import Path
 import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from source_units import read_source  # noqa: E402
 POLICY_PATH = ROOT / "packaging/controller-input-policy.json"
 SPEC = importlib.util.spec_from_file_location(
     "chumrunner_controller_input_policy",
@@ -28,9 +31,9 @@ class ControllerInputPolicyTests(unittest.TestCase):
         cls.input_header = (ROOT / "src/input.h").read_text(encoding="utf-8")
         cls.input_source = (ROOT / "src/input.c").read_text(encoding="utf-8")
         cls.game_header = (ROOT / "src/game.h").read_text(encoding="utf-8")
-        cls.game_source = (ROOT / "src/game.c").read_text(encoding="utf-8")
-        cls.main_source = (ROOT / "src/main.c").read_text(encoding="utf-8")
-        cls.render_source = (ROOT / "src/render.c").read_text(encoding="utf-8")
+        cls.game_source = read_source(ROOT, "src/game.c")
+        cls.main_source = read_source(ROOT, "src/main.c")
+        cls.render_source = read_source(ROOT, "src/render.c")
         cls.makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
         cls.readme = (ROOT / "README.md").read_text(encoding="utf-8")
         cls.controls_source = (ROOT / "controls.cfg").read_text(

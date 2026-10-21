@@ -13,6 +13,9 @@ import tarfile
 import tempfile
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -28,10 +31,10 @@ CATALOG = {
     "generator": "tools/generate_locale_catalog.py",
     "compiler": "tools/compile_localization.py",
     "locales": ["en-US", "qps-ploc"],
-    "entries": 3308,
-    "kinds": {"text": 3029, "format": 278, "plural": 1},
+    "entries": 3302,
+    "kinds": {"text": 3023, "format": 278, "plural": 1},
     "stable_authored_ids": 1083,
-    "source_inputs": 7,
+    "source_inputs": 33,
 }
 GLYPHS = {
     "font": "soft-raster-8x16",
@@ -96,7 +99,7 @@ NATIVE = {
     "dynamic_fallbacks": 385,
 }
 EXPECTED_OUTPUT = (
-    "PASS localization locale=qps-ploc entries=3308 formats=1 "
+    "PASS localization locale=qps-ploc entries=3302 formats=1 "
     "plural-branches=2 glyphs=95 modes=13 viewports=3 renders=39 "
     "required-draws=15 missing=0 clipped=0 unsupported=0 dynamic=385 "
     "hashes=da856b44,4d575341,4234c721,63c1e383,8c3db05e,90933157,"
@@ -149,10 +152,8 @@ def load_inputs(root: Path) -> dict[str, Any]:
         "localization_source": (
             root / "src/localization.c"
         ).read_text(encoding="utf-8"),
-        "main_source": (root / "src/main.c").read_text(encoding="utf-8"),
-        "render_source": (
-            root / "src/render.c"
-        ).read_text(encoding="utf-8"),
+        "main_source": read_source(root, "src/main.c"),
+        "render_source": read_source(root, "src/render.c"),
         "makefile": (root / "Makefile").read_text(encoding="utf-8"),
         "document": (
             root / "docs/localization.md"
@@ -272,7 +273,7 @@ def validate(
             "clipped_required_controls",
         ),
         "native replay": (
-            "static int localization_test(",
+            "int localization_test(",
             "--localization-test",
             "localization_glyph_capture",
             "conversation_open(\n            &dialogue, 10",

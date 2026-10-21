@@ -141,8 +141,8 @@ class MatrixUiPolicyTests(unittest.TestCase):
 
     def test_rejects_matrix_turn_without_event_result(self) -> None:
         source = self.sources["game_source"].replace(
-            "static game_event matrix_turn(",
-            "static void matrix_turn(",
+            "game_event matrix_turn(",
+            "void matrix_turn(",
             1,
         )
         with self.assertRaisesRegex(

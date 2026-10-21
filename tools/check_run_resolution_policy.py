@@ -13,6 +13,9 @@ import tarfile
 import tempfile
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -435,7 +438,7 @@ def validate(
     require_tokens(
         main_source,
         (
-            "static int run_resolution_test(void)",
+            "int run_resolution_test(void)",
             'strcmp(argv[1], "--run-resolution-test")',
             "game_run_resolution_selftest(",
             "PASS run-resolutions families=%d hotspots=%d",
@@ -626,15 +629,9 @@ def main() -> int:
             contracts_source=(
                 root / "src/contracts.c"
             ).read_text(encoding="utf-8"),
-            game_source=(
-                root / "src/game.c"
-            ).read_text(encoding="utf-8"),
-            render_source=(
-                root / "src/render.c"
-            ).read_text(encoding="utf-8"),
-            main_source=(
-                root / "src/main.c"
-            ).read_text(encoding="utf-8"),
+            game_source=read_source(root, "src/game.c"),
+            render_source=read_source(root, "src/render.c"),
+            main_source=read_source(root, "src/main.c"),
             makefile=(root / "Makefile").read_text(encoding="utf-8"),
             readme=(root / "README.md").read_text(encoding="utf-8"),
             document=(

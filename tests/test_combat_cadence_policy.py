@@ -5,12 +5,15 @@ from __future__ import annotations
 import copy
 import importlib.util
 import json
+import sys
 from pathlib import Path
 import tempfile
 import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from source_units import read_source  # noqa: E402
 POLICY_PATH = ROOT / "packaging/combat-cadence-policy.json"
 SPEC = importlib.util.spec_from_file_location(
     "chumrunner_combat_cadence_policy",
@@ -26,11 +29,9 @@ class CombatCadencePolicyTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.policy = json.loads(POLICY_PATH.read_text(encoding="utf-8"))
         cls.header = (ROOT / "src/game.h").read_text(encoding="utf-8")
-        cls.game_source = (ROOT / "src/game.c").read_text(encoding="utf-8")
-        cls.main_source = (ROOT / "src/main.c").read_text(encoding="utf-8")
-        cls.render_source = (ROOT / "src/render.c").read_text(
-            encoding="utf-8"
-        )
+        cls.game_source = read_source(ROOT, "src/game.c")
+        cls.main_source = read_source(ROOT, "src/main.c")
+        cls.render_source = read_source(ROOT, "src/render.c")
         cls.input_source = (ROOT / "src/input.c").read_text(
             encoding="utf-8"
         )

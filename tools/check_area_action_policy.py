@@ -11,6 +11,9 @@ import re
 import sys
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -400,7 +403,7 @@ def validate(
     )
 
     dispatch = function_body(
-        game_source, "static game_event execute_area_action("
+        game_source, "game_event execute_area_action("
     )
     require_tokens(
         dispatch,
@@ -437,7 +440,7 @@ def validate(
     )
     continuous = function_body(
         game_source,
-        "static void update_world_movement(game_state *game)\n{",
+        "void update_world_movement(game_state *game)\n{",
     )
     require_tokens(
         continuous,
@@ -456,10 +459,10 @@ def validate(
     )
     matrix = function_body(game_source, "game_event game_enter_matrix(")
     safehouse = function_body(
-        game_source, "static bool safehouse_access("
+        game_source, "bool safehouse_access("
     )
     transit = function_body(
-        game_source, "static bool transit_stop_access("
+        game_source, "bool transit_stop_access("
     )
     require_tokens(
         matrix,
@@ -517,7 +520,7 @@ def validate(
     require_tokens(
         main_source,
         (
-            "static int area_action_test(void)",
+            "int area_action_test(void)",
             "--area-action-test",
             "PASS area-actions",
         ),
@@ -576,12 +579,8 @@ def main() -> int:
             content_source=(
                 root / "src/content.c"
             ).read_text(encoding="utf-8"),
-            game_source=(
-                root / "src/game.c"
-            ).read_text(encoding="utf-8"),
-            main_source=(
-                root / "src/main.c"
-            ).read_text(encoding="utf-8"),
+            game_source=read_source(root, "src/game.c"),
+            main_source=read_source(root, "src/main.c"),
             makefile=(root / "Makefile").read_text(encoding="utf-8"),
             readme=(root / "README.md").read_text(encoding="utf-8"),
             package_source=(

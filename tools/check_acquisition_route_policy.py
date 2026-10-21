@@ -9,6 +9,9 @@ from pathlib import Path
 import sys
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -527,15 +530,9 @@ def main() -> int:
                 project / "tools/compile_game_content.py"
             ).read_text(encoding="utf-8"),
             header=(project / "src/game.h").read_text(encoding="utf-8"),
-            game_source=(project / "src/game.c").read_text(
-                encoding="utf-8"
-            ),
-            main_source=(project / "src/main.c").read_text(
-                encoding="utf-8"
-            ),
-            render_source=(project / "src/render.c").read_text(
-                encoding="utf-8"
-            ),
+            game_source=read_source(project, "src/game.c"),
+            main_source=read_source(project, "src/main.c"),
+            render_source=read_source(project, "src/render.c"),
             makefile=(project / "Makefile").read_text(encoding="utf-8"),
             readme=(project / "README.md").read_text(encoding="utf-8"),
             profile=load_json(

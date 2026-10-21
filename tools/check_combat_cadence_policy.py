@@ -13,6 +13,9 @@ import tarfile
 import tempfile
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -308,7 +311,7 @@ def validate(
         "live combat update",
     )
     phase_body = function_body(
-        game_source, "static bool physical_combat_phase("
+        game_source, "bool physical_combat_phase("
     )
     require_tokens(
         phase_body,
@@ -329,7 +332,7 @@ def validate(
         "shared hostile and companion phase",
     )
     require_tokens(
-        function_body(game_source, "static void enemy_turn("),
+        function_body(game_source, "void enemy_turn("),
         (
             "physical_combat_phase(",
             "game->active_crew, game->active_crew, false, NULL",
@@ -337,7 +340,7 @@ def validate(
         "ordinary physical phase bridge",
     )
     spend_body = function_body(
-        game_source, "static void spend_action_points("
+        game_source, "void spend_action_points("
     )
     require_tokens(
         spend_body,
@@ -363,7 +366,7 @@ def validate(
         "tactical pause",
     )
     companion_body = function_body(
-        game_source, "static void companion_posture_phase("
+        game_source, "void companion_posture_phase("
     )
     require_tokens(
         companion_body,
@@ -415,7 +418,7 @@ def validate(
         "Matrix host dumpshock boundary",
     )
     require_tokens(
-        function_body(game_source, "static game_event matrix_turn("),
+        function_body(game_source, "game_event matrix_turn("),
         (
             "host_event = matrix_host_pressure(game);",
             "if (host_event != GAME_EVENT_NONE) return host_event;",
@@ -450,7 +453,7 @@ def validate(
     require_tokens(
         function_body(
             game_source,
-            "static game_event move_matrix(game_state *game, int dx, int dy)\n{",
+            "game_event move_matrix(game_state *game, int dx, int dy)\n{",
         ),
         (
             "cycle_event = matrix_turn(game);",
@@ -554,7 +557,7 @@ def validate(
     require_tokens(
         main_source,
         (
-            "static int combat_cadence_test(void)",
+            "int combat_cadence_test(void)",
             'strcmp(argv[1], "--combat-cadence-test")',
             "game_combat_cadence_selftest(",
             "PASS combat-cadence hz=%d phase-ticks=%d",
@@ -795,9 +798,9 @@ def main() -> int:
         counts = validate(
             load_json(args.policy, "combat cadence policy"),
             header=(root / "src/game.h").read_text(encoding="utf-8"),
-            game_source=(root / "src/game.c").read_text(encoding="utf-8"),
-            main_source=(root / "src/main.c").read_text(encoding="utf-8"),
-            render_source=(root / "src/render.c").read_text(encoding="utf-8"),
+            game_source=read_source(root, "src/game.c"),
+            main_source=read_source(root, "src/main.c"),
+            render_source=read_source(root, "src/render.c"),
             input_source=(root / "src/input.c").read_text(encoding="utf-8"),
             makefile=(root / "Makefile").read_text(encoding="utf-8"),
             readme=(root / "README.md").read_text(encoding="utf-8"),

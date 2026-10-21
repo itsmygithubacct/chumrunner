@@ -11,6 +11,9 @@ import subprocess
 import sys
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -428,7 +431,7 @@ def validate(
     require_tokens(
         main_source,
         (
-            "static int controller_input_test(",
+            "int controller_input_test(",
             "input_walk_keyboard_cancel(",
             "input_walk_controller_cancel(",
             "!input_walk_prompts_differ(&keyboard, &controller)",
@@ -674,11 +677,9 @@ def main() -> int:
             input_header=(project / "src/input.h").read_text(encoding="utf-8"),
             input_source=(project / "src/input.c").read_text(encoding="utf-8"),
             game_header=(project / "src/game.h").read_text(encoding="utf-8"),
-            game_source=(project / "src/game.c").read_text(encoding="utf-8"),
-            main_source=(project / "src/main.c").read_text(encoding="utf-8"),
-            render_source=(project / "src/render.c").read_text(
-                encoding="utf-8"
-            ),
+            game_source=read_source(project, "src/game.c"),
+            main_source=read_source(project, "src/main.c"),
+            render_source=read_source(project, "src/render.c"),
             makefile=(project / "Makefile").read_text(encoding="utf-8"),
             readme=(project / "README.md").read_text(encoding="utf-8"),
             controls_source=(project / "controls.cfg").read_text(

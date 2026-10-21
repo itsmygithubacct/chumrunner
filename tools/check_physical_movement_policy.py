@@ -13,6 +13,9 @@ import tarfile
 import tempfile
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -302,7 +305,7 @@ def validate(
         "held movement intent",
     )
     update_body = function_body(
-        game_source, "static void update_world_movement(game_state *game)\n{"
+        game_source, "void update_world_movement(game_state *game)\n{"
     )
     require_tokens(
         update_body,
@@ -378,11 +381,11 @@ def validate(
     require_tokens(
         main_source,
         (
-            "static bool physical_movement_input_selftest(",
+            "bool physical_movement_input_selftest(",
             "game_input_key(",
             "kittyin_action_map_gamepad(",
             "game_input_release_all(",
-            "static int physical_movement_test(void)",
+            "int physical_movement_test(void)",
             'strcmp(argv[1], "--physical-movement-test")',
             "PASS physical-movement hz=%d cardinal=%d diagonal=%d",
         ),
@@ -400,7 +403,7 @@ def validate(
             "game_player_world_position_x(game)",
             "game_player_world_position_y(game)",
             "static int collect_scrolling_party(",
-            "static void configure_scrolling_world_view(",
+            "void configure_scrolling_world_view(",
         ),
         "subcell rendering",
     )
@@ -608,11 +611,9 @@ def main() -> int:
         counts = validate(
             load_json(args.policy, "physical movement policy"),
             header=(root / "src/game.h").read_text(encoding="utf-8"),
-            game_source=(root / "src/game.c").read_text(encoding="utf-8"),
-            main_source=(root / "src/main.c").read_text(encoding="utf-8"),
-            render_source=(root / "src/render.c").read_text(
-                encoding="utf-8"
-            ),
+            game_source=read_source(root, "src/game.c"),
+            main_source=read_source(root, "src/main.c"),
+            render_source=read_source(root, "src/render.c"),
             makefile=(root / "Makefile").read_text(encoding="utf-8"),
             readme=(root / "README.md").read_text(encoding="utf-8"),
             document=(root / SUPPORT_PATHS[0]).read_text(encoding="utf-8"),

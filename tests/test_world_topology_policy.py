@@ -5,11 +5,14 @@ from __future__ import annotations
 import copy
 import importlib.util
 import json
+import sys
 from pathlib import Path
 import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from source_units import read_source  # noqa: E402
 POLICY_PATH = ROOT / "packaging/world-topology-policy.json"
 SPEC = importlib.util.spec_from_file_location(
     "chumrunner_world_topology_policy",
@@ -30,12 +33,8 @@ class WorldTopologyPolicyTests(unittest.TestCase):
             (ROOT / "content/campaign.json").read_text(encoding="utf-8")
         )
         cls.header = (ROOT / "src/game.h").read_text(encoding="utf-8")
-        cls.game_source = (ROOT / "src/game.c").read_text(
-            encoding="utf-8"
-        )
-        cls.main_source = (ROOT / "src/main.c").read_text(
-            encoding="utf-8"
-        )
+        cls.game_source = read_source(ROOT, "src/game.c")
+        cls.main_source = read_source(ROOT, "src/main.c")
         cls.makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
         cls.readme = (ROOT / "README.md").read_text(encoding="utf-8")
 

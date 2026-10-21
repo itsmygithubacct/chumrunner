@@ -14,6 +14,9 @@ import tarfile
 import tempfile
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -411,7 +414,7 @@ def validate(
 
     origin_body = function_body(
         render_source,
-        f"static void {EXPECTED_CAMERA['origin']}(",
+        f"void {EXPECTED_CAMERA['origin']}(",
     )
     require_tokens(
         origin_body,
@@ -459,7 +462,7 @@ def validate(
 
     consumer_body = function_body(
         render_source,
-        f"static void {EXPECTED_CAMERA['consumer']}(",
+        f"void {EXPECTED_CAMERA['consumer']}(",
     )
     require_tokens(
         consumer_body,
@@ -600,7 +603,7 @@ def validate(
                 f"{forbidden}"
             )
     entry_body = function_body(
-        main_source, f"static int {EXPECTED_NATIVE['entry']}(")
+        main_source, f"int {EXPECTED_NATIVE['entry']}(")
     require_tokens(
         entry_body,
         (
@@ -786,7 +789,7 @@ def run_archive_replay(archive_path: Path) -> None:
 
 def load_inputs(root: Path) -> dict[str, Any]:
     def text(path: str) -> str:
-        return (root / path).read_text(encoding="utf-8")
+        return read_source(root, path)
 
     return {
         "game_header": text("src/game.h"),

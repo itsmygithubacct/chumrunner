@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from pathlib import Path
 import re
+import sys
 import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-RENDER = ROOT / "src/render.c"
+sys.path.insert(0, str(ROOT / "tools"))
+from source_units import read_source  # noqa: E402
 
 
 def function_body(source: str, marker: str) -> str:
@@ -32,7 +34,7 @@ def function_body(source: str, marker: str) -> str:
 class CinematicRuntimePresentationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.source = RENDER.read_text(encoding="utf-8")
+        cls.source = read_source(ROOT, "src/render.c")
 
     def test_runtime_is_final_resolution_and_palette_bounded(self) -> None:
         self.assertIn("#define CINEMATIC_RUNTIME_WIDTH 320", self.source)
@@ -69,7 +71,7 @@ class CinematicRuntimePresentationTests(unittest.TestCase):
         self.assertIn("free(game_cinematic_runtime_pixels[index])", shutdown)
 
     def test_cinematic_uses_runtime_pixels_and_gameplay_bridge(self) -> None:
-        body = function_body(self.source, "static void draw_cinematic(")
+        body = function_body(self.source, "void draw_cinematic(")
         for token in (
             "game_cinematic_runtime[game->cinematic_id]",
             "runtime_ready ? UINT32_C(12) : UINT32_C(48)",
@@ -91,10 +93,10 @@ class CinematicRuntimePresentationTests(unittest.TestCase):
         self,
     ) -> None:
         interlude = function_body(
-            self.source, "static void draw_interlude("
+            self.source, "void draw_interlude("
         )
         backdrop = function_body(
-            self.source, "static void draw_backdrop("
+            self.source, "void draw_backdrop("
         )
         self.assertIn("game_cinematic_runtime[0]", interlude)
         self.assertIn("ki_td_rgba8_is_valid(runtime)", backdrop)

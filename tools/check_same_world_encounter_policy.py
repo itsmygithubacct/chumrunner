@@ -13,6 +13,9 @@ import tarfile
 import tempfile
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -241,7 +244,7 @@ def validate(
         ),
         "same-world encounter API",
     )
-    tile_body = function_body(game_source, "static char battle_tile(")
+    tile_body = function_body(game_source, "char battle_tile(")
     require_tokens(
         tile_body,
         (
@@ -270,7 +273,7 @@ def validate(
     )
     movement_body = function_body(
         game_source,
-        "static void update_encounter_movement(game_state *game)\n{",
+        "void update_encounter_movement(game_state *game)\n{",
     )
     require_tokens(
         movement_body,
@@ -318,8 +321,8 @@ def validate(
     require_tokens(
         main_source,
         (
-            "static bool same_world_encounter_input_selftest(",
-            "static int same_world_encounter_test(void)",
+            "bool same_world_encounter_input_selftest(",
+            "int same_world_encounter_test(void)",
             'strcmp(argv[1], "--same-world-encounter-test")',
             "PASS same-world-encounter hz=%d grid=%dx%d",
             "game_input_key(",
@@ -552,9 +555,9 @@ def main() -> int:
         counts = validate(
             load_json(args.policy, "same-world encounter policy"),
             header=(root / "src/game.h").read_text(encoding="utf-8"),
-            game_source=(root / "src/game.c").read_text(encoding="utf-8"),
-            main_source=(root / "src/main.c").read_text(encoding="utf-8"),
-            render_source=(root / "src/render.c").read_text(encoding="utf-8"),
+            game_source=read_source(root, "src/game.c"),
+            main_source=read_source(root, "src/main.c"),
+            render_source=read_source(root, "src/render.c"),
             makefile=(root / "Makefile").read_text(encoding="utf-8"),
             readme=(root / "README.md").read_text(encoding="utf-8"),
             document=(root / SUPPORT_PATHS[0]).read_text(encoding="utf-8"),

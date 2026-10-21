@@ -17,6 +17,9 @@ import sys
 from pathlib import Path
 from typing import Any, Iterable
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import unit_files  # noqa: E402
+
 
 HUMAN_FIELDS = {
     "alt_text",
@@ -41,12 +44,16 @@ HUMAN_FIELDS = {
     "title",
 }
 
-SOURCE_FILES = (
-    "src/render.c",
-    "src/game.c",
-    "src/input.c",
-    "src/profile.c",
-    "src/accessibility.c",
+SOURCE_FILES = tuple(
+    path
+    for unit in (
+        "src/render.c",
+        "src/game.c",
+        "src/input.c",
+        "src/profile.c",
+        "src/accessibility.c",
+    )
+    for path in unit_files(unit)
 )
 
 REQUIRED_CONTROLS = {
@@ -90,6 +97,9 @@ PRINTF_TOKEN = re.compile(
 STRING_TOKEN = re.compile(
     r"(?:u8|u|U|L)?\"(?:\\.|[^\"\\])*\"",
     re.DOTALL,
+)
+INCLUDE_DIRECTIVE = re.compile(
+    r"^[ \t]*#[ \t]*include\b[^\n]*", re.MULTILINE
 )
 ONLY_JOINING_TEXT = re.compile(r"(?:\s|/\*.*?\*/|//[^\n]*\n)*\Z", re.DOTALL)
 
@@ -182,7 +192,9 @@ def decode_c_string(token: str) -> str | None:
 
 
 def c_strings(path: Path) -> Iterable[str]:
-    source = path.read_text(encoding="utf-8")
+    source = INCLUDE_DIRECTIVE.sub(
+        "", path.read_text(encoding="utf-8")
+    )
     matches = list(STRING_TOKEN.finditer(source))
     index = 0
     while index < len(matches):

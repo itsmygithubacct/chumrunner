@@ -13,6 +13,9 @@ import tarfile
 import tempfile
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -837,7 +840,7 @@ def validate(
         "runner callback categories",
     )
     mission_callback = function_body(
-        game_source, "static bool dialogue_mission_requirement_met("
+        game_source, "bool dialogue_mission_requirement_met("
     )
     require_tokens(
         mission_callback,
@@ -878,7 +881,7 @@ def validate(
         "route-history callback category",
     )
     alert_recorder = function_body(
-        game_source, "static void remember_facility_alert("
+        game_source, "void remember_facility_alert("
     )
     require_tokens(
         alert_recorder,
@@ -886,7 +889,7 @@ def validate(
         "alarm-history recorder",
     )
     route_recorder = function_body(
-        game_source, "static void remember_facility_route("
+        game_source, "void remember_facility_route("
     )
     require_tokens(
         route_recorder,
@@ -936,7 +939,7 @@ def validate(
         "safehouse callback pending accessor",
     )
     reveal_gate = function_body(
-        game_source, "static bool safehouse_callback_reveal_seen("
+        game_source, "bool safehouse_callback_reveal_seen("
     )
     require_tokens(
         reveal_gate,
@@ -962,7 +965,7 @@ def validate(
         "safehouse callback stable active-runner selection",
     )
     callback_queue = function_body(
-        game_source, "static void queue_safehouse_callback("
+        game_source, "void queue_safehouse_callback("
     )
     require_tokens(
         callback_queue,
@@ -976,7 +979,7 @@ def validate(
     )
     callback_ack = function_body(
         game_source,
-        "static game_event acknowledge_safehouse_callback(game_state *game)\n{",
+        "game_event acknowledge_safehouse_callback(game_state *game)\n{",
     )
     require_tokens(
         callback_ack,
@@ -1061,7 +1064,7 @@ def validate(
     )
     visible_projection = function_body(
         game_source,
-        "static int dialogue_raw_choice_for_visible(\n"
+        "int dialogue_raw_choice_for_visible(\n"
         "    const game_state *game, const chum_dialogue *dialogue,\n"
         "    int visible_choice_index)\n{",
     )
@@ -1135,7 +1138,7 @@ def validate(
         "Rook archive action guard",
     )
     services_render = function_body(
-        render_source, "static void draw_services("
+        render_source, "void draw_services("
     )
     require_tokens(
         services_render,
@@ -1221,7 +1224,7 @@ def validate(
     require_tokens(
         main_source,
         (
-            "static int dialogue_test(void)",
+            "int dialogue_test(void)",
             'strcmp(argv[1], "--dialogue-test")',
             '"callbacks=8 safehouse=10 compound=reported hidden=transactional "',
             '"safehouse-callback"',
@@ -1334,7 +1337,7 @@ def validate(
 
 def load_inputs(root: Path) -> dict[str, Any]:
     def text(path: str) -> str:
-        return (root / path).read_text(encoding="utf-8")
+        return read_source(root, path)
 
     def data(path: str) -> object:
         return json.loads(text(path))

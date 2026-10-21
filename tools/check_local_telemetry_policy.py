@@ -16,6 +16,9 @@ import tarfile
 import tempfile
 from typing import Any, Iterator
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 POLICY_KEYS = {
     "schema_version",
@@ -564,7 +567,7 @@ def validate(
         main_source,
         (
             '#include "telemetry.h"',
-            "static int telemetry_report(const char *path)",
+            "int telemetry_report(const char *path)",
             "game_telemetry_export(path, error, sizeof error)",
             'strcmp(argv[1], "--telemetry-report")',
             "PASS telemetry schema=%d sections=6",
@@ -795,7 +798,7 @@ def main() -> int:
             telemetry_source=(root / "src/telemetry.c").read_text(
                 encoding="utf-8"
             ),
-            main_source=(root / "src/main.c").read_text(encoding="utf-8"),
+            main_source=read_source(root, "src/main.c"),
             makefile=(root / "Makefile").read_text(encoding="utf-8"),
             readme=(root / "README.md").read_text(encoding="utf-8"),
             document=(root / "docs/local-telemetry.md").read_text(

@@ -9,6 +9,9 @@ from pathlib import Path
 import re
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -357,7 +360,7 @@ def validate(
     ):
         if token not in firearm_preview:
             fail(f"firearm positioning/resource guard is missing: {token}")
-    damage = function_body(game_source, "static bool damage_enemy(")
+    damage = function_body(game_source, "bool damage_enemy(")
     if "if (!armor_piercing) damage -= enemy->armor;" not in damage:
         fail("ordinary armor resolution is missing")
     if re.search(r"\bimmun", tactical + area_runtime + damage, re.IGNORECASE):
@@ -406,7 +409,7 @@ def validate(
         fail("combat-choice CLI command is missing")
     if "PASS combat-choices" not in main_source:
         fail("combat-choice CLI report is missing")
-    handle = function_body(main_source, "static void handle_key(")
+    handle = function_body(main_source, "void handle_key(")
     for token in (
         "game_tactical_action(game, CHUM_ACTION_FIRE)",
         "game_tactical_action(game, CHUM_ACTION_ITEM)",
@@ -486,9 +489,9 @@ def main() -> int:
                 (root / "content/campaign.json").read_text(encoding="utf-8")
             ),
             header=(root / "src/game.h").read_text(encoding="utf-8"),
-            game_source=(root / "src/game.c").read_text(encoding="utf-8"),
-            main_source=(root / "src/main.c").read_text(encoding="utf-8"),
-            render_source=(root / "src/render.c").read_text(encoding="utf-8"),
+            game_source=read_source(root, "src/game.c"),
+            main_source=read_source(root, "src/main.c"),
+            render_source=read_source(root, "src/render.c"),
             makefile=(root / "Makefile").read_text(encoding="utf-8"),
             readme=(root / "README.md").read_text(encoding="utf-8"),
             profile=json.loads(

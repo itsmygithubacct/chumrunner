@@ -12,6 +12,9 @@ import sys
 import tarfile
 import tempfile
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 SPELL_ROLES = (
     "offensive",
@@ -153,7 +156,7 @@ def load_inputs(root: Path) -> dict[str, object]:
     return {
         "campaign": load_json(root / "content/campaign.json"),
         "game_header": (root / "src/game.h").read_text(encoding="utf-8"),
-        "game_source": (root / "src/game.c").read_text(encoding="utf-8"),
+        "game_source": read_source(root, "src/game.c"),
         "contracts_source": (
             root / "src/contracts.c"
         ).read_text(encoding="utf-8"),
@@ -161,7 +164,7 @@ def load_inputs(root: Path) -> dict[str, object]:
         "compiler_source": (
             root / "tools/compile_game_content.py"
         ).read_text(encoding="utf-8"),
-        "main_source": (root / "src/main.c").read_text(encoding="utf-8"),
+        "main_source": read_source(root, "src/main.c"),
         "makefile": (root / "Makefile").read_text(encoding="utf-8"),
         "readme": (root / "README.md").read_text(encoding="utf-8"),
         "document": (

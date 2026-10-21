@@ -12,6 +12,9 @@ import sys
 import tempfile
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -381,7 +384,7 @@ def validate(
         "terminal clue inspection",
     )
     terminal_render = function_body(
-        render_source, "static void draw_terminal("
+        render_source, "void draw_terminal("
     )
     require_tokens(
         terminal_render,
@@ -395,7 +398,7 @@ def validate(
     require_tokens(
         main_source,
         (
-            "static int dialogue_test(void)",
+            "int dialogue_test(void)",
             'strcmp(argv[1], "--dialogue-test")',
             "callbacks=8 safehouse=10 compound=reported hidden=transactional",
         ),
@@ -460,7 +463,7 @@ def validate(
 
 def load_inputs(root: Path) -> dict[str, Any]:
     def text(path: str) -> str:
-        return (root / path).read_text(encoding="utf-8")
+        return read_source(root, path)
 
     def data(path: str) -> object:
         return json.loads(text(path))

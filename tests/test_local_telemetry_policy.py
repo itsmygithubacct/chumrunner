@@ -8,11 +8,14 @@ import importlib.util
 import json
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from source_units import read_source  # noqa: E402
 POLICY_PATH = ROOT / "packaging/local-telemetry-policy.json"
 SCHEMA_PATH = ROOT / "packaging/local-telemetry-schema.json"
 SPEC = importlib.util.spec_from_file_location(
@@ -35,7 +38,7 @@ class LocalTelemetryPolicyTests(unittest.TestCase):
         cls.telemetry_source = (ROOT / "src/telemetry.c").read_text(
             encoding="utf-8"
         )
-        cls.main_source = (ROOT / "src/main.c").read_text(encoding="utf-8")
+        cls.main_source = read_source(ROOT, "src/main.c")
         cls.makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
         cls.readme = (ROOT / "README.md").read_text(encoding="utf-8")
         cls.document = (ROOT / "docs/local-telemetry.md").read_text(

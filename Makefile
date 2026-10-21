@@ -46,9 +46,22 @@ SANITIZE_CFLAGS := -O1 -g -std=c11 -Wall -Wextra -Wpedantic \
 
 BIN := chumrunner
 RELEASE_BIN := build/chumrunner-release
-SRC := src/main.c src/input.c src/accessibility.c src/game.c src/contracts.c \
-	src/render.c src/audio.c src/telemetry.c src/profile.c src/content.c \
-	src/localization.c src/release.c src/save_corruption.c
+GAME_SRC := src/game.c src/game_world.c src/game_crew.c src/game_economy.c \
+	src/game_combat.c src/game_story.c src/game_matrix.c src/game_validate.c \
+	src/game_save.c src/game_selftest.c src/game_selftest_economy.c \
+	src/game_selftest_campaign.c src/game_selftest_combat.c \
+	src/game_selftest_systems.c src/game_selftest_story.c \
+	src/game_selftest_state.c src/game_selftest_roster.c \
+	src/game_selftest_routes.c
+MAIN_SRC := src/main.c src/main_tests.c src/main_render_tests.c \
+	src/main_art_tests.c src/main_input_tests.c src/main_ui_tests.c \
+	src/main_release_tests.c
+RENDER_SRC := src/render.c src/render_assets.c src/render_world.c \
+	src/render_hud.c src/render_combat.c src/render_matrix.c \
+	src/render_story.c src/render_workstation.c
+SRC := $(MAIN_SRC) src/input.c src/accessibility.c $(GAME_SRC) \
+	src/contracts.c $(RENDER_SRC) src/audio.c src/telemetry.c src/profile.c \
+	src/content.c src/localization.c src/release.c src/save_corruption.c
 OBJ := $(patsubst src/%.c,build/%.o,$(SRC))
 
 CONTENT_SOURCE := content/campaign.json
@@ -61,8 +74,9 @@ LOCALE_SOURCE := locales/en-US.json
 LOCALE_CATALOG_GENERATOR := tools/generate_locale_catalog.py
 LOCALE_COMPILER := tools/compile_localization.py
 LOCALE_GENERATED := build/localization_generated.h
-LOCALE_INPUTS := $(CONTENT_SOURCE) $(CINEMATIC_SOURCE) src/render.c \
-	src/game.c src/input.c src/profile.c src/accessibility.c
+LOCALE_INPUTS := $(CONTENT_SOURCE) $(CINEMATIC_SOURCE) $(RENDER_SRC) \
+	src/render_internal.h $(GAME_SRC) src/game_internal.h src/input.c \
+	src/profile.c src/accessibility.c
 CONTENT_SCHEMA_CHECKER := tools/check_content_schema.py
 PARITY_PROFILE := packaging/full-parity-profile.json
 PARITY_CHECKER := tools/check_parity_profile.py
@@ -212,7 +226,8 @@ $(RELEASE_BIN): $(BIN) | build
 		chmod 0755 "$$temporary"; \
 		mv -f "$$temporary" "$@"
 
-build/%.o: src/%.c src/game.h src/input.h src/accessibility.h src/audio.h \
+build/%.o: src/%.c src/game.h src/game_internal.h src/main_internal.h \
+	src/render_internal.h src/input.h src/accessibility.h src/audio.h \
 	src/telemetry.h src/localization.h src/release.h src/save_corruption.h \
 	$(KILIX_TD_PUBLIC_HEADERS) \
 	$(KILIX_ASSETS_ROOT)/include/kilix_assets.h \

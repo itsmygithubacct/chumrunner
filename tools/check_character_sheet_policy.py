@@ -13,6 +13,9 @@ import tarfile
 import tempfile
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -401,7 +404,7 @@ def validate(
     )
 
     render_body = function_body(
-        render_source, "static void draw_character_sheet("
+        render_source, "void draw_character_sheet("
     )
     require_tokens(
         render_body,
@@ -431,7 +434,7 @@ def validate(
     require_tokens(
         main_source,
         (
-            "static int character_sheet_test(void)",
+            "int character_sheet_test(void)",
             'strcmp(argv[1], "--character-sheet-test")',
             "game_character_sheet_selftest(",
             '"PASS character-sheet stats=%d explanations=%d "',
@@ -618,11 +621,9 @@ def main() -> int:
         report = validate(
             json.loads(policy_path.read_text(encoding="utf-8")),
             header=(root / "src/game.h").read_text(encoding="utf-8"),
-            game_source=(root / "src/game.c").read_text(encoding="utf-8"),
-            render_source=(root / "src/render.c").read_text(
-                encoding="utf-8"
-            ),
-            main_source=(root / "src/main.c").read_text(encoding="utf-8"),
+            game_source=read_source(root, "src/game.c"),
+            render_source=read_source(root, "src/render.c"),
+            main_source=read_source(root, "src/main.c"),
             makefile=(root / "Makefile").read_text(encoding="utf-8"),
             readme=(root / "README.md").read_text(encoding="utf-8"),
             document=(root / "docs/character-sheet.md").read_text(

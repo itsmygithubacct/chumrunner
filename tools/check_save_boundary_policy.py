@@ -10,6 +10,9 @@ import re
 import sys
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 POLICY_KEYS = {
     "schema_version",
@@ -440,8 +443,8 @@ def check(policy_path: Path, project_root: Path) -> dict[str, int]:
     return validate(
         policy,
         header=(project_root / "src/game.h").read_text(encoding="utf-8"),
-        game_source=(project_root / "src/game.c").read_text(encoding="utf-8"),
-        main_source=(project_root / "src/main.c").read_text(encoding="utf-8"),
+        game_source=read_source(project_root, "src/game.c"),
+        main_source=read_source(project_root, "src/main.c"),
         makefile=(project_root / "Makefile").read_text(encoding="utf-8"),
     )
 

@@ -9,6 +9,9 @@ from pathlib import Path
 import sys
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -534,7 +537,7 @@ def validate(
             "store class names",
         )
     access = function_body(
-        game_source, "static bool vendor_policy_accessible("
+        game_source, "bool vendor_policy_accessible("
     )
     require_tokens(
         access,
@@ -593,7 +596,7 @@ def validate(
         "native store availability selftest",
     )
     vendor_view = function_body(
-        render_source, "static void draw_vendor("
+        render_source, "void draw_vendor("
     )
     require_tokens(
         vendor_view,
@@ -689,15 +692,9 @@ def main() -> int:
                 root / "tools/compile_game_content.py"
             ).read_text(encoding="utf-8"),
             header=(root / "src/game.h").read_text(encoding="utf-8"),
-            game_source=(root / "src/game.c").read_text(
-                encoding="utf-8"
-            ),
-            main_source=(root / "src/main.c").read_text(
-                encoding="utf-8"
-            ),
-            render_source=(root / "src/render.c").read_text(
-                encoding="utf-8"
-            ),
+            game_source=read_source(root, "src/game.c"),
+            main_source=read_source(root, "src/main.c"),
+            render_source=read_source(root, "src/render.c"),
             makefile=(root / "Makefile").read_text(encoding="utf-8"),
             readme=(root / "README.md").read_text(encoding="utf-8"),
             package_source=(

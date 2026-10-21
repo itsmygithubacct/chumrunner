@@ -14,6 +14,9 @@ import tarfile
 import tempfile
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -483,7 +486,7 @@ def validate(
         "native actor graphics loading",
     )
     walk_body = function_body(
-        render_source, "static physical_actor_state physical_walk_state("
+        render_source, "physical_actor_state physical_walk_state("
     )
     require_tokens(
         walk_body,
@@ -572,7 +575,7 @@ def validate(
             label,
         )
     tactical_body = function_body(
-        render_source, "static void draw_tactical("
+        render_source, "void draw_tactical("
     )
     require_tokens(
         tactical_body,
@@ -642,7 +645,7 @@ def validate(
         "physical actor capture constants",
     )
     test_body = function_body(
-        main_source, "static int physical_actor_test("
+        main_source, "int physical_actor_test("
     )
     require_tokens(
         test_body,
@@ -920,10 +923,8 @@ def load_inputs(root: Path) -> dict[str, object]:
         "manifest": manifest,
         "atlas_bytes": atlas_bytes,
         "header": (root / "src/game.h").read_text(encoding="utf-8"),
-        "main_source": (root / "src/main.c").read_text(encoding="utf-8"),
-        "render_source": (root / "src/render.c").read_text(
-            encoding="utf-8"
-        ),
+        "main_source": read_source(root, "src/main.c"),
+        "render_source": read_source(root, "src/render.c"),
         "generator_source": (
             root / "tools/generate_native_actors.py"
         ).read_text(encoding="utf-8"),

@@ -8,11 +8,14 @@ import importlib.util
 import json
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from source_units import read_source  # noqa: E402
 POLICY_PATH = ROOT / "packaging/audio-state-policy.json"
 SPEC = importlib.util.spec_from_file_location(
     "chumrunner_audio_state_policy",
@@ -38,7 +41,7 @@ class AudioStatePolicyTests(unittest.TestCase):
         cls.profile_source = (ROOT / "src/profile.c").read_text(
             encoding="utf-8"
         )
-        cls.main_source = (ROOT / "src/main.c").read_text(encoding="utf-8")
+        cls.main_source = read_source(ROOT, "src/main.c")
         cls.makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
         cls.readme = (ROOT / "README.md").read_text(encoding="utf-8")
         cls.checklist = (

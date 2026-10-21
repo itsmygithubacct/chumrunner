@@ -6,11 +6,14 @@ import copy
 import importlib.util
 import json
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from source_units import unit_files  # noqa: E402
 POLICY_PATH = ROOT / "packaging/feedback-latency-policy.json"
 SPEC = importlib.util.spec_from_file_location(
     "chumrunner_feedback_latency_policy",
@@ -55,15 +58,17 @@ class FeedbackLatencyPolicyTests(unittest.TestCase):
     ) -> Path:
         root = Path(directory)
         for relative in TREE_PATHS:
-            source = (ROOT / relative).read_text(encoding="utf-8")
             edit = edits.get(relative.replace("/", "_").replace(".", "_"))
-            if edit is not None:
-                old, new = edit
-                self.assertIn(old, source)
-                source = source.replace(old, new, 1)
-            target = root / relative
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(source, encoding="utf-8")
+            applied = edit is None
+            for path in unit_files(relative):
+                source = (ROOT / path).read_text(encoding="utf-8")
+                if edit is not None and not applied and edit[0] in source:
+                    source = source.replace(edit[0], edit[1], 1)
+                    applied = True
+                target = root / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(source, encoding="utf-8")
+            self.assertTrue(applied, f"edit target is missing: {relative}")
         return root
 
     def test_current_policy_matches_the_instrumented_evidence(
@@ -144,7 +149,7 @@ class FeedbackLatencyPolicyTests(unittest.TestCase):
 
     def test_rejects_renderer_dropping_special_feedback(self) -> None:
         changed = self.inputs["render_source"].replace(
-            "static void draw_special_feedback(",
+            "void draw_special_feedback(",
             "static void draw_removed_feedback(",
             1,
         )

@@ -14,6 +14,9 @@ import tarfile
 import tempfile
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -216,7 +219,7 @@ def require_tokens(
 
 def load_inputs(root: Path) -> dict[str, Any]:
     def text(path: str) -> str:
-        return (root / path).read_text(encoding="utf-8")
+        return read_source(root, path)
 
     def data(path: str) -> Any:
         return json.loads(text(path))
@@ -459,7 +462,7 @@ def validate(
     ):
         fail("full-screen conversation must bypass the world backdrop")
     test_body = function_body(
-        main_source, "static int conversation_ui_test(")
+        main_source, "int conversation_ui_test(")
     require_tokens(
         test_body,
         (

@@ -13,6 +13,9 @@ import tarfile
 import tempfile
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -363,10 +366,10 @@ def validate(
         "const chum_runner_ai_profile *game_generate_runner_ai_profile(",
     )
     decision_body = function_body(
-        game_source, "static chum_runner_ai_action companion_ai_step("
+        game_source, "chum_runner_ai_action companion_ai_step("
     )
     retreat_body = function_body(
-        game_source, "static bool runner_should_retreat("
+        game_source, "bool runner_should_retreat("
     )
     native_body = function_body(
         game_source, "bool game_runner_ai_selftest("
@@ -430,7 +433,7 @@ def validate(
     require_tokens(
         main_source,
         (
-            "static int runner_ai_test(void)",
+            "int runner_ai_test(void)",
             'strcmp(argv[1], "--runner-ai-test")',
             "game_runner_ai_selftest(",
             "PASS runner-ai profiles=%d authored=%d generated=%d",
@@ -617,8 +620,8 @@ def main() -> int:
             content_source=(
                 root / "src/content.c"
             ).read_text(encoding="utf-8"),
-            game_source=(root / "src/game.c").read_text(encoding="utf-8"),
-            main_source=(root / "src/main.c").read_text(encoding="utf-8"),
+            game_source=read_source(root, "src/game.c"),
+            main_source=read_source(root, "src/main.c"),
             makefile=(root / "Makefile").read_text(encoding="utf-8"),
             readme=(root / "README.md").read_text(encoding="utf-8"),
             document=(

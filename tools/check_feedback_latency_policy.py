@@ -14,6 +14,9 @@ import tarfile
 import tempfile
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -133,12 +136,12 @@ RENDERER_CONSUMERS = [
 ]
 RENDERER_MARKERS = {
     "standard_attack_recoil_offset": (
-        "static void standard_attack_recoil_offset("
+        "void standard_attack_recoil_offset("
     ),
     "encounter_crew_state": (
         "static physical_actor_state encounter_crew_state("
     ),
-    "draw_special_feedback": "static void draw_special_feedback(",
+    "draw_special_feedback": "void draw_special_feedback(",
     "game_render": "bool game_render(",
 }
 EXPECTED_BUDGET = {
@@ -507,7 +510,7 @@ def validate(
         "feedback latency selftest",
     )
     entry_body = function_body(
-        main_source, "static int feedback_latency_test(")
+        main_source, "int feedback_latency_test(")
     require_tokens(
         entry_body,
         (
@@ -526,13 +529,13 @@ def validate(
     require_tokens(
         main_source,
         (
-            "static void handle_input_actions(\n"
+            "void handle_input_actions(\n"
             "    game_input *input, const kittyin_action_event *actions,",
         ),
         "semantic input boundary signature",
     )
     boundary_body = function_body(
-        main_source, "static void handle_input_actions(")
+        main_source, "void handle_input_actions(")
     require_tokens(
         boundary_body,
         (
@@ -776,7 +779,7 @@ def run_archive_replay(archive_path: Path) -> None:
 
 def load_inputs(root: Path) -> dict[str, Any]:
     def text(path: str) -> str:
-        return (root / path).read_text(encoding="utf-8")
+        return read_source(root, path)
 
     return {
         "game_header": text("src/game.h"),

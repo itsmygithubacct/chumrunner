@@ -13,6 +13,9 @@ import tarfile
 import tempfile
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -343,7 +346,7 @@ def validate(
     )
     pressure_body = function_body(
         game_source,
-        "static game_event escape_encounter(game_state *game)\n{",
+        "game_event escape_encounter(game_state *game)\n{",
     )
     require_tokens(
         pressure_body,
@@ -389,7 +392,7 @@ def validate(
     require_tokens(
         main_source,
         (
-            "static int campaign_cadence_test(void)",
+            "int campaign_cadence_test(void)",
             'strcmp(argv[1], "--campaign-cadence-test")',
             "game_campaign_cadence_selftest(",
             "PASS campaign-cadence phases=%d boundaries=%d",
@@ -603,9 +606,9 @@ def main() -> int:
                 root / "tools/compile_game_content.py"
             ).read_text(encoding="utf-8"),
             header=(root / "src/game.h").read_text(encoding="utf-8"),
-            game_source=(root / "src/game.c").read_text(encoding="utf-8"),
-            main_source=(root / "src/main.c").read_text(encoding="utf-8"),
-            render_source=(root / "src/render.c").read_text(encoding="utf-8"),
+            game_source=read_source(root, "src/game.c"),
+            main_source=read_source(root, "src/main.c"),
+            render_source=read_source(root, "src/render.c"),
             makefile=(root / "Makefile").read_text(encoding="utf-8"),
             ci_source=(root / ".github/workflows/ci.yml").read_text(
                 encoding="utf-8"

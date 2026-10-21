@@ -14,6 +14,9 @@ import sys
 import tempfile
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -528,7 +531,7 @@ def validate(
         fail("story settlement synthesizes missing objectives")
     secured_story = function_body(
         game_source,
-        "static void secure_facility_objective(\n"
+        "void secure_facility_objective(\n"
         "    game_state *game, chum_facility_route route,\n"
         "    chum_contract_outcome outcome)\n{",
     )
@@ -558,7 +561,7 @@ def validate(
         "authored route extraction replay",
     )
     complete_mission = function_body(
-        game_source, "static bool complete_mission("
+        game_source, "bool complete_mission("
     )
     require_tokens(
         complete_mission,
@@ -572,7 +575,7 @@ def validate(
     if "game->credits += reward" in complete_mission:
         fail("rejected story settlement awards fallback credits")
     generated_arrival = function_body(
-        game_source, "static void record_generated_arrival("
+        game_source, "void record_generated_arrival("
     )
     require_tokens(
         generated_arrival,
@@ -678,7 +681,7 @@ def validate(
         "goal lifecycle native replay",
     )
 
-    terminal = function_body(render_source, "static void draw_terminal(")
+    terminal = function_body(render_source, "void draw_terminal(")
     if terminal.count("goal.status == CHUM_GOAL_HIDDEN") != 2:
         fail("terminal hidden-goal omission differs")
     require_tokens(
@@ -717,7 +720,7 @@ def validate(
     if "%.43s" in render_source:
         fail("world goal text is truncated")
     party_rail = function_body(
-        render_source, "static void draw_world_party_rail("
+        render_source, "void draw_world_party_rail("
     )
     require_tokens(
         party_rail,
@@ -775,7 +778,7 @@ def validate(
     require_tokens(
         main_source,
         (
-            "static int goal_lifecycle_test(void)",
+            "int goal_lifecycle_test(void)",
             'strcmp(argv[1], "--goal-lifecycle-test")',
             '"PASS goal-lifecycle authored=%d generated=%d hidden=%d "',
             '"roundtrips=%d save=v17 hash=%08x\\n"',
@@ -817,7 +820,7 @@ def validate(
 
 def load_inputs(root: Path) -> dict[str, Any]:
     def text(path: str) -> str:
-        return (root / path).read_text(encoding="utf-8")
+        return read_source(root, path)
 
     def data(path: str) -> object:
         return json.loads(text(path))

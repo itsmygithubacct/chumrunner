@@ -9,6 +9,9 @@ from pathlib import Path
 import sys
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -303,7 +306,7 @@ def validate(
         "loyalty thresholds",
     )
     quote = function_body(
-        game_source, "static int member_contract_cost("
+        game_source, "int member_contract_cost("
     )
     require_tokens(
         quote,
@@ -344,7 +347,7 @@ def validate(
         "pay and dismissal integrations",
     )
     escape = function_body(
-        game_source, "static game_event escape_encounter("
+        game_source, "game_event escape_encounter("
     )
     require_tokens(
         escape,
@@ -372,7 +375,7 @@ def validate(
         "dialogue integration",
     )
     finale = function_body(
-        game_source, "static int finale_ending_cinematic("
+        game_source, "int finale_ending_cinematic("
     )
     require_tokens(
         finale,
@@ -489,14 +492,12 @@ def main() -> int:
         report = validate(
             json.loads(args.policy.read_text(encoding="utf-8")),
             header=(root / "src/game.h").read_text(encoding="utf-8"),
-            game_source=(root / "src/game.c").read_text(encoding="utf-8"),
+            game_source=read_source(root, "src/game.c"),
             contract_source=(
                 root / "src/contracts.c"
             ).read_text(encoding="utf-8"),
-            render_source=(
-                root / "src/render.c"
-            ).read_text(encoding="utf-8"),
-            main_source=(root / "src/main.c").read_text(encoding="utf-8"),
+            render_source=read_source(root, "src/render.c"),
+            main_source=read_source(root, "src/main.c"),
             makefile=(root / "Makefile").read_text(encoding="utf-8"),
             readme=(root / "README.md").read_text(encoding="utf-8"),
             package_source=(

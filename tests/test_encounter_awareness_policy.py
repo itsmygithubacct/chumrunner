@@ -5,12 +5,15 @@ from __future__ import annotations
 import copy
 import importlib.util
 import json
+import sys
 from pathlib import Path
 import tempfile
 import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from source_units import read_source  # noqa: E402
 POLICY_PATH = ROOT / "packaging/encounter-awareness-policy.json"
 SPEC = importlib.util.spec_from_file_location(
     "chumrunner_encounter_awareness_policy",
@@ -27,12 +30,8 @@ class EncounterAwarenessPolicyTests(unittest.TestCase):
         cls.policy = json.loads(POLICY_PATH.read_text(encoding="utf-8"))
         cls.sources = {
             "header": (ROOT / "src/game.h").read_text(encoding="utf-8"),
-            "game_source": (ROOT / "src/game.c").read_text(
-                encoding="utf-8"
-            ),
-            "main_source": (ROOT / "src/main.c").read_text(
-                encoding="utf-8"
-            ),
+            "game_source": read_source(ROOT, "src/game.c"),
+            "main_source": read_source(ROOT, "src/main.c"),
             "makefile": (ROOT / "Makefile").read_text(encoding="utf-8"),
             "document": (ROOT / "docs/encounter-awareness.md").read_text(
                 encoding="utf-8"

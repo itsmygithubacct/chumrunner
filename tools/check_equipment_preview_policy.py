@@ -13,6 +13,9 @@ import tarfile
 import tempfile
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -402,7 +405,7 @@ def validate(
         "device-specific equipment prompts",
     )
     inventory_body = function_body(
-        render_source, "static void draw_inventory("
+        render_source, "void draw_inventory("
     )
     require_tokens(
         inventory_body,
@@ -417,7 +420,7 @@ def validate(
         "full-frame loadout presentation",
     )
     vendor_body = function_body(
-        render_source, "static void draw_vendor("
+        render_source, "void draw_vendor("
     )
     require_tokens(
         vendor_body,
@@ -431,7 +434,7 @@ def validate(
         "full-frame supplier presentation",
     )
     services_body = function_body(
-        render_source, "static void draw_services("
+        render_source, "void draw_services("
     )
     require_tokens(
         services_body,
@@ -450,7 +453,7 @@ def validate(
         "clinic equipment comparison renderer",
     )
     test_body = function_body(
-        main_source, "static int equipment_preview_test("
+        main_source, "int equipment_preview_test("
     )
     require_tokens(
         test_body,
@@ -641,15 +644,9 @@ def load_inputs(root: Path) -> dict[str, object]:
         "header": (root / "src/game.h").read_text(
             encoding="utf-8"
         ),
-        "game_source": (root / "src/game.c").read_text(
-            encoding="utf-8"
-        ),
-        "main_source": (root / "src/main.c").read_text(
-            encoding="utf-8"
-        ),
-        "render_source": (root / "src/render.c").read_text(
-            encoding="utf-8"
-        ),
+        "game_source": read_source(root, "src/game.c"),
+        "main_source": read_source(root, "src/main.c"),
+        "render_source": read_source(root, "src/render.c"),
         "input_source": (root / "src/input.c").read_text(
             encoding="utf-8"
         ),

@@ -12,6 +12,9 @@ import sys
 import tempfile
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 EXPECTED_TUNING = {
     "ambush_multiplier": {"numerator": 5, "denominator": 2},
@@ -155,7 +158,7 @@ def validate(
     )
 
     core_damage = function_body(
-        game_source, "static bool damage_enemy(game_state *game"
+        game_source, "bool damage_enemy(game_state *game"
     )
     if "CHUM_AMBUSH_DAMAGE" in core_damage:
         fail("environmental damage entered the crew ambush resolver")
@@ -186,7 +189,7 @@ def validate(
     )
 
     wake = function_body(
-        game_source, "static void wake_hostiles_near("
+        game_source, "void wake_hostiles_near("
     )
     require_tokens(
         wake,
@@ -199,7 +202,7 @@ def validate(
         "target-cell wake bubble",
     )
     resolved = function_body(
-        game_source, "static bool resolve_crew_attack_damage("
+        game_source, "bool resolve_crew_attack_damage("
     )
     require_tokens(
         resolved,
@@ -227,7 +230,7 @@ def validate(
     )
 
     panic = function_body(
-        game_source, "static int panic_fire_damage("
+        game_source, "int panic_fire_damage("
     )
     require_tokens(
         panic,
@@ -240,7 +243,7 @@ def validate(
         "panic fire",
     )
     hostile_turn = function_body(
-        game_source, "static bool physical_combat_phase("
+        game_source, "bool physical_combat_phase("
     )
     if hostile_turn.count("panic_fire_damage(") != 2:
         fail("both hostile raw-damage paths must use panic fire")
@@ -257,7 +260,7 @@ def validate(
     )
 
     killzone = function_body(
-        game_source, "static bool battle_cell_killzone("
+        game_source, "bool battle_cell_killzone("
     )
     require_tokens(
         killzone,
@@ -269,7 +272,7 @@ def validate(
         "derived killzone cells",
     )
     approach = function_body(
-        game_source, "static void move_enemy_toward("
+        game_source, "void move_enemy_toward("
     )
     require_tokens(
         approach,
@@ -332,7 +335,7 @@ def validate(
 
     rng_bodies = (
         ("int game_standard_attack_raw_damage(", 1),
-        ("static bool physical_combat_phase(", 1),
+        ("bool physical_combat_phase(", 1),
         ("game_event game_spell_cast(", 2),
         ("game_event game_tactical_action(", 1),
         ("static bool matrix_program_succeeds(", 1),
@@ -374,7 +377,7 @@ def validate(
     require_tokens(
         main_source,
         (
-            "static int encounter_awareness_test(void)",
+            "int encounter_awareness_test(void)",
             'strcmp(argv[1], "--encounter-awareness-test")',
             "GAME_EXPECTED_ENCOUNTER_AWARENESS_CRC",
             "PASS encounter-awareness ambush=%d preview=%d wake=%d",
@@ -528,8 +531,8 @@ def main() -> int:
         counts = validate(
             load_json(args.policy, "encounter awareness policy"),
             header=(root / "src/game.h").read_text(encoding="utf-8"),
-            game_source=(root / "src/game.c").read_text(encoding="utf-8"),
-            main_source=(root / "src/main.c").read_text(encoding="utf-8"),
+            game_source=read_source(root, "src/game.c"),
+            main_source=read_source(root, "src/main.c"),
             makefile=(root / "Makefile").read_text(encoding="utf-8"),
             document=(root / "docs/encounter-awareness.md").read_text(
                 encoding="utf-8"

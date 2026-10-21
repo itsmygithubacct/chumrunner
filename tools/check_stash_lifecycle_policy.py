@@ -10,6 +10,9 @@ import re
 import sys
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -332,7 +335,7 @@ def validate(
         fail("native stash lifecycle contract differs")
 
     access_body = function_body(
-        game_source, "static bool member_inventory_accessible("
+        game_source, "bool member_inventory_accessible("
     )
     require_tokens(
         access_body,
@@ -636,12 +639,8 @@ def main() -> int:
         result = validate(
             load_json(args.policy.resolve()),
             header=(project / "src/game.h").read_text(encoding="utf-8"),
-            game_source=(project / "src/game.c").read_text(
-                encoding="utf-8"
-            ),
-            main_source=(project / "src/main.c").read_text(
-                encoding="utf-8"
-            ),
+            game_source=read_source(project, "src/game.c"),
+            main_source=read_source(project, "src/main.c"),
             makefile=(project / "Makefile").read_text(encoding="utf-8"),
             readme=(project / "README.md").read_text(encoding="utf-8"),
             profile=load_json(

@@ -17,6 +17,9 @@ import tempfile
 from typing import Any
 import zlib
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -556,7 +559,7 @@ def validate(
         "native landmark runtime constants",
     )
     cell_body = function_body(
-        render_source, "static bool landmark_art_cell("
+        render_source, "bool landmark_art_cell("
     )
     require_tokens(
         cell_body,
@@ -600,7 +603,7 @@ def validate(
     )
     draw_body = function_body(
         render_source,
-        "static void draw_static_world_depth_item(",
+        "void draw_static_world_depth_item(",
     )
     require_tokens(
         draw_body,
@@ -635,7 +638,7 @@ def validate(
         "native landmark reduced motion",
     )
     environment_body = function_body(
-        render_source, "static void draw_scrolling_world_environment("
+        render_source, "void draw_scrolling_world_environment("
     )
     require_tokens(
         environment_body,
@@ -646,10 +649,10 @@ def validate(
         "scrolling-world landmark layer",
     )
     world_body = function_body(
-        render_source, "static void draw_scrolling_world("
+        render_source, "void draw_scrolling_world("
     )
     tactical_body = function_body(
-        render_source, "static void draw_tactical("
+        render_source, "void draw_tactical("
     )
     require_tokens(
         world_body,
@@ -663,7 +666,7 @@ def validate(
     )
 
     test_body = function_body(
-        main_source, "static int district_landmarks_test("
+        main_source, "int district_landmarks_test("
     )
     require_tokens(
         test_body,
@@ -976,12 +979,8 @@ def load_inputs(root: Path) -> dict[str, object]:
         "campaign": load_json(
             root / "content/campaign.json", "campaign content"
         ),
-        "main_source": (
-            root / "src/main.c"
-        ).read_text(encoding="utf-8"),
-        "render_source": (
-            root / "src/render.c"
-        ).read_text(encoding="utf-8"),
+        "main_source": read_source(root, "src/main.c"),
+        "render_source": read_source(root, "src/render.c"),
         "generator_source": (
             root / "tools/generate_native_landmarks.py"
         ).read_text(encoding="utf-8"),

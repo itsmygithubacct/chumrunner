@@ -373,7 +373,7 @@ class StoryContextPolicyTests(unittest.TestCase):
 
     def test_rejects_rook_archive_render_fallback(self) -> None:
         marker = self.sources["render_source"].index(
-            "static void draw_services("
+            "void draw_services("
         )
         source = (
             self.sources["render_source"][:marker]

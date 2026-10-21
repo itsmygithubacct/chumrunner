@@ -10,6 +10,9 @@ import re
 import sys
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_units import read_source  # noqa: E402
+
 
 ROOT_KEYS = {
     "schema_version",
@@ -347,7 +350,7 @@ def validate(
             fail(f"healing spell cost is missing: {token}")
     rest = function_body(
         game_source,
-        "static game_event rest_at_safehouse(game_state *game)\n{",
+        "game_event rest_at_safehouse(game_state *game)\n{",
     )
     for token in (
         "CHUM_RECOVERY_REST_COST",
@@ -372,7 +375,7 @@ def validate(
         if token not in clinic:
             fail(f"clinic recovery route is missing: {token}")
     victory = function_body(
-        game_source, "static void finish_encounter(game_state *game)\n{"
+        game_source, "void finish_encounter(game_state *game)\n{"
     )
     for token in (
         "member->max_hp / 4",
@@ -384,7 +387,7 @@ def validate(
             fail(f"victory stabilization is missing: {token}")
     crew_loss = function_body(
         game_source,
-        "static void restore_crew_after_failure(game_state *game)\n{",
+        "void restore_crew_after_failure(game_state *game)\n{",
     )
     for token in (
         "member->max_hp / 2",
@@ -395,7 +398,7 @@ def validate(
         if token not in crew_loss:
             fail(f"crew-loss recovery cost is missing: {token}")
     damage = function_body(
-        game_source, "static void damage_crew(game_state *game,"
+        game_source, "void damage_crew(game_state *game,"
     )
     if "raw_damage - member_armor(target)" not in damage:
         fail("static armor mitigation is missing")
@@ -535,12 +538,12 @@ def main() -> int:
                 (root / "content/campaign.json").read_text(encoding="utf-8")
             ),
             header=(root / "src/game.h").read_text(encoding="utf-8"),
-            game_source=(root / "src/game.c").read_text(encoding="utf-8"),
+            game_source=read_source(root, "src/game.c"),
             contracts_source=(root / "src/contracts.c").read_text(
                 encoding="utf-8"
             ),
-            main_source=(root / "src/main.c").read_text(encoding="utf-8"),
-            render_source=(root / "src/render.c").read_text(encoding="utf-8"),
+            main_source=read_source(root, "src/main.c"),
+            render_source=read_source(root, "src/render.c"),
             makefile=(root / "Makefile").read_text(encoding="utf-8"),
             readme=(root / "README.md").read_text(encoding="utf-8"),
             profile=json.loads(
