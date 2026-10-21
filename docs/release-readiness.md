@@ -10,7 +10,7 @@ complete dynamic-library allowlist is `libc.so.6`, `libm.so.6`, and
 stripped. Debug/static-symbol sections, private build paths, and credential
 markers are prohibited.
 
-Extract `chumrunner-0.65.0.tar.gz`, enter its top-level directory, and run
+Extract `chumrunner-0.66.0.tar.gz`, enter its top-level directory, and run
 `./chumrunner`. The archive is self-contained and requires no network access.
 When a launcher starts the executable from another working directory, it sets
 `CHUMRUNNER_ASSET_ROOT` to the extracted package root. Missing optional

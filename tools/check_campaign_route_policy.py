@@ -372,7 +372,7 @@ def validate(
             "./$(BIN) --campaign-routes-test",
             "campaign-route-policy:",
             "--archive $(DIST_ARCHIVE)",
-            "chumrunner-0.65.0.tar.gz",
+            "chumrunner-0.66.0.tar.gz",
         ),
         "campaign route build wiring",
     )
@@ -380,8 +380,8 @@ def validate(
         ci_source,
         (
             "run: make release-gate",
-            "dist/chumrunner-0.65.0.tar.gz",
-            "dist/chumrunner-0.65.0.tar.gz.sha256",
+            "dist/chumrunner-0.66.0.tar.gz",
+            "dist/chumrunner-0.66.0.tar.gz.sha256",
         ),
         "campaign route CI wiring",
     )

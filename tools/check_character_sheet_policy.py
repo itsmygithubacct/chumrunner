@@ -461,7 +461,7 @@ def validate(
             "test-character-sheet:",
             "./$(BIN) --character-sheet-test",
             "character-sheet-policy:",
-            "chumrunner-0.65.0.tar.gz",
+            "chumrunner-0.66.0.tar.gz",
         ),
         "character-sheet build wiring",
     )
@@ -469,8 +469,8 @@ def validate(
         ci_source,
         (
             "run: make release-gate",
-            "dist/chumrunner-0.65.0.tar.gz",
-            "dist/chumrunner-0.65.0.tar.gz.sha256",
+            "dist/chumrunner-0.66.0.tar.gz",
+            "dist/chumrunner-0.66.0.tar.gz.sha256",
         ),
         "character-sheet CI wiring",
     )

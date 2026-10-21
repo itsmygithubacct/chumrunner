@@ -484,7 +484,7 @@ def validate(
             "--audio",
             "PASS audio-state settings=6 buses=5 contexts=5",
             "scenes=9 districts=8",
-            "0.65.0",
+            "0.66.0",
         ),
         "audio-state CLI acceptance",
     )
@@ -499,7 +499,7 @@ def validate(
             "generate_adaptive_audio.py",
             "./$(BIN) --audio-state-test audio.cfg",
             "./$(BIN) --audio-check audio.cfg",
-            "chumrunner-0.65.0.tar.gz",
+            "chumrunner-0.66.0.tar.gz",
         ),
         "audio-state build wiring",
     )
