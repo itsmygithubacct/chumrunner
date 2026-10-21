@@ -87,6 +87,20 @@ class MatrixUiPolicyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "presentation contract"):
             self.validate(changed)
 
+    def test_render_records_are_the_header_locks(self) -> None:
+        header = self.sources["header"]
+        for macro, render in zip(
+            MATRIX_UI.HASH_MACROS, MATRIX_UI.RENDERS, strict=True
+        ):
+            self.assertIn(
+                f"#define {macro} UINT32_C(0x{render['crc32']})", header
+            )
+        token = f"UINT32_C(0x{MATRIX_UI.RENDERS[-1]['crc32']})"
+        with self.assertRaisesRegex(ValueError, "Matrix UI hash macro differs"):
+            self.validate(
+                header=header.replace(token, "UINT32_C(0x00000000)", 1)
+            )
+
     def test_rejects_render_hash_drift(self) -> None:
         changed = copy.deepcopy(self.policy)
         changed["render_contract"]["renders"][0]["crc32"] = "00000000"

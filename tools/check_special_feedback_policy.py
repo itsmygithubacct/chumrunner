@@ -97,54 +97,54 @@ REDUCED = {
     "modes": 2,
 }
 RENDERS = [
-    {"id": "spell", "width": 960, "height": 540, "crc32": "b905bd83"},
+    {"id": "spell", "width": 960, "height": 540, "crc32": "bbab128a"},
     {
         "id": "spell-resisted",
         "width": 960,
         "height": 540,
-        "crc32": "45a27867",
+        "crc32": "edbf545e",
     },
     {
         "id": "spell-reduced",
         "width": 960,
         "height": 540,
-        "crc32": "117e34bc",
+        "crc32": "d859ee43",
     },
     {
         "id": "cyberware",
         "width": 960,
         "height": 540,
-        "crc32": "97f41461",
+        "crc32": "dd170f9b",
     },
     {
         "id": "cooldown",
         "width": 960,
         "height": 540,
-        "crc32": "fea96613",
+        "crc32": "40507a13",
     },
     {
         "id": "impact-reaction",
         "width": 960,
         "height": 540,
-        "crc32": "bc35acc0",
+        "crc32": "90afb9e4",
     },
     {
         "id": "reload",
         "width": 960,
         "height": 540,
-        "crc32": "a49e08ea",
+        "crc32": "ad88c5c5",
     },
     {
         "id": "support",
         "width": 960,
         "height": 540,
-        "crc32": "94d74353",
+        "crc32": "d58ce34c",
     },
     {
         "id": "enemy-defeated",
         "width": 960,
         "height": 540,
-        "crc32": "be0b9a77",
+        "crc32": "2358dc36",
     },
 ]
 AUDIO_CUES = [
@@ -211,17 +211,25 @@ SUPPORT_PATHS = (
     "docs/special-feedback.md",
     "packaging/special-feedback-policy.json",
 )
-HASH_MACROS = {
-    "GAME_EXPECTED_SPELL_RENDER_CRC": "bbab128a",
-    "GAME_EXPECTED_SPELL_RESIST_RENDER_CRC": "edbf545e",
-    "GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC": "d859ee43",
-    "GAME_EXPECTED_CYBERWARE_RENDER_CRC": "dd170f9b",
-    "GAME_EXPECTED_COOLDOWN_RENDER_CRC": "40507a13",
-    "GAME_EXPECTED_IMPACT_REACTION_RENDER_CRC": "90afb9e4",
-    "GAME_EXPECTED_RELOAD_RENDER_CRC": "ad88c5c5",
-    "GAME_EXPECTED_SUPPORT_RENDER_CRC": "d58ce34c",
-    "GAME_EXPECTED_ENEMY_DEFEATED_RENDER_CRC": "2358dc36",
-}
+# Each lock is recorded once, in RENDERS; the header macros and
+# the native output must both agree with that record.
+HASH_MACROS = dict(
+    zip(
+        (
+            "GAME_EXPECTED_SPELL_RENDER_CRC",
+            "GAME_EXPECTED_SPELL_RESIST_RENDER_CRC",
+            "GAME_EXPECTED_SPELL_REDUCED_RENDER_CRC",
+            "GAME_EXPECTED_CYBERWARE_RENDER_CRC",
+            "GAME_EXPECTED_COOLDOWN_RENDER_CRC",
+            "GAME_EXPECTED_IMPACT_REACTION_RENDER_CRC",
+            "GAME_EXPECTED_RELOAD_RENDER_CRC",
+            "GAME_EXPECTED_SUPPORT_RENDER_CRC",
+            "GAME_EXPECTED_ENEMY_DEFEATED_RENDER_CRC",
+        ),
+        (render["crc32"] for render in RENDERS),
+        strict=True,
+    )
+)
 
 
 def fail(message: str) -> None:

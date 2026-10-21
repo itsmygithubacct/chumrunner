@@ -153,77 +153,77 @@
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "ac91a5f6"
+        "crc32": "e3a82196"
       },
       {
         "id": "matrix-small-controller",
         "width": 640,
         "height": 400,
         "device": "controller",
-        "crc32": "ac91a5f6"
+        "crc32": "065e60ed"
       },
       {
         "id": "matrix-workflow-controller",
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "030586be"
+        "crc32": "e3fab37e"
       },
       {
         "id": "matrix-travel",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "030586be"
+        "crc32": "224d4f86"
       },
       {
         "id": "matrix-travel-reduced",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "23b0a5ce"
+        "crc32": "334e6ef4"
       },
       {
         "id": "matrix-ice-idle",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "23b0a5ce"
+        "crc32": "8d52e7db"
       },
       {
         "id": "matrix-ice-entrance",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "e621d264"
+        "crc32": "0c32d666"
       },
       {
         "id": "matrix-ice-attack",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "e621d264"
+        "crc32": "cd67d8ec"
       },
       {
         "id": "matrix-ice-block",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "6331137f"
+        "crc32": "572046b0"
       },
       {
         "id": "matrix-ice-damage",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "6331137f"
+        "crc32": "62167b00"
       },
       {
         "id": "matrix-ice-defeated",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "01537ae5"
+        "crc32": "a8cd33b3"
       }
     ]
   },

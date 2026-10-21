@@ -160,8 +160,8 @@ EXPECTED_NATIVE = {
 EXPECTED_RENDER = {
     "width": 960,
     "height": 540,
-    "attribute_crc32": "d6f470bb",
-    "derived_crc32": "dac05129",
+    "attribute_crc32": "5ad11818",
+    "derived_crc32": "632cb422",
 }
 EXPECTED_OUTPUT = (
     "PASS character-sheet stats=10 explanations=10 attributes=6 skills=6 "
@@ -305,6 +305,10 @@ def validate(
     require_tokens(
         header,
         (
+            "#define GAME_EXPECTED_CHARACTER_RENDER_CRC "
+            f"UINT32_C(0x{EXPECTED_RENDER['attribute_crc32']})",
+            "#define GAME_EXPECTED_CHARACTER_DERIVED_RENDER_CRC "
+            f"UINT32_C(0x{EXPECTED_RENDER['derived_crc32']})",
             "#define CHUM_DERIVED_STAT_COUNT 10",
             "CHUM_CHARACTER_SECTION_COUNT = 3",
             "typedef enum chum_derived_stat",

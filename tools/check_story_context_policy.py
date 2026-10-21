@@ -217,7 +217,7 @@ SAFEHOUSE_CALLBACK = {
         "delivery_surface": "services-modal-overlay",
         "replay_surface": "runner-contract-act-i-archive",
         "archive_selection": "all-runner-ids-0..9",
-        "render_crc32": "1b62455f",
+        "render_crc32": "8344f021",
         "translation_columns_per_line": 35,
         "translation_lines": 3,
         "translation_max_columns": 105,
@@ -788,8 +788,9 @@ def validate(
             "CHUM_SAFEHOUSE_CALLBACK_PENDING_MASK UINT32_C(0xffc00000)",
             "game_safehouse_callback_pending_runner",
             "game_safehouse_callback_seen",
-            "GAME_EXPECTED_SAFEHOUSE_CALLBACK_RENDER_CRC "
-            "UINT32_C(0x8344f021)",
+            "GAME_EXPECTED_SAFEHOUSE_CALLBACK_RENDER_CRC UINT32_C(0x"
+            + SAFEHOUSE_CALLBACK["presentation"]["render_crc32"]
+            + ")",
         ),
         "story-context public contract",
     )

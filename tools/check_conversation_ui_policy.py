@@ -120,7 +120,7 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "0490ac54",
+        "crc32": "7635a297",
     },
     {
         "id": "conversation-ready-controller",
@@ -160,13 +160,23 @@ EXPECTED_OUTPUT = (
     "PASS conversation-ui layout=full dialogues=12 portraits=12 fallbacks=0 "
     "history=12 text-speeds=4 reveal-gates=8 interrupts=2 "
     "keyboard=7 controller=5 viewports=2 renders=3 "
-    "hashes=7635a297/0490ac54/8b4e41ee\n"
+    "hashes="
+    + "/".join(render["crc32"] for render in RENDERS)
+    + "\n"
 )
-HASH_MACROS = {
-    "GAME_EXPECTED_CONVERSATION_REVEAL_CRC": "7635a297",
-    "GAME_EXPECTED_CONVERSATION_READY_CRC": "0490ac54",
-    "GAME_EXPECTED_CONVERSATION_PRINCIPAL_CRC": "8b4e41ee",
-}
+# Each lock is recorded once, in RENDERS; the header macros and
+# the native output must both agree with that record.
+HASH_MACROS = dict(
+    zip(
+        (
+            "GAME_EXPECTED_CONVERSATION_REVEAL_CRC",
+            "GAME_EXPECTED_CONVERSATION_READY_CRC",
+            "GAME_EXPECTED_CONVERSATION_PRINCIPAL_CRC",
+        ),
+        (render["crc32"] for render in RENDERS),
+        strict=True,
+    )
+)
 SUPPORT_PATHS = (
     "docs/conversation-ui.md",
     "packaging/conversation-ui-policy.json",

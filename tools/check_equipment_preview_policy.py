@@ -151,13 +151,23 @@ EXPECTED_OUTPUT = (
     "PASS equipment-preview families=3 records=51 stats=9 "
     "capacity=3 compatibility=6 tradeoffs=4 nonmutating=51 "
     "keyboard=6 controller=7 viewports=2 renders=3 "
-    "hashes=59e5f6ec/21cd9b5a/0ca32462\n"
+    "hashes="
+    + "/".join(render["crc32"] for render in RENDERS)
+    + "\n"
 )
-HASH_MACROS = {
-    "GAME_EXPECTED_EQUIPMENT_PREVIEW_WEAPON_CRC": "59e5f6ec",
-    "GAME_EXPECTED_EQUIPMENT_PREVIEW_ARMOR_CRC": "21cd9b5a",
-    "GAME_EXPECTED_EQUIPMENT_PREVIEW_CYBERWARE_CRC": "0ca32462",
-}
+# Each lock is recorded once, in RENDERS; the header macros and
+# the native output must both agree with that record.
+HASH_MACROS = dict(
+    zip(
+        (
+            "GAME_EXPECTED_EQUIPMENT_PREVIEW_WEAPON_CRC",
+            "GAME_EXPECTED_EQUIPMENT_PREVIEW_ARMOR_CRC",
+            "GAME_EXPECTED_EQUIPMENT_PREVIEW_CYBERWARE_CRC",
+        ),
+        (render["crc32"] for render in RENDERS),
+        strict=True,
+    )
+)
 SUPPORT_PATHS = (
     "docs/equipment-previews.md",
     "packaging/equipment-preview-policy.json",

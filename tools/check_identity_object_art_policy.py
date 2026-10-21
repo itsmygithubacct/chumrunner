@@ -262,7 +262,7 @@ CAPTURES = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "6209e273",
+        "crc32": "b3b104e2",
     },
     {
         "id": "identity-equipment-controller",
@@ -278,7 +278,7 @@ CAPTURES = [
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "0309fb0c",
+        "crc32": "9646ff56",
     },
     {
         "id": "identity-program-service",
@@ -294,7 +294,7 @@ CAPTURES = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "d2f3c874",
+        "crc32": "634ff174",
     },
     {
         "id": "identity-matrix-programs",
@@ -302,7 +302,7 @@ CAPTURES = [
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "d2f3c874",
+        "crc32": "155e6e1d",
     },
     {
         "id": "identity-encounter-effects",
@@ -310,7 +310,7 @@ CAPTURES = [
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "384920b1",
+        "crc32": "ac7bcd55",
     },
     {
         "id": "identity-cinematic-speaker",
@@ -335,23 +335,32 @@ EXPECTED_ACCEPTANCE = {
     "archive_replay": True,
     "support_files": list(SUPPORT_PATHS),
 }
-HASH_MACROS = {
-    "GAME_EXPECTED_IDENTITY_ITEMS_CRC": "b3b104e2",
-    "GAME_EXPECTED_IDENTITY_EQUIPMENT_CRC": "6209e273",
-    "GAME_EXPECTED_IDENTITY_SPELL_SERVICE_CRC": "9646ff56",
-    "GAME_EXPECTED_IDENTITY_PROGRAM_SERVICE_CRC": "0309fb0c",
-    "GAME_EXPECTED_IDENTITY_RUNNER_SERVICE_CRC": "634ff174",
-    "GAME_EXPECTED_IDENTITY_MATRIX_CRC": "155e6e1d",
-    "GAME_EXPECTED_IDENTITY_ENCOUNTER_CRC": "ac7bcd55",
-    "GAME_EXPECTED_IDENTITY_CINEMATIC_CRC": "384920b1",
-}
+# Each lock is recorded once, in CAPTURES; the header macros and
+# the native output must both agree with that record.
+HASH_MACROS = dict(
+    zip(
+        (
+            "GAME_EXPECTED_IDENTITY_ITEMS_CRC",
+            "GAME_EXPECTED_IDENTITY_EQUIPMENT_CRC",
+            "GAME_EXPECTED_IDENTITY_SPELL_SERVICE_CRC",
+            "GAME_EXPECTED_IDENTITY_PROGRAM_SERVICE_CRC",
+            "GAME_EXPECTED_IDENTITY_RUNNER_SERVICE_CRC",
+            "GAME_EXPECTED_IDENTITY_MATRIX_CRC",
+            "GAME_EXPECTED_IDENTITY_ENCOUNTER_CRC",
+            "GAME_EXPECTED_IDENTITY_CINEMATIC_CRC",
+        ),
+        (capture["crc32"] for capture in CAPTURES),
+        strict=True,
+    )
+)
 EXPECTED_OUTPUT = (
     "PASS identity-object-art portraits=20 states=2 "
     "portrait-cells=40 items=4 programs=12 equipment=51 "
     "spells=18 statuses=5 system=6 object-cells=96 "
     "placements=8 viewports=2 renders=8 "
-    "hashes=b3b104e2/6209e273/9646ff56/0309fb0c/"
-    "634ff174/155e6e1d/ac7bcd55/384920b1\n"
+    "hashes="
+    + "/".join(capture["crc32"] for capture in CAPTURES)
+    + "\n"
 )
 SPEAKER_TOKENS = (
     "ROOK",

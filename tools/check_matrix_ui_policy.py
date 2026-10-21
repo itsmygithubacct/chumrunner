@@ -147,77 +147,77 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "ac91a5f6",
+        "crc32": "e3a82196",
     },
     {
         "id": "matrix-small-controller",
         "width": 640,
         "height": 400,
         "device": "controller",
-        "crc32": "ac91a5f6",
+        "crc32": "065e60ed",
     },
     {
         "id": "matrix-workflow-controller",
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "030586be",
+        "crc32": "e3fab37e",
     },
     {
         "id": "matrix-travel",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "030586be",
+        "crc32": "224d4f86",
     },
     {
         "id": "matrix-travel-reduced",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "23b0a5ce",
+        "crc32": "334e6ef4",
     },
     {
         "id": "matrix-ice-idle",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "23b0a5ce",
+        "crc32": "8d52e7db",
     },
     {
         "id": "matrix-ice-entrance",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "e621d264",
+        "crc32": "0c32d666",
     },
     {
         "id": "matrix-ice-attack",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "e621d264",
+        "crc32": "cd67d8ec",
     },
     {
         "id": "matrix-ice-block",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "6331137f",
+        "crc32": "572046b0",
     },
     {
         "id": "matrix-ice-damage",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "6331137f",
+        "crc32": "62167b00",
     },
     {
         "id": "matrix-ice-defeated",
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "01537ae5",
+        "crc32": "a8cd33b3",
     },
 ]
 NATIVE = {
@@ -240,22 +240,31 @@ EXPECTED_OUTPUT = (
     "PASS matrix-ui fields=9 cues=7 active=5+1 costs=3 "
     "keyboard=4 controller=21 viewports=2 renders=11 "
     "ice-states=30 travel=4 "
-    "hashes=e3a82196/065e60ed/e3fab37e/224d4f86/334e6ef4/"
-    "8d52e7db/0c32d666/cd67d8ec/572046b0/62167b00/a8cd33b3\n"
+    "hashes="
+    + "/".join(render["crc32"] for render in RENDERS)
+    + "\n"
 )
-HASH_MACROS = {
-    "GAME_EXPECTED_MATRIX_UI_KEYBOARD_CRC": "e3a82196",
-    "GAME_EXPECTED_MATRIX_UI_CONTROLLER_CRC": "065e60ed",
-    "GAME_EXPECTED_MATRIX_UI_WORKFLOW_CRC": "e3fab37e",
-    "GAME_EXPECTED_MATRIX_TRAVEL_CRC": "224d4f86",
-    "GAME_EXPECTED_MATRIX_TRAVEL_REDUCED_CRC": "334e6ef4",
-    "GAME_EXPECTED_MATRIX_ICE_IDLE_CRC": "8d52e7db",
-    "GAME_EXPECTED_MATRIX_ICE_ENTRANCE_CRC": "0c32d666",
-    "GAME_EXPECTED_MATRIX_ICE_ATTACK_CRC": "cd67d8ec",
-    "GAME_EXPECTED_MATRIX_ICE_BLOCK_CRC": "572046b0",
-    "GAME_EXPECTED_MATRIX_ICE_DAMAGE_CRC": "62167b00",
-    "GAME_EXPECTED_MATRIX_ICE_DEFEATED_CRC": "a8cd33b3",
-}
+# Each lock is recorded once, in RENDERS; the header macros and
+# the native output must both agree with that record.
+HASH_MACROS = dict(
+    zip(
+        (
+            "GAME_EXPECTED_MATRIX_UI_KEYBOARD_CRC",
+            "GAME_EXPECTED_MATRIX_UI_CONTROLLER_CRC",
+            "GAME_EXPECTED_MATRIX_UI_WORKFLOW_CRC",
+            "GAME_EXPECTED_MATRIX_TRAVEL_CRC",
+            "GAME_EXPECTED_MATRIX_TRAVEL_REDUCED_CRC",
+            "GAME_EXPECTED_MATRIX_ICE_IDLE_CRC",
+            "GAME_EXPECTED_MATRIX_ICE_ENTRANCE_CRC",
+            "GAME_EXPECTED_MATRIX_ICE_ATTACK_CRC",
+            "GAME_EXPECTED_MATRIX_ICE_BLOCK_CRC",
+            "GAME_EXPECTED_MATRIX_ICE_DAMAGE_CRC",
+            "GAME_EXPECTED_MATRIX_ICE_DEFEATED_CRC",
+        ),
+        (render["crc32"] for render in RENDERS),
+        strict=True,
+    )
+)
 SUPPORT_PATHS = (
     "docs/matrix-ui.md",
     "packaging/matrix-ui-policy.json",
