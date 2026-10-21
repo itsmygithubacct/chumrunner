@@ -390,6 +390,13 @@ produce no feedback at all, so a zero-tick reading cannot come from an
 instrument that observes nothing. `docs/feedback-latency.md` records what the
 binary enforces and what the policy pins.
 
+The bottom bar carries context only while it is fresh. In ordinary traversal
+a new message holds for two seconds plus fifteen characters a second (twice
+that at slow text speed) and then clears, and walking writes no routine
+status line. Encounters, the Matrix and other modes keep their context. A
+message longer than the bar wraps onto a second line wherever the canvas is
+tall enough, instead of being cut at 36 characters.
+
 Presentation and feel parity is tracked separately from the systemic profile.
 `packaging/presentation-parity-policy.json` is the machine-readable ledger for
 the fifteen `CR-PRESENT-*` and ten `CR-FEEL-*` rows, with a four-word status
@@ -652,7 +659,7 @@ make test
 ./chumrunner
 ```
 
-Version-14 saves are fixed-width, validated 4096-byte payloads and preserve
+Version-17 saves are fixed-width, validated 4096-byte payloads and preserve
 runner builds, physical/Stun condition, advancement, personal ownership,
 recovery state, onboarding and character-sheet state, the selected Matrix
 operator, active cinematic and interlude progress, seen scenes, journal
@@ -669,16 +676,15 @@ system parameters, mapped topology, trace stage and source consequences,
 installed and historically integrated cyberware, known and prepared spells, a
 sustained spell, magical barriers, the active clinic or training choice,
 authored dialogue selection, and a stable two-bit choice history for later
-callbacks. The loader explicitly migrates version 13's 4096-byte payload,
-version 12's 4096-byte payload, version 11's 4096-byte payload,
-version 10's 4096-byte payload, and the prior 2048-byte versions
-8 and 9, 1024-byte version 7, 768-byte version 6, 512-byte versions 3 through
-5, 160-byte version 2, and 40-byte version 1 through the shared bounded
-migration dispatcher; direct golden fixtures cover all thirteen prior versions.
+callbacks. The loader explicitly migrates the 4096-byte payloads of versions
+10 through 16, the 2048-byte versions 8 and 9, 1024-byte version 7, 768-byte
+version 6, 512-byte versions 3 through 5, 160-byte version 2, and 40-byte
+version 1 through the shared bounded migration dispatcher; direct golden
+fixtures cover all sixteen prior versions.
 `make test-save-boundaries` validates and canonically round-trips every one of
 the 13 game modes, all five mission phases, nine contract states, four alarm
 levels, and five Matrix trace stages. Its machine-readable policy classifies
-all 150 state leaves as 115 durable fields or 35 explicitly reset
+all 156 state leaves as 115 durable fields or 41 explicitly reset
 presentation/input fields, and requires complete encode/decode coverage for
 all 72 nested runner, hostile, and contract fields.
 

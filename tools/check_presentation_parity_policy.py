@@ -287,6 +287,10 @@ SCAN_ROOTS = (
     "tests",
     "tools",
 )
+# Context prose drawn inside the message bar, and the game predicate that
+# limits it to a bounded hold during ordinary traversal.
+CONTEXT_DRAWS = ("text_at", "draw_workstation_wrapped")
+MESSAGE_GATE = "game_message_visible"
 LOG_TOKENS = (
     "combat_log",
     "action_log",
@@ -432,6 +436,33 @@ def call_arguments(body: str, name: str) -> list[str]:
     return arguments
 
 
+def guarded_block(body: str, condition: str) -> str:
+    """Return the braced block that `if (condition)` guards, or ""."""
+    match = re.search(
+        rf"if\s*\(\s*{re.escape(condition)}\s*\)\s*\{{", body)
+    if not match:
+        return ""
+    start = match.end() - 1
+    depth = 0
+    for index in range(start, len(body)):
+        if body[index] == "{":
+            depth += 1
+        elif body[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return body[start:index + 1]
+    fail(f"guarded block is unterminated: {condition}")
+    return ""
+
+
+def context_draws(body: str) -> list[str]:
+    return [
+        call
+        for name in CONTEXT_DRAWS
+        for call in call_arguments(body, name)
+    ]
+
+
 def static_bodies(source: str) -> dict[str, str]:
     bodies: dict[str, str] = {}
     for match in STATIC_DEFINITION.finditer(source):
@@ -511,6 +542,7 @@ def makefile_block(makefile: str, target: str, label: str) -> str:
 def build_thresholds(
     *,
     game_header: str,
+    game_source: str,
     render_source: str,
     content: dict[str, Any],
     actor_generator: str,
@@ -638,11 +670,31 @@ def build_thresholds(
 
     closure, emitters = call_closure(render_source, "draw_scrolling_world")
 
-    bar_calls = call_arguments(bar_body, "text_at")
+    bar_calls = context_draws(bar_body)
     context_lines = [call for call in bar_calls if "message" in call]
     legend_lines = [call for call in bar_calls if "message" not in call]
     if not context_lines:
         fail("message bar no longer renders the context line")
+    gated_lines = [
+        call
+        for call in context_draws(
+            guarded_block(bar_body, f"{MESSAGE_GATE}(game)"))
+        if "message" in call
+    ]
+    persistent_lines = len(context_lines) - len(gated_lines)
+    hold_ticks = integer_macro(
+        game_header, "CHUM_MESSAGE_HOLD_TICKS", "message hold")
+    hold_per_character = integer_macro(
+        game_header, "CHUM_MESSAGE_HOLD_TICKS_PER_CHARACTER", "message hold")
+    gate_body = function_body(game_source, MESSAGE_GATE, "message gate")
+    for token in (
+        "GAME_MODE_WORLD",
+        "CHUM_MESSAGE_HOLD_TICKS",
+        "CHUM_MESSAGE_HOLD_TICKS_PER_CHARACTER",
+        "message_tick",
+    ):
+        if token not in gate_body:
+            fail(f"message gate does not bound traversal prose: {token}")
     log_lines = sum(game_header.count(token) for token in LOG_TOKENS)
 
     portrait_columns = integer_macro(
@@ -838,12 +890,18 @@ def build_thresholds(
             "id": "traversal-prose-lines",
             "requirement_ids": ["CR-PRESENT-008"],
             "function": "draw_bottom_message_bar",
-            "context_prose_lines": len(context_lines),
+            "message_gate": MESSAGE_GATE,
+            "context_draws": len(context_lines),
+            "gated_context_draws": len(gated_lines),
+            "persistent_prose_lines": persistent_lines,
+            "traversal_hold_ticks": hold_ticks,
+            "traversal_hold_ticks_per_character": hold_per_character,
+            "tick_hz": tick_hz,
             "control_legend_lines": len(legend_lines),
             "routine_log_lines": log_lines,
             "required_prose_lines": 0,
             "required_log_lines": 0,
-            "meets_threshold": not context_lines and log_lines == 0,
+            "meets_threshold": persistent_lines == 0 and log_lines == 0,
         },
         "identity-atlas-cells": {
             "id": "identity-atlas-cells",
@@ -929,6 +987,7 @@ def validate(
     policy: object,
     *,
     game_header: str,
+    game_source: str,
     render_source: str,
     makefile: str,
     document: str,
@@ -958,6 +1017,7 @@ def validate(
 
     expected = build_thresholds(
         game_header=game_header,
+        game_source=game_source,
         render_source=render_source,
         content=content,
         actor_generator=actor_generator,
@@ -1188,6 +1248,7 @@ def load_inputs(root: Path) -> dict[str, Any]:
 
     return {
         "game_header": text("src/game.h"),
+        "game_source": text("src/game.c"),
         "render_source": text("src/render.c"),
         "makefile": text("Makefile"),
         "document": text(DOCUMENT),

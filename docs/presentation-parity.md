@@ -69,7 +69,7 @@ its measurement basis in the ledger.
 | `input-to-feedback-ticks` | worst 0 visible, 0 audible | <= 2 at 30 Hz | yes |
 | `store-revision-lock` | 0 qualifying captures in tree | 6 | no |
 | `world-layer-text-cells` | 0 text draws in the world layer | 0 | yes |
-| `traversal-prose-lines` | 1 context line, 0 log lines | 0 lines | no |
+| `traversal-prose-lines` | 0 persistent context lines, 0 log lines | 0 lines | yes |
 | `identity-atlas-cells` | 40 portrait, 96 object cells | 100% coverage | yes |
 
 ### The frame split, on both bases
@@ -129,16 +129,23 @@ ledger refuses to pick one silently.
   of `draw_scrolling_world` inside `src/render.c` — 65 functions today — and
   fails if any of them draws text. A semantic letter cannot reach a default
   world frame unless one of them does.
-- **Traversal prose.** The message bar draws exactly one context line and one
-  control legend, and `src/game.h` declares no combat or action log structure
-  at all. `CR-PRESENT-008`'s own "no routine prose log" clause is therefore
-  met, but section 11.3's stricter "0 persistent prose lines" is not, which is
-  why that row is `PARTIAL` rather than `DONE`.
+- **Traversal prose.** The message bar draws one control legend and a context
+  line, and `src/game.h` declares no combat or action log structure at all.
+  Every context draw sits inside the block guarded by
+  `game_message_visible(game)`. The checker reads that predicate in
+  `src/game.c` and requires it to test `GAME_MODE_WORLD` and expire against
+  `message_tick`. In ordinary traversal a new message stays for
+  `CHUM_MESSAGE_HOLD_TICKS` (two seconds) plus
+  `CHUM_MESSAGE_HOLD_TICKS_PER_CHARACTER` per character (fifteen characters a
+  second), doubled at slow text speed, and then clears. Outside traversal the
+  bar keeps its context. Section 11.3's "0 persistent prose lines" is
+  therefore met. `CR-PRESENT-008` stays `PARTIAL` only because it shares the
+  whole-frame split above.
 - **Store revision lock.** The scan looks for a store capture manifest under
   `packaging/store-capture-*.json` or media under `assets/store/`. It finds
   nothing, which is the honest measurement: the shipped store media was
-  captured from a build that predates this presentation work and lives outside
-  this repository. `CR-PRESENT-015` is `FAIL`, not "unverifiable".
+  captured outside this repository, so the honest measurement here is zero
+  qualifying captures, not "unverifiable".
 - **Identity atlases.** The portrait grid (20x2) and object grid (16x6) are
   read from `src/render.c`, and the addressed object count is recomputed from
   the item, program, equipment, spell, status, and system-cue family sizes.
@@ -180,18 +187,19 @@ record, not in a checker.
 |---|---|
 | `CR-PRESENT-001` | 0.333 percentage points of world area on the whole-frame basis. |
 | `CR-PRESENT-003` | The human navigation record for the visual/collision fixture clause. |
-| `CR-PRESENT-008` | The persistent context prose line during ordinary traversal. |
+| `CR-PRESENT-008` | The whole-frame split it shares with `CR-PRESENT-001`. |
 | `CR-PRESENT-012` | The effect-family inventory is not enumerated by any checker. |
 | `CR-PRESENT-014` | Recurring-principal model continuity across cinematics and gameplay. |
 
 ### Superseded media (one row)
 
-`CR-PRESENT-015` is `FAIL`. The six store screenshots and the trailer were
-captured from a build that predates the world enlargement, the actor rollout,
-the landmark rollout, and the portrait and object atlases. No qualifying
-capture, manifest, or revision lock exists in this tree. This row closes only
-by recapturing from the qualifying build and landing the manifest that the
-`store-revision-lock` scan looks for.
+`CR-PRESENT-015` is `PARTIAL`. The six store screenshots have been
+recaptured from a frozen revision, and their digests live in the private
+production record. The trailer is still the cut from a human-played screen
+recording, and the binary has no deterministic gameplay capture mode that
+could reproduce it. No store capture manifest exists in this tree. The row
+closes only when reproducible trailer footage and a manifest that the
+`store-revision-lock` scan finds both land.
 
 ## Release review
 

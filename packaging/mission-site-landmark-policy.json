@@ -390,10 +390,10 @@
     "instance_crc32": [
       "4cf08045",
       "23058fbb",
-      "128123a4",
-      "4aa33ef3"
+      "d215c4d8",
+      "6eefccec"
     ],
-    "aggregate_crc32": "cdf7ca27"
+    "aggregate_crc32": "41186e40"
   },
   "acceptance": {
     "make_target": "test-mission-sites",

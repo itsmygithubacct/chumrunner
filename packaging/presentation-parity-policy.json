@@ -30,7 +30,7 @@
       "thresholds": [
         "world-hud-frame-split"
       ],
-      "blocker": "The world now holds 77.333% of the canonical 320x240 frame against the >= 75% threshold, and persistent HUD holds 22.667% against the <= 25% threshold, so both quantitative clauses pass on the whole-frame basis without needing the action-frame denominator. The remaining clause is the native capture review, which is a human step.",
+      "blocker": "The world holds 74.667% of the canonical 320x240 frame and persistent HUD holds 25.333%, so the whole-frame basis misses both clauses by 0.333 percentage points. The action-frame basis, which leaves out the 320x16 message bar, measures 80% and 20% and passes. Closing the whole-frame gap is the geometry decision recorded in the note, and the native capture review is a human step.",
       "human_protocol": null,
       "note": "Two reclamation routes were built and measured, and both were rejected on evidence rather than left unexamined. Giving the message bar's eight rows to the world reaches 77.333% but shrinks camera travel to exactly one viewport and drops the CR-PRESENT-002 visible extent from 2.054 to exactly 2.000 viewports. Taking eight columns from the party rail reaches 77.000% but relocates roughly forty rail-interior coordinates for a row whose remaining clause is a human capture review either way. Trading a measured property on another P0 row for 0.333 points here is a bad trade, so the shipped geometry stands and both bases remain recorded.",
       "external_evidence": null
@@ -184,10 +184,11 @@
       "status": "PARTIAL",
       "evidence": [
         "src/render.c",
+        "src/game.c",
         "packaging/presentation-parity-policy.json",
         "docs/presentation-parity.md"
       ],
-      "evidence_pointer": "measurable_thresholds/world-hud-frame-split and measurable_thresholds/traversal-prose-lines, recomputed from the draw_world_party_rail and draw_bottom_message_bar rectangles and text draws in src/render.c.",
+      "evidence_pointer": "measurable_thresholds/world-hud-frame-split and measurable_thresholds/traversal-prose-lines, recomputed from the draw_world_party_rail and draw_bottom_message_bar rectangles and text draws in src/render.c and the game_message_visible traversal hold in src/game.c.",
       "make_targets": [
         "presentation-parity-policy"
       ],
@@ -195,9 +196,9 @@
         "world-hud-frame-split",
         "traversal-prose-lines"
       ],
-      "blocker": "The 64x224 right rail is present and proven called from the interactive frame, and no routine prose log exists (zero log lines, no log structure in src/game.h). The persistent bottom message bar still carries one context prose line during ordinary traversal, so the section 11.3 'persistent prose during ordinary traversal: 0 lines' threshold is not met, and the 30-second capture review is a human step.",
+      "blocker": "The 64x224 right rail is present and proven called from the interactive frame, no routine prose log exists (zero log lines, no log structure in src/game.h), and the context line now clears after a bounded hold during ordinary traversal, so traversal-prose-lines is met. The row still shares the CR-PRESENT-001 whole-frame shortfall in world-hud-frame-split, because the 320x16 bar and its control legend stay on screen, and the 30-second capture review is a human step.",
       "human_protocol": null,
-      "note": "The requirement's own 'no routine prose log' clause is met; the stricter section 11.3 line count is not.",
+      "note": "The requirement's own 'no routine prose log' clause and the stricter section 11.3 line count are both met; the frame split is not.",
       "external_evidence": null
     },
     {
@@ -803,18 +804,25 @@
         "CR-PRESENT-008"
       ],
       "threshold": "0 persistent prose lines during ordinary traversal",
-      "measurement_basis": "Text draws inside draw_bottom_message_bar in src/render.c, separated into the context line that renders game->message and the fixed control legend that renders a key or pad hint. Routine log lines are counted from src/game.h, which declares no combat or action log structure at all.",
+      "measurement_basis": "Text draws inside draw_bottom_message_bar in src/render.c, separated into context draws that render game->message and the fixed control legend that renders a key or pad hint. A context draw is persistent unless it sits inside the block guarded by game_message_visible(game), whose definition in src/game.c must test GAME_MODE_WORLD and expire against message_tick after CHUM_MESSAGE_HOLD_TICKS plus CHUM_MESSAGE_HOLD_TICKS_PER_CHARACTER per character (src/game.h). A new message therefore stays for two seconds plus fifteen characters a second of ordinary traversal and then clears; outside traversal the bar keeps its context. Routine log lines are counted from src/game.h, which declares no combat or action log structure at all.",
       "sources": [
         "src/game.h",
+        "src/game.c",
         "src/render.c"
       ],
       "function": "draw_bottom_message_bar",
-      "context_prose_lines": 1,
+      "message_gate": "game_message_visible",
+      "context_draws": 2,
+      "gated_context_draws": 2,
+      "persistent_prose_lines": 0,
+      "traversal_hold_ticks": 60,
+      "traversal_hold_ticks_per_character": 2,
+      "tick_hz": 30,
       "control_legend_lines": 1,
       "routine_log_lines": 0,
       "required_prose_lines": 0,
       "required_log_lines": 0,
-      "meets_threshold": false
+      "meets_threshold": true
     },
     {
       "id": "identity-atlas-cells",

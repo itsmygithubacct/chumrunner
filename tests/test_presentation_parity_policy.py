@@ -69,7 +69,7 @@ class PresentationParityPolicyTests(unittest.TestCase):
             {"DONE": 4, "PARTIAL": 2, "HUMAN-GATE": 5, "FAIL": 0},
         )
         self.assertEqual(report["thresholds"], 9)
-        self.assertEqual(report["thresholds_met"], 6)
+        self.assertEqual(report["thresholds_met"], 7)
         self.assertFalse(report["complete"])
         self.assertEqual(len(report["outstanding"]), 15)
 
@@ -329,6 +329,29 @@ class PresentationParityPolicyTests(unittest.TestCase):
             ValueError, "message bar does not close the logical frame height"
         ):
             self.validate(render_source=render)
+
+    def test_rejects_an_ungated_context_line(self) -> None:
+        original = "    if (game_message_visible(game)) {\n"
+        self.assertIn(original, self.inputs["render_source"])
+        render = self.inputs["render_source"].replace(
+            original, "    {\n", 1
+        )
+        with self.assertRaisesRegex(
+            ValueError,
+            "traversal-prose-lines disagrees with the source measurement",
+        ):
+            self.validate(render_source=render)
+
+    def test_rejects_a_message_gate_that_never_expires(self) -> None:
+        original = "    return game->tick - game->message_tick < hold;\n"
+        self.assertIn(original, self.inputs["game_source"])
+        game = self.inputs["game_source"].replace(
+            original, "    return hold > 0u;\n", 1
+        )
+        with self.assertRaisesRegex(
+            ValueError, "message gate does not bound traversal prose"
+        ):
+            self.validate(game_source=game)
 
     def test_rejects_text_leaking_into_the_world_layer(self) -> None:
         original = (

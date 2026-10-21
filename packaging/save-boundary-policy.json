@@ -256,6 +256,14 @@
       "reason": "process exit intent is never carried into a restored session"
     },
     {
+      "field": "message_tick",
+      "reason": "the traversal hold clock restarts with the restore result message"
+    },
+    {
+      "field": "message_digest",
+      "reason": "the message change detector is recomputed from the restored text"
+    },
+    {
       "field": "message",
       "reason": "status text is replaced with a restore result message"
     }

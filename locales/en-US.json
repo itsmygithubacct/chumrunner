@@ -7492,6 +7492,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.an-ordinary-step-writes-routine-prose.991d83f657",
+      "kind": "text",
+      "source": "an ordinary step writes routine prose",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.an-unconscious-runner-was-not-deferred-behind-active.76e4e84f57",
       "kind": "text",
       "source": "an unconscious runner was not deferred behind active crew",
@@ -10720,6 +10726,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.directly-written-message-is-not-shown.2d364016e7",
+      "kind": "text",
+      "source": "directly written message is not shown",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.disable.0fb87bd2b7",
       "kind": "text",
       "source": "DISABLE",
@@ -10771,6 +10783,12 @@
       "id": "source.done.283e91eb85",
       "kind": "text",
       "source": "DONE",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.door-sealed.a3c58960ef",
+      "kind": "text",
+      "source": "Door sealed.",
       "context": "runtime-presentation"
     },
     {
@@ -10981,6 +10999,12 @@
       "id": "source.empty-handed.14efef15a5",
       "kind": "text",
       "source": "empty-handed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.empty-message-is-visible.0c76dbdab5",
+      "kind": "text",
+      "source": "empty message is visible",
       "context": "runtime-presentation"
     },
     {
@@ -13870,6 +13894,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.message-clears-outside-ordinary-traversal.2957e20576",
+      "kind": "text",
+      "source": "message clears outside ordinary traversal",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.met.df1704ca26",
       "kind": "text",
       "source": "MET",
@@ -15874,6 +15904,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.repeated-traversal-message-is-not-shown-again.e06eacf68d",
+      "kind": "text",
+      "source": "repeated traversal message is not shown again",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.replacement-controller-binding-was-inactive.0140b149d4",
       "kind": "text",
       "source": "replacement controller binding was inactive",
@@ -16063,6 +16099,12 @@
       "id": "source.return-to-the-terminal-for-settlement.f49eff4ea5",
       "kind": "text",
       "source": "Return to the terminal for settlement.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.returning-to-traversal-hides-the-last-message.015bece6bf",
+      "kind": "text",
+      "source": "returning to traversal hides the last message",
       "context": "runtime-presentation"
     },
     {
@@ -17062,12 +17104,6 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.s-step-u-heat-d.410d170987",
-      "kind": "format",
-      "source": "%s // step %u // heat %d%%",
-      "context": "runtime-presentation"
-    },
-    {
       "id": "source.s-stores-s-storage-d-d.55ddd3cc10",
       "kind": "format",
       "source": "%s stores %s // storage %d/%d.",
@@ -17719,6 +17755,12 @@
       "id": "source.sleaze-scrubs-d-trace-from-the-route.d83b4e0478",
       "kind": "format",
       "source": "Sleaze scrubs %d trace from the route.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.slow-text-speed-does-not-double-the-hold.f6196e8a55",
+      "kind": "text",
+      "source": "slow text speed does not double the hold",
       "context": "runtime-presentation"
     },
     {
@@ -18664,6 +18706,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.the-courier-spine-marks-null-market.ed84bdb817",
+      "kind": "text",
+      "source": "The courier spine marks Null Market.",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.the-crew-crosses-unseen-and-secures-the-protected.938a11be0f",
       "kind": "text",
       "source": "The crew crosses unseen and secures the protected objective.",
@@ -19099,6 +19147,12 @@
       "id": "source.travel.0209442e11",
       "kind": "text",
       "source": "travel",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.traversal-message-does-not-clear-after-its-hold.6a378c8eb3",
+      "kind": "text",
+      "source": "traversal message does not clear after its hold",
       "context": "runtime-presentation"
     },
     {

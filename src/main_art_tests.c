@@ -669,7 +669,7 @@ int mission_sites_test(const char *path)
         UINT32_C(0x51c2db75), UINT32_C(0x8db6febb),
         UINT32_C(0xc4f670de), UINT32_C(0xe60df592),
         UINT32_C(0x4cf08045), UINT32_C(0x23058fbb),
-        UINT32_C(0x128123a4), UINT32_C(0x4aa33ef3)
+        UINT32_C(0xd215c4d8), UINT32_C(0x6eefccec)
     };
     ki_td_soft_renderer renderer = {0};
     uint32_t hashes[52] = {0};

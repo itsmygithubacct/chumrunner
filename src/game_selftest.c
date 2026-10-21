@@ -4,6 +4,70 @@
 
 #include "game_internal.h"
 
+static void advance_ticks(game_state *game, uint32_t ticks)
+{
+    uint32_t tick;
+    for (tick = 0u; tick < ticks; ++tick) game_update(game);
+}
+
+static bool message_hold_selftest(char *error, size_t error_size)
+{
+    static const char routine[] = "The courier spine marks Null Market.";
+    game_state game;
+    uint32_t hold = CHUM_MESSAGE_HOLD_TICKS +
+        CHUM_MESSAGE_HOLD_TICKS_PER_CHARACTER *
+        (uint32_t)(sizeof routine - 1u);
+    bool fresh;
+    bool held;
+
+    game_init(&game);
+    game.mode = GAME_MODE_WORLD;
+    game.accessibility_text_speed = GAME_TEXT_SPEED_NORMAL;
+    set_message(&game, routine);
+    fresh = game_message_visible(&game);
+    advance_ticks(&game, hold - 1u);
+    held = game_message_visible(&game);
+    advance_ticks(&game, 1u);
+    if (!fresh || !held || game_message_visible(&game))
+        return fail_test(error, error_size,
+                         "traversal message does not clear after its hold");
+    if (game_move(&game, 1, 0) == GAME_EVENT_NONE ||
+        game_message_visible(&game))
+        return fail_test(error, error_size,
+                         "an ordinary step writes routine prose");
+    set_message(&game, routine);
+    if (!game_message_visible(&game))
+        return fail_test(error, error_size,
+                         "repeated traversal message is not shown again");
+    (void)snprintf(game.message, sizeof game.message, "%s", "Door sealed.");
+    fresh = game_message_visible(&game);
+    advance_ticks(&game, 1u);
+    if (!fresh || !game_message_visible(&game))
+        return fail_test(error, error_size,
+                         "directly written message is not shown");
+    set_message(&game, routine);
+    game.accessibility_text_speed = GAME_TEXT_SPEED_SLOW;
+    advance_ticks(&game, hold);
+    held = game_message_visible(&game);
+    advance_ticks(&game, hold);
+    if (!held || game_message_visible(&game))
+        return fail_test(error, error_size,
+                         "slow text speed does not double the hold");
+    game.mode = GAME_MODE_ENCOUNTER;
+    advance_ticks(&game, 4u * hold);
+    if (!game_message_visible(&game))
+        return fail_test(error, error_size,
+                         "message clears outside ordinary traversal");
+    game.mode = GAME_MODE_WORLD;
+    if (!game_message_visible(&game))
+        return fail_test(error, error_size,
+                         "returning to traversal hides the last message");
+    set_message(&game, "");
+    if (game_message_visible(&game))
+        return fail_test(error, error_size, "empty message is visible");
+    return true;
+}
+
 bool game_genre_selftest(char *error, size_t error_size)
 {
     game_state game;
@@ -26,6 +90,7 @@ bool game_genre_selftest(char *error, size_t error_size)
     int attacked_enemy;
     int tick;
     if (!game_content_validate(error, error_size)) return false;
+    if (!message_hold_selftest(error, error_size)) return false;
 
     {
         int archetype_index;

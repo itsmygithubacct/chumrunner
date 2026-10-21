@@ -432,9 +432,42 @@ uint32_t game_audio_mask_for_event(
     return mask;
 }
 
+static uint32_t message_digest(const char *message)
+{
+    uint32_t hash = UINT32_C(2166136261);
+    for (; *message != '\0'; ++message) {
+        hash ^= (uint8_t)*message;
+        hash *= UINT32_C(16777619);
+    }
+    return hash;
+}
+
+static void stamp_message(game_state *game)
+{
+    game->message_digest = message_digest(game->message);
+    game->message_tick = game->tick;
+}
+
 void set_message(game_state *game, const char *message)
 {
-    if (game) (void)snprintf(game->message, sizeof game->message, "%s", message);
+    if (!game) return;
+    (void)snprintf(game->message, sizeof game->message, "%s", message);
+    stamp_message(game);
+}
+
+bool game_message_visible(const game_state *game)
+{
+    uint32_t hold;
+    if (!game || game->message[0] == '\0') return false;
+    if (game->mode != GAME_MODE_WORLD ||
+        message_digest(game->message) != game->message_digest)
+        return true;
+    hold = CHUM_MESSAGE_HOLD_TICKS +
+        CHUM_MESSAGE_HOLD_TICKS_PER_CHARACTER *
+        (uint32_t)strlen(game->message);
+    if (game->accessibility_text_speed == GAME_TEXT_SPEED_SLOW)
+        hold *= 2u;
+    return game->tick - game->message_tick < hold;
 }
 
 void clear_special_feedback(game_state *game)
@@ -1256,6 +1289,11 @@ void game_update(game_state *game)
                 game->crew[index].edge = minimum_int(
                     game->crew[index].max_edge, game->crew[index].edge + 1);
     }
+    /* The hold runs only in traversal and restarts on any new text,
+     * including text written without set_message. */
+    if (game->mode != GAME_MODE_WORLD ||
+        message_digest(game->message) != game->message_digest)
+        stamp_message(game);
 }
 
 game_event game_quick_action(game_state *game, chum_quick_action action)

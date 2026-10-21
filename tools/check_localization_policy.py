@@ -31,8 +31,8 @@ CATALOG = {
     "generator": "tools/generate_locale_catalog.py",
     "compiler": "tools/compile_localization.py",
     "locales": ["en-US", "qps-ploc"],
-    "entries": 3302,
-    "kinds": {"text": 3023, "format": 278, "plural": 1},
+    "entries": 3311,
+    "kinds": {"text": 3033, "format": 277, "plural": 1},
     "stable_authored_ids": 1083,
     "source_inputs": 33,
 }
@@ -96,13 +96,13 @@ NATIVE = {
     "command": "--localization-test",
     "make_target": "test-localization",
     "required_control_draws": 15,
-    "dynamic_fallbacks": 385,
+    "dynamic_fallbacks": 387,
 }
 EXPECTED_OUTPUT = (
-    "PASS localization locale=qps-ploc entries=3302 formats=1 "
+    "PASS localization locale=qps-ploc entries=3311 formats=1 "
     "plural-branches=2 glyphs=95 modes=13 viewports=3 renders=39 "
-    "required-draws=15 missing=0 clipped=0 unsupported=0 dynamic=385 "
-    "hashes=da856b44,4d575341,4234c721,63c1e383,8c3db05e,90933157,"
+    "required-draws=15 missing=0 clipped=0 unsupported=0 dynamic=387 "
+    "hashes=59efed12,4d575341,4234c721,63c1e383,8c3db05e,90933157,"
     "5a467744\n"
 )
 ARCHIVE_PATHS = {

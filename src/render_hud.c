@@ -26,25 +26,35 @@ void draw_bottom_message_bar(
     const game_state *game)
 {
     sr_canvas *canvas = ki_td_soft_canvas(renderer);
-    char message[48];
-    size_t length = strlen(game->message);
-    size_t copy = length <= 36u ? length : 33u;
     ki_td_soft_fill_rect(
         renderer, view, 0.0f, 224.0f, 320.0f, 16.0f,
         UINT32_C(0x0e0b09), 1.0f);
     ki_td_soft_fill_rect(
         renderer, view, 0.0f, 224.0f, 320.0f, 1.0f,
         GAME_PROFILE.wall, 1.0f);
-    (void)memcpy(message, game->message, copy);
-    if (length > 36u) {
-        message[copy++] = '.';
-        message[copy++] = '.';
-        message[copy++] = '.';
+    if (game_message_visible(game)) {
+        /* The context line spends the canvas width left of the control
+         * legend, and wraps onto a second line when the bar is tall
+         * enough to hold two. */
+        int bar_pixels = ki_td_screen_y(view, 240.0f) -
+            ki_td_screen_y(view, 224.0f);
+        int columns = (ki_td_screen_x(view, 258.0f) -
+            ki_td_screen_x(view, 4.0f)) / SR_FONT_W;
+        int lines = bar_pixels >= 2 * SR_FONT_H ? 2 : 1;
+        float step = bar_pixels > 0 ?
+            16.0f * (float)SR_FONT_H / (float)bar_pixels : 16.0f;
+        if (columns < 8) columns = 8;
+        if (strlen(game_l10n_source(game->message)) <= (size_t)columns)
+            text_at(
+                canvas, view, 4.0f, 228.0f,
+                game->message, GAME_PROFILE.text, 1);
+        else
+            draw_workstation_wrapped(
+                canvas, view, 4.0f,
+                224.0f + (16.0f - (float)lines * step) / 2.0f,
+                game->message, columns < 60 ? (size_t)columns : 60u,
+                lines, step, GAME_PROFILE.text);
     }
-    message[copy] = '\0';
-    text_at(
-        canvas, view, 4.0f, 228.0f,
-        message, GAME_PROFILE.text, 1);
     text_at(
         canvas, view, 262.0f, 228.0f,
         game->mode == GAME_MODE_MATRIX ?

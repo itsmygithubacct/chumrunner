@@ -1623,11 +1623,6 @@ static game_event enter_world_cell(
         if (prompt_action)
             set_message(
                 game, game_area_action_message(game, prompt_action));
-        else
-            (void)snprintf(
-                game->message, sizeof game->message,
-                "%s // step %u // heat %d%%",
-                current_area(game)->name, game->steps, game->trace);
     }
     if (GAME_PROFILE.encounter_stride > 0 && game->steps > 0u &&
         game->steps % (uint32_t)GAME_PROFILE.encounter_stride == 0u)

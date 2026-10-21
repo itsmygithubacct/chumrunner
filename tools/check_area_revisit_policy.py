@@ -210,11 +210,11 @@ EXPECTED_CAPTURES = {
         "manual-control",
     ],
     "crc32": [
-        "71b3b10d",
-        "413e30d9",
-        "eae03a05",
-        "21fb6d54",
-        "817a005d",
+        "41e04f35",
+        "716dcee1",
+        "dab3c43d",
+        "11a8936c",
+        "b129fe65",
     ],
     "all_distinct": True,
     "nix_logic_only": True,
@@ -242,7 +242,7 @@ SUPPORT_PATHS = (
 EXPECTED_REPLAY_OUTPUT = (
     "PASS area-revisit visits=6 active=2 aftermath=3 rejections=2 "
     "actors=6 messages=6 transitions=6 roundtrips=6 renders=5 "
-    "hashes=71b3b10d,413e30d9,eae03a05,21fb6d54,817a005d "
+    "hashes=41e04f35,716dcee1,dab3c43d,11a8936c,b129fe65 "
     "save=v17\n"
 )
 PRESENTATION_CONSTANTS = {
@@ -510,15 +510,15 @@ def validate(
             "#define CHUM_AREA_VISIT_MAX_PER_AREA 8",
             "#define CHUM_AREA_VISIT_ACTION_MESSAGE_MAX 4",
             "#define GAME_EXPECTED_AREA_REVISIT_BASELINE_CRC "
-            "UINT32_C(0x71b3b10d)",
+            "UINT32_C(0x41e04f35)",
             "#define GAME_EXPECTED_AREA_REVISIT_PATCH_CRC "
-            "UINT32_C(0x413e30d9)",
+            "UINT32_C(0x716dcee1)",
             "#define GAME_EXPECTED_AREA_REVISIT_DESTROYED_CRC "
-            "UINT32_C(0xeae03a05)",
+            "UINT32_C(0xdab3c43d)",
             "#define GAME_EXPECTED_AREA_REVISIT_REWRITTEN_CRC "
-            "UINT32_C(0x21fb6d54)",
+            "UINT32_C(0x11a8936c)",
             "#define GAME_EXPECTED_AREA_REVISIT_MANUAL_CRC "
-            "UINT32_C(0x817a005d)",
+            "UINT32_C(0xb129fe65)",
             "typedef enum chum_area_visit_presentation",
             "CHUM_AREA_VISIT_PRESENTATION_COUNT = 5",
             "typedef struct chum_area_visit_action_message",
