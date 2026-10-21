@@ -1,0 +1,25 @@
+# Trailer clip 01: a street encounter in open ground in Null Market,
+# fought live while the lead runner advances. The clip is ticks 323-484
+# (162 frames, 5.4 s).
+size 960 540
+ticks 484
+every 1
+from 323
+start new-game
+# Opening: starter archetype, attribute primer, the combat drill, then
+# the opening cinematic pages. Ticks are fixed 30 Hz updates.
+20 tap enter
+50 tap enter
+80 tap 1
+110 tap enter
+140 tap enter
+170 tap enter
+# Step into open ground facing east, start an optional encounter, then
+# advance on the hostiles.
+200 press s
+248 release s
+252 press d
+300 release d
+320 tap b
+340 press d
+358 release d

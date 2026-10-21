@@ -1,0 +1,21 @@
+# Trailer clip 05: the character sheet across attributes, skills and
+# derived statistics. The clip is ticks 241-384 (144 frames, 4.8 s).
+size 960 540
+ticks 384
+every 1
+from 241
+start new-game
+# Opening: starter archetype, attribute primer, the combat drill, then
+# the opening cinematic pages. Ticks are fixed 30 Hz updates.
+20 tap enter
+50 tap enter
+80 tap 1
+110 tap enter
+140 tap enter
+170 tap enter
+240 tap k
+265 tap s
+285 tap s
+305 tap x
+330 tap s
+350 tap x

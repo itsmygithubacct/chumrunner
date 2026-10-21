@@ -362,28 +362,31 @@
       "priority": "P0",
       "requirement": "Store screenshots and trailer are captured from the qualifying presentation build and show no superseded grid UI",
       "required_evidence": "Provenance manifest, revision lock, and capture audit",
-      "status": "PARTIAL",
+      "status": "HUMAN-GATE",
       "evidence": [
+        "packaging/store-capture-0.66.0.json",
+        "docs/store-capture.md",
         "packaging/capture-replay-policy.json",
         "packaging/capture/traversal.replay",
         "docs/capture-replay.md"
       ],
-      "evidence_pointer": "The deterministic --capture-replay mode and its locked sample replay in packaging/capture-replay-policy.json. The screenshot masters and the trailer themselves live in the private production record.",
+      "evidence_pointer": "packaging/store-capture-0.66.0.json locks the six store screenshots and the trailer's seven replayed gameplay clips and Matrix still to native frames that make test-store-capture renders again with the build. The delivery files and the trailer master live in the private production record.",
       "make_targets": [
-        "test-capture-replay"
+        "test-capture-replay",
+        "test-store-capture"
       ],
       "thresholds": [
         "store-revision-lock"
       ],
-      "blocker": "The six 1920x1080 gameplay screenshots are recaptured from the frozen revision 15a65740aa67bed0cf429a61ce3da0fc2fa775bd with a clean worktree, and their digests are recorded in STORE_SCREENSHOTS.md. The binary now has a deterministic scripted capture mode, --capture-replay, which drives the real input path and writes frames plus a checksummed manifest, so trailer footage can be regenerated from a revision. The trailer master is still the stale cut from a human-played screen recording; recutting it from replays and recording its manifest is a production step outside this tree.",
-      "human_protocol": null,
-      "note": "Screenshots moved from stale to current and reproducible capture now exists in code; the row cannot reach DONE until a trailer cut from replays is recorded.",
+      "blocker": "The six screenshots and the 0.66.0 trailer were recaptured from this build and show no superseded grid UI. Every gameplay frame in them is a fixture frame or a replayed tick that the build renders again pixel for pixel. Marketing approval, a physical listening pass of the trailer mix, and the storefront upload remain, and no test in this tree can perform them.",
+      "human_protocol": "A marketing reviewer watches the trailer master in full on headphones, stereo speakers and integrated speakers and reviews the six screenshots at full size, recording legibility, music level, pacing, motion comfort, factual accuracy and approval. The upload operator then checks the storefront's transcoded trailer and poster frame against the master.",
+      "note": "The store media are now locked in the tree and rendered again by the gate; the row waits on marketing approval and the upload.",
       "external_evidence": {
-        "record": "STORE_SCREENSHOTS.md",
-        "frozen_revision": "15a65740aa67bed0cf429a61ce3da0fc2fa775bd",
-        "capture_binary_sha256": "880c81d30944bc3268739675980d4aa8b2e6d0c115c664a0c0c212323af13f7f",
+        "record": "STORE_SCREENSHOTS.md and TRAILER.md",
+        "frozen_revision": "e8cf5c15823e5d9cbbc6beb165ca652802622282",
+        "capture_binary_sha256": "524bcc77693cc930fd281db60f21e8021630ec1384da84457747beed9203be44",
         "captures": 6,
-        "reason_outside_tree": "Store media is delivered from the private research corpus, not from the shipped source tree."
+        "reason_outside_tree": "The scaled screenshots and the encoded trailer are delivered from the private research corpus; this tree locks the native frames they are made from."
       }
     },
     {
@@ -782,19 +785,19 @@
         "CR-PRESENT-015"
       ],
       "threshold": "6 / 6 store screenshots and 1 trailer master captured from the qualifying revision",
-      "measurement_basis": "Repository scan for any store capture manifest or store media under the declared globs. The store masters and their capture revision are held outside this repository, so a qualifying capture can only be claimed here by landing a manifest that this scan finds; today the scan finds nothing, which is why the row is FAIL rather than unverifiable.",
+      "measurement_basis": "Reads every store capture manifest under the declared glob and counts the screenshots and trailers it locks. The scan counts only what a manifest claims; make test-store-capture holds the claim by rendering every locked frame and clip again with the build.",
       "sources": [
-        "packaging/release-provenance.json"
+        "packaging/store-capture-0.66.0.json"
       ],
       "capture_manifest_globs": [
-        "packaging/store-capture-*.json",
-        "assets/store/**/*"
+        "packaging/store-capture-*.json"
       ],
-      "qualifying_captures_in_tree": 0,
+      "store_capture_manifests": 1,
+      "qualifying_captures_in_tree": 6,
       "required_captures": 6,
-      "trailer_masters_in_tree": 0,
+      "trailer_masters_in_tree": 1,
       "required_trailers": 1,
-      "meets_threshold": false
+      "meets_threshold": true
     },
     {
       "id": "world-layer-text-cells",

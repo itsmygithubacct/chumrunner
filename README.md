@@ -405,6 +405,13 @@ gameplay footage can be regenerated from a revision.
 `packaging/capture-replay-policy.json`. The script format is in
 `docs/capture-replay.md`.
 
+`make test-store-capture` renders the store media again: the six store
+screenshots, and the trailer's seven gameplay clips and Matrix still.
+`packaging/store-capture-0.66.0.json` locks the native frame behind each
+screenshot and still and the capture digest of each clip. The check fails
+when the build no longer draws them, so the store media cannot fall
+behind the game unnoticed. `docs/store-capture.md` describes the manifest.
+
 `make test-effect-inventory` lists all thirteen combat and Matrix effect
 families and renders each with and without its effect, in normal and
 reduced motion. It locks how many logical pixels each effect draws and

@@ -1,0 +1,20 @@
+# Trailer clip 04: the safehouse services list. The clip is ticks
+# 241-384 (144 frames, 4.8 s).
+size 960 540
+ticks 384
+every 1
+from 241
+start new-game
+# Opening: starter archetype, attribute primer, the combat drill, then
+# the opening cinematic pages. Ticks are fixed 30 Hz updates.
+20 tap enter
+50 tap enter
+80 tap 1
+110 tap enter
+140 tap enter
+170 tap enter
+240 tap p
+270 tap s
+295 tap s
+320 tap s
+345 tap d

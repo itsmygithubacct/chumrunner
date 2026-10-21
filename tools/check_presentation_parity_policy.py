@@ -277,6 +277,9 @@ EXPECTED_THRESHOLD_IDS = (
     "identity-atlas-cells",
 )
 
+# Store media is claimed in the tree only through a capture manifest that
+# make test-store-capture renders again with the build.
+STORE_CAPTURE_GLOB = "packaging/store-capture-*.json"
 SCAN_ROOTS = (
     "assets",
     "content",
@@ -550,6 +553,7 @@ def build_thresholds(
     feedback_policy: dict[str, Any],
     identity_policy: dict[str, Any],
     actor_policy: dict[str, Any],
+    store_captures: dict[str, Any],
     tree_files: frozenset[str],
 ) -> dict[str, dict[str, Any]]:
     logical_width = integer_macro(
@@ -661,12 +665,26 @@ def build_thresholds(
     if budget["ticks"] != latency or budget["tick_hz"] != tick_hz:
         fail("feedback latency policy disagrees with the header")
 
-    globs = ["packaging/store-capture-*.json", "assets/store/**/*"]
-    captures = sorted(
-        path
-        for path in tree_files
-        if any(matches_glob(path, glob) for glob in globs)
+    manifests = sorted(
+        path for path in tree_files if matches_glob(path, STORE_CAPTURE_GLOB)
     )
+    if manifests != sorted(store_captures):
+        fail("store capture manifests disagree with the tree")
+    captures = 0
+    trailers = 0
+    for path in manifests:
+        manifest = store_captures[path]
+        if not isinstance(manifest, dict) or manifest.get(
+            "requirement_id"
+        ) != "CR-PRESENT-015":
+            fail(f"store capture manifest does not serve the row: {path}")
+        shots = manifest.get("screenshots")
+        trailer = manifest.get("trailer")
+        if not isinstance(shots, list) or not isinstance(trailer, dict):
+            fail(f"store capture manifest is malformed: {path}")
+        captures += len(shots)
+        if trailer.get("master") and trailer.get("clips"):
+            trailers += 1
 
     closure, emitters = call_closure(render_source, "draw_scrolling_world")
 
@@ -869,12 +887,13 @@ def build_thresholds(
         "store-revision-lock": {
             "id": "store-revision-lock",
             "requirement_ids": ["CR-PRESENT-015"],
-            "capture_manifest_globs": globs,
-            "qualifying_captures_in_tree": len(captures),
+            "capture_manifest_globs": [STORE_CAPTURE_GLOB],
+            "store_capture_manifests": len(manifests),
+            "qualifying_captures_in_tree": captures,
             "required_captures": 6,
-            "trailer_masters_in_tree": 0,
+            "trailer_masters_in_tree": trailers,
             "required_trailers": 1,
-            "meets_threshold": len(captures) >= 6,
+            "meets_threshold": captures >= 6 and trailers >= 1,
         },
         "world-layer-text-cells": {
             "id": "world-layer-text-cells",
@@ -999,6 +1018,7 @@ def validate(
     feedback_policy: dict[str, Any],
     identity_policy: dict[str, Any],
     actor_policy: dict[str, Any],
+    store_captures: dict[str, Any],
     tree_files: frozenset[str],
 ) -> dict[str, Any]:
     root = exact_object(policy, ROOT_KEYS, "presentation parity policy")
@@ -1025,6 +1045,7 @@ def validate(
         feedback_policy=feedback_policy,
         identity_policy=identity_policy,
         actor_policy=actor_policy,
+        store_captures=store_captures,
         tree_files=tree_files,
     )
     recorded = root["measurable_thresholds"]
@@ -1262,6 +1283,11 @@ def load_inputs(root: Path) -> dict[str, Any]:
         "identity_policy": document(
             "packaging/identity-object-art-policy.json"),
         "actor_policy": document("packaging/physical-actor-policy.json"),
+        "store_captures": {
+            path: document(path)
+            for path in sorted(files)
+            if matches_glob(path, STORE_CAPTURE_GLOB)
+        },
         "tree_files": frozenset(files),
     }
 

@@ -41,11 +41,11 @@ taken after update `from` and every `every` updates after it, so a clip
 can start late in a session without writing the frames before it. Next
 to the frames, `DIR/manifest.txt` records the script's CRC-32, the canvas
 size, the tick plan (with `from` when the script sets it), and one line
-per frame with its tick, the CRC-32 of its
-packed RGBA pixels, its file name, and the game mode shown. The last line
-gives the frame count and a digest: the CRC-32 of the frame checksums in
-order, each as four little-endian bytes. The same script on the same
-revision always produces a byte-identical manifest.
+per frame with its tick, the CRC-32 of its packed RGBA pixels, its file
+name, and the game mode shown. The last line gives the frame count and a
+digest: the CRC-32 of the frame checksums in order, each as four
+little-endian bytes. The same script on the same revision always produces
+a byte-identical manifest.
 
 ## The locked sample
 
@@ -64,10 +64,10 @@ replay with the packaged executable and the packaged script.
 A rendering change moves the digest. When it does, review the new frames
 and then update the policy in the same commit.
 
-## What this does not close
+## Trailer clips
 
-The trailer master and the store screenshots live in the private
-production record. Recutting the trailer from replays is a production step
-that this repository cannot perform or verify. `CR-PRESENT-015` therefore
-stays open until a store capture manifest lands where the
-`store-revision-lock` scan looks for it.
+`packaging/capture/trailer/` holds the replay scripts behind the gameplay
+clips of the 0.66.0 trailer. Each one captures every tick of its clip.
+`packaging/store-capture-0.66.0.json` locks their digests with the store
+screenshots, and `docs/store-capture.md` describes the checks that render
+them again.

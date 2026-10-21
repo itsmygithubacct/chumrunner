@@ -58,18 +58,18 @@ class PresentationParityPolicyTests(unittest.TestCase):
         self.assertEqual(report["priorities"], {"P0": 14, "P1": 11})
         self.assertEqual(
             report["statuses"],
-            {"DONE": 10, "PARTIAL": 3, "HUMAN-GATE": 12, "FAIL": 0},
+            {"DONE": 10, "PARTIAL": 2, "HUMAN-GATE": 13, "FAIL": 0},
         )
         self.assertEqual(
             report["by_priority"]["P0"],
-            {"DONE": 6, "PARTIAL": 3, "HUMAN-GATE": 5, "FAIL": 0},
+            {"DONE": 6, "PARTIAL": 2, "HUMAN-GATE": 6, "FAIL": 0},
         )
         self.assertEqual(
             report["by_priority"]["P1"],
             {"DONE": 4, "PARTIAL": 0, "HUMAN-GATE": 7, "FAIL": 0},
         )
         self.assertEqual(report["thresholds"], 9)
-        self.assertEqual(report["thresholds_met"], 7)
+        self.assertEqual(report["thresholds_met"], 8)
         self.assertFalse(report["complete"])
         self.assertEqual(len(report["outstanding"]), 15)
 
@@ -135,10 +135,27 @@ class PresentationParityPolicyTests(unittest.TestCase):
         row["status"] = "DONE"
         row["blocker"] = None
         with self.assertRaisesRegex(
-            ValueError,
-            "CR-PRESENT-015 claims DONE while these thresholds are unmet",
+            ValueError, "CR-PRESENT-015 claims DONE behind a human protocol"
         ):
             self.validate(changed)
+
+    def test_store_lock_counts_what_the_manifest_locks(self) -> None:
+        path = "packaging/store-capture-0.66.0.json"
+        self.assertEqual(set(self.inputs["store_captures"]), {path})
+        manifest = copy.deepcopy(self.inputs["store_captures"][path])
+        manifest["screenshots"].pop()
+        with self.assertRaisesRegex(
+            ValueError,
+            "store-revision-lock disagrees with the source measurement",
+        ):
+            self.validate(store_captures={path: manifest})
+        with self.assertRaisesRegex(
+            ValueError, "store-revision-lock names a source that is not"
+        ):
+            self.validate(
+                tree_files=self.inputs["tree_files"] - {path},
+                store_captures={},
+            )
 
     def test_rejects_a_fail_row_promoted_to_partial_without_evidence(
         self,
@@ -172,7 +189,7 @@ class PresentationParityPolicyTests(unittest.TestCase):
     ) -> None:
         changed = self.changed()
         self.row(changed, "CR-PRESENT-002")["thresholds"].append(
-            "store-revision-lock"
+            "world-hud-frame-split"
         )
         with self.assertRaisesRegex(
             ValueError, "claims DONE while these thresholds are unmet"
@@ -283,8 +300,7 @@ class PresentationParityPolicyTests(unittest.TestCase):
     def test_rejects_an_invented_store_capture(self) -> None:
         changed = self.changed()
         lock = self.threshold(changed, "store-revision-lock")
-        lock["qualifying_captures_in_tree"] = 6
-        lock["meets_threshold"] = True
+        lock["qualifying_captures_in_tree"] = 7
         with self.assertRaisesRegex(
             ValueError,
             "store-revision-lock disagrees with the source measurement",

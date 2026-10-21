@@ -1,0 +1,20 @@
+# Trailer clip 02: an unbroken walk east through Null Market.
+# The clip is ticks 250-387 (138 frames, 4.6 s).
+size 960 540
+ticks 387
+every 1
+from 250
+start new-game
+# Opening: starter archetype, attribute primer, the combat drill, then
+# the opening cinematic pages. Ticks are fixed 30 Hz updates.
+20 tap enter
+50 tap enter
+80 tap 1
+110 tap enter
+140 tap enter
+170 tap enter
+# Step into the open row, then walk east through the market.
+200 press s
+248 release s
+252 press d
+386 release d

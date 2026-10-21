@@ -1,0 +1,25 @@
+# Trailer clip 03: a tactical pause, a shot forecast, the order to fire,
+# and the shot when the clock resumes. The clip is ticks 336-497
+# (162 frames, 5.4 s).
+size 960 540
+ticks 497
+every 1
+from 336
+start new-game
+# Opening: starter archetype, attribute primer, the combat drill, then
+# the opening cinematic pages. Ticks are fixed 30 Hz updates.
+20 tap enter
+50 tap enter
+80 tap 1
+110 tap enter
+140 tap enter
+170 tap enter
+200 press s
+248 release s
+252 press d
+300 release d
+320 tap b
+340 tap t
+370 tap 1
+410 tap enter
+440 tap t

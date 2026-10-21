@@ -67,7 +67,7 @@ its measurement basis in the ledger.
 | `runner-identity-count` | 10 of 10 | 10 | yes |
 | `enemy-visual-family-count` | 36 records over 12 families | 36 / >= 12 | yes |
 | `input-to-feedback-ticks` | worst 0 visible, 0 audible | <= 2 at 30 Hz | yes |
-| `store-revision-lock` | 0 qualifying captures in tree | 6 | no |
+| `store-revision-lock` | 6 screenshots, 1 trailer in the store capture manifest | 6 / 1 | yes |
 | `world-layer-text-cells` | 0 text draws in the world layer | 0 | yes |
 | `traversal-prose-lines` | 0 persistent context lines, 0 log lines | 0 lines | yes |
 | `identity-atlas-cells` | 40 portrait, 96 object cells | 100% coverage | yes |
@@ -141,11 +141,14 @@ ledger refuses to pick one silently.
   bar keeps its context. Section 11.3's "0 persistent prose lines" is
   therefore met. `CR-PRESENT-008` stays `PARTIAL` only because it shares the
   whole-frame split above.
-- **Store revision lock.** The scan looks for a store capture manifest under
-  `packaging/store-capture-*.json` or media under `assets/store/`. It finds
-  nothing, which is the honest measurement: the shipped store media was
-  captured outside this repository, so the honest measurement here is zero
-  qualifying captures, not "unverifiable".
+- **Store revision lock.** The scan reads every store capture manifest
+  under `packaging/store-capture-*.json` and counts the screenshots and
+  trailers it locks. `packaging/store-capture-0.66.0.json` locks six
+  screenshots and a trailer of seven replayed gameplay clips and one
+  runtime still. The scan counts only what a manifest claims, so the claim
+  is held by `make test-store-capture`, which renders every locked frame
+  and clip again with the build and fails if any pixel has moved (see
+  `docs/store-capture.md`).
 - **Identity atlases.** The portrait grid (20x2) and object grid (16x6) are
   read from `src/render.c`, and the addressed object count is recomputed from
   the item, program, equipment, spell, status, and system-cue family sizes.
@@ -154,9 +157,9 @@ ledger refuses to pick one silently.
 
 ## What remains, and why automation cannot close it
 
-Fifteen of the twenty-five rows are not `DONE`. They fall into three groups.
+Fifteen of the twenty-five rows are not `DONE`. They fall into two groups.
 
-### Human protocols (twelve rows)
+### Human protocols (thirteen rows)
 
 No test this repository can run will ever close these. They need a person.
 
@@ -168,6 +171,7 @@ No test this repository can run will ever close these. They need a person.
 | `CR-PRESENT-011` | Reference-blind classification panel: >= 80% "embodied Matrix, not menu/map". |
 | `CR-PRESENT-012` | Signed native-1x art review, including the thirteen on-grid effect families in `docs/effect-inventory.md`. |
 | `CR-PRESENT-014` | Independent model-sheet and transition review of the nine cross-medium principals (`docs/principal-continuity.md`). |
+| `CR-PRESENT-015` | Marketing approval and a physical listening pass of the store screenshots and trailer locked in `docs/store-capture.md`, then the storefront upload. |
 | `CR-FEEL-003` | Independent no-HUD comprehension record of a party-AI encounter. |
 | `CR-FEEL-005` | No-marker human navigation session across the authored areas. |
 | `CR-FEEL-006` | Full human review of a complete Matrix session. |
@@ -190,19 +194,6 @@ record, not in a checker.
 |---|---|
 | `CR-PRESENT-001` | 0.333 percentage points of world area on the whole-frame basis. |
 | `CR-PRESENT-008` | The whole-frame split it shares with `CR-PRESENT-001`. |
-
-### Superseded media (one row)
-
-`CR-PRESENT-015` is `PARTIAL`. The six store screenshots have been
-recaptured from a frozen revision, and their digests live in the private
-production record. The trailer is still the cut from a human-played screen
-recording. The binary can now reproduce gameplay footage:
-`--capture-replay` plays a scripted session through the real input path
-and writes frames plus a checksummed manifest (see `docs/capture-replay.md`).
-`make test-capture-replay` keeps a sample replay byte-identical and locked.
-No store capture manifest exists in this tree yet. The row closes only when
-a trailer recut from replays and a manifest that the `store-revision-lock`
-scan finds both land.
 
 ## Release review
 

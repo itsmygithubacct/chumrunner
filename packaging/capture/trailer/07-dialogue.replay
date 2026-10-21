@@ -1,0 +1,23 @@
+# Trailer clip 07: the walk east stops beside Mara Velle, and Enter opens
+# the conversation; the selection moves through the authored routes.
+# The clip is ticks 300-425 (126 frames, 4.2 s).
+size 960 540
+ticks 425
+every 1
+from 300
+start new-game
+# Opening: starter archetype, attribute primer, the combat drill, then
+# the opening cinematic pages. Ticks are fixed 30 Hz updates.
+20 tap enter
+50 tap enter
+80 tap 1
+110 tap enter
+140 tap enter
+170 tap enter
+200 press s
+248 release s
+252 press d
+300 release d
+304 tap enter
+345 tap s
+380 tap s

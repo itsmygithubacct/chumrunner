@@ -174,6 +174,8 @@ CAPTURE_REPLAY_POLICY := packaging/capture-replay-policy.json
 CAPTURE_REPLAY_CHECKER := tools/check_capture_replay_policy.py
 EFFECT_INVENTORY_POLICY := packaging/effect-inventory-policy.json
 EFFECT_INVENTORY_CHECKER := tools/check_effect_inventory_policy.py
+STORE_CAPTURE_POLICY := packaging/store-capture-0.66.0.json
+STORE_CAPTURE_CHECKER := tools/check_store_capture_policy.py
 PRINCIPAL_CONTINUITY_POLICY := packaging/principal-continuity-policy.json
 PRINCIPAL_CONTINUITY_CHECKER := tools/check_principal_continuity_policy.py
 COLLISION_MATERIAL_POLICY := packaging/collision-material-policy.json
@@ -271,7 +273,7 @@ $(LOCALE_GENERATED): $(LOCALE_SOURCE) $(LOCALE_COMPILER) \
 build:
 	mkdir -p $@
 
-test: $(BIN) test-headless test-campaign test-campaign-routes test-campaign-cadence test-combat-cadence test-encounter-awareness test-physical-movement test-physical-actors test-district-landmarks test-mission-sites test-same-world-encounters test-run-resolutions test-runner-ai test-character-sheet test-special-feedback test-feedback-latency test-capture-replay test-effect-inventory test-world-scroll test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-content-breadth test-combat-choices test-recovery-economy test-special test-matrix test-matrix-ui test-equipment-preview test-conversation-ui test-knowledge-threads test-story-context test-story-goals test-identity-object-art test-principal-continuity test-collision-materials test-localization test-release-readiness test-mixed-mode-soak test-dialogue test-save-boundaries test-save-corruption test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-area-revisits test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-audio-review test-local-telemetry test-fixtures test-content test-audio \
+test: $(BIN) test-headless test-campaign test-campaign-routes test-campaign-cadence test-combat-cadence test-encounter-awareness test-physical-movement test-physical-actors test-district-landmarks test-mission-sites test-same-world-encounters test-run-resolutions test-runner-ai test-character-sheet test-special-feedback test-feedback-latency test-capture-replay test-effect-inventory test-store-capture test-world-scroll test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-content-breadth test-combat-choices test-recovery-economy test-special test-matrix test-matrix-ui test-equipment-preview test-conversation-ui test-knowledge-threads test-story-context test-story-goals test-identity-object-art test-principal-continuity test-collision-materials test-localization test-release-readiness test-mixed-mode-soak test-dialogue test-save-boundaries test-save-corruption test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-area-revisits test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-audio-review test-local-telemetry test-fixtures test-content test-audio \
 	test-graphics test-provenance test-link
 
 test-headless: $(BIN) | build
@@ -373,6 +375,12 @@ test-effect-inventory: $(BIN)
 	./$(BIN) --effect-inventory-test
 	$(PYTHON) -m unittest discover -s tests \
 		-p 'test_effect_inventory_policy.py' -v
+
+test-store-capture: $(BIN)
+	$(PYTHON) $(STORE_CAPTURE_CHECKER) \
+		$(STORE_CAPTURE_POLICY) --project-root . --binary ./$(BIN)
+	$(PYTHON) -m unittest discover -s tests \
+		-p 'test_store_capture_policy.py' -v
 
 test-principal-continuity:
 	$(PYTHON) $(PRINCIPAL_CONTINUITY_CHECKER) \
@@ -707,6 +715,7 @@ authoring-gate: audio-check audio-provenance-policy audio-review-policy \
 	run-resolution-policy \
 	runner-ai-policy character-sheet-policy special-feedback-policy \
 	feedback-latency-policy capture-replay-policy effect-inventory-policy \
+	store-capture-policy \
 	world-scroll-policy \
 	matrix-ui-policy equipment-preview-policy conversation-ui-policy \
 	knowledge-thread-policy story-context-policy story-goal-policy \
@@ -893,6 +902,10 @@ effect-inventory-policy:
 	$(PYTHON) $(EFFECT_INVENTORY_CHECKER) \
 		$(EFFECT_INVENTORY_POLICY) --project-root .
 
+store-capture-policy:
+	$(PYTHON) $(STORE_CAPTURE_CHECKER) \
+		$(STORE_CAPTURE_POLICY) --project-root .
+
 principal-continuity-policy:
 	$(PYTHON) $(PRINCIPAL_CONTINUITY_CHECKER) \
 		$(PRINCIPAL_CONTINUITY_POLICY) --project-root .
@@ -1070,6 +1083,9 @@ test-package: $(RELEASE_BIN) test-graphics test-provenance
 	$(PYTHON) $(EFFECT_INVENTORY_CHECKER) \
 		$(EFFECT_INVENTORY_POLICY) --project-root . \
 		--binary ./$(RELEASE_BIN) --archive $(DIST_ARCHIVE)
+	$(PYTHON) $(STORE_CAPTURE_CHECKER) \
+		$(STORE_CAPTURE_POLICY) --project-root . \
+		--archive $(DIST_ARCHIVE)
 	$(PYTHON) $(PRINCIPAL_CONTINUITY_CHECKER) \
 		$(PRINCIPAL_CONTINUITY_POLICY) --project-root . \
 		--archive $(DIST_ARCHIVE)
@@ -1124,8 +1140,8 @@ clean:
 	$(RM) -r build $(BIN) $(DIST_DIR)
 
 
-.PHONY: all test test-headless test-campaign test-campaign-routes test-campaign-cadence test-combat-cadence test-encounter-awareness test-physical-movement test-physical-actors test-district-landmarks test-mission-sites test-same-world-encounters test-run-resolutions test-runner-ai test-character-sheet test-special-feedback test-feedback-latency test-capture-replay test-effect-inventory test-world-scroll test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-content-breadth test-combat-choices test-recovery-economy test-special test-matrix test-matrix-ui test-equipment-preview test-conversation-ui test-knowledge-threads test-story-context test-story-goals test-identity-object-art test-principal-continuity test-collision-materials test-localization test-release-readiness test-mixed-mode-soak test-dialogue test-save-boundaries test-save-corruption test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-area-revisits test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-audio-review test-local-telemetry test-fixtures test-content \
+.PHONY: all test test-headless test-campaign test-campaign-routes test-campaign-cadence test-combat-cadence test-encounter-awareness test-physical-movement test-physical-actors test-district-landmarks test-mission-sites test-same-world-encounters test-run-resolutions test-runner-ai test-character-sheet test-special-feedback test-feedback-latency test-capture-replay test-effect-inventory test-store-capture test-world-scroll test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-content-breadth test-combat-choices test-recovery-economy test-special test-matrix test-matrix-ui test-equipment-preview test-conversation-ui test-knowledge-threads test-story-context test-story-goals test-identity-object-art test-principal-continuity test-collision-materials test-localization test-release-readiness test-mixed-mode-soak test-dialogue test-save-boundaries test-save-corruption test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-area-revisits test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-audio-review test-local-telemetry test-fixtures test-content \
 	test-audio test-graphics test-link audio audio-check adaptive-audio adaptive-audio-check native-environment native-matrix native-actors native-landmarks native-mission-sites native-identity-objects test-shared test-clang sanitize \
 	test-provenance authoring-gate profile profile-complete compatibility \
 	content-schema save-boundary-policy save-corruption-policy failure-recovery-matrix \
-	archetype-route-matrix advancement-policy world-topology-policy area-action-policy area-revisit-policy loyalty-policy roster-consequence-policy runner-loadout-policy combat-choice-policy recovery-economy-policy campaign-economy-policy inventory-ownership-policy inventory-verbs-policy store-availability-policy acquisition-route-policy stash-lifecycle-policy controller-input-policy accessibility-policy audio-state-policy audio-provenance-policy audio-review-policy local-telemetry-policy campaign-route-policy campaign-cadence-policy combat-cadence-policy encounter-awareness-policy physical-movement-policy physical-actor-policy district-landmark-policy mission-site-landmark-policy same-world-encounter-policy run-resolution-policy runner-ai-policy character-sheet-policy special-feedback-policy feedback-latency-policy capture-replay-policy effect-inventory-policy principal-continuity-policy collision-material-policy world-scroll-policy matrix-ui-policy equipment-preview-policy conversation-ui-policy knowledge-thread-policy story-context-policy story-goal-policy identity-object-art-policy localization-policy release-readiness-policy mixed-mode-soak-policy content-breadth-policy presentation-parity-policy presentation-parity-complete provenance release-gate dist test-package clean
+	archetype-route-matrix advancement-policy world-topology-policy area-action-policy area-revisit-policy loyalty-policy roster-consequence-policy runner-loadout-policy combat-choice-policy recovery-economy-policy campaign-economy-policy inventory-ownership-policy inventory-verbs-policy store-availability-policy acquisition-route-policy stash-lifecycle-policy controller-input-policy accessibility-policy audio-state-policy audio-provenance-policy audio-review-policy local-telemetry-policy campaign-route-policy campaign-cadence-policy combat-cadence-policy encounter-awareness-policy physical-movement-policy physical-actor-policy district-landmark-policy mission-site-landmark-policy same-world-encounter-policy run-resolution-policy runner-ai-policy character-sheet-policy special-feedback-policy feedback-latency-policy capture-replay-policy effect-inventory-policy store-capture-policy principal-continuity-policy collision-material-policy world-scroll-policy matrix-ui-policy equipment-preview-policy conversation-ui-policy knowledge-thread-policy story-context-policy story-goal-policy identity-object-art-policy localization-policy release-readiness-policy mixed-mode-soak-policy content-breadth-policy presentation-parity-policy presentation-parity-complete provenance release-gate dist test-package clean

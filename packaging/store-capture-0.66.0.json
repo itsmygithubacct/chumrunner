@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CR-PRESENT-015",
+  "document": "docs/store-capture.md",
+  "release": "0.66.0",
+  "capture_revision": "e8cf5c15823e5d9cbbc6beb165ca652802622282",
+  "capture_executable_sha256": "524bcc77693cc930fd281db60f21e8021630ec1384da84457747beed9203be44",
+  "native_size": {
+    "width": 960,
+    "height": 540
+  },
+  "delivery": {
+    "width": 1920,
+    "height": 1080,
+    "filter": "point",
+    "converter": "ImageMagick 7.1.1-43 convert -filter point -resize 200% -strip"
+  },
+  "screenshots": [
+    {
+      "file": "01-tactical-firefight.png",
+      "subject": "Positional combat, cover, crew, hostile and action log",
+      "command": "--render-test",
+      "frame": "core.ppm.enemy-attack.ppm",
+      "native_sha256": "2e8d3738431e80a309299f626aa7754bf3fbf49608dfdcf0d5b102aa04291aff",
+      "delivery_sha256": "a08e40cb441bb671d318484cb30df7485ba23c58fa7a17440f8ae7ee0b1c9800"
+    },
+    {
+      "file": "02-spellcasting.png",
+      "subject": "Spell targeting, resistance, force and drain",
+      "command": "--render-test",
+      "frame": "core.ppm.spell.ppm",
+      "native_sha256": "beee01ccfcb2679e29ce9cc0215b6d80c49a97e9f3ab2e4a2bd62c40a3ebdc79",
+      "delivery_sha256": "5037f2be4c78450ccbd6a434558ca7a29c9022493af6e0b2121449825b827df3"
+    },
+    {
+      "file": "03-district-exploration.png",
+      "subject": "Null Market traversal, objective, routes and interactables",
+      "command": "--render-test",
+      "frame": "core.ppm.world.ppm",
+      "native_sha256": "2855a51c278b85458779c1d279ef44fe06e8c39e06900e5c7b766819c3f87e64",
+      "delivery_sha256": "af99b02b60ea4de30f67900531a8fa2bce8afd2892b619ed2cf842f3e2eba3f6"
+    },
+    {
+      "file": "04-matrix-run.png",
+      "subject": "Matrix topology, programs, ICE, trace and objective state",
+      "command": "--matrix-ui-test",
+      "frame": "matrix.matrix-workflow-controller.ppm",
+      "native_sha256": "f7b3c0bd8f3911cf16a0a24037379aade97092d3270b1d014c8740aef45824a9",
+      "delivery_sha256": "0ca011110dc26655d72b288780db204c313550d0126b01a2fd75dd5a18a23296"
+    },
+    {
+      "file": "05-crew-cyberware.png",
+      "subject": "Safehouse cyberware comparison, capacity and installation",
+      "command": "--equipment-preview-test",
+      "frame": "equipment.equipment-cyberware-controller.ppm",
+      "native_sha256": "9e4b55ccb89b8fb24f1773616dd4fe297da2ab6d179d9ab23236f654f2309aab",
+      "delivery_sha256": "20a305f2e428388055ea313a9eefe9807fb8df40677741964801924d58e8ab5b"
+    },
+    {
+      "file": "06-dialogue-choice.png",
+      "subject": "Portrait dialogue with consequence-bearing choices",
+      "command": "--conversation-ui-test",
+      "frame": "conversation.conversation-ready-controller.ppm",
+      "native_sha256": "8458b54f13b3b0684b84cf47842fd283ad321a8f107be72883c7cc4d95cc4932",
+      "delivery_sha256": "fc9237a921ea6bb2997c5e81a5349f910f8bebf199db6bd5dbe38da9435400b3"
+    }
+  ],
+  "trailer": {
+    "master": "chumrunner-gameplay-trailer-0.66.0.mp4",
+    "master_sha256": "21d8bbe90340b83ad2a2fb0721e463d81f84ceb53b6ffa1f71910a023482350b",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "duration_seconds": 50.4,
+    "clips": [
+      {
+        "script": "packaging/capture/trailer/01-combat-cold-open.replay",
+        "script_crc32": "31bca60b",
+        "from": 323,
+        "ticks": 484,
+        "frames": 162,
+        "digest": "6bebd456",
+        "segment_sha256": "92ad9a4f8302fa11c7acbc196f6389b67cc397ade98428e6f951482c8e11f4e1"
+      },
+      {
+        "script": "packaging/capture/trailer/02-district-exploration.replay",
+        "script_crc32": "4b0bf773",
+        "from": 250,
+        "ticks": 387,
+        "frames": 138,
+        "digest": "1c9e52df",
+        "segment_sha256": "9b99931fdb4041aeb37af1f87d8f4f907d90547d169d10d16dd23cb1472a2906"
+      },
+      {
+        "script": "packaging/capture/trailer/03-combat-targeting.replay",
+        "script_crc32": "7aaebe5b",
+        "from": 336,
+        "ticks": 497,
+        "frames": 162,
+        "digest": "1fc08210",
+        "segment_sha256": "5bb50aeea6b81e68f09278f4f264e5836188123a07f8f9e39a7c2edc0e5ab4e1"
+      },
+      {
+        "script": "packaging/capture/trailer/04-crew-services.replay",
+        "script_crc32": "221d9117",
+        "from": 241,
+        "ticks": 384,
+        "frames": 144,
+        "digest": "46516f3a",
+        "segment_sha256": "496ec126b1b615feeff11f3ea536a81634530aed4e09fa8419fc498b45f31437"
+      },
+      {
+        "script": "packaging/capture/trailer/05-character-build.replay",
+        "script_crc32": "36e99a36",
+        "from": 241,
+        "ticks": 384,
+        "frames": 144,
+        "digest": "0fab0be3",
+        "segment_sha256": "26fa18afbe17f5f25860b439d992f868fdf309dad68299578c5e27290cec762a"
+      },
+      {
+        "script": "packaging/capture/trailer/06-loadout.replay",
+        "script_crc32": "69e8a5ec",
+        "from": 241,
+        "ticks": 384,
+        "frames": 144,
+        "digest": "46a68f17",
+        "segment_sha256": "c5bdf4ff777bf0069f3185b419f0ad586c30a3466cefdaae5be7413fbce68066"
+      },
+      {
+        "script": "packaging/capture/trailer/07-dialogue.replay",
+        "script_crc32": "8957aad7",
+        "from": 300,
+        "ticks": 425,
+        "frames": 126,
+        "digest": "58bef523",
+        "segment_sha256": "20947f7e5a718a6f39494a34ebc94bad114b1924668da9c442035a2be7437a78"
+      }
+    ],
+    "stills": [
+      {
+        "file": "04-matrix-stage.png",
+        "command": "--matrix-ui-test",
+        "frame": "matrix.matrix-travel.ppm",
+        "native_sha256": "59fc77c6b764f50b0f77ca1a2a4c7268e85669e1c2bc96fb864e6393946de61c",
+        "delivery_sha256": "538e46fd32401d0f4dcd9b5d31a38a7460a1c01943818e062a2c5770d568fe8e"
+      }
+    ]
+  }
+}
