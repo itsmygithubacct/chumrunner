@@ -715,14 +715,14 @@ static void configure_terminal_options(live_session *session)
     int cap = chum_settings_scale_cap(&session->settings);
     kittyts_options_init(&session->terminal_options);
     /* The logical frame is 320x240, drawn at the largest integer scale
-       that fits. The floor is 640x480 so the frame is never presented
-       below 2x, where 8x16 glyphs stop being readable on a normal
-       desktop panel. 1024x768 is the comfortable target (3x, with a
-       small border); a larger terminal earns a larger integer scale, up
-       to 6x or the cap chosen in settings. */
-    session->terminal_options.framebuffer.min_width = GAME_LOGICAL_WIDTH * 2;
-    session->terminal_options.framebuffer.min_height =
-        GAME_LOGICAL_HEIGHT * 2;
+       that fits, up to 6x or the cap chosen in settings; 1024x768 is the
+       comfortable target (3x with a small border). The canvas follows
+       the window down to 1x: the framebuffer never shrinks below its
+       minimum, so a 2x floor made any window shorter than 480 pixels
+       scroll the frame off its top. Below 2x the fit uses a smooth
+       fractional scale instead. */
+    session->terminal_options.framebuffer.min_width = GAME_LOGICAL_WIDTH;
+    session->terminal_options.framebuffer.min_height = GAME_LOGICAL_HEIGHT;
     session->terminal_options.framebuffer.max_width =
         GAME_LOGICAL_WIDTH * cap;
     session->terminal_options.framebuffer.max_height =
@@ -984,6 +984,17 @@ static void handle_mouse(live_session *session,
     if (x < 0.0f || y < 0.0f || x >= (float)GAME_LOGICAL_WIDTH ||
         y >= (float)GAME_LOGICAL_HEIGHT)
         return;
+    if (mouse->action == KITTYIN_MOUSE_PRESS && mouse->button == 0u &&
+        session->game.mode == GAME_MODE_DIALOGUE &&
+        x >= 10.0f && x < 310.0f && y >= 156.0f) {
+        /* Response rows are drawn at 156 + 13n (render_story.c); a click
+           chooses that route exactly as its number key does. */
+        int row = (int)((y - 156.0f) / 13.0f);
+        if (row >= 0 && row < 4) {
+            synthesize_key(session, (uint32_t)('1' + row));
+            return;
+        }
+    }
     if (mouse->action == KITTYIN_MOUSE_WHEEL && mouse->wheel_y != 0 &&
         list_mode(session->game.mode)) {
         synthesize_key(session, mouse->wheel_y < 0 ? KITTYKB_KEY_UP :
@@ -995,6 +1006,32 @@ static void handle_mouse(live_session *session,
                  session->game.mode != GAME_MODE_WORLD)
             synthesize_key(session, KITTYKB_KEY_ENTER);
     }
+}
+
+/* On the onboarding drill page, Enter runs the route the build is ready
+   for (its strongest score) instead of doing nothing; 1/2/3 still pick a
+   route explicitly. Interactive only, so replays and goldens keep the
+   original key semantics. */
+static bool onboarding_confirm(live_session *session,
+                               const kittykb_event *event)
+{
+    chum_derived_stats derived;
+    uint32_t key = '1';
+    if (chum_shell_active(&session->shell) ||
+        session->game.mode != GAME_MODE_NEW_GAME ||
+        session->game.onboarding_page != 2 ||
+        event->action != KITTYKB_ACTION_PRESS ||
+        (event->key != KITTYKB_KEY_ENTER && event->key != ' ') ||
+        !game_derive_stats(&session->game.crew[0], &derived))
+        return false;
+    if (derived.matrix_score > derived.firearm_score &&
+        derived.matrix_score >= derived.magic_score)
+        key = '2';
+    else if (derived.magic_score > derived.firearm_score &&
+             derived.magic_score > derived.matrix_score)
+        key = '3';
+    synthesize_key(session, key);
+    return true;
 }
 
 static bool help_key(const kittykb_event *event)
@@ -1313,6 +1350,7 @@ static int run_interactive(
                 }
                 continue;
             }
+            if (onboarding_confirm(&session, &event.data.key)) continue;
             action_count = game_input_key(
                 &session.input, &event.data.key, actions,
                 GAME_INPUT_EVENT_CAPACITY);

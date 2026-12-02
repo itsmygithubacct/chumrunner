@@ -721,7 +721,7 @@ fixtures cover all sixteen prior versions.
 `make test-save-boundaries` validates and canonically round-trips every one of
 the 13 game modes, all five mission phases, nine contract states, four alarm
 levels, and five Matrix trace stages. Its machine-readable policy classifies
-all 156 state leaves as 115 durable fields or 41 explicitly reset
+all 157 state leaves as 115 durable fields or 42 explicitly reset
 presentation/input fields, and requires complete encode/decode coverage for
 all 72 nested runner, hostile, and contract fields.
 

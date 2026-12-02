@@ -284,6 +284,7 @@ def package_files(root: Path, binary: Path) -> list[tuple[Path, PurePosixPath, i
         root / "assets/graphics/atlases",
         root / "assets/graphics/bitmaps",
         root / "assets/graphics/cinematics",
+        root / "assets/graphics/title",
     )
     files.extend(
         (path, PurePosixPath(path.relative_to(root).as_posix()), 0o644)
