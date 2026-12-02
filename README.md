@@ -6,6 +6,91 @@ district and interior maps, fight positional encounters, coordinate physical
 and matrix actions, make persistent loyalty choices, and extract with durable
 consequences.
 
+![Title screen: the crew on a rain-soaked rooftop above Tidelock](docs/screenshots/title.png)
+
+| | |
+|---|---|
+| ![Brine Ward at Relay Six, with the crew rail on the right](docs/screenshots/field.png) | ![A positional firefight: recoil, cover, and the action forecast](docs/screenshots/combat.png) |
+| ![Jacked in: the forward-perspective Matrix linkspace](docs/screenshots/matrix.png) | ![A portrait-led conversation with authored response routes](docs/screenshots/dialogue.png) |
+| ![The pause menu over a live campaign](docs/screenshots/pause.png) | ![The lifetime dossier and the four endings](docs/screenshots/dossier.png) |
+
+## Quick start
+
+Requirements: Linux x86-64, a C11 compiler (GCC or Clang), `make`, zlib
+development headers, and Python 3.10 or newer for the test suite. Play in a
+terminal that speaks the Kitty graphics and keyboard protocols, such as
+Kitty or the Kilix terminal; the game draws pixel frames, not characters.
+
+```sh
+git clone --recursive https://github.com/itsmygithubacct/chumrunner.git
+cd chumrunner
+make
+./chumrunner
+```
+
+If you cloned without `--recursive`, run
+`git submodule update --init --recursive` first. Inside Kilix, the game is
+also available as `kilix games play chumrunner`.
+
+## Front end
+
+The game opens on a title screen. **Continue** resumes the saved campaign,
+**New Campaign** starts over (after a confirmation if a save exists), and
+**Settings**, **Controls**, **Dossier**, and **Credits** are one keypress
+away. Leave the title alone for about 25 seconds and it plays an attract
+reel: real campaign states, a walk, a firefight, a Matrix run, a
+conversation, and a story plate, driven by a fixed script. Any key returns
+to the menu. Set `CHUMRUNNER_SKIP_TITLE=1` to go straight into the campaign.
+
+In the field, **Esc opens the pause menu** instead of quitting: resume, save,
+reload the last save, settings, the controls reference, the dossier, quit to
+the title, or quit the game. F1 or `?` opens the controls page for whatever
+you are doing. Mode changes play a short wipe, and saves, loads, and settings
+changes show a brief toast. Reduced motion disables the wipe and the title
+camera drift.
+
+**Settings** (saved to `settings.state` in the data directory):
+
+- Difficulty: *Story* (incoming damage x0.6, +2 outgoing, half Matrix trace),
+  *Standard* (the original balance, unchanged), or *Hardboiled* (+1/3
+  incoming damage, +50% trace). Hardboiled clears are counted in the dossier.
+- Master, music, effects, interface, and ambience volume, plus mute.
+- Text speed, battle speed, tactical assist (forecast or quick fire), hold or
+  toggle for held actions, reduced motion, and reduced full-frame flashes.
+- Frame transport (auto, shared memory, inline), the largest integer frame
+  scale, mouse input, and the title demo reel.
+
+Settings start from `audio.cfg` and `accessibility.cfg`, so an explicit
+`--audio FILE` or `--accessibility FILE` still wins for that session.
+
+The **Dossier** (`dossier.state`) keeps lifetime records across campaigns:
+campaigns started and finished, contracts closed, the deepest job reached,
+fights won, Matrix runs, peak credits, the fastest finale, time on the
+streets, Hardboiled clears, and which of the four endings you have found.
+
+### Mouse
+
+Every menu takes the mouse: hover to focus, click to choose, and use the
+wheel to move through lists. In settings, click the right part of a slider
+to raise it and the left part to lower it. During play, the wheel scrolls
+list screens, a left click confirms, a right click backs out, and dialogue
+responses can be clicked directly.
+
+### Quick controls
+
+| Action | Keyboard | Controller |
+|---|---|---|
+| Move / select | WASD or arrows | Left stick or D-pad |
+| Confirm, talk, use | Enter or Space | South button |
+| Back, pause | Esc | East button |
+| Controls help | F1 or `?` | - |
+| Pocket terminal / inventory / sheet | `T` / `I` / `K` | Command strip |
+| Jack in | `M` | Command strip |
+| Dialogue route | `1`-`4` or W/S + Enter | D-pad + south |
+
+The complete reference follows in [Controls](#controls) and in-game on the
+Controls screen.
+
 ## Campaign and content
 
 The included campaign follows twelve complete contracts across eight connected
@@ -676,7 +761,8 @@ AP and trace cost. `M` toggles the zero-cost topology overlay. `1` runs Spoof,
 `2` Sleaze, and `3` Spike as shortcuts.
 Escape backs out of dialogue
 or matrix mode and withdraws from combat with the current objective and alarm
-state. F5 saves, F9 loads, and Ctrl+C quits.
+state. F5 saves, F9 loads, and Ctrl+C quits. In the field, Escape opens the
+pause menu, and F1 or `?` opens the in-game controls reference.
 
 During an illustrated cinematic, Enter or Space advances the current caption
 page, holding `S` skips after a short confirmation delay, `M` toggles reduced
@@ -1217,3 +1303,11 @@ binary must agree. The full contract is in `docs/save-corruption.md`.
 - `kilix-content`: distribution metadata and immutable install validation.
 - `kilix-game-tools`: shared catalog, audio, and graphics release validation.
 - `python_sound_generator`: external, pinned sound-authoring provider.
+
+## License
+
+Chumrunner is released under the MIT License; see `LICENSE`. The bundled
+Kilix libraries carry their own MIT licenses under `third_party/`, and the
+release archive collects them in `licenses/`. Asset origins are indexed in
+[`assets/PROVENANCE.md`](assets/PROVENANCE.md), and changes are listed in
+[`CHANGELOG.md`](CHANGELOG.md).

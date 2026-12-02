@@ -4,6 +4,15 @@ This directory contains the first original production graphics pack for Chumrunn
 
 `source/` preserves immutable generated masters, including magenta chroma sheets. `atlases/` contains chroma-cleaned, despilled PNGs normalized to exact cell grids. `bitmaps/backdrops/` contains each encounter scene as both a 320×180 PNG and a P6 PPM for package compatibility. `cinematics/` contains eighteen reviewed 1280×720 story plates and their game-owned scene index; the larger cinematic masters remain in the private research workspace.
 
+`title/` holds the art for the title screen and Dossier: the 1280×720
+title key art (three runners and a drone on a rainy rooftop above Tidelock)
+and a 384×96 RGBA sheet of four 96×96 ending emblems for the Dossier. Both
+were generated on 2026-12-02 with OpenAI's built-in image generator from
+original Chumrunner descriptions, using the existing cinematics as style
+references. They contain no text; the game draws every word over them.
+`title/prompts.json` records the prompts and `title/PROVENANCE.md` the exact
+crop, chroma, and resize steps. Untouched masters are in `source/title/`.
+
 `atlases/null-market-native.png` is separate from those generated masters; the
 legacy filename is retained for package compatibility. The project-owned
 `tools/generate_native_environment.py` draws its sixty-four opaque 32×32 cells
