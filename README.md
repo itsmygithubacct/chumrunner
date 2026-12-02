@@ -29,7 +29,7 @@ make
 ```
 
 If you cloned without `--recursive`, run
-`git submodule update --init --recursive` first. Inside Kilix, the game is
+`git submodule update --init --recursive` first. Inside [Kilix](https://github.com/itsmygithubacct/kilix), the game is
 also available as `kilix games play chumrunner`.
 
 ## Front end
