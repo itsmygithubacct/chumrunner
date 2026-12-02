@@ -1949,6 +1949,7 @@ kilixstate_result game_load_store(kilixstate_store *store,
     int reduced_flash;
     game_hold_action_mode hold_actions;
     game_tactical_assist tactical_assist;
+    game_difficulty difficulty;
     kilixstate_result result = kilixstate_load(store, payload,
                                                sizeof payload, &size);
     if (!game) return KILIXSTATE_INVALID;
@@ -1958,6 +1959,7 @@ kilixstate_result game_load_store(kilixstate_store *store,
     reduced_flash = game->accessibility_reduced_flash;
     hold_actions = game->accessibility_hold_actions;
     tactical_assist = game->accessibility_tactical_assist;
+    difficulty = game->difficulty;
     if (!game_save_decode(game, payload, size))
         return KILIXSTATE_CORRUPT;
     game->accessibility_text_speed = text_speed;
@@ -1965,6 +1967,7 @@ kilixstate_result game_load_store(kilixstate_store *store,
     game->accessibility_reduced_flash = reduced_flash;
     game->accessibility_hold_actions = hold_actions;
     game->accessibility_tactical_assist = tactical_assist;
+    game->difficulty = difficulty;
     game_accessibility_reset_text(game);
     return KILIXSTATE_OK;
 }

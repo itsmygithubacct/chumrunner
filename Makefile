@@ -64,7 +64,9 @@ MAIN_SRC := src/main.c src/main_tests.c src/main_render_tests.c \
 RENDER_SRC := src/render.c src/render_assets.c src/render_world.c \
 	src/render_hud.c src/render_combat.c src/render_matrix.c \
 	src/render_story.c src/render_workstation.c
-SRC := $(MAIN_SRC) src/input.c src/accessibility.c $(GAME_SRC) \
+SHELL_SRC := src/settings.c src/records.c src/shell.c src/render_shell.c \
+	src/main_shell_tests.c
+SRC := $(MAIN_SRC) $(SHELL_SRC) src/input.c src/accessibility.c $(GAME_SRC) \
 	src/contracts.c $(RENDER_SRC) src/audio.c src/telemetry.c src/profile.c \
 	src/content.c src/localization.c src/release.c src/save_corruption.c \
 	src/glibc_baseline.c
@@ -283,8 +285,13 @@ $(LOCALE_GENERATED): $(LOCALE_SOURCE) $(LOCALE_COMPILER) \
 build:
 	mkdir -p $@
 
-test: $(BIN) test-headless test-campaign test-campaign-routes test-campaign-cadence test-combat-cadence test-encounter-awareness test-physical-movement test-physical-actors test-district-landmarks test-mission-sites test-same-world-encounters test-run-resolutions test-runner-ai test-character-sheet test-special-feedback test-feedback-latency test-capture-replay test-effect-inventory test-store-capture test-world-scroll test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-content-breadth test-combat-choices test-recovery-economy test-special test-matrix test-matrix-ui test-equipment-preview test-conversation-ui test-knowledge-threads test-story-context test-story-goals test-identity-object-art test-principal-continuity test-collision-materials test-localization test-release-readiness test-mixed-mode-soak test-dialogue test-save-boundaries test-save-corruption test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-area-revisits test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-audio-review test-local-telemetry test-fixtures test-content test-audio \
+test: $(BIN) test-shell test-headless test-campaign test-campaign-routes test-campaign-cadence test-combat-cadence test-encounter-awareness test-physical-movement test-physical-actors test-district-landmarks test-mission-sites test-same-world-encounters test-run-resolutions test-runner-ai test-character-sheet test-special-feedback test-feedback-latency test-capture-replay test-effect-inventory test-store-capture test-world-scroll test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-content-breadth test-combat-choices test-recovery-economy test-special test-matrix test-matrix-ui test-equipment-preview test-conversation-ui test-knowledge-threads test-story-context test-story-goals test-identity-object-art test-principal-continuity test-collision-materials test-localization test-release-readiness test-mixed-mode-soak test-dialogue test-save-boundaries test-save-corruption test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-area-revisits test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-audio-review test-local-telemetry test-fixtures test-content test-audio \
 	test-graphics test-provenance test-link
+
+test-shell: $(BIN) | build
+	./$(BIN) --shell-test
+	mkdir -p build/shell-render
+	./$(BIN) --shell-render-test build/shell-render
 
 test-headless: $(BIN) | build
 	./$(BIN) --selftest
@@ -1150,7 +1157,7 @@ clean:
 	$(RM) -r build $(BIN) $(DIST_DIR)
 
 
-.PHONY: all test test-headless test-campaign test-campaign-routes test-campaign-cadence test-combat-cadence test-encounter-awareness test-physical-movement test-physical-actors test-district-landmarks test-mission-sites test-same-world-encounters test-run-resolutions test-runner-ai test-character-sheet test-special-feedback test-feedback-latency test-capture-replay test-effect-inventory test-store-capture test-world-scroll test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-content-breadth test-combat-choices test-recovery-economy test-special test-matrix test-matrix-ui test-equipment-preview test-conversation-ui test-knowledge-threads test-story-context test-story-goals test-identity-object-art test-principal-continuity test-collision-materials test-localization test-release-readiness test-mixed-mode-soak test-dialogue test-save-boundaries test-save-corruption test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-area-revisits test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-audio-review test-local-telemetry test-fixtures test-content \
+.PHONY: all test test-shell test-headless test-campaign test-campaign-routes test-campaign-cadence test-combat-cadence test-encounter-awareness test-physical-movement test-physical-actors test-district-landmarks test-mission-sites test-same-world-encounters test-run-resolutions test-runner-ai test-character-sheet test-special-feedback test-feedback-latency test-capture-replay test-effect-inventory test-store-capture test-world-scroll test-economy test-store-availability test-acquisition-routes test-contracts test-infiltration test-content-breadth test-combat-choices test-recovery-economy test-special test-matrix test-matrix-ui test-equipment-preview test-conversation-ui test-knowledge-threads test-story-context test-story-goals test-identity-object-art test-principal-continuity test-collision-materials test-localization test-release-readiness test-mixed-mode-soak test-dialogue test-save-boundaries test-save-corruption test-failures test-archetype-routes test-advancement test-world-topology test-area-actions test-area-revisits test-loyalty test-roster-consequences test-runner-loadouts test-inventory-ownership test-stash-lifecycle test-inventory-verbs test-controller-input test-accessibility test-audio-state test-audio-provenance test-audio-review test-local-telemetry test-fixtures test-content \
 	test-audio test-graphics test-link audio audio-check adaptive-audio adaptive-audio-check native-environment native-matrix native-actors native-landmarks native-mission-sites native-identity-objects test-shared test-clang sanitize \
 	test-provenance authoring-gate profile profile-complete compatibility \
 	content-schema save-boundary-policy save-corruption-policy failure-recovery-matrix \

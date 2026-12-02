@@ -492,6 +492,7 @@ static bool damage_enemy_from_crew(
         !enemy_active(&game->enemies[enemy_index]))
         return false;
     unaware = game->enemies[enemy_index].alert == 0;
+    raw_damage = game_difficulty_outgoing_damage(game, raw_damage);
     if (unaware)
         raw_damage = raw_damage * CHUM_AMBUSH_DAMAGE_NUMERATOR /
                      CHUM_AMBUSH_DAMAGE_DENOMINATOR;
@@ -786,6 +787,7 @@ void damage_crew(game_state *game, int enemy_index,
         damage -= absorbed;
     }
     if (damage < 1) damage = 1;
+    damage = game_difficulty_incoming_damage(game, damage);
     target->hp -= damage;
     game->flash_ticks = 7;
     game->enemy_attack_ticks = CHUM_ENEMY_ATTACK_TICKS;

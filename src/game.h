@@ -308,6 +308,15 @@ typedef enum game_tactical_assist {
     GAME_TACTICAL_ASSIST_QUICK = 1
 } game_tactical_assist;
 
+/* Runtime difficulty chosen in settings. It is not part of the campaign
+   save: STANDARD is the authored balance and leaves every rule unchanged. */
+typedef enum game_difficulty {
+    GAME_DIFFICULTY_STANDARD = 0,
+    GAME_DIFFICULTY_STORY = 1,
+    GAME_DIFFICULTY_HARDBOILED = 2,
+    GAME_DIFFICULTY_COUNT = 3
+} game_difficulty;
+
 typedef enum game_player_facing {
     GAME_PLAYER_DOWN = 0,
     GAME_PLAYER_LEFT = 1,
@@ -2204,6 +2213,7 @@ typedef struct game_state {
     int accessibility_reduced_flash;
     game_hold_action_mode accessibility_hold_actions;
     game_tactical_assist accessibility_tactical_assist;
+    game_difficulty difficulty;
     uint32_t accessibility_text_ticks;
     game_prompt_device input_prompt_device;
     int input_command_cursor;
@@ -2215,6 +2225,11 @@ typedef struct game_state {
 } game_state;
 
 extern const game_profile GAME_PROFILE;
+
+/* Difficulty policy (settings.c). STANDARD returns every value unchanged. */
+int game_difficulty_incoming_damage(const game_state *game, int damage);
+int game_difficulty_outgoing_damage(const game_state *game, int damage);
+int game_difficulty_trace_gain(const game_state *game, int amount);
 
 const chum_area *game_content_area(int index);
 const chum_area_visit *game_area_visit(const game_state *game, int area_id);

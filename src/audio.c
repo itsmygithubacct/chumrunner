@@ -364,6 +364,14 @@ static void apply_settings(game_audio *audio)
     refresh_ambience_gain(audio);
 }
 
+void game_audio_apply_settings(
+    game_audio *audio, const game_audio_settings *settings)
+{
+    if (!audio || !game_audio_settings_valid(settings)) return;
+    audio->settings = *settings;
+    if (audio->runtime.ready) apply_settings(audio);
+}
+
 bool game_audio_init(
     game_audio *audio, bool live, const game_audio_settings *settings)
 {

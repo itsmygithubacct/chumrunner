@@ -166,6 +166,7 @@ void matrix_update_trace_stage(game_state *game)
 static void matrix_change_trace(game_state *game, int amount)
 {
     if (!game) return;
+    amount = game_difficulty_trace_gain(game, amount);
     game->trace = clamp_int(game->trace + amount, 0, 100);
     matrix_update_trace_stage(game);
 }

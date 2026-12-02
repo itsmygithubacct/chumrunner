@@ -220,6 +220,10 @@
       "reason": "tactical confirmation behavior is selected by the current session configuration"
     },
     {
+      "field": "difficulty",
+      "reason": "difficulty is a player setting stored with the other settings, not in the campaign"
+    },
+    {
       "field": "accessibility_text_ticks",
       "reason": "progressive text reveal timing is reset when a payload is restored"
     },

@@ -3,6 +3,9 @@
  */
 
 #include "main_internal.h"
+#include "records.h"
+#include "settings.h"
+#include "shell.h"
 
 static kittyts_session terminal_session;
 
@@ -563,6 +566,72 @@ static bool movement_action_vector(
     return true;
 }
 
+/* The live session's shell. Headless tests leave it NULL, so their input
+   reaches the campaign exactly as before. */
+static chum_shell *interactive_shell;
+static chum_settings *interactive_settings;
+static chum_shell_command pending_shell_commands[8];
+static size_t pending_shell_command_count;
+
+static void queue_shell_command(chum_shell_command command)
+{
+    if (command == CHUM_SHELL_CMD_NONE ||
+        pending_shell_command_count >=
+            sizeof pending_shell_commands /
+                sizeof pending_shell_commands[0])
+        return;
+    pending_shell_commands[pending_shell_command_count++] = command;
+}
+
+static bool shell_route_action(
+    const kittyin_action_event *action, game_state *game)
+{
+    chum_shell_input input;
+    int dx;
+    int dy;
+    if (!interactive_shell || !action || !game) return false;
+    if (!chum_shell_active(interactive_shell)) {
+        if (action->action != GAME_INPUT_CANCEL ||
+            action->phase != KITTYIN_ACTION_PRESS)
+            return false;
+        if (game->mode == GAME_MODE_WORLD) {
+            game->movement_held = 0;
+            chum_shell_open_pause(interactive_shell, game->mode);
+            return true;
+        }
+        if (game->mode == GAME_MODE_NEW_GAME &&
+            game->onboarding_page == 0) {
+            chum_shell_open_title(interactive_shell);
+            return true;
+        }
+        return false;
+    }
+    if (action->phase == KITTYIN_ACTION_RELEASE) {
+        if (movement_action_vector(action->action, &dx, &dy))
+            (void)game_set_movement_input(game, dx, dy, false);
+        return true;
+    }
+    switch (action->action) {
+    case GAME_INPUT_UP: input = CHUM_SHELL_IN_UP; break;
+    case GAME_INPUT_DOWN: input = CHUM_SHELL_IN_DOWN; break;
+    case GAME_INPUT_LEFT: input = CHUM_SHELL_IN_LEFT; break;
+    case GAME_INPUT_RIGHT: input = CHUM_SHELL_IN_RIGHT; break;
+    case GAME_INPUT_CONFIRM:
+    case GAME_INPUT_COMMAND_EXECUTE: input = CHUM_SHELL_IN_CONFIRM; break;
+    case GAME_INPUT_CANCEL: input = CHUM_SHELL_IN_BACK; break;
+    case GAME_INPUT_QUIT:
+        game->quit = true;
+        return true;
+    default:
+        if (action->phase == KITTYIN_ACTION_REPEAT) return true;
+        input = CHUM_SHELL_IN_OTHER;
+        break;
+    }
+    queue_shell_command(chum_shell_input_event(
+        interactive_shell, interactive_settings, input));
+    return true;
+}
+
 static void handle_input_action(
     game_input *input, const kittyin_action_event *action,
     game_state *game, game_audio *audio, kilixstate_store *store,
@@ -572,6 +641,7 @@ static void handle_input_action(
     int dx;
     int dy;
 
+    if (shell_route_action(action, game)) return;
     if (movement_action_vector(action->action, &dx, &dy)) {
         bool release = action->phase == KITTYIN_ACTION_RELEASE;
         if (!release)
@@ -613,30 +683,378 @@ static void runtime_log_note(
         (void)chum_runtime_log_write(log, event, result, code);
 }
 
+/* ---- live session ------------------------------------------------------ */
+
+typedef struct live_session {
+    kittyts_options terminal_options;
+    ki_td_soft_renderer renderer;
+    game_audio audio;
+    game_input input;
+    game_state game;
+    game_state demo;
+    chum_shell shell;
+    chum_settings settings;
+    chum_records records;
+    chum_records_watch watch;
+    kilixstate_store store;
+    kilixstate_store settings_store;
+    kilixstate_store records_store;
+    bool store_ready;
+    bool settings_ready;
+    bool records_ready;
+    bool records_dirty;
+    bool settings_dirty;
+    bool campaign_touched;
+    bool accessibility_locked;
+    bool audio_locked;
+    uint32_t records_save_countdown;
+} live_session;
+
+static void configure_terminal_options(live_session *session)
+{
+    int cap = chum_settings_scale_cap(&session->settings);
+    kittyts_options_init(&session->terminal_options);
+    /* The logical frame is 320x240, drawn at the largest integer scale
+       that fits. The floor is 640x480 so the frame is never presented
+       below 2x, where 8x16 glyphs stop being readable on a normal
+       desktop panel. 1024x768 is the comfortable target (3x, with a
+       small border); a larger terminal earns a larger integer scale, up
+       to 6x or the cap chosen in settings. */
+    session->terminal_options.framebuffer.min_width = GAME_LOGICAL_WIDTH * 2;
+    session->terminal_options.framebuffer.min_height =
+        GAME_LOGICAL_HEIGHT * 2;
+    session->terminal_options.framebuffer.max_width =
+        GAME_LOGICAL_WIDTH * cap;
+    session->terminal_options.framebuffer.max_height =
+        GAME_LOGICAL_HEIGHT * cap;
+    switch (session->settings.transport) {
+    case CHUM_FRAME_TRANSPORT_SHARED:
+        session->terminal_options.framebuffer.transport =
+            KITTYFB_TRANSPORT_SHM;
+        break;
+    case CHUM_FRAME_TRANSPORT_INLINE:
+        session->terminal_options.framebuffer.transport =
+            KITTYFB_TRANSPORT_INLINE;
+        break;
+    case CHUM_FRAME_TRANSPORT_AUTO:
+    case CHUM_FRAME_TRANSPORT_COUNT:
+    default:
+        session->terminal_options.framebuffer.transport =
+            KITTYFB_TRANSPORT_AUTO;
+        break;
+    }
+    session->terminal_options.mouse_tracking =
+        session->settings.mouse ? KITTYIN_MOUSE_TRACKING_MOTION :
+                                  KITTYIN_MOUSE_TRACKING_OFF;
+    session->terminal_options.pixel_mouse = true;
+}
+
+static void apply_settings_to_game(live_session *session, game_state *game)
+{
+    game_accessibility_apply(game, &session->settings.accessibility);
+    game->difficulty = session->settings.difficulty;
+}
+
+static void apply_settings_live(live_session *session)
+{
+    apply_settings_to_game(session, &session->game);
+    game_audio_apply_settings(&session->audio, &session->settings.audio);
+}
+
+static void save_settings(live_session *session)
+{
+    if (session->settings_ready)
+        (void)chum_settings_save(&session->settings_store,
+                                 &session->settings);
+    session->settings_dirty = false;
+}
+
+static void save_records(live_session *session)
+{
+    if (session->records_ready && session->records_dirty)
+        (void)chum_records_save(&session->records_store, &session->records);
+    session->records_dirty = false;
+    session->records_save_countdown = 0u;
+}
+
+static void play_shell_feedback(live_session *session)
+{
+    switch (chum_shell_take_feedback(&session->shell)) {
+    case CHUM_SHELL_FEEDBACK_MOVE:
+        game_audio_play(&session->audio, GAME_AUDIO_DIALOGUE);
+        break;
+    case CHUM_SHELL_FEEDBACK_CONFIRM:
+        game_audio_play(&session->audio, GAME_AUDIO_CONFIRM);
+        break;
+    case CHUM_SHELL_FEEDBACK_BACK:
+        game_audio_play(&session->audio, GAME_AUDIO_ALARM_CLEAR);
+        break;
+    case CHUM_SHELL_FEEDBACK_DENIED:
+        game_audio_play(&session->audio, GAME_AUDIO_TRACE);
+        break;
+    case CHUM_SHELL_FEEDBACK_NONE:
+    default:
+        break;
+    }
+}
+
+static bool save_campaign(live_session *session, bool toast)
+{
+    kilixstate_result saved = session->store_ready ?
+        game_save_store(&session->store, &session->game) :
+        KILIXSTATE_NOT_INITIALIZED;
+    if (saved == KILIXSTATE_OK) {
+        session->shell.has_save = true;
+        if (toast) chum_shell_toast(&session->shell, "CAMPAIGN SAVED");
+        return true;
+    }
+    if (toast) {
+        char line[64];
+        (void)snprintf(line, sizeof line, "SAVE FAILED: %s",
+                       kilixstate_result_name(saved));
+        chum_shell_toast(&session->shell, line);
+    }
+    return false;
+}
+
+static bool load_campaign(live_session *session)
+{
+    kilixstate_result loaded = session->store_ready ?
+        game_load_store(&session->store, &session->game) :
+        KILIXSTATE_NOT_INITIALIZED;
+    if (loaded != KILIXSTATE_OK) {
+        char line[64];
+        (void)snprintf(line, sizeof line, "LOAD FAILED: %s",
+                       kilixstate_result_name(loaded));
+        chum_shell_toast(&session->shell, line);
+        return false;
+    }
+    apply_settings_to_game(session, &session->game);
+    chum_records_watch_reset(&session->watch, &session->game);
+    return true;
+}
+
+static bool restart_terminal(live_session *session)
+{
+    kittyts_stop(&terminal_session);
+    configure_terminal_options(session);
+    if (kittyts_start(&terminal_session, STDIN_FILENO, STDOUT_FILENO,
+                      &session->terminal_options) != 0)
+        return false;
+    return ki_td_soft_renderer_resize(
+        &session->renderer, kittyts_width(&terminal_session),
+        kittyts_height(&terminal_session));
+}
+
+/* Returns false when the session must end. */
+static bool run_shell_command(live_session *session,
+                              chum_shell_command command)
+{
+    switch (command) {
+    case CHUM_SHELL_CMD_CONTINUE:
+        if (!load_campaign(session)) {
+            chum_shell_open_title(&session->shell);
+            return true;
+        }
+        session->campaign_touched = true;
+        break;
+    case CHUM_SHELL_CMD_NEW_CAMPAIGN:
+        game_begin_new_game(&session->game);
+        apply_settings_to_game(session, &session->game);
+        chum_records_note_campaign_started(&session->records);
+        chum_records_watch_reset(&session->watch, &session->game);
+        session->records_dirty = true;
+        save_records(session);
+        session->campaign_touched = true;
+        break;
+    case CHUM_SHELL_CMD_RESUME:
+        break;
+    case CHUM_SHELL_CMD_SAVE:
+        (void)save_campaign(session, true);
+        break;
+    case CHUM_SHELL_CMD_LOAD:
+        if (load_campaign(session))
+            chum_shell_toast(&session->shell, "LAST SAVE LOADED");
+        break;
+    case CHUM_SHELL_CMD_QUIT_TO_TITLE:
+        if (session->campaign_touched) (void)save_campaign(session, false);
+        save_records(session);
+        session->game.movement_held = 0;
+        break;
+    case CHUM_SHELL_CMD_QUIT:
+        session->game.quit = true;
+        return false;
+    case CHUM_SHELL_CMD_SETTINGS_CHANGED:
+        apply_settings_live(session);
+        save_settings(session);
+        break;
+    case CHUM_SHELL_CMD_FRAME_CHANGED:
+        save_settings(session);
+        if (!restart_terminal(session)) return false;
+        break;
+    case CHUM_SHELL_CMD_NONE:
+    default:
+        break;
+    }
+    return true;
+}
+
+static bool drain_shell_commands(live_session *session)
+{
+    size_t index;
+    bool keep = true;
+    for (index = 0u; index < pending_shell_command_count; ++index)
+        if (!run_shell_command(session, pending_shell_commands[index]))
+            keep = false;
+    pending_shell_command_count = 0u;
+    play_shell_feedback(session);
+    return keep;
+}
+
+static bool pointer_logical(const live_session *session,
+                            const kittyin_mouse_event *mouse,
+                            float *x, float *y)
+{
+    ki_td_view view;
+    float px = (float)mouse->x;
+    float py = (float)mouse->y;
+    if (!chum_shell_view(&session->renderer, &view)) return false;
+    if (mouse->pixel_coordinates) {
+        px -= (float)kittyts_origin_x(&terminal_session);
+        py -= (float)kittyts_origin_y(&terminal_session);
+    } else {
+        /* Cell coordinates are 1-based. */
+        px = ((float)mouse->x - 0.5f) *
+                 (float)kittyts_cell_width(&terminal_session) -
+             (float)kittyts_origin_x(&terminal_session);
+        py = ((float)mouse->y - 0.5f) *
+                 (float)kittyts_cell_height(&terminal_session) -
+             (float)kittyts_origin_y(&terminal_session);
+    }
+    return ki_td_screen_to_logical(&view, px, py, x, y);
+}
+
+static void synthesize_key(live_session *session, uint32_t key)
+{
+    kittykb_event event;
+    (void)memset(&event, 0, sizeof event);
+    event.key = key;
+    event.action = KITTYKB_ACTION_PRESS;
+    if (key == KITTYKB_KEY_ESCAPE) {
+        kittyin_action_event action = {
+            GAME_INPUT_CANCEL, KITTYIN_ACTION_PRESS,
+            KITTYIN_DEVICE_KEYBOARD, 0u
+        };
+        if (shell_route_action(&action, &session->game)) return;
+    }
+    handle_key(&event, &session->game, &session->audio, &session->store,
+               session->store_ready);
+}
+
+static bool list_mode(game_mode mode)
+{
+    return mode == GAME_MODE_DIALOGUE || mode == GAME_MODE_JOURNAL ||
+           mode == GAME_MODE_CHARACTER || mode == GAME_MODE_INVENTORY ||
+           mode == GAME_MODE_VENDOR || mode == GAME_MODE_SERVICES ||
+           mode == GAME_MODE_TERMINAL || mode == GAME_MODE_NEW_GAME;
+}
+
+static void handle_mouse(live_session *session,
+                         const kittyin_mouse_event *mouse)
+{
+    float x;
+    float y;
+    if (!session->settings.mouse ||
+        !pointer_logical(session, mouse, &x, &y))
+        return;
+    if (chum_shell_active(&session->shell)) {
+        if (mouse->action == KITTYIN_MOUSE_MOVE)
+            (void)chum_shell_pointer_move(&session->shell, x, y);
+        else if (mouse->action == KITTYIN_MOUSE_PRESS)
+            queue_shell_command(chum_shell_pointer_click(
+                &session->shell, &session->settings, x, y,
+                mouse->button == 2u ? 2 : 0));
+        else if (mouse->action == KITTYIN_MOUSE_WHEEL &&
+                 mouse->wheel_y != 0)
+            queue_shell_command(chum_shell_pointer_wheel(
+                &session->shell, &session->settings,
+                mouse->wheel_y < 0 ? -1 : 1));
+        return;
+    }
+    if (x < 0.0f || y < 0.0f || x >= (float)GAME_LOGICAL_WIDTH ||
+        y >= (float)GAME_LOGICAL_HEIGHT)
+        return;
+    if (mouse->action == KITTYIN_MOUSE_WHEEL && mouse->wheel_y != 0 &&
+        list_mode(session->game.mode)) {
+        synthesize_key(session, mouse->wheel_y < 0 ? KITTYKB_KEY_UP :
+                                                     KITTYKB_KEY_DOWN);
+    } else if (mouse->action == KITTYIN_MOUSE_PRESS) {
+        if (mouse->button == 2u)
+            synthesize_key(session, KITTYKB_KEY_ESCAPE);
+        else if (mouse->button == 0u &&
+                 session->game.mode != GAME_MODE_WORLD)
+            synthesize_key(session, KITTYKB_KEY_ENTER);
+    }
+}
+
+static bool help_key(const kittykb_event *event)
+{
+    if (event->action == KITTYKB_ACTION_RELEASE) return false;
+    return event->key == KITTYKB_KEY_F1 ||
+           kittykb_event_matches_key(event, (uint32_t)'?');
+}
+
+static bool shell_draws_game(const chum_shell *shell)
+{
+    switch (shell->screen) {
+    case CHUM_SHELL_NONE:
+    case CHUM_SHELL_PAUSE:
+        return true;
+    case CHUM_SHELL_SETTINGS:
+    case CHUM_SHELL_CONTROLS:
+    case CHUM_SHELL_DOSSIER:
+    case CHUM_SHELL_CONFIRM:
+        return shell->campaign_live;
+    case CHUM_SHELL_TITLE:
+    case CHUM_SHELL_ATTRACT:
+    case CHUM_SHELL_CREDITS:
+    case CHUM_SHELL_SCREEN_COUNT:
+    default:
+        return false;
+    }
+}
+
+static void sync_menu_audio(live_session *session)
+{
+    static game_state menu_probe;
+    if (session->shell.campaign_live ||
+        session->shell.screen == CHUM_SHELL_ATTRACT) {
+        game_audio_sync(&session->audio,
+                        session->shell.screen == CHUM_SHELL_ATTRACT ?
+                        &session->demo : &session->game);
+        return;
+    }
+    menu_probe.mode = GAME_MODE_NEW_GAME;
+    game_audio_sync(&session->audio, &menu_probe);
+}
+
 static int run_interactive(
     const char *controls_path, bool controls_required,
     const char *accessibility_path, bool accessibility_required,
     const char *audio_path, bool audio_required,
     bool graphics_ready)
 {
-    kittyts_options terminal_options;
+    static live_session session;
     kilix_game_clock clock;
     kilix_game_clock_options clock_options;
     kilix_game_signal_scope signals = {0};
-    kilixstate_store store;
-    ki_td_soft_renderer renderer = {0};
-    game_audio audio;
-    game_input input;
-    game_state game;
     chum_runtime_log runtime_log;
-    game_accessibility_settings accessibility;
-    game_audio_settings audio_settings;
     kilixstate_result load_result = KILIXSTATE_NOT_INITIALIZED;
-    int saved_reduced_motion = 0;
+    chum_settings saved_settings;
     bool log_ready;
     bool audio_ready;
-    bool store_ready;
     bool failed = false;
+    bool skip_title;
     int width;
     int height;
     int64_t next_frame;
@@ -645,6 +1063,7 @@ static int run_interactive(
     char accessibility_error[160];
     char audio_error[160];
 
+    (void)memset(&session, 0, sizeof session);
     (void)memset(&runtime_log, 0, sizeof runtime_log);
     runtime_log.store.directory_fd = -1;
     log_ready = chum_runtime_log_init(&runtime_log, NULL);
@@ -656,22 +1075,23 @@ static int run_interactive(
         graphics_ready ? CHUM_RUNTIME_RESULT_OK :
                          CHUM_RUNTIME_RESULT_DEGRADED,
         graphics_ready ? 0u : 1u);
-    game_init(&game);
-    store_ready = init_state_store(&store, NULL);
-    if (store_ready) load_result = game_load_store(&store, &game);
+    (void)chum_shell_graphics_init();
+    game_init(&session.game);
+    session.store_ready = init_state_store(&session.store, NULL);
+    if (session.store_ready)
+        load_result = game_load_store(&session.store, &session.game);
     runtime_log_note(
         &runtime_log, CHUM_RUNTIME_EVENT_SAVE,
-        store_ready ? CHUM_RUNTIME_RESULT_OK :
-                      CHUM_RUNTIME_RESULT_DEGRADED,
+        session.store_ready ? CHUM_RUNTIME_RESULT_OK :
+                              CHUM_RUNTIME_RESULT_DEGRADED,
         (uint32_t)load_result);
-    if (load_result == KILIXSTATE_OK)
-        saved_reduced_motion = game.cinematic_reduced_motion;
     if (load_result != KILIXSTATE_OK)
-        game_begin_new_game(&game);
-    game_accessibility_settings_init(&accessibility);
+        game_begin_new_game(&session.game);
+
+    chum_settings_init(&session.settings);
     if (accessibility_path &&
         !game_accessibility_load_config(
-            &accessibility, accessibility_path,
+            &session.settings.accessibility, accessibility_path,
             accessibility_required, accessibility_error,
             sizeof accessibility_error)) {
         (void)fprintf(
@@ -683,20 +1103,17 @@ static int run_interactive(
         runtime_log_note(
             &runtime_log, CHUM_RUNTIME_EVENT_STOP,
             CHUM_RUNTIME_RESULT_FAILURE, 1u);
-        if (store_ready) kilixstate_store_close(&store);
+        if (session.store_ready) kilixstate_store_close(&session.store);
         if (log_ready) chum_runtime_log_close(&runtime_log);
+        chum_shell_graphics_shutdown();
         return EXIT_FAILURE;
     }
     runtime_log_note(
         &runtime_log, CHUM_RUNTIME_EVENT_ACCESSIBILITY,
         CHUM_RUNTIME_RESULT_OK, 0u);
-    game_accessibility_apply(&game, &accessibility);
-    if (load_result == KILIXSTATE_OK && !accessibility_required)
-        game.cinematic_reduced_motion = saved_reduced_motion;
-    game_audio_settings_init(&audio_settings);
     if (audio_path &&
         !game_audio_load_config(
-            &audio_settings, audio_path, audio_required,
+            &session.settings.audio, audio_path, audio_required,
             audio_error, sizeof audio_error)) {
         (void)fprintf(
             stderr, "%s: audio initialization failed: %s\n",
@@ -707,21 +1124,45 @@ static int run_interactive(
         runtime_log_note(
             &runtime_log, CHUM_RUNTIME_EVENT_STOP,
             CHUM_RUNTIME_RESULT_FAILURE, 2u);
-        if (store_ready) kilixstate_store_close(&store);
+        if (session.store_ready) kilixstate_store_close(&session.store);
         if (log_ready) chum_runtime_log_close(&runtime_log);
+        chum_shell_graphics_shutdown();
         return EXIT_FAILURE;
     }
-    audio_ready = game_audio_init(&audio, true, &audio_settings);
+    /* Settings saved from the in-game menu win over the optional default
+       config files, and lose to a file named on the command line. */
+    session.accessibility_locked = accessibility_required;
+    session.audio_locked = audio_required;
+    session.settings_ready =
+        chum_settings_store_init(&session.settings_store, NULL);
+    saved_settings = session.settings;
+    if (session.settings_ready &&
+        chum_settings_load(&session.settings_store, &saved_settings) ==
+            KILIXSTATE_OK) {
+        if (accessibility_required)
+            saved_settings.accessibility = session.settings.accessibility;
+        if (audio_required) saved_settings.audio = session.settings.audio;
+        session.settings = saved_settings;
+    }
+    apply_settings_to_game(&session, &session.game);
+    session.records_ready =
+        chum_records_store_init(&session.records_store, NULL);
+    chum_records_init(&session.records);
+    if (session.records_ready)
+        (void)chum_records_load(&session.records_store, &session.records);
+    chum_records_watch_reset(&session.watch, &session.game);
+
+    audio_ready = game_audio_init(&session.audio, true,
+                                  &session.settings.audio);
     runtime_log_note(
         &runtime_log, CHUM_RUNTIME_EVENT_AUDIO,
         audio_ready ? CHUM_RUNTIME_RESULT_OK :
                       CHUM_RUNTIME_RESULT_DEGRADED,
         audio_ready ? 0u : 2u);
-    game_audio_sync(&audio, &game);
-    if (!game_input_init(&input) ||
+    if (!game_input_init(&session.input) ||
         (controls_path &&
          !game_input_load_config(
-             &input, controls_path, controls_required,
+             &session.input, controls_path, controls_required,
              controls_error, sizeof controls_error))) {
         (void)fprintf(
             stderr, "%s: controls initialization failed: %s\n",
@@ -733,30 +1174,34 @@ static int run_interactive(
         runtime_log_note(
             &runtime_log, CHUM_RUNTIME_EVENT_STOP,
             CHUM_RUNTIME_RESULT_FAILURE, 3u);
-        game_input_shutdown(&input);
-        game_audio_shutdown(&audio);
-        if (store_ready) kilixstate_store_close(&store);
+        game_input_shutdown(&session.input);
+        game_audio_shutdown(&session.audio);
+        if (session.store_ready) kilixstate_store_close(&session.store);
         if (log_ready) chum_runtime_log_close(&runtime_log);
+        chum_shell_graphics_shutdown();
         return EXIT_FAILURE;
     }
     runtime_log_note(
         &runtime_log, CHUM_RUNTIME_EVENT_CONTROLS,
         CHUM_RUNTIME_RESULT_OK, 0u);
 
+    chum_shell_init(&session.shell, &session.demo,
+                    load_result == KILIXSTATE_OK);
+    skip_title = getenv("CHUMRUNNER_SKIP_TITLE") != NULL;
+    if (skip_title) {
+        /* Straight into the campaign, as earlier builds started. */
+        session.shell.campaign_live = true;
+        session.shell.screen = CHUM_SHELL_NONE;
+        session.campaign_touched = true;
+    }
+    interactive_shell = &session.shell;
+    interactive_settings = &session.settings;
+    sync_menu_audio(&session);
+
     kittyts_session_init(&terminal_session);
-    kittyts_options_init(&terminal_options);
-    /* The logical frame is 320x240, drawn at the largest integer scale
-       that fits. The floor is 640x480 so the frame is never presented
-       below 2x, where 8x16 glyphs stop being readable on a normal
-       desktop panel. 1024x768 is the comfortable target (3x, with a
-       small border); a larger terminal simply earns a larger integer
-       scale, up to 6x. */
-    terminal_options.framebuffer.min_width = GAME_LOGICAL_WIDTH * 2;
-    terminal_options.framebuffer.min_height = GAME_LOGICAL_HEIGHT * 2;
-    terminal_options.framebuffer.max_width = GAME_LOGICAL_WIDTH * 6;
-    terminal_options.framebuffer.max_height = GAME_LOGICAL_HEIGHT * 6;
+    configure_terminal_options(&session);
     if (kittyts_start(&terminal_session, STDIN_FILENO, STDOUT_FILENO,
-                      &terminal_options) != 0) {
+                      &session.terminal_options) != 0) {
         (void)fprintf(stderr, "%s: terminal start failed: %s\n",
                       GAME_PROFILE.id, strerror(errno));
         runtime_log_note(
@@ -765,10 +1210,13 @@ static int run_interactive(
         runtime_log_note(
             &runtime_log, CHUM_RUNTIME_EVENT_STOP,
             CHUM_RUNTIME_RESULT_FAILURE, 4u);
-        game_audio_shutdown(&audio);
-        game_input_shutdown(&input);
-        if (store_ready) kilixstate_store_close(&store);
+        interactive_shell = NULL;
+        interactive_settings = NULL;
+        game_audio_shutdown(&session.audio);
+        game_input_shutdown(&session.input);
+        if (session.store_ready) kilixstate_store_close(&session.store);
         if (log_ready) chum_runtime_log_close(&runtime_log);
+        chum_shell_graphics_shutdown();
         return EXIT_FAILURE;
     }
     runtime_log_note(
@@ -783,17 +1231,20 @@ static int run_interactive(
             &runtime_log, CHUM_RUNTIME_EVENT_STOP,
             CHUM_RUNTIME_RESULT_FAILURE, 5u);
         kittyts_stop(&terminal_session);
-        game_audio_shutdown(&audio);
-        game_input_shutdown(&input);
-        if (store_ready) kilixstate_store_close(&store);
+        interactive_shell = NULL;
+        interactive_settings = NULL;
+        game_audio_shutdown(&session.audio);
+        game_input_shutdown(&session.input);
+        if (session.store_ready) kilixstate_store_close(&session.store);
         if (log_ready) chum_runtime_log_close(&runtime_log);
+        chum_shell_graphics_shutdown();
         return EXIT_FAILURE;
     }
     width = kittyts_width(&terminal_session);
     height = kittyts_height(&terminal_session);
-    if (!ki_td_soft_renderer_init(&renderer, width, height)) {
+    if (!ki_td_soft_renderer_init(&session.renderer, width, height)) {
         failed = true;
-        game.quit = true;
+        session.game.quit = true;
     }
     runtime_log_note(
         &runtime_log, CHUM_RUNTIME_EVENT_RENDERER,
@@ -806,7 +1257,7 @@ static int run_interactive(
         (int64_t)CHUM_FIXED_UPDATE_HZ;
     if (!failed && !kilix_game_clock_init(&clock, &clock_options)) {
         failed = true;
-        game.quit = true;
+        session.game.quit = true;
     }
     runtime_log_note(
         &runtime_log, CHUM_RUNTIME_EVENT_CLOCK,
@@ -817,13 +1268,13 @@ static int run_interactive(
     last_input_ms = next_frame / INT64_C(1000000);
     if (!failed) kilix_game_clock_reset(&clock, next_frame);
 
-    while (!game.quit && !kilix_game_signals_requested(&signals)) {
+    while (!session.game.quit && !kilix_game_signals_requested(&signals)) {
         int resized_width;
         int resized_height;
         int64_t now;
         kilix_game_frame frame;
         uint32_t step;
-        kittykb_event event;
+        kittyin_event event;
         kittyin_action_event actions[GAME_INPUT_EVENT_CAPACITY];
         size_t action_count;
         int64_t input_now_ms;
@@ -831,7 +1282,7 @@ static int run_interactive(
 
         if (kittyts_check_resize(&terminal_session, &resized_width,
                                  &resized_height) &&
-            !ki_td_soft_renderer_resize(&renderer, resized_width,
+            !ki_td_soft_renderer_resize(&session.renderer, resized_width,
                                         resized_height)) {
             failed = true;
             break;
@@ -842,12 +1293,33 @@ static int run_interactive(
             failed = true;
             break;
         }
-        while (kittyts_next_key_event(&terminal_session, &event)) {
+        while (kittyts_next_event(&terminal_session, &event)) {
+            if (event.kind == KITTYIN_EVENT_MOUSE) {
+                handle_mouse(&session, &event.data.mouse);
+                continue;
+            }
+            if (event.kind != KITTYIN_EVENT_KEY) continue;
+            if (help_key(&event.data.key)) {
+                if (event.data.key.action == KITTYKB_ACTION_PRESS) {
+                    if (chum_shell_active(&session.shell))
+                        queue_shell_command(chum_shell_input_event(
+                            &session.shell, &session.settings,
+                            CHUM_SHELL_IN_HELP));
+                    else {
+                        session.game.movement_held = 0;
+                        chum_shell_open_controls(&session.shell,
+                                                 session.game.mode);
+                    }
+                }
+                continue;
+            }
             action_count = game_input_key(
-                &input, &event, actions, GAME_INPUT_EVENT_CAPACITY);
+                &session.input, &event.data.key, actions,
+                GAME_INPUT_EVENT_CAPACITY);
             handle_input_actions(
-                &input, actions, action_count,
-                &game, &audio, &store, store_ready);
+                &session.input, actions, action_count,
+                &session.game, &session.audio, &session.store,
+                session.store_ready);
         }
 
         now = kilix_game_monotonic_ns();
@@ -858,25 +1330,56 @@ static int run_interactive(
                 input_now_ms - last_input_ms > INT64_C(1000) ?
                 INT64_C(1000) : input_now_ms - last_input_ms) : 0u;
         action_count = game_input_poll(
-            &input, input_now_ms, input_elapsed_ms,
+            &session.input, input_now_ms, input_elapsed_ms,
             actions, GAME_INPUT_EVENT_CAPACITY);
         handle_input_actions(
-            &input, actions, action_count,
-            &game, &audio, &store, store_ready);
+            &session.input, actions, action_count,
+            &session.game, &session.audio, &session.store,
+            session.store_ready);
+        if (!drain_shell_commands(&session)) break;
+        if (session.shell.campaign_live &&
+            session.game.cinematic_reduced_motion !=
+                (session.settings.accessibility.reduced_motion ? 1 : 0)) {
+            /* M in a cinematic changes the same preference. */
+            session.settings.accessibility.reduced_motion =
+                session.game.cinematic_reduced_motion != 0;
+            save_settings(&session);
+        }
         game_set_prompt_device(
-            &game, game_input_prompt_device(&input));
-        game_audio_sync(&audio, &game);
+            &session.game, game_input_prompt_device(&session.input));
+        sync_menu_audio(&session);
         last_input_ms = input_now_ms;
         frame = kilix_game_clock_advance(&clock, now);
         for (step = 0u; step < frame.steps; ++step) {
-            game_update(&game);
+            bool blocked = chum_shell_blocks_game(&session.shell);
+            if (!blocked) {
+                game_update(&session.game);
+                if (chum_records_observe(&session.records, &session.watch,
+                                         &session.game))
+                    session.records_dirty = true;
+            }
+            chum_shell_update(&session.shell, &session.settings,
+                              blocked ? NULL : &session.game);
             game_audio_update(
-                &audio, (float)kilix_game_clock_step_seconds(&clock));
+                &session.audio,
+                (float)kilix_game_clock_step_seconds(&clock));
+            if (session.records_dirty &&
+                ++session.records_save_countdown >=
+                    CHUM_FIXED_UPDATE_HZ * 20u)
+                save_records(&session);
         }
         if (now >= next_frame) {
-            if (!game_render(&renderer, &game) ||
-                !kittyts_present(&terminal_session, renderer.rgba,
-                                 renderer.width, renderer.height)) {
+            bool drew = true;
+            if (shell_draws_game(&session.shell))
+                drew = game_render(&session.renderer, &session.game);
+            if (!drew ||
+                !chum_shell_render(&session.renderer, &session.shell,
+                                   &session.settings, &session.records,
+                                   &session.game) ||
+                !kittyts_present(&terminal_session,
+                                 session.renderer.rgba,
+                                 session.renderer.width,
+                                 session.renderer.height)) {
                 failed = true;
                 break;
             }
@@ -894,8 +1397,9 @@ static int run_interactive(
             &runtime_log, CHUM_RUNTIME_EVENT_SIGNAL,
             CHUM_RUNTIME_RESULT_OK,
             (uint32_t)kilix_game_signals_number(&signals));
-    if (store_ready) {
-        kilixstate_result save_result = game_save_store(&store, &game);
+    if (session.store_ready && session.campaign_touched) {
+        kilixstate_result save_result =
+            game_save_store(&session.store, &session.game);
         runtime_log_note(
             &runtime_log, CHUM_RUNTIME_EVENT_SAVE,
             save_result == KILIXSTATE_OK ?
@@ -903,12 +1407,22 @@ static int run_interactive(
                 CHUM_RUNTIME_RESULT_FAILURE,
             (uint32_t)save_result);
     }
+    session.records_dirty = true;
+    save_records(&session);
+    if (session.settings_dirty) save_settings(&session);
     kittyts_stop(&terminal_session);
     kilix_game_signals_restore(&signals);
-    ki_td_soft_renderer_destroy(&renderer);
-    game_audio_shutdown(&audio);
-    game_input_shutdown(&input);
-    if (store_ready) kilixstate_store_close(&store);
+    interactive_shell = NULL;
+    interactive_settings = NULL;
+    ki_td_soft_renderer_destroy(&session.renderer);
+    game_audio_shutdown(&session.audio);
+    game_input_shutdown(&session.input);
+    if (session.store_ready) kilixstate_store_close(&session.store);
+    if (session.settings_ready)
+        kilixstate_store_close(&session.settings_store);
+    if (session.records_ready)
+        kilixstate_store_close(&session.records_store);
+    chum_shell_graphics_shutdown();
     runtime_log_note(
         &runtime_log, CHUM_RUNTIME_EVENT_STOP,
         failed ? CHUM_RUNTIME_RESULT_FAILURE :
@@ -922,6 +1436,7 @@ static void usage(const char *program)
 {
     (void)fprintf(stderr,
         "usage: %s [--selftest | --render-test FILE | "
+        "--shell-test | --shell-render-test DIR | "
         "--capture-replay SCRIPT DIR | "
         "--physical-actors-test FILE | "
         "--district-landmarks-test FILE | "
@@ -1145,6 +1660,10 @@ int main(int argc, char **argv)
             graphics_ready);
     if (argc == 3 && strcmp(argv[1], "--render-test") == 0)
         return render_test(argv[2]);
+    if (argc == 2 && strcmp(argv[1], "--shell-test") == 0)
+        return shell_test();
+    if (argc == 3 && strcmp(argv[1], "--shell-render-test") == 0)
+        return shell_render_test(argv[2]);
     if (argc == 4 && strcmp(argv[1], "--capture-replay") == 0)
         return capture_replay(argv[2], argv[3]);
     if (argc == 3 && strcmp(argv[1], "--physical-actors-test") == 0)

@@ -259,8 +259,8 @@ class AudioStatePolicyTests(unittest.TestCase):
 
     def test_rejects_interactive_sync_removal(self) -> None:
         changed = self.main_source.replace(
-            "game_audio_sync(&audio, &game)",
-            "missing_audio_sync(&audio, &game)",
+            "game_audio_sync(&session->audio, &menu_probe)",
+            "missing_audio_sync(&session->audio, &menu_probe)",
         )
         with self.assertRaisesRegex(
             ValueError, "audio-state CLI acceptance evidence is missing"

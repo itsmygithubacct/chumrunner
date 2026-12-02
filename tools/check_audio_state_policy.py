@@ -478,7 +478,7 @@ def validate(
         (
             "int audio_config_check(",
             "int audio_state_test(",
-            "game_audio_sync(&audio, &game)",
+            "game_audio_sync(&session->audio, &menu_probe)",
             "--audio-state-test",
             "--audio-check",
             "--audio",

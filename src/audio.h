@@ -75,6 +75,9 @@ bool game_audio_load_config(
 
 bool game_audio_init(
     game_audio *audio, bool live, const game_audio_settings *settings);
+/* Replace the live bus volumes and mute state. */
+void game_audio_apply_settings(
+    game_audio *audio, const game_audio_settings *settings);
 void game_audio_play(game_audio *audio, game_audio_cue cue);
 void game_audio_sync(game_audio *audio, const game_state *game);
 void game_audio_update(game_audio *audio, float seconds);

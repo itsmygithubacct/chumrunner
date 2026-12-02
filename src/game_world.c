@@ -1705,9 +1705,16 @@ static bool movement_position_open(
     int position_x, int position_y,
     movement_box_open_fn box_open)
 {
-    return box_open && box_open(
-        game, actor_index,
-        actor_collision_box(position_x, position_y));
+    if (!box_open ||
+        !box_open(game, actor_index,
+                  actor_collision_box(position_x, position_y)))
+        return false;
+    /* The footprint sits below the actor's anchor, so a clear footprint
+       alone could let the anchor cell (the durable player_x/player_y)
+       slide into a north wall, which the save codec rightly rejects. */
+    return box_open != world_movement_box_open ||
+           tile_walkable(game, world_cell_for_position(position_x),
+                         world_cell_for_position(position_y));
 }
 
 static bool movement_corner_nudge(
