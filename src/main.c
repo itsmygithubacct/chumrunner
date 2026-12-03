@@ -7,6 +7,20 @@
 #include "settings.h"
 #include "shell.h"
 
+/* A terminal that is still opening its tab can answer the graphics probe
+ * late: give it longer, then probe once more, so a late reply still counts
+ * instead of ending the game before it starts. */
+static int start_terminal(kittyts_session *session, int input_fd,
+                          int output_fd, const kittyts_options *options)
+{
+    kittyts_options patient = *options;
+    if (patient.framebuffer.probe_timeout_ms < 3000)
+        patient.framebuffer.probe_timeout_ms = 3000;
+    if (kittyts_start(session, input_fd, output_fd, &patient) == 0) return 0;
+    if (errno != ENOTSUP) return -1;
+    return kittyts_start(session, input_fd, output_fd, &patient);
+}
+
 static kittyts_session terminal_session;
 
 static bool event_letter(const kittykb_event *event, char lower)
@@ -838,8 +852,8 @@ static bool restart_terminal(live_session *session)
 {
     kittyts_stop(&terminal_session);
     configure_terminal_options(session);
-    if (kittyts_start(&terminal_session, STDIN_FILENO, STDOUT_FILENO,
-                      &session->terminal_options) != 0)
+    if (start_terminal(&terminal_session, STDIN_FILENO, STDOUT_FILENO,
+                       &session->terminal_options) != 0)
         return false;
     return ki_td_soft_renderer_resize(
         &session->renderer, kittyts_width(&terminal_session),
@@ -1237,8 +1251,8 @@ static int run_interactive(
 
     kittyts_session_init(&terminal_session);
     configure_terminal_options(&session);
-    if (kittyts_start(&terminal_session, STDIN_FILENO, STDOUT_FILENO,
-                      &session.terminal_options) != 0) {
+    if (start_terminal(&terminal_session, STDIN_FILENO, STDOUT_FILENO,
+                       &session.terminal_options) != 0) {
         (void)fprintf(stderr, "%s: terminal start failed: %s\n",
                       GAME_PROFILE.id, strerror(errno));
         runtime_log_note(

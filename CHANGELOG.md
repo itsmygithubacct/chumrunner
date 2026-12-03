@@ -5,6 +5,12 @@ release archives built by `make dist`.
 
 ## Unreleased
 
+### Fixed
+
+- Starting in a terminal that is still opening its tab no longer fails:
+  the graphics probe waits three seconds and runs once more when the
+  reply comes late, so `kilix games play` reaches the title screen.
+
 ### Added
 
 - **Title screen.** The game opens on original rooftop key art with an
