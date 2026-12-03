@@ -2,7 +2,7 @@
 
 This directory contains the first original production graphics pack for Chumrunner. It was generated on 2026-07-22 with OpenAI's built-in image generator exclusively from original Chumrunner descriptions.
 
-`source/` preserves immutable generated masters, including magenta chroma sheets. `atlases/` contains chroma-cleaned, despilled PNGs normalized to exact cell grids. `bitmaps/backdrops/` contains each encounter scene as both a 320×180 PNG and a P6 PPM for package compatibility. `cinematics/` contains eighteen reviewed 1280×720 story plates and their game-owned scene index; the larger cinematic masters remain in the private research workspace.
+`source/` preserves immutable generated masters, including magenta chroma sheets. `atlases/` contains chroma-cleaned, despilled PNGs normalized to exact cell grids. `bitmaps/backdrops/` contains each encounter scene as both a 320×180 PNG and a P6 PPM for package compatibility. `cinematics/` contains eighteen reviewed 1280×720 story plates and their game-owned scene index; the larger cinematic masters are not kept in this repository.
 
 `title/` holds the art for the title screen and Dossier: the 1280×720
 title key art (three runners and a drone on a rainy rooftop above Tidelock)

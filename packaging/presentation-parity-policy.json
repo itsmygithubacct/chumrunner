@@ -3,7 +3,7 @@
   "profile_id": "chumrunner-presentation-parity",
   "document": "docs/presentation-parity.md",
   "companion_profile": "packaging/full-parity-profile.json",
-  "source_review": "GENESIS_LOOK_AND_FEEL_PARITY_REVIEW.md section 11",
+  "source_review": "look-and-feel requirements, section 11",
   "status_vocabulary": {
     "DONE": "Automated evidence exists in this tree and passes.",
     "PARTIAL": "Implementation exists; the stated evidence is incomplete or a recorded threshold is not met.",
@@ -386,7 +386,7 @@
         "frozen_revision": "e8cf5c15823e5d9cbbc6beb165ca652802622282",
         "capture_binary_sha256": "524bcc77693cc930fd281db60f21e8021630ec1384da84457747beed9203be44",
         "captures": 6,
-        "reason_outside_tree": "The scaled screenshots and the encoded trailer are delivered from the private research corpus; this tree locks the native frames they are made from."
+        "reason_outside_tree": "The scaled screenshots and the encoded trailer are produced and delivered outside this repository; this tree locks the native frames they are made from."
       }
     },
     {

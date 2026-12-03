@@ -2,7 +2,7 @@
 
 `CR-PRESENT-003` asks for layered environment art aligned with collision,
 with compiler coverage plus a visual/collision fixture as evidence. The
-parity review's compiler gate is that every collision cell has a
+look-and-feel requirements' compiler gate is that every collision cell has a
 compatible visible material. `make test-collision-materials` checks that
 gate for every cell of the thirty authored areas.
 `packaging/collision-material-policy.json` locks the result.

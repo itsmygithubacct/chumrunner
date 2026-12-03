@@ -4,7 +4,7 @@
 fingerprint-locked. It deliberately says nothing about how the game looks or
 feels. `packaging/presentation-parity-policy.json` is its companion: the
 machine-readable ledger for the fifteen `CR-PRESENT-*` and ten `CR-FEEL-*`
-rows of section 11 of the look-and-feel parity review. The two files are
+rows of section 11 of the game's look-and-feel requirements. The two files are
 separate on purpose — the systemic profile must not be edited to absorb a
 perceptual claim, and the perceptual ledger must be free to record a row as
 open without disturbing a locked fingerprint.
