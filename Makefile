@@ -84,7 +84,8 @@ LOCALE_COMPILER := tools/compile_localization.py
 LOCALE_GENERATED := build/localization_generated.h
 LOCALE_INPUTS := $(CONTENT_SOURCE) $(CINEMATIC_SOURCE) $(RENDER_SRC) \
 	src/render_internal.h $(GAME_SRC) src/game_internal.h src/input.c \
-	src/profile.c src/accessibility.c
+	src/profile.c src/accessibility.c src/shell.c src/render_shell.c \
+	src/settings.c src/records.c
 CONTENT_SCHEMA_CHECKER := tools/check_content_schema.py
 PARITY_PROFILE := packaging/full-parity-profile.json
 PARITY_CHECKER := tools/check_parity_profile.py

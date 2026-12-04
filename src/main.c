@@ -999,12 +999,9 @@ static void handle_mouse(live_session *session,
         y >= (float)GAME_LOGICAL_HEIGHT)
         return;
     if (mouse->action == KITTYIN_MOUSE_PRESS && mouse->button == 0u &&
-        session->game.mode == GAME_MODE_DIALOGUE &&
-        x >= 10.0f && x < 310.0f && y >= 156.0f) {
-        /* Response rows are drawn at 156 + 13n (render_story.c); a click
-           chooses that route exactly as its number key does. */
-        int row = (int)((y - 156.0f) / 13.0f);
-        if (row >= 0 && row < 4) {
+        session->game.mode == GAME_MODE_DIALOGUE) {
+        int row = chum_shell_dialogue_row_at(x, y);
+        if (row >= 0) {
             synthesize_key(session, (uint32_t)('1' + row));
             return;
         }

@@ -147,6 +147,11 @@ chum_shell_command chum_shell_pointer_click(
     int button);
 chum_shell_command chum_shell_pointer_wheel(
     chum_shell *shell, chum_settings *settings, int direction);
+/* Conversation response row under a logical point, or -1. Rows are drawn
+   at y 156 + 13n between x 10 and 310 (render_story.c); a click on row n
+   chooses that route exactly as its number key does. */
+#define CHUM_SHELL_DIALOGUE_ROWS 4
+int chum_shell_dialogue_row_at(float x, float y);
 
 /* One fixed update (30 Hz). `game` is the live campaign, or NULL. */
 void chum_shell_update(chum_shell *shell, const chum_settings *settings,

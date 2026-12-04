@@ -95,45 +95,87 @@ static int font_scale(const ki_td_view *view)
     return scale < 1 ? 1 : scale;
 }
 
+/*
+ * Shell text goes through the locale pipeline like the game's HUD text:
+ * stext and its centered/right variants localize their argument. Lines
+ * that wrap_lines produced are already localized and use the *_line
+ * variants, so a wrapped fragment is never pseudolocalized twice.
+ */
+static float raw_width(const ki_td_view *view, const char *localized)
+{
+    return (float)sr_text_width(localized, font_scale(view)) / view->scale;
+}
+
 static float text_width(const ki_td_view *view, const char *text)
 {
-    return (float)sr_text_width(text, font_scale(view)) / view->scale;
+    return raw_width(view, game_l10n_source(text));
+}
+
+static void stext_line(ki_td_soft_renderer *renderer, const ki_td_view *view,
+                       float x, float y, const char *localized,
+                       uint32_t color, float alpha)
+{
+    sr_canvas *canvas = ki_td_soft_canvas(renderer);
+    int screen_x;
+    int screen_y;
+    if (!localized || !*localized) return;
+    screen_x = ki_td_screen_x(view, x);
+    screen_y = ki_td_screen_y(view, y);
+    game_l10n_note_draw(localized, screen_x, screen_y,
+                        canvas ? canvas->w : 0, canvas ? canvas->h : 0,
+                        font_scale(view));
+    sr_text_shadow(canvas, (float)screen_x, (float)screen_y, localized,
+                   color, alpha, font_scale(view));
+}
+
+static void stext_line_center(ki_td_soft_renderer *renderer,
+                              const ki_td_view *view, float cx, float y,
+                              const char *localized, uint32_t color,
+                              float alpha)
+{
+    if (!localized) return;
+    stext_line(renderer, view, cx - raw_width(view, localized) * 0.5f, y,
+               localized, color, alpha);
 }
 
 static void stext(ki_td_soft_renderer *renderer, const ki_td_view *view,
                   float x, float y, const char *text, uint32_t color,
                   float alpha)
 {
-    sr_canvas *canvas = ki_td_soft_canvas(renderer);
     if (!text || !*text) return;
-    sr_text_shadow(canvas, (float)ki_td_screen_x(view, x),
-                   (float)ki_td_screen_y(view, y), text, color, alpha,
-                   font_scale(view));
+    stext_line(renderer, view, x, y, game_l10n_source(text), color, alpha);
 }
 
 static void stext_center(ki_td_soft_renderer *renderer,
                          const ki_td_view *view, float cx, float y,
                          const char *text, uint32_t color, float alpha)
 {
-    stext(renderer, view, cx - text_width(view, text) * 0.5f, y, text,
-          color, alpha);
+    if (!text || !*text) return;
+    stext_line_center(renderer, view, cx, y, game_l10n_source(text), color,
+                      alpha);
 }
 
 static void stext_right(ki_td_soft_renderer *renderer,
                         const ki_td_view *view, float right, float y,
                         const char *text, uint32_t color, float alpha)
 {
-    stext(renderer, view, right - text_width(view, text), y, text, color,
-          alpha);
+    const char *localized;
+    if (!text || !*text) return;
+    localized = game_l10n_source(text);
+    stext_line(renderer, view, right - raw_width(view, localized), y,
+               localized, color, alpha);
 }
 
-/* Greedy word wrap into at most `max_lines` lines of `columns` chars. */
+/* Greedy word wrap of the localized `source` into at most `max_lines`
+   lines of `columns` chars. Draw the lines with stext_line*. */
 static int wrap_lines(const char *source, size_t columns,
                       char lines[][96], int max_lines)
 {
     int count = 0;
-    const char *cursor = source;
+    const char *cursor;
     if (!source || columns == 0u || columns >= 96u) return 0;
+    source = game_l10n_source(source);
+    cursor = source;
     while (*cursor && count < max_lines) {
         size_t length = strlen(cursor);
         size_t take = length;
@@ -463,8 +505,10 @@ static void draw_title(ki_td_soft_renderer *renderer, const ki_td_view *view,
     }
     stext(renderer, view, 19.0f, 228.0f,
           "ENTER SELECT   ESC QUIT   F1 CONTROLS", 0x8b96a3u, 0.9f);
-    stext_right(renderer, view, 312.0f, 228.0f, "V" GAME_TELEMETRY_BUILD_VERSION,
-                0x4d5560u, 1.0f);
+    /* The version is an identifier, not prose: it is never localized. */
+    stext_line(renderer, view,
+               312.0f - raw_width(view, "V" GAME_TELEMETRY_BUILD_VERSION),
+               228.0f, "V" GAME_TELEMETRY_BUILD_VERSION, 0x4d5560u, 1.0f);
 }
 
 static void draw_pause(ki_td_soft_renderer *renderer, const ki_td_view *view,
@@ -577,8 +621,8 @@ static void draw_settings(ki_td_soft_renderer *renderer,
             chum_setting_help((chum_setting_id)shell->settings_cursor);
         count = wrap_lines(help, wrap_columns(view, 284.0f), lines, 2);
         for (line = 0; line < count; ++line)
-            stext(renderer, view, 18.0f, 190.0f + (float)line * 10.0f,
-                  lines[line], 0xa9b4bfu, 1.0f);
+            stext_line(renderer, view, 18.0f, 190.0f + (float)line * 10.0f,
+                       lines[line], 0xa9b4bfu, 1.0f);
         if (chum_setting_restarts_frame(
                 (chum_setting_id)shell->settings_cursor))
             stext(renderer, view, 18.0f, 210.0f,
@@ -754,9 +798,9 @@ static void draw_dossier(ki_td_soft_renderer *renderer,
             int count = wrap_lines(chum_ending_name(index), 12u, lines, 2);
             int line;
             for (line = 0; line < count; ++line)
-                stext_center(renderer, view, x + 34.0f,
-                             182.0f + (float)line * 9.0f, lines[line],
-                             0xffd166u, 1.0f);
+                stext_line_center(renderer, view, x + 34.0f,
+                                  182.0f + (float)line * 9.0f, lines[line],
+                                  0xffd166u, 1.0f);
         } else {
             stext_center(renderer, view, x + 34.0f, 186.0f, "UNWRITTEN",
                          0x4d5560u, 1.0f);
@@ -838,9 +882,9 @@ static void draw_confirm(ki_td_soft_renderer *renderer,
     count = wrap_lines(chum_shell_confirm_text(shell),
                        wrap_columns(view, 164.0f), lines, 4);
     for (index = 0; index < count; ++index)
-        stext_center(renderer, view, 160.0f,
-                     92.0f + (float)index * 10.0f, lines[index], 0xf0e8d8u,
-                     1.0f);
+        stext_line_center(renderer, view, 160.0f,
+                          92.0f + (float)index * 10.0f, lines[index],
+                          0xf0e8d8u, 1.0f);
     for (index = 0; index < 2; ++index) {
         chum_shell_rect rect;
         bool selected = index == shell->confirm_cursor;

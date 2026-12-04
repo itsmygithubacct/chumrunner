@@ -9,14 +9,14 @@
       "en-US",
       "qps-ploc"
     ],
-    "entries": 3311,
+    "entries": 3534,
     "kinds": {
-      "text": 3033,
-      "format": 277,
+      "text": 3244,
+      "format": 289,
       "plural": 1
     },
     "stable_authored_ids": 1083,
-    "source_inputs": 33
+    "source_inputs": 37
   },
   "glyph_contract": {
     "font": "soft-raster-8x16",

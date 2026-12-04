@@ -806,6 +806,14 @@ chum_shell_command chum_shell_pointer_click(
     return activate(shell, settings, index);
 }
 
+int chum_shell_dialogue_row_at(float x, float y)
+{
+    int row;
+    if (!(x >= 10.0f && x < 310.0f && y >= 156.0f)) return -1;
+    row = (int)((y - 156.0f) / 13.0f);
+    return row < CHUM_SHELL_DIALOGUE_ROWS ? row : -1;
+}
+
 chum_shell_command chum_shell_pointer_wheel(
     chum_shell *shell, chum_settings *settings, int direction)
 {

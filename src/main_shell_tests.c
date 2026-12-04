@@ -795,6 +795,202 @@ static void escape_tests(void)
     CHECK(game.quit, "headless ESC in the world still ends a scripted run");
 }
 
+/* ---- shell strings in the locale pipeline ------------------------------ */
+
+/* A static shell string must reach qps-ploc through the catalog, not the
+   dynamic fallback that only formatted runtime text should need. */
+static void check_catalogued(const char *source, const char *where)
+{
+    game_l10n_diagnostics before;
+    game_l10n_diagnostics after;
+    const char *localized;
+    bool letters = false;
+    const char *cursor;
+    if (!source || !*source) return;
+    for (cursor = source; *cursor; ++cursor)
+        if ((*cursor >= 'A' && *cursor <= 'Z') ||
+            (*cursor >= 'a' && *cursor <= 'z'))
+            letters = true;
+    if (!letters) return;
+    before = game_l10n_diagnostics_read();
+    localized = game_l10n_source(source);
+    after = game_l10n_diagnostics_read();
+    CHECK(localized[0] == '[' && strcmp(localized, source) != 0 &&
+              after.dynamic_fallbacks == before.dynamic_fallbacks,
+          "%s \"%s\" is catalogued for qps-ploc", where, source);
+}
+
+static void shell_locale_tests(void)
+{
+    static const chum_shell_screen menus[] = {
+        CHUM_SHELL_TITLE, CHUM_SHELL_PAUSE, CHUM_SHELL_SETTINGS,
+        CHUM_SHELL_DOSSIER, CHUM_SHELL_CREDITS, CHUM_SHELL_CONFIRM
+    };
+    static const chum_shell_confirm confirms[] = {
+        CHUM_CONFIRM_NEW_CAMPAIGN, CHUM_CONFIRM_QUIT_TO_TITLE,
+        CHUM_CONFIRM_QUIT, CHUM_CONFIRM_LOAD
+    };
+    game_locale previous = game_l10n_locale();
+    chum_shell shell;
+    size_t index;
+    int item;
+    game_l10n_set_locale(GAME_LOCALE_QPS_PLOC);
+    game_l10n_diagnostics_reset();
+    for (index = 0u; index < sizeof menus / sizeof menus[0]; ++index) {
+        chum_shell_init(&shell, &shell_demo, true);
+        shell.campaign_live = true;
+        shell.screen = menus[index];
+        shell.confirm = CHUM_CONFIRM_QUIT;
+        for (item = 0; item < chum_shell_menu_count(&shell); ++item)
+            check_catalogued(chum_shell_menu_label(&shell, item), "menu");
+    }
+    for (index = 0u; index < sizeof confirms / sizeof confirms[0];
+         ++index) {
+        chum_shell_init(&shell, &shell_demo, true);
+        shell.screen = CHUM_SHELL_CONFIRM;
+        shell.confirm = confirms[index];
+        check_catalogued(chum_shell_confirm_text(&shell), "confirm");
+    }
+    for (item = 0; item < CHUM_SETTING_COUNT; ++item) {
+        check_catalogued(chum_setting_label((chum_setting_id)item),
+                         "setting");
+        check_catalogued(chum_setting_help((chum_setting_id)item),
+                         "setting help");
+    }
+    for (item = 0; item < GAME_DIFFICULTY_COUNT; ++item)
+        check_catalogued(chum_difficulty_summary((game_difficulty)item),
+                         "difficulty");
+    for (item = 0; item < CHUM_SHELL_CONTROLS_PAGES; ++item) {
+        int row;
+        check_catalogued(chum_shell_controls_title(item), "controls page");
+        for (row = 0; row < chum_shell_controls_rows(item); ++row) {
+            const char *keys = NULL;
+            const char *action = NULL;
+            if (!chum_shell_controls_row(item, row, &keys, &action))
+                continue;
+            check_catalogued(keys, "controls keys");
+            check_catalogued(action, "controls action");
+        }
+    }
+    for (item = 0; item < CHUM_SHELL_ATTRACT_SCENES; ++item)
+        check_catalogued(chum_shell_attract_caption(item), "attract");
+    for (item = 0; item < CHUM_ENDING_COUNT; ++item)
+        check_catalogued(chum_ending_name(item), "ending");
+    CHECK(game_l10n_diagnostics_read().unsupported_glyphs == 0u,
+          "shell pseudolocale stays inside the font repertoire");
+    game_l10n_set_locale(previous);
+}
+
+/* ---- conversation response rows under the pointer ---------------------- */
+
+/* A click must land on the response row drawn under it, at every window
+   size, including fractional fits. Rows are found from the pixels: the
+   selected row carries an accent bar the other rows do not. */
+static void dialogue_click_tests(void)
+{
+    static const struct {
+        int width;
+        int height;
+    } sizes[] = {{640, 480}, {700, 440}, {960, 540}, {1280, 800}};
+    ki_td_soft_renderer renderer = {0};
+    const chum_dialogue *dialogue = NULL;
+    game_state game;
+    int dialogue_id;
+    int visible_choice[CHUM_SHELL_DIALOGUE_ROWS];
+    int visible = 0;
+    size_t size_index;
+    for (dialogue_id = 0; dialogue_id < CHUM_DIALOGUE_COUNT; ++dialogue_id) {
+        size_t index;
+        int count = 0;
+        game_init(&game);
+        if (!conversation_open(&game, dialogue_id,
+                               GAME_TEXT_SPEED_INSTANT, true))
+            continue;
+        dialogue = game_content_dialogue(dialogue_id);
+        for (index = 0u; dialogue && index < dialogue->choice_count &&
+                         count < CHUM_SHELL_DIALOGUE_ROWS; ++index)
+            if (game_dialogue_choice_visible(&game,
+                                             &dialogue->choices[index]))
+                visible_choice[count++] = (int)index;
+        if (count >= 3) {
+            visible = count;
+            break;
+        }
+    }
+    CHECK(visible >= 3, "a conversation with three visible responses");
+    if (visible < 3) return;
+    CHECK(chum_shell_dialogue_row_at(160.0f, 150.0f) < 0 &&
+              chum_shell_dialogue_row_at(5.0f, 162.0f) < 0 &&
+              chum_shell_dialogue_row_at(312.0f, 162.0f) < 0 &&
+              chum_shell_dialogue_row_at(160.0f, 156.0f + 13.0f * 4.0f) < 0,
+          "points outside the response rows choose nothing");
+    for (size_index = 0u; size_index < sizeof sizes / sizeof sizes[0];
+         ++size_index) {
+        ki_td_view view;
+        int row;
+        if (!ki_td_soft_renderer_init(&renderer, sizes[size_index].width,
+                                      sizes[size_index].height)) {
+            CHECK(false, "renderer %dx%d", sizes[size_index].width,
+                  sizes[size_index].height);
+            continue;
+        }
+        CHECK(chum_shell_view(&renderer, &view), "dialogue view");
+        for (row = 0; row < visible; ++row) {
+            float row_y = 156.0f + 13.0f * (float)row;
+            int screen_x = ki_td_screen_x(&view, 11.5f);
+            int screen_y = ki_td_screen_y(&view, row_y + 6.0f);
+            int click_x = ki_td_screen_x(&view, 160.0f);
+            float logical_x = 0.0f;
+            float logical_y = 0.0f;
+            uint32_t selected_pixel;
+            uint32_t other_pixel;
+            sr_canvas *canvas;
+            int edge;
+            /* The live pointer path: a screen pixel at the top, middle and
+               bottom of the drawn row, back to logical. */
+            for (edge = 0; edge < 3; ++edge) {
+                float edge_y = row_y + 0.5f + 5.5f * (float)edge;
+                int edge_screen = ki_td_screen_y(&view, edge_y);
+                CHECK(ki_td_screen_to_logical(&view, (float)click_x,
+                                              (float)edge_screen,
+                                              &logical_x, &logical_y) &&
+                          chum_shell_dialogue_row_at(logical_x,
+                                                     logical_y) == row,
+                      "%dx%d click on row %d edge %d maps to row %d",
+                      sizes[size_index].width, sizes[size_index].height,
+                      row, edge,
+                      chum_shell_dialogue_row_at(logical_x, logical_y));
+            }
+            game.dialogue_cursor = visible_choice[row];
+            CHECK(game_render(&renderer, &game), "dialogue render");
+            canvas = ki_td_soft_canvas(&renderer);
+            selected_pixel = canvas->px[screen_x + screen_y * canvas->w];
+            game.dialogue_cursor = visible_choice[(row + 1) % visible];
+            CHECK(game_render(&renderer, &game), "dialogue render");
+            other_pixel = canvas->px[screen_x + screen_y * canvas->w];
+            CHECK(selected_pixel != other_pixel,
+                  "%dx%d row %d is drawn under its click point",
+                  sizes[size_index].width, sizes[size_index].height, row);
+        }
+        ki_td_soft_renderer_destroy(&renderer);
+    }
+    /* A click on row n is the number key n+1: both choose visible n. */
+    {
+        game_state by_click = game;
+        game_state by_key = game;
+        int row = chum_shell_dialogue_row_at(160.0f, 156.0f + 13.0f + 6.0f);
+        by_click.dialogue_cursor = 0;
+        by_key.dialogue_cursor = 0;
+        CHECK(row == 1, "second row hit");
+        (void)game_dialogue_choose_visible(&by_click, row);
+        (void)game_dialogue_choose_visible(&by_key, 1);
+        CHECK(by_click.mode == by_key.mode &&
+                  by_click.dialogue_cursor == by_key.dialogue_cursor &&
+                  strcmp(by_click.message, by_key.message) == 0,
+              "a row click chooses the same route as its number key");
+    }
+}
+
 int shell_test(void)
 {
     char directory[] = "/tmp/chumrunner-shell-XXXXXX";
@@ -815,6 +1011,8 @@ int shell_test(void)
     wipe_tests();
     escape_tests();
     wall_save_tests();
+    shell_locale_tests();
+    dialogue_click_tests();
     {
         char app[sizeof directory + 16];
         (void)snprintf(app, sizeof app, "%s/%s", directory, GAME_PROFILE.id);
@@ -863,6 +1061,86 @@ static bool render_shell_frame(ki_td_soft_renderer *renderer,
     return chum_shell_render(renderer, shell, settings, records, game);
 }
 
+/* Set up shell render-evidence screen `screen` (0-10); returns its label. */
+static const char *prepare_shell_screen(int screen, chum_shell *shell,
+                                        chum_settings *settings)
+{
+    const char *label = "";
+    chum_shell_init(shell, &shell_demo, true);
+    shell->ticks = 90u;
+    shell->screen_ticks = 90u;
+    switch (screen) {
+    case 0: label = "title"; break;
+    case 1:
+        label = "pause";
+        shell->campaign_live = true;
+        chum_shell_open_pause(shell, GAME_MODE_WORLD);
+        shell->pause_cursor = 3;
+        break;
+    case 2:
+        label = "settings";
+        shell->screen = CHUM_SHELL_SETTINGS;
+        shell->settings_cursor = 1;
+        break;
+    case 3:
+        label = "settings-scrolled";
+        shell->campaign_live = true;
+        shell->screen = CHUM_SHELL_SETTINGS;
+        shell->settings_cursor = CHUM_SETTING_TRANSPORT;
+        shell->settings_scroll =
+            CHUM_SETTING_TRANSPORT - CHUM_SHELL_SETTINGS_VISIBLE + 2;
+        break;
+    case 4:
+        label = "controls";
+        shell->screen = CHUM_SHELL_CONTROLS;
+        shell->controls_page = 1;
+        break;
+    case 5:
+        label = "dossier";
+        shell->screen = CHUM_SHELL_DOSSIER;
+        break;
+    case 6:
+        label = "credits";
+        shell->screen = CHUM_SHELL_CREDITS;
+        break;
+    case 7:
+        label = "confirm";
+        shell->campaign_live = true;
+        shell->back_screen = CHUM_SHELL_PAUSE;
+        shell->screen = CHUM_SHELL_CONFIRM;
+        shell->confirm = CHUM_CONFIRM_QUIT_TO_TITLE;
+        shell->confirm_cursor = 1;
+        break;
+    case 8: {
+        uint32_t tick;
+        label = "attract-fight";
+        shell->screen = CHUM_SHELL_ATTRACT;
+        (void)chum_shell_attract_prepare(&shell_demo, 1);
+        shell->attract_scene = 1;
+        for (tick = 0u; tick < 120u; ++tick) {
+            chum_shell_attract_step(&shell_demo, 1, tick);
+            game_update(&shell_demo);
+        }
+        shell->attract_ticks = 120u;
+        break;
+    }
+    case 9:
+        label = "wipe";
+        shell->campaign_live = true;
+        shell->screen = CHUM_SHELL_NONE;
+        shell->wipe_ticks = CHUM_SHELL_WIPE_TICKS / 2u;
+        chum_shell_toast(shell, "CAMPAIGN SAVED");
+        shell->toast_ticks = CHUM_SHELL_TOAST_TICKS - 20u;
+        break;
+    case 10:
+        label = "title-reduced";
+        settings->accessibility.reduced_motion = true;
+        break;
+    default: break;
+    }
+    return label;
+}
+
 int shell_render_test(const char *directory)
 {
     static const struct {
@@ -908,79 +1186,8 @@ int shell_render_test(const char *directory)
                                       sizes[size_index].height))
             return EXIT_FAILURE;
         for (screen = 0; screen < 11; ++screen) {
-            const char *label = "";
-            chum_shell_init(&shell, &shell_demo, true);
-            shell.ticks = 90u;
-            shell.screen_ticks = 90u;
-            switch (screen) {
-            case 0: label = "title"; break;
-            case 1:
-                label = "pause";
-                shell.campaign_live = true;
-                chum_shell_open_pause(&shell, GAME_MODE_WORLD);
-                shell.pause_cursor = 3;
-                break;
-            case 2:
-                label = "settings";
-                shell.screen = CHUM_SHELL_SETTINGS;
-                shell.settings_cursor = 1;
-                break;
-            case 3:
-                label = "settings-scrolled";
-                shell.campaign_live = true;
-                shell.screen = CHUM_SHELL_SETTINGS;
-                shell.settings_cursor = CHUM_SETTING_TRANSPORT;
-                shell.settings_scroll =
-                    CHUM_SETTING_TRANSPORT - CHUM_SHELL_SETTINGS_VISIBLE + 2;
-                break;
-            case 4:
-                label = "controls";
-                shell.screen = CHUM_SHELL_CONTROLS;
-                shell.controls_page = 1;
-                break;
-            case 5:
-                label = "dossier";
-                shell.screen = CHUM_SHELL_DOSSIER;
-                break;
-            case 6:
-                label = "credits";
-                shell.screen = CHUM_SHELL_CREDITS;
-                break;
-            case 7:
-                label = "confirm";
-                shell.campaign_live = true;
-                shell.back_screen = CHUM_SHELL_PAUSE;
-                shell.screen = CHUM_SHELL_CONFIRM;
-                shell.confirm = CHUM_CONFIRM_QUIT_TO_TITLE;
-                shell.confirm_cursor = 1;
-                break;
-            case 8: {
-                uint32_t tick;
-                label = "attract-fight";
-                shell.screen = CHUM_SHELL_ATTRACT;
-                (void)chum_shell_attract_prepare(&shell_demo, 1);
-                shell.attract_scene = 1;
-                for (tick = 0u; tick < 120u; ++tick) {
-                    chum_shell_attract_step(&shell_demo, 1, tick);
-                    game_update(&shell_demo);
-                }
-                shell.attract_ticks = 120u;
-                break;
-            }
-            case 9:
-                label = "wipe";
-                shell.campaign_live = true;
-                shell.screen = CHUM_SHELL_NONE;
-                shell.wipe_ticks = CHUM_SHELL_WIPE_TICKS / 2u;
-                chum_shell_toast(&shell, "CAMPAIGN SAVED");
-                shell.toast_ticks = CHUM_SHELL_TOAST_TICKS - 20u;
-                break;
-            case 10:
-                label = "title-reduced";
-                settings.accessibility.reduced_motion = true;
-                break;
-            default: break;
-            }
+            const char *label =
+                prepare_shell_screen(screen, &shell, &settings);
             if (!render_shell_frame(&renderer, &shell, &settings, &records,
                                     &game)) {
                 ki_td_soft_renderer_destroy(&renderer);
@@ -1017,6 +1224,63 @@ int shell_render_test(const char *directory)
                      "title-art=%s\n",
                      frames, sizeof sizes / sizeof sizes[0], distinct,
                      art ? "loaded" : "fallback");
+    }
+    {
+        /* The title, pause, settings and confirmation screens again in the
+           qps-ploc pseudolocale: every shell string must change, stay in
+           the font repertoire, and come from the catalog. */
+        static const int screens[] = {0, 1, 2, 7};
+        game_locale previous = game_l10n_locale();
+        game_l10n_diagnostics report;
+        int localized = 0;
+        bool valid = true;
+        game_l10n_set_locale(GAME_LOCALE_QPS_PLOC);
+        game_l10n_diagnostics_reset();
+        for (size_index = 0u; size_index < 2u; ++size_index) {
+            size_t index;
+            if (!ki_td_soft_renderer_init(&renderer,
+                                          sizes[size_index].width,
+                                          sizes[size_index].height)) {
+                valid = false;
+                break;
+            }
+            for (index = 0u; index < sizeof screens / sizeof screens[0];
+                 ++index) {
+                char name[96];
+                uint32_t crc = 0u;
+                const char *label =
+                    prepare_shell_screen(screens[index], &shell, &settings);
+                if (!render_shell_frame(&renderer, &shell, &settings,
+                                        &records, &game)) {
+                    valid = false;
+                    break;
+                }
+                (void)snprintf(name, sizeof name, "shell-%s-qps-ploc-%s",
+                               label, sizes[size_index].suffix);
+                if (!write_frame(&renderer, directory, name, &crc)) {
+                    valid = false;
+                    break;
+                }
+                if (crc != crcs[size_index * 11u + (size_t)screens[index]])
+                    ++localized;
+            }
+            ki_td_soft_renderer_destroy(&renderer);
+            if (!valid) break;
+        }
+        report = game_l10n_diagnostics_read();
+        game_l10n_set_locale(previous);
+        if (!valid || localized != 8 || report.unsupported_glyphs != 0u ||
+            report.missing_ids != 0u) {
+            (void)fprintf(stderr,
+                          "FAIL shell-locale qps-ploc valid=%d changed=%d "
+                          "unsupported=%zu missing=%zu\n",
+                          valid ? 1 : 0, localized,
+                          report.unsupported_glyphs, report.missing_ids);
+            return EXIT_FAILURE;
+        }
+        (void)printf("PASS shell-locale qps-ploc screens=4 sizes=2 "
+                     "changed=%d unsupported=0 dynamic=%zu\n",
+                     localized, report.dynamic_fallbacks);
     }
     chum_shell_graphics_shutdown();
     return EXIT_SUCCESS;

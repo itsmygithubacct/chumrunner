@@ -47,7 +47,11 @@
     "src/game_internal.h",
     "src/input.c",
     "src/profile.c",
-    "src/accessibility.c"
+    "src/accessibility.c",
+    "src/shell.c",
+    "src/render_shell.c",
+    "src/settings.c",
+    "src/records.c"
   ],
   "entries": [
     {
@@ -6700,6 +6704,12 @@
       "context": "authored-content"
     },
     {
+      "id": "source.1-2-3-run-route-enter-best-esc.4c412f97fc",
+      "kind": "text",
+      "source": "1/2/3 RUN ROUTE  ENTER BEST  ESC BACK",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.1-combat-firearms-score-d-s.09b2ffdd5a",
       "kind": "format",
       "source": "1 COMBAT  FIREARMS SCORE %d%s",
@@ -6778,9 +6788,21 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.2x.f1d106f917",
+      "kind": "text",
+      "source": "2X",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.3-magic-channel-score-d-s.f5ca1f4894",
       "kind": "format",
       "source": "3 MAGIC   CHANNEL SCORE %d%s",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.30s.61a87f7b51",
+      "kind": "format",
+      "source": "%.30s",
       "context": "runtime-presentation"
     },
     {
@@ -6793,6 +6815,12 @@
       "id": "source.36s.225547f8b6",
       "kind": "format",
       "source": "%.36s",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.3x.69f04a035b",
+      "kind": "text",
+      "source": "3X",
       "context": "runtime-presentation"
     },
     {
@@ -6811,6 +6839,12 @@
       "id": "source.46s.c765d28d36",
       "kind": "format",
       "source": "%.46s",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.4x.cedf19b4ec",
+      "kind": "text",
+      "source": "4X",
       "context": "runtime-presentation"
     },
     {
@@ -6862,6 +6896,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.a-b.a70bb07d21",
+      "kind": "text",
+      "source": "A  B",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.a-captured-runner-must-be-recovered-through-the.9021643bfc",
       "kind": "text",
       "source": "A captured runner must be recovered through the contract desk.",
@@ -6877,6 +6917,12 @@
       "id": "source.a-common-drill-b-back-lb-rb-command.46d7236c6b",
       "kind": "text",
       "source": "A COMMON DRILL  B BACK  LB/RB COMMAND",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.a-crew-driven-cyberpunk-rpg-tidelock.936b6c1ff0",
+      "kind": "text",
+      "source": "A CREW-DRIVEN CYBERPUNK RPG // TIDELOCK",
       "context": "runtime-presentation"
     },
     {
@@ -6904,6 +6950,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.a-d-page-esc-or-enter-back.6195fbd62d",
+      "kind": "text",
+      "source": "A/D PAGE   ESC OR ENTER BACK",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.a-d-runner-w-s-select-x-page.ff88f9cc3f",
       "kind": "format",
       "source": "A/D RUNNER W/S SELECT X PAGE ENTER %s ESC CLOSE",
@@ -6913,6 +6965,12 @@
       "id": "source.a-d-runner-w-s-service-x-z.ee35fb8ca6",
       "kind": "text",
       "source": "A/D RUNNER W/S SERVICE X/Z OPTION ENTER CONFIRM",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.a-d-w-s-x.7b47e1d8ac",
+      "kind": "text",
+      "source": "A/D  W/S  X",
       "context": "runtime-presentation"
     },
     {
@@ -7009,6 +7067,12 @@
       "id": "source.acc-d-d-mag-d-d-n-d.d8f37fe0bf",
       "kind": "format",
       "source": "ACC %+d>%+d MAG %d>%d N %d>%d // LOAD %d>%d/%d %s",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.accept-or-refuse-a-yes-no-offer.e8a53c8a6d",
+      "kind": "text",
+      "source": "Accept or refuse a yes/no offer",
       "context": "runtime-presentation"
     },
     {
@@ -7198,6 +7262,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.act-on-the-current-node-or-objective.7e36939ff8",
+      "kind": "text",
+      "source": "Act on the current node or objective",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.activation.b15526c9c0",
       "kind": "text",
       "source": "activation",
@@ -7372,6 +7442,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.aim-role-cover-swap-watch-target-item-reload.10c1bd4498",
+      "kind": "text",
+      "source": "Aim, role, cover, swap, watch, target, item, reload",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.aim.6d80381c5b",
       "kind": "text",
       "source": "AIM",
@@ -7456,6 +7532,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.ambience-volume.f561225090",
+      "kind": "text",
+      "source": "ambience-volume",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.ambience.3323c3d328",
+      "kind": "text",
+      "source": "AMBIENCE",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.ambiguous-legacy-mission-bit-invented-matrix-history.829bc29ba4",
       "kind": "text",
       "source": "ambiguous legacy mission bit invented Matrix history",
@@ -7495,6 +7583,12 @@
       "id": "source.an-ordinary-step-writes-routine-prose.991d83f657",
       "kind": "text",
       "source": "an ordinary step writes routine prose",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.an-original-crew-driven-cyberpunk-rpg-for.969bb7ae95",
+      "kind": "text",
+      "source": "An original crew-driven cyberpunk RPG for",
       "context": "runtime-presentation"
     },
     {
@@ -7567,6 +7661,12 @@
       "id": "source.applied.79dfd370bb",
       "kind": "text",
       "source": "APPLIED",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.applies-at-once-the-frame-is-re-created.fa4ce233c7",
+      "kind": "text",
+      "source": "Applies at once; the frame is re-created.",
       "context": "runtime-presentation"
     },
     {
@@ -7693,6 +7793,12 @@
       "id": "source.armor.db2dc1531c",
       "kind": "text",
       "source": "ARMOR",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.art-and-audio.5b2543c65a",
+      "kind": "text",
+      "source": "ART AND AUDIO",
       "context": "runtime-presentation"
     },
     {
@@ -7942,6 +8048,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.assets-graphics-title-ending-emblems-png.facfac9d74",
+      "kind": "text",
+      "source": "assets/graphics/title/ending-emblems.png",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.assets-graphics-title-title-keyart-png.b1ae4376ab",
+      "kind": "text",
+      "source": "assets/graphics/title/title-keyart.png",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.atlas-indexes-the-core-and-opens-architecture-shortcuts.3438396ec2",
       "kind": "text",
       "source": "Atlas indexes the core and opens architecture shortcuts.",
@@ -7963,6 +8081,12 @@
       "id": "source.attr.0ea132be64",
       "kind": "text",
       "source": "ATTR",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.attract.8bec0a29bc",
+      "kind": "text",
+      "source": "attract",
       "context": "runtime-presentation"
     },
     {
@@ -8146,6 +8270,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.auto.6ea56fae9e",
+      "kind": "text",
+      "source": "AUTO",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.automatic.7f15ac02a1",
       "kind": "text",
       "source": "AUTOMATIC",
@@ -8164,9 +8294,33 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.azure-transit-after-curfew-keep-moving.efdd7d822f",
+      "kind": "text",
+      "source": "Azure Transit after curfew. Keep moving.",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.azure-transit.b2db21b043",
       "kind": "text",
       "source": "azure-transit",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.b.df7e70e502",
+      "kind": "text",
+      "source": "B",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.back-cancel.a95efa71fa",
+      "kind": "text",
+      "source": "Back / cancel",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.back.639807a2e0",
+      "kind": "text",
+      "source": "BACK",
       "context": "runtime-presentation"
     },
     {
@@ -8194,6 +8348,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.battle-speed.3bf291e971",
+      "kind": "text",
+      "source": "BATTLE SPEED",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.battle-speed.f41d59d801",
       "kind": "text",
       "source": "battle-speed",
@@ -8209,6 +8369,12 @@
       "id": "source.battlefield-hazard-wipe.dda7a05707",
       "kind": "text",
       "source": "battlefield-hazard-wipe",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.best-contract-stage.ad1567d4b9",
+      "kind": "text",
+      "source": "best-contract-stage",
       "context": "runtime-presentation"
     },
     {
@@ -8410,6 +8576,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.c-lu.26b1b6453f",
+      "kind": "format",
+      "source": "C%lu",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.c-s.8bed2e30ef",
       "kind": "format",
       "source": "%c %s",
@@ -8548,15 +8720,51 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.campaigns-finished.6c5ee2bc5a",
+      "kind": "text",
+      "source": "campaigns-finished",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.campaigns-finished.f82b515f6c",
+      "kind": "text",
+      "source": "CAMPAIGNS FINISHED",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.campaigns-started.0835f9feff",
+      "kind": "text",
+      "source": "CAMPAIGNS STARTED",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.campaigns-started.b8e799362e",
+      "kind": "text",
+      "source": "campaigns-started",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.can-be-lost-permanently.2dad179e5f",
       "kind": "text",
       "source": "can be lost permanently",
       "context": "runtime-presentation"
     },
     {
+      "id": "source.cancel-aim-or-retreat-from-an-exit-cell.2860463a85",
+      "kind": "text",
+      "source": "Cancel aim, or retreat from an exit cell",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.cancel.2374d91794",
       "kind": "text",
       "source": "cancel",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.cancel.ad8d698573",
+      "kind": "text",
+      "source": "CANCEL",
       "context": "runtime-presentation"
     },
     {
@@ -8662,6 +8870,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.cast-cycle-or-release-a-spell.19030906b0",
+      "kind": "text",
+      "source": "Cast, cycle, or release a spell",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.cast-spell.3dd0e081f3",
       "kind": "text",
       "source": "CAST SPELL",
@@ -8674,6 +8888,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.change-posture-aggressive-careful-support.79efdd51cf",
+      "kind": "text",
+      "source": "Change posture (aggressive, careful, support)",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.change-section.087c7fd714",
       "kind": "text",
       "source": "CHANGE SECTION",
@@ -8683,6 +8903,12 @@
       "id": "source.change-type.4a848cf441",
       "kind": "text",
       "source": "CHANGE TYPE",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.changes-incoming-damage-your-damage-and-matrix-trace.254cdf7004",
+      "kind": "text",
+      "source": "Changes incoming damage, your damage, and Matrix trace gain.",
       "context": "runtime-presentation"
     },
     {
@@ -8824,6 +9050,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.choose-a-response.40850c327b",
+      "kind": "text",
+      "source": "Choose a response",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.choose-a-response.426cce1088",
       "kind": "text",
       "source": "CHOOSE A RESPONSE",
@@ -8845,6 +9077,12 @@
       "id": "source.choose-fire-with-1-before-confirming-the-shot.2391d9f2ff",
       "kind": "text",
       "source": "Choose Fire with 1 before confirming the shot.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.choose-in-play-confirm-the-current-action.bf7bb5df91",
+      "kind": "text",
+      "source": "Choose; in play, confirm the current action",
       "context": "runtime-presentation"
     },
     {
@@ -9304,6 +9542,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.confirm-back.afff56ed8c",
+      "kind": "text",
+      "source": "Confirm / back",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.confirm-the-aimed-shot-or-press-escape-to.c44864c52d",
       "kind": "text",
       "source": "Confirm the aimed shot or press Escape to cancel it.",
@@ -9313,6 +9557,12 @@
       "id": "source.confirm.3f267c2ab4",
       "kind": "text",
       "source": "confirm",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.confirm.8adb7edfc8",
+      "kind": "text",
+      "source": "CONFIRM",
       "context": "runtime-presentation"
     },
     {
@@ -9784,6 +10034,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.continue.628db0c759",
+      "kind": "text",
+      "source": "CONTINUE",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.continuous-position-did-not-round-trip-canonically.ff27cab519",
       "kind": "text",
       "source": "continuous position did not round-trip canonically",
@@ -9838,6 +10094,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.contracts-closed.b0e04360b6",
+      "kind": "text",
+      "source": "CONTRACTS CLOSED",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.contracts-settled.5bd102a9fc",
+      "kind": "text",
+      "source": "contracts-settled",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.control-node-did-not-open-access.eff341b07a",
       "kind": "text",
       "source": "control node did not open access",
@@ -9886,6 +10154,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.controls-cfg.f234835c45",
+      "kind": "text",
+      "source": "CONTROLS.CFG",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.controls-file-could-not-be-opened.30effa5e87",
       "kind": "text",
       "source": "controls file could not be opened",
@@ -9919,6 +10193,12 @@
       "id": "source.controls-version-is-required.dbdd5b27e5",
       "kind": "text",
       "source": "controls version is required",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.controls.e910f44e38",
+      "kind": "text",
+      "source": "CONTROLS",
       "context": "runtime-presentation"
     },
     {
@@ -10294,6 +10574,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.cycle-weapon-armor-on-the-active-runner.146c94abcf",
+      "kind": "text",
+      "source": "Cycle weapon / armor on the active runner",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.cycle-weapon.a293a2970a",
       "kind": "text",
       "source": "CYCLE WEAPON",
@@ -10354,6 +10640,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.d-pad-stick.000ad3af15",
+      "kind": "text",
+      "source": "D-PAD / STICK",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.d-record.17603f98e4",
       "kind": "format",
       "source": "%d RECORD",
@@ -10369,6 +10661,12 @@
       "id": "source.d.3f39d5c348",
       "kind": "text",
       "source": "D",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.d.71fafb7498",
+      "kind": "format",
+      "source": "%d%%",
       "context": "runtime-presentation"
     },
     {
@@ -10492,6 +10790,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.deepest-job.122621a67e",
+      "kind": "text",
+      "source": "DEEPEST JOB",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.def.967c5a5b7e",
       "kind": "text",
       "source": "DEF",
@@ -10522,6 +10826,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.defer-a-conversation-skip-a-cinematic.25722371db",
+      "kind": "text",
+      "source": "Defer a conversation; skip a cinematic",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.delete.65daeb378b",
       "kind": "text",
       "source": "DELETE",
@@ -10537,6 +10847,12 @@
       "id": "source.delivered-callbacks-were-not-one-shot-across-the.c585abe31b",
       "kind": "text",
       "source": "delivered callbacks were not one-shot across the full roster",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.demo.4ff006ca6b",
+      "kind": "text",
+      "source": "DEMO",
       "context": "runtime-presentation"
     },
     {
@@ -10561,6 +10877,12 @@
       "id": "source.derived.181361118a",
       "kind": "text",
       "source": "DERIVED",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.design-code-writing.2c2ebee2c6",
+      "kind": "text",
+      "source": "DESIGN, CODE, WRITING",
       "context": "runtime-presentation"
     },
     {
@@ -10666,6 +10988,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.difficulty.25df06def4",
+      "kind": "text",
+      "source": "DIFFICULTY",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.difficulty.b129ae4200",
+      "kind": "text",
+      "source": "difficulty",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.digit-0.51fa449c6b",
       "kind": "text",
       "source": "digit-0",
@@ -10738,6 +11072,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.disconnect-trace-stays-with-you.3ee422f702",
+      "kind": "text",
+      "source": "Disconnect (trace stays with you)",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.dismissal-and-paid-rehiring-transitions-failed.9c10158ff7",
       "kind": "text",
       "source": "dismissal and paid rehiring transitions failed",
@@ -10762,6 +11102,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.district-combat-matrix-and-story-themes.b882619015",
+      "kind": "text",
+      "source": "District, combat, Matrix, and story themes.",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.district-heists-consequences.0d553cb1ff",
       "kind": "text",
       "source": "DISTRICT HEISTS // CONSEQUENCES",
@@ -10771,6 +11117,12 @@
       "id": "source.district-native.587ad0903b",
       "kind": "text",
       "source": "district-native",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.district-rain-crowds-pumps-and-machinery.b374064e29",
+      "kind": "text",
+      "source": "District rain, crowds, pumps, and machinery.",
       "context": "runtime-presentation"
     },
     {
@@ -10789,6 +11141,24 @@
       "id": "source.door-sealed.a3c58960ef",
       "kind": "text",
       "source": "Door sealed.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.dossier-d-d-endings.fea7902ed2",
+      "kind": "format",
+      "source": "DOSSIER: %d/%d ENDINGS",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.dossier-state.145f8b5a01",
+      "kind": "text",
+      "source": "dossier.state",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.dossier.599550411d",
+      "kind": "text",
+      "source": "DOSSIER",
       "context": "runtime-presentation"
     },
     {
@@ -10918,6 +11288,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.e.a9f51566bd",
+      "kind": "text",
+      "source": "E",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.earned-advancement-did-not-consume-complete-xp-threshold.31a4c6fff2",
       "kind": "text",
       "source": "earned advancement did not consume complete XP thresholds",
@@ -10969,6 +11345,18 @@
       "id": "source.effect.f035fd1ad9",
       "kind": "text",
       "source": "EFFECT ",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.effects.cfe7e52822",
+      "kind": "text",
+      "source": "EFFECTS",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.eight-districts-one-crew-no-clean-jobs.48fbc14c5e",
+      "kind": "text",
+      "source": "EIGHT DISTRICTS. ONE CREW. NO CLEAN JOBS.",
       "context": "runtime-presentation"
     },
     {
@@ -11212,6 +11600,24 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.encounters-won.7e29754154",
+      "kind": "text",
+      "source": "encounters-won",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.endings-d-d.11c8b693d3",
+      "kind": "format",
+      "source": "ENDINGS  %d/%d",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.endings.16c08b7fe5",
+      "kind": "text",
+      "source": "endings",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.enemy-attack-presentation-is-invalid.1fc8cf2d3e",
       "kind": "text",
       "source": "enemy attack presentation is invalid",
@@ -11245,6 +11651,12 @@
       "id": "source.engaged.03489c8f50",
       "kind": "text",
       "source": "engaged",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.engine.8215b59ccb",
+      "kind": "text",
+      "source": "ENGINE",
       "context": "runtime-presentation"
     },
     {
@@ -11293,6 +11705,18 @@
       "id": "source.enter-s-esc-back-s-h-d-d.ba9b3fc6e3",
       "kind": "format",
       "source": "ENTER %s  ESC BACK  %s  H%d/%d",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.enter-select-esc-quit-f1-controls.6e0535a5c9",
+      "kind": "text",
+      "source": "ENTER SELECT   ESC QUIT   F1 CONTROLS",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.enter-space.d06697f801",
+      "kind": "text",
+      "source": "ENTER / SPACE",
       "context": "runtime-presentation"
     },
     {
@@ -11410,6 +11834,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.esc-resume-f1-controls.23631a2997",
+      "kind": "text",
+      "source": "ESC RESUME   F1 CONTROLS",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.esc.c5b7d0ec4f",
+      "kind": "text",
+      "source": "ESC",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.escalated.3d8e2a932b",
       "kind": "text",
       "source": "ESCALATED",
@@ -11482,6 +11918,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.every-choice-persists-loyalty-is-earned.6a34124bca",
+      "kind": "text",
+      "source": "EVERY CHOICE PERSISTS. LOYALTY IS EARNED.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.every-name-place-and-face-in-tidelock-is.a63de7f24a",
+      "kind": "text",
+      "source": "Every name, place, and face in Tidelock is",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.exact-personal-capacity-transfer-failed.998e8e570e",
       "kind": "text",
       "source": "exact personal capacity transfer failed",
@@ -11530,6 +11978,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.explore.c8fbce6674",
+      "kind": "text",
+      "source": "EXPLORE",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.extraction-clean-d-credits-remain-after-runner-shares.983e9f362f",
       "kind": "format",
       "source": "Extraction clean. %d credits remain after runner shares.",
@@ -11569,6 +12023,24 @@
       "id": "source.f-d-s-r-d-d-d-s.7d6d9d7df9",
       "kind": "format",
       "source": "* F%d %s R%d D%d %s",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.f.f67ab10ad4",
+      "kind": "text",
+      "source": "F",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.f1.64c8eab787",
+      "kind": "text",
+      "source": "F1  ?",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.f5-f9.ca41f83db5",
+      "kind": "text",
+      "source": "F5  F9",
       "context": "runtime-presentation"
     },
     {
@@ -11716,6 +12188,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.fastest-finale-hours.b0a15c61cd",
+      "kind": "text",
+      "source": "fastest-finale-hours",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.fastest-finale.c66d12b8c4",
+      "kind": "text",
+      "source": "FASTEST FINALE",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.feature-fixture-failed.bb96273d70",
       "kind": "text",
       "source": "feature fixture failed",
@@ -11758,6 +12242,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.fights-won.4b8a9b4fc4",
+      "kind": "text",
+      "source": "FIGHTS WON",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.files.faff10f777",
       "kind": "text",
       "source": "FILES",
@@ -11788,15 +12278,33 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.finish-the-line-then-confirm.d681b595aa",
+      "kind": "text",
+      "source": "Finish the line, then confirm",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.finite-medpatch-healing-did-not-consume-its-owned.cb0853203f",
       "kind": "text",
       "source": "finite medpatch healing did not consume its owned item",
       "context": "runtime-presentation"
     },
     {
+      "id": "source.fire-at-the-target-confirm-aimed-shots.a962db4349",
+      "kind": "text",
+      "source": "Fire at the target; confirm aimed shots",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.fire-d-close-d-matrix-d-social-d.69de940cf7",
       "kind": "format",
       "source": "FIRE %d CLOSE %d MATRIX %d SOCIAL %d",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.fire-if-aiming-otherwise-melee.fcdc039220",
+      "kind": "text",
+      "source": "Fire if aiming, otherwise melee",
       "context": "runtime-presentation"
     },
     {
@@ -11923,6 +12431,12 @@
       "id": "source.frag-charge-saturates-the-target-zone-blast-noise.8939c945ef",
       "kind": "text",
       "source": "Frag charge saturates the target zone; blast noise reaches security.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.frame-transport.72aa4d1473",
+      "kind": "text",
+      "source": "FRAME TRANSPORT",
       "context": "runtime-presentation"
     },
     {
@@ -12076,6 +12590,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.h-g-l.ecf233450c",
+      "kind": "text",
+      "source": "H  G  L",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.h.44bd7ae60f",
       "kind": "text",
       "source": "H",
@@ -12085,6 +12605,24 @@
       "id": "source.hard-bid.571f460079",
       "kind": "text",
       "source": "HARD BID",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.hardboiled-clears.2c4c74a7a3",
+      "kind": "text",
+      "source": "HARDBOILED CLEARS",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.hardboiled-finishes.9c73fca164",
+      "kind": "text",
+      "source": "hardboiled-finishes",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.hardboiled.c336ebbdb0",
+      "kind": "text",
+      "source": "HARDBOILED",
       "context": "runtime-presentation"
     },
     {
@@ -12142,6 +12680,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.heavier-hits-and-a-hungrier-trace-plan-every.f6aabe74cf",
+      "kind": "text",
+      "source": "Heavier hits and a hungrier trace. Plan every move.",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.held-cardinal-movement-did-not-cross-one-cell.1d187ed9cb",
       "kind": "text",
       "source": "held cardinal movement did not cross one cell continuously",
@@ -12184,6 +12728,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.highlight-menu-rows-and-settings.470217005e",
+      "kind": "text",
+      "source": "Highlight menu rows and settings",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.hit-d-d-d-d-ap-d.eac63d92ea",
       "kind": "format",
       "source": "HIT %d%% D%d-%d AP%d",
@@ -12196,15 +12746,39 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.hold-actions.e882462bf7",
+      "kind": "text",
+      "source": "HOLD ACTIONS",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.hold-follow-and-aggressive-postures-did-not-diverge.d50e3c2a35",
       "kind": "text",
       "source": "hold, follow, and aggressive postures did not diverge",
       "context": "runtime-presentation"
     },
     {
+      "id": "source.hold-or-tap-to-toggle-held-actions.49cbbaf26b",
+      "kind": "text",
+      "source": "Hold or tap to toggle held actions.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.hold-s.7f1788672d",
+      "kind": "text",
+      "source": "HOLD S",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.hold-skip.a9ee719e46",
       "kind": "text",
       "source": "HOLD SKIP",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.hold-to-skip-a-cinematic.dc408855e3",
+      "kind": "text",
+      "source": "Hold to skip a cinematic",
       "context": "runtime-presentation"
     },
     {
@@ -12352,6 +12926,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.hour-d-c-d-s.f7907eeec4",
+      "kind": "format",
+      "source": "HOUR %d  //  C%d  //  %s",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.how-fast-dialogue-and-captions-reveal.550f40160a",
+      "kind": "text",
+      "source": "How fast dialogue and captions reveal.",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.hp-d-d-stun-d-d-cyber-d.89f4772da1",
       "kind": "format",
       "source": "HP %d/%d STUN %d/%d CYBER %d/%d MAGIC %d // %s // L%d %s",
@@ -12496,6 +13082,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.inline.b3d48d5c8c",
+      "kind": "text",
+      "source": "INLINE",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.inspect-fixture-action-is-missing.b3be5eaf69",
       "kind": "text",
       "source": "inspect fixture action is missing",
@@ -12544,9 +13136,21 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.interact-doors-terminals-objectives.8ebb4fad91",
+      "kind": "text",
+      "source": "Interact: doors, terminals, objectives",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.interact.a34dbea910",
       "kind": "text",
       "source": "INTERACT",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.interface.9c457e1e77",
+      "kind": "text",
+      "source": "INTERFACE",
       "context": "runtime-presentation"
     },
     {
@@ -12577,6 +13181,12 @@
       "id": "source.invalid.f1234d7517",
       "kind": "text",
       "source": "invalid",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.invented-any-resemblance-is-coincidence.c49e483aa4",
+      "kind": "text",
+      "source": "invented. Any resemblance is coincidence.",
       "context": "runtime-presentation"
     },
     {
@@ -12658,6 +13268,24 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.j-k-i.cf0941c5d7",
+      "kind": "text",
+      "source": "J  K  I",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.jack-in-outrun-the-trace-break-the-ice.b771ac14e5",
+      "kind": "text",
+      "source": "JACK IN: OUTRUN THE TRACE, BREAK THE ICE",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.jack-into-the-local-matrix-host.525a6cd7b1",
+      "kind": "text",
+      "source": "Jack into the local Matrix host",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.jackal-burst-has-no-line-of-sight-or.ce2b1e3720",
       "kind": "text",
       "source": "Jackal Burst has no line of sight or range.",
@@ -12691,6 +13319,12 @@
       "id": "source.job.c7b2783655",
       "kind": "text",
       "source": "JOB",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.journal-character-sheet-inventory.df3e173f71",
+      "kind": "text",
+      "source": "Journal, character sheet, inventory",
       "context": "runtime-presentation"
     },
     {
@@ -12922,6 +13556,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.keys-are-rebindable.3761ddb054",
+      "kind": "text",
+      "source": "KEYS ARE REBINDABLE",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.kilix-game-sdk-top-down-engine-world.f8c689acc5",
+      "kind": "text",
+      "source": "Kilix game SDK: top-down engine, world,",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.killzone-alternate-route-fixture-was-malformed.568c6aecda",
       "kind": "text",
       "source": "killzone alternate route fixture was malformed",
@@ -12931,6 +13577,12 @@
       "id": "source.kilo-recruit.710fc308a9",
       "kind": "text",
       "source": "kilo-recruit",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.kitty-graphics-terminals.b5e0c97107",
+      "kind": "text",
+      "source": "Kitty-graphics terminals.",
       "context": "runtime-presentation"
     },
     {
@@ -12946,15 +13598,45 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.l-c-u.de31eeb03d",
+      "kind": "text",
+      "source": "L  C  U",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.l.4d78f38e39",
       "kind": "text",
       "source": "< L",
       "context": "runtime-presentation"
     },
     {
+      "id": "source.l.72dfcfb0c4",
+      "kind": "text",
+      "source": "L",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.landmarks-native.d8b6fa12f7",
       "kind": "text",
       "source": "landmarks-native",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.largest-integer-zoom-of-the-320x240-frame.4b9617e2f4",
+      "kind": "text",
+      "source": "Largest integer zoom of the 320x240 frame.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.last-ending.76d54aff4f",
+      "kind": "text",
+      "source": "last-ending",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.last-run-s-job-d-d.d2141dc1be",
+      "kind": "format",
+      "source": "LAST RUN: %s  //  JOB %d/%d",
       "context": "runtime-presentation"
     },
     {
@@ -13024,6 +13706,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.left-click.30c1b4b911",
+      "kind": "text",
+      "source": "LEFT CLICK",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.left-right-choose-l-loss-mode-enter-explain.d912457003",
       "kind": "text",
       "source": "LEFT/RIGHT CHOOSE  L LOSS MODE  ENTER EXPLAIN",
@@ -13081,6 +13769,12 @@
       "id": "source.licensed-program-could-not-join-the-active-deck.14ba693dc6",
       "kind": "text",
       "source": "licensed program could not join the active deck loadout",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.lifetime-records.df753d8302",
+      "kind": "text",
+      "source": "LIFETIME RECORDS",
       "context": "runtime-presentation"
     },
     {
@@ -13150,9 +13844,27 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.load-last-save.4028374b12",
+      "kind": "text",
+      "source": "LOAD LAST SAVE",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.load-program.e5dbfc5309",
       "kind": "text",
       "source": "LOAD PROGRAM",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.load-the-last-save-unsaved-progress-is-lost.fc0dcb8433",
+      "kind": "text",
+      "source": "Load the last save? Unsaved progress is lost.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.load-the-selected-program-into-memory.d3d0faf11a",
+      "kind": "text",
+      "source": "Load the selected program into memory",
       "context": "runtime-presentation"
     },
     {
@@ -13372,6 +14084,36 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.lu-d.edc13146f9",
+      "kind": "format",
+      "source": "%lu/%d",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.lu-hours.1018940114",
+      "kind": "format",
+      "source": "%lu HOURS",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.lu.15c9555798",
+      "kind": "format",
+      "source": "%lu",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.luh-02lum.2157d8d495",
+      "kind": "format",
+      "source": "%luh %02lum",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.m.08f271887c",
+      "kind": "text",
+      "source": "M",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.mag-d-l-d.0507dd72e4",
       "kind": "format",
       "source": "MAG %d  L%+d",
@@ -13555,6 +14297,18 @@
       "id": "source.masking.521efb59f2",
       "kind": "text",
       "source": "MASKING",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.master-volume.643b734951",
+      "kind": "text",
+      "source": "MASTER VOLUME",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.master-volume.89bb2f1572",
+      "kind": "text",
+      "source": "master-volume",
       "context": "runtime-presentation"
     },
     {
@@ -13774,6 +14528,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.matrix-runs.11cd9194b0",
+      "kind": "text",
+      "source": "matrix-runs",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.matrix-runs.8369b9d41e",
+      "kind": "text",
+      "source": "MATRIX RUNS",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.matrix-security-action-did-not-alter-the-physical.7ca655f5b4",
       "kind": "text",
       "source": "Matrix security action did not alter the physical facility",
@@ -13858,6 +14624,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.max-frame-scale.889d1f47f6",
+      "kind": "text",
+      "source": "MAX FRAME SCALE",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.median.7896a617a7",
       "kind": "text",
       "source": "median",
@@ -13882,6 +14654,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.melee-strike-non-lethal-takedown.a4cd3d998e",
+      "kind": "text",
+      "source": "Melee strike / non-lethal takedown",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.melee.c7ac3e39a1",
       "kind": "text",
       "source": "MELEE",
@@ -13891,6 +14669,12 @@
       "id": "source.mem-02d-02d.e325638a7e",
       "kind": "format",
       "source": "MEM %02d/%02d",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.menu-dialogue-save-and-reward-cues.e224806acd",
+      "kind": "text",
+      "source": "Menu, dialogue, save, and reward cues.",
       "context": "runtime-presentation"
     },
     {
@@ -14098,6 +14882,42 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.mouse-move.c444bc7894",
+      "kind": "text",
+      "source": "MOUSE MOVE",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.mouse-pad.3826ca9801",
+      "kind": "text",
+      "source": "MOUSE+PAD",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.mouse.47c5c28cae",
+      "kind": "text",
+      "source": "mouse",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.mouse.92297327e6",
+      "kind": "text",
+      "source": "MOUSE",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.move-and-select-linux-joystick.ad0fb320ae",
+      "kind": "text",
+      "source": "Move and select (Linux joystick)",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.move-between-host-nodes.62c25201a7",
+      "kind": "text",
+      "source": "Move between host nodes",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.move-bundle.10b50fe2db",
       "kind": "text",
       "source": "MOVE BUNDLE",
@@ -14110,9 +14930,39 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.move-the-active-runner-costs-ap.c74ec96599",
+      "kind": "text",
+      "source": "Move the active runner (costs AP)",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.multiple-pending-safehouse-callbacks-validated.2430574ede",
       "kind": "text",
       "source": "multiple pending safehouse callbacks validated",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.music-volume.aec2bbbea7",
+      "kind": "text",
+      "source": "music-volume",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.music.08d5f92ca9",
+      "kind": "text",
+      "source": "MUSIC",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.mute-all.7095040472",
+      "kind": "text",
+      "source": "MUTE ALL",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.mute.a7aa1b9790",
+      "kind": "text",
+      "source": "mute",
       "context": "runtime-presentation"
     },
     {
@@ -14158,6 +15008,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.negotiate-bypass-or-charm-a-checkpoint.cd39dbeea8",
+      "kind": "text",
+      "source": "Negotiate, bypass, or charm a checkpoint",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.negotiate.07663e8a89",
       "kind": "text",
       "source": "NEGOTIATE",
@@ -14191,6 +15047,12 @@
       "id": "source.new-campaign-cinematic-did-not-start.9a595c5916",
       "kind": "text",
       "source": "new-campaign cinematic did not start",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.new-campaign.8e2a658e3d",
+      "kind": "text",
+      "source": "NEW CAMPAIGN",
       "context": "runtime-presentation"
     },
     {
@@ -14323,6 +15185,12 @@
       "id": "source.no-runner.f187f65682",
       "kind": "text",
       "source": "NO RUNNER",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.no-saved-run-start-fresh.4300e573f5",
+      "kind": "text",
+      "source": "NO SAVED RUN  //  START FRESH",
       "context": "runtime-presentation"
     },
     {
@@ -14512,6 +15380,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.off.38cca6bea0",
+      "kind": "text",
+      "source": "OFF",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.offensive-spell-did-not-beat-resistance-and-ignore.33f1a9d5b5",
       "kind": "text",
       "source": "offensive spell did not beat resistance and ignore armor",
@@ -14533,6 +15407,12 @@
       "id": "source.old-v17-services-state-did-not-defer-callbacks.b355f4e6b9",
       "kind": "text",
       "source": "old v17 services state did not defer callbacks until reopen",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.on.e8a01133b1",
+      "kind": "text",
+      "source": "ON",
       "context": "runtime-presentation"
     },
     {
@@ -14704,6 +15584,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.original-generated-and-project-drawn-assets.110c6b8147",
+      "kind": "text",
+      "source": "Original generated and project-drawn assets;",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.out-of-range-pistol-butt-input-did-not.a309fe3312",
       "kind": "text",
       "source": "out-of-range pistol-butt input did not animate harmlessly",
@@ -14842,6 +15728,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.pace-of-hostile-turns-and-effects.be02cfe420",
+      "kind": "text",
+      "source": "Pace of hostile turns and effects.",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.pad-a-act.70085f3fa3",
       "kind": "text",
       "source": "PAD A ACT",
@@ -14908,6 +15800,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.pause-menu.c97090f9e1",
+      "kind": "text",
+      "source": "Pause menu",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.pause.ca6456daec",
       "kind": "text",
       "source": "PAUSE",
@@ -14938,6 +15836,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.paused.5b5f8d4f67",
+      "kind": "text",
+      "source": "PAUSED",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.payment-affordability-condition-did-not-gate.01e4ead0fb",
       "kind": "text",
       "source": "payment affordability condition did not gate",
@@ -14953,6 +15857,18 @@
       "id": "source.payroll-charged-an-unsigned-runner.42762dd6c0",
       "kind": "text",
       "source": "payroll charged an unsigned runner",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.peak-credits.4474f67f9f",
+      "kind": "text",
+      "source": "PEAK CREDITS",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.peak-credits.8f0453a472",
+      "kind": "text",
+      "source": "peak-credits",
       "context": "runtime-presentation"
     },
     {
@@ -15130,6 +16046,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.pick-a-visible-response-directly.6c9984826c",
+      "kind": "text",
+      "source": "Pick a visible response directly",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.pick.5d50a12fc6",
       "kind": "text",
       "source": "PICK",
@@ -15154,6 +16076,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.play-seconds.a9c6fc963a",
+      "kind": "text",
+      "source": "play-seconds",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.play-the-demo-reel-when-the-title-is.46fb2de630",
+      "kind": "text",
+      "source": "Play the demo reel when the title is idle.",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.player-fixed-step-movement-state-is-invalid.e4bfc4d704",
       "kind": "text",
       "source": "player fixed-step movement state is invalid",
@@ -15166,6 +16100,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.point-and-click-menus-wheel-scrolls-lists.2d1ae02478",
+      "kind": "text",
+      "source": "Point and click menus, wheel scrolls lists.",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.portrait-verified.3b23a73bc7",
       "kind": "text",
       "source": "PORTRAIT VERIFIED",
@@ -15175,6 +16115,12 @@
       "id": "source.portraits-native.b01c2d33b5",
       "kind": "text",
       "source": "portraits-native",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.positional-firefights-with-cover-ammo-and-magic.17e258f4de",
+      "kind": "text",
+      "source": "POSITIONAL FIREFIGHTS WITH COVER, AMMO, AND MAGIC",
       "context": "runtime-presentation"
     },
     {
@@ -15274,15 +16220,21 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.press-1-2-3-to-run-route-esc.da0c087558",
+      "id": "source.press-any-key.fe7b844655",
       "kind": "text",
-      "source": "PRESS 1/2/3 TO RUN ROUTE   ESC BACK",
+      "source": "PRESS ANY KEY",
       "context": "runtime-presentation"
     },
     {
       "id": "source.pressure.f42a1fbf89",
       "kind": "text",
       "source": "PRESSURE",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.preview-confirms-each-shot-quick-fires-at-once.152be390df",
+      "kind": "text",
+      "source": "PREVIEW confirms each shot; QUICK fires at once.",
       "context": "runtime-presentation"
     },
     {
@@ -15544,6 +16496,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.q-e.5fef010600",
+      "kind": "text",
+      "source": "Q  E",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.qualification-acquisition-rejection-setup-failed.60b93bf91b",
       "kind": "text",
       "source": "qualification acquisition rejection setup failed",
@@ -15565,6 +16523,12 @@
       "id": "source.quarter-recovery-validation.53458abd09",
       "kind": "text",
       "source": "quarter recovery validation",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.quick-save-quick-load.07120b6653",
+      "kind": "text",
+      "source": "Quick save / quick load",
       "context": "runtime-presentation"
     },
     {
@@ -15595,6 +16559,24 @@
       "id": "source.quiet-route.ff3d2505a1",
       "kind": "text",
       "source": "QUIET ROUTE",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.quit-chumrunner-the-campaign-is-saved-first.9c1fe69f81",
+      "kind": "text",
+      "source": "Quit Chumrunner? The campaign is saved first.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.quit-game.3fd8ea07e9",
+      "kind": "text",
+      "source": "QUIT GAME",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.quit-to-title.ece4ce5166",
+      "kind": "text",
+      "source": "QUIT TO TITLE",
       "context": "runtime-presentation"
     },
     {
@@ -15661,6 +16643,12 @@
       "id": "source.ready.c2e3ac47f4",
       "kind": "text",
       "source": "READY",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.rebind-keys-and-buttons-see-readme.d3d53312bc",
+      "kind": "text",
+      "source": "Rebind keys and buttons; see README",
       "context": "runtime-presentation"
     },
     {
@@ -15745,6 +16733,12 @@
       "id": "source.reduced-flash.1c8f707a8a",
       "kind": "text",
       "source": "reduced-flash",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.reduced-flash.4266238ed4",
+      "kind": "text",
+      "source": "REDUCED FLASH",
       "context": "runtime-presentation"
     },
     {
@@ -15883,6 +16877,12 @@
       "id": "source.removed-keyboard-binding-remained-active.61a6134ead",
       "kind": "text",
       "source": "removed keyboard binding remained active",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.removes-full-frame-damage-flashes.43280be0a3",
+      "kind": "text",
+      "source": "Removes full-frame damage flashes.",
       "context": "runtime-presentation"
     },
     {
@@ -16078,6 +17078,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.resume.0747c96a23",
+      "kind": "text",
+      "source": "RESUME",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.resumed-cadence-did-not-preserve-its-partial-window.535c4d0e36",
       "kind": "text",
       "source": "resumed cadence did not preserve its partial window",
@@ -16099,6 +17105,12 @@
       "id": "source.return-to-the-terminal-for-settlement.f49eff4ea5",
       "kind": "text",
       "source": "Return to the terminal for settlement.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.return-to-the-title-the-campaign-is-saved.664da86a75",
+      "kind": "text",
+      "source": "Return to the title? The campaign is saved first.",
       "context": "runtime-presentation"
     },
     {
@@ -16147,6 +17159,12 @@
       "id": "source.rigger.5ad4820820",
       "kind": "text",
       "source": "RIGGER",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.right-click.f3b0e4d8f4",
+      "kind": "text",
+      "source": "RIGHT CLICK",
       "context": "runtime-presentation"
     },
     {
@@ -16309,6 +17327,12 @@
       "id": "source.run-resolution-settlements-are-not-distinct.b4ad3c59f3",
       "kind": "text",
       "source": "run-resolution settlements are not distinct",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.run-spoof-sleaze-or-spike.eb8898d819",
+      "kind": "text",
+      "source": "Run SPOOF, SLEAZE, or SPIKE",
       "context": "runtime-presentation"
     },
     {
@@ -16483,6 +17507,12 @@
       "id": "source.runner-record.d6ba73bde2",
       "kind": "text",
       "source": "RUNNER RECORD",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.runner-row-and-page-on-preparation-screens.90dbc0d20b",
+      "kind": "text",
+      "source": "Runner, row, and page on preparation screens",
       "context": "runtime-presentation"
     },
     {
@@ -17188,6 +18218,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.s.f94b01dd20",
+      "kind": "format",
+      "source": "< %s >",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.safe-acquisition-route-closed-unexpectedly.be1bc78be8",
       "kind": "text",
       "source": "safe acquisition route closed unexpectedly",
@@ -17326,6 +18362,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.save-campaign.0949a217bc",
+      "kind": "text",
+      "source": "SAVE CAMPAIGN",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.save-reassigned-a-runner-owned-loadout.e78d59066b",
       "kind": "text",
       "source": "save reassigned a runner-owned loadout",
@@ -17344,9 +18386,21 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.saved-automatically.af4a886642",
+      "kind": "text",
+      "source": "SAVED AUTOMATICALLY",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.saved-matrix-host-phase-diverged-from-uninterrupted-play.96c79f8f61",
       "kind": "text",
       "source": "saved Matrix host phase diverged from uninterrupted play",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.scale.f469802a31",
+      "kind": "text",
+      "source": "scale",
       "context": "runtime-presentation"
     },
     {
@@ -17356,9 +18410,21 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.scales-every-sound-bus.9bda528294",
+      "kind": "text",
+      "source": "Scales every sound bus.",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.scdgxueoi.eec52e8482",
       "kind": "text",
       "source": "SCDGXUEOI",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.scroll-lists-and-choices.29d9e92d81",
+      "kind": "text",
+      "source": "Scroll lists and choices",
       "context": "runtime-presentation"
     },
     {
@@ -17413,6 +18479,12 @@
       "id": "source.security.c3a409ae6f",
       "kind": "text",
       "source": "SECURITY",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.see-assets-provenance-md-for-every-source.4b5c60ae87",
+      "kind": "text",
+      "source": "see assets/PROVENANCE.md for every source.",
       "context": "runtime-presentation"
     },
     {
@@ -17479,6 +18551,12 @@
       "id": "source.select-owned-cyberware.24f208f365",
       "kind": "text",
       "source": "SELECT OWNED CYBERWARE",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.select-previous-next-program.f2f425fc94",
+      "kind": "text",
+      "source": "Select previous / next program",
       "context": "runtime-presentation"
     },
     {
@@ -17554,6 +18632,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.settings-state.e08f6a41fe",
+      "kind": "text",
+      "source": "settings.state",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.settings.02f6ea1281",
+      "kind": "text",
+      "source": "SETTINGS",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.settle.1a070fdcde",
       "kind": "text",
       "source": "SETTLE",
@@ -17569,6 +18659,24 @@
       "id": "source.settlement-s-employer-s-optional-s-code-d.0baac90224",
       "kind": "format",
       "source": "SETTLEMENT %s // EMPLOYER %s // OPTIONAL %s // CODE %d",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.sfx-volume.4e14f8fc8a",
+      "kind": "text",
+      "source": "sfx-volume",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.shared-is-fastest-locally-inline-works-over-ssh.2d0ab1258e",
+      "kind": "text",
+      "source": "SHARED is fastest locally; INLINE works over SSH.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.shared-memory.b334f92a59",
+      "kind": "text",
+      "source": "SHARED MEMORY",
       "context": "runtime-presentation"
     },
     {
@@ -17641,6 +18749,12 @@
       "id": "source.sidearm.827941996e",
       "kind": "text",
       "source": "SIDEARM",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.silences-every-bus-without-losing-levels.0e3895d2fd",
+      "kind": "text",
+      "source": "Silences every bus without losing levels.",
       "context": "runtime-presentation"
     },
     {
@@ -17815,6 +18929,12 @@
       "id": "source.social.9978a4cfcd",
       "kind": "text",
       "source": "SOCIAL",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.softer-hits-harder-shots-slower-trace-for-the.556891f526",
+      "kind": "text",
+      "source": "Softer hits, harder shots, slower trace. For the plot.",
       "context": "runtime-presentation"
     },
     {
@@ -18070,6 +19190,30 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.standard.335fd665f2",
+      "kind": "text",
+      "source": "STANDARD",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.start-a-fight-with-the-facility-s-guards.c56175fa82",
+      "kind": "text",
+      "source": "Start a fight with the facility's guards",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.start-a-new-campaign-your-saved-run-is.e9c12ccc30",
+      "kind": "text",
+      "source": "Start a new campaign? Your saved run is replaced at the next save.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.start.39f17ec6eb",
+      "kind": "text",
+      "source": "START",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.starter-archetype-did-not-pass-its-tutorial-route.9dfac6f54b",
       "kind": "text",
       "source": "starter archetype did not pass its tutorial route",
@@ -18184,6 +19328,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.stops-camera-pans-wipes-shake-and-drifting-effects.d8de4bbd5a",
+      "kind": "text",
+      "source": "Stops camera pans, wipes, shake, and drifting effects.",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.store-02d-02d.f2bc927d15",
       "kind": "format",
       "source": "STORE%02d/%02d",
@@ -18271,6 +19421,12 @@
       "id": "source.story-recovery.0c35412374",
       "kind": "text",
       "source": "story recovery",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.story-ui-assets-state-and-audio-kits.f427e9ca0f",
+      "kind": "text",
+      "source": "story, UI, assets, state, and audio kits",
       "context": "runtime-presentation"
     },
     {
@@ -18364,6 +19520,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.t.e632b7095b",
+      "kind": "text",
+      "source": "T",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.tab.125fd55e6b",
       "kind": "text",
       "source": "TAB",
@@ -18373,6 +19535,12 @@
       "id": "source.table-driven-loyalty-delta-or-clamp-failed.37680b8f10",
       "kind": "text",
       "source": "table-driven loyalty delta or clamp failed",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.tactical-assist.59888757a7",
+      "kind": "text",
+      "source": "TACTICAL ASSIST",
       "context": "runtime-presentation"
     },
     {
@@ -18430,6 +19598,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.tactical-pause-plan-without-the-clock.1de245e6d7",
+      "kind": "text",
+      "source": "Tactical pause: plan without the clock",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.tactical-pause.961fa8b8d3",
       "kind": "text",
       "source": "TACTICAL PAUSE",
@@ -18457,6 +19631,12 @@
       "id": "source.tactical.948dac674d",
       "kind": "text",
       "source": "TACTICAL",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.talk-use-enter-or-act-on-what-you.e3de59a904",
+      "kind": "text",
+      "source": "Talk, use, enter, or act on what you face",
       "context": "runtime-presentation"
     },
     {
@@ -18586,6 +19766,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.text-speed.88ff314423",
+      "kind": "text",
+      "source": "TEXT SPEED",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.text.e4ba216b53",
       "kind": "text",
       "source": "TEXT",
@@ -18697,6 +19883,18 @@
       "id": "source.the-alarm-already-has-the-crew-concealment-cannot.e6f769e38b",
       "kind": "text",
       "source": "The alarm already has the crew; concealment cannot reset it.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.the-authored-balance-mistakes-hurt-recovery-is-fair.b524efa2cb",
+      "kind": "text",
+      "source": "The authored balance. Mistakes hurt; recovery is fair.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.the-chumrunner-project.1c6a4c79e8",
+      "kind": "text",
+      "source": "The Chumrunner project",
       "context": "runtime-presentation"
     },
     {
@@ -18898,9 +20096,21 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.this-ending-is-still-on-screen.6ba6437cae",
+      "kind": "text",
+      "source": "this ending is still on screen",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.this-fixer-stays-dark-until-the-current-contract.cd13e1ff1f",
       "kind": "text",
       "source": "This fixer stays dark until the current contract chain advances.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.this-reference-for-the-current-screen.ba13d0ff6f",
+      "kind": "text",
+      "source": "This reference, for the current screen",
       "context": "runtime-presentation"
     },
     {
@@ -18982,9 +20192,39 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.time-on-the-streets.4e56b2bd7d",
+      "kind": "text",
+      "source": "TIME ON THE STREETS",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.title-demo.195bf94509",
+      "kind": "text",
+      "source": "TITLE DEMO",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.toggle-reduced-motion-in-cinematics.662b25c213",
+      "kind": "text",
+      "source": "Toggle reduced motion in cinematics",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.toggle-skip.b4971b3d4e",
       "kind": "text",
       "source": "TOGGLE SKIP",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.toggle-stealth-movement-near-security.8e186bf0c6",
+      "kind": "text",
+      "source": "Toggle stealth movement near security",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.toggle-the-host-map.e2ef4b01b2",
+      "kind": "text",
+      "source": "Toggle the host map",
       "context": "runtime-presentation"
     },
     {
@@ -19132,6 +20372,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.transport.6694ea8075",
+      "kind": "text",
+      "source": "transport",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.trauma-clinic-did-not-charge-for-full-single.b85ff6f2c0",
       "kind": "text",
       "source": "trauma clinic did not charge for full single-runner recovery",
@@ -19174,6 +20420,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.twelve-contracts-four-endings-no-resets.cbb3e57ea5",
+      "kind": "text",
+      "source": "TWELVE CONTRACTS. FOUR ENDINGS. NO RESETS.",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.two-defeats-did-not-define-the-choke-killzone.5abb5fdeb5",
       "kind": "text",
       "source": "two defeats did not define the choke killzone",
@@ -19201,6 +20453,12 @@
       "id": "source.ui-terminal-record-count.98e15ba0a1",
       "kind": "text",
       "source": "ui.terminal.record-count",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.ui-volume.fa8f238076",
+      "kind": "text",
+      "source": "ui-volume",
       "context": "runtime-presentation"
     },
     {
@@ -19360,6 +20618,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.unwritten.f144af406b",
+      "kind": "text",
+      "source": "UNWRITTEN",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.up.42cb4e6f84",
       "kind": "text",
       "source": "UP",
@@ -19429,6 +20693,24 @@
       "id": "source.v-d.41fbbc01b2",
       "kind": "text",
       "source": "v D",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.v-p-t.81785cf2db",
+      "kind": "text",
+      "source": "V  P  T",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.v.4c94485e0c",
+      "kind": "text",
+      "source": "v",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.v.de5a6f7811",
+      "kind": "text",
+      "source": "V",
       "context": "runtime-presentation"
     },
     {
@@ -19603,6 +20885,12 @@
       "id": "source.value-c-d-storage-d-d-t-transfer.af1e8f7912",
       "kind": "format",
       "source": "VALUE C%d // STORAGE %d/%d // T TRANSFER G DELETE Z SELL",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.vendor-counter-services-pocket-terminal.2792ac0f88",
+      "kind": "text",
+      "source": "Vendor counter, services, pocket terminal",
       "context": "runtime-presentation"
     },
     {
@@ -19804,6 +21092,18 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.w-s-row-a-d-change-enter-cycle.32d125200d",
+      "kind": "text",
+      "source": "W/S ROW  A/D CHANGE  ENTER CYCLE  ESC BACK",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.w-s-up-down.1b39305e5e",
+      "kind": "text",
+      "source": "W/S  UP/DOWN",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.wait-for-prompt.2fabc48b45",
       "kind": "text",
       "source": "WAIT FOR PROMPT",
@@ -19813,6 +21113,18 @@
       "id": "source.wait.4f618185f2",
       "kind": "text",
       "source": "WAIT",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.walk-the-district-walk-into-exits-to-travel.66de180403",
+      "kind": "text",
+      "source": "Walk the district; walk into exits to travel",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.wasd-arrows.7eecdbc438",
+      "kind": "text",
+      "source": "WASD / ARROWS",
       "context": "runtime-presentation"
     },
     {
@@ -19867,6 +21179,18 @@
       "id": "source.weapons-armor.8ac8868eb2",
       "kind": "text",
       "source": "WEAPONS/ARMOR",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.weapons-spells-hits-alarms-and-matrix-cues.48c7e1bcdf",
+      "kind": "text",
+      "source": "Weapons, spells, hits, alarms, and Matrix cues.",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.wheel.64e1477f76",
+      "kind": "text",
+      "source": "WHEEL",
       "context": "runtime-presentation"
     },
     {
@@ -19966,9 +21290,27 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.y-n.dacf21b777",
+      "kind": "text",
+      "source": "Y  N",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.z-9-butt-1aim-2role-3cvr-4sw-5ow.3c611daf99",
       "kind": "text",
       "source": "Z/9 BUTT 1AIM 2ROLE 3CVR 4SW 5OW 6TGT 7ITEM 8RLD 0TAKE EINT CSEL LCAST UREL",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.z-x.895c0fce77",
+      "kind": "text",
+      "source": "Z  X",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.z.bbeebd879e",
+      "kind": "text",
+      "source": "Z",
       "context": "runtime-presentation"
     },
     {

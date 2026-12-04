@@ -52,6 +52,10 @@ SOURCE_FILES = tuple(
         "src/input.c",
         "src/profile.c",
         "src/accessibility.c",
+        "src/shell.c",
+        "src/render_shell.c",
+        "src/settings.c",
+        "src/records.c",
     )
     for path in unit_files(unit)
 )

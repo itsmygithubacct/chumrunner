@@ -971,7 +971,7 @@ void draw_new_game(ki_td_soft_renderer *renderer,
                     GAME_PROFILE.accent, 1);
         } else {
             text_at(canvas, view, 22.0f, 205.0f,
-                    "PRESS 1/2/3 TO RUN ROUTE   ESC BACK",
+                    "1/2/3 RUN ROUTE  ENTER BEST  ESC BACK",
                     GAME_PROFILE.accent, 1);
         }
     }

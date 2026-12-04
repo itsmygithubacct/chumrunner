@@ -531,7 +531,8 @@ the ledger and open-row report; `make presentation-parity-complete` is
 expected to exit non-zero until every row is `DONE`. The ledger and what
 remains outside automation are explained in `docs/presentation-parity.md`.
 
-All authored story text and presentation strings are indexed in the committed
+All authored story text and presentation strings, including the title,
+pause, and settings screens, are indexed in the committed
 `locales/en-US.json` catalog. Variable-bearing labels and one/other record
 counts use locale-aware formatting, while the embedded font contract covers
 all 95 printable ASCII glyphs. `make test-localization` compiles the

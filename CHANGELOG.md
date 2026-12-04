@@ -42,9 +42,11 @@ release archives built by `make dist`.
   and a right click backs out.
 - Short wipes between game modes (disabled by reduced motion) and toasts
   for saves, loads, and settings.
-- `make test-shell`: 598 headless checks of settings, records, difficulty,
-  menus, pointer input, the attract reel, and wall collision, plus renders of
-  every shell screen at three window sizes. `make test` runs it first.
+- `make test-shell`: 857 headless checks of settings, records, difficulty,
+  menus, pointer input, the attract reel, wall collision, shell string
+  localization, and conversation-row clicks, plus renders of every shell
+  screen at three window sizes and of the title, pause, settings, and
+  confirmation screens in `qps-ploc`. `make test` runs it first.
 - README screenshots, quick start, and front-end documentation;
   `assets/PROVENANCE.md`; a CI job that builds with `-Werror` and runs
   `make test` on a recursive checkout.
@@ -55,7 +57,13 @@ release archives built by `make dist`.
 - Windows shorter than 480 pixels now fit the whole frame with a fractional
   scale instead of scrolling its top out of view.
 - On the onboarding drill page, Enter runs the route your runner is
-  strongest at.
+  strongest at, and the hint now says so: `1/2/3 RUN ROUTE  ENTER BEST  ESC
+  BACK`.
+- The front-end shell's strings (title, attract captions, pause, settings,
+  controls, Dossier, credits, confirmations, and toasts) are in the locale
+  catalog, so `--locale qps-ploc` covers them like the rest of the game.
+- A click on a conversation response is mapped by the same helper the tests
+  check against the drawn rows at 640x480, 700x440, 960x540, and 1280x800.
 - Release archives include the title art.
 
 ### Fixed
@@ -63,6 +71,9 @@ release archives built by `make dist`.
 - Pressing up against a wall could slide the player's anchor cell into the
   wall, after which every save attempt was refused. Movement now stops at
   the wall edge in every direction.
+- Between 1.5x and 2x window scale, cinematic captions lost their last one or
+  two characters: the game SDK drew text at 2x there. The SDK now rounds a
+  fractional scale down, so a 36-character caption fits its box at 700x440.
 
 ## 0.66.0
 

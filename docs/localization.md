@@ -64,6 +64,20 @@ unsupported glyphs, and zero clipped required controls. The catalog policy
 checker also verifies placeholder preservation, expansion pressure, stable
 authored IDs, capture hashes, and release-archive inclusion.
 
+## Front-end shell
+
+The title screen, attract captions, pause menu, settings, controls reference,
+Dossier, credits, confirmations, and toasts are catalogued from
+`src/shell.c`, `src/render_shell.c`, `src/settings.c`, and `src/records.c`.
+The shell's text helpers localize every string they draw. Word-wrapped help
+and confirmation text is localized before it is wrapped, so a translation
+wraps at its own length. Only the build version is drawn verbatim.
+`make test-shell` checks that every static shell string reaches `qps-ploc`
+through the catalog rather than the dynamic fallback. It also renders the
+title, pause, settings, and confirmation screens in `qps-ploc` at 640x480 and
+960x720 (`build/shell-render/shell-*-qps-ploc-*.ppm`), and requires every
+frame to differ from its English render with no unsupported glyphs.
+
 For an interactive visual pass:
 
 ```sh
