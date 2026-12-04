@@ -134,8 +134,8 @@ EXPECTED_BEHAVIORS = {
     "mode_commands": "context-command-strip",
 }
 EXPECTED_REVISIONS = {
-    "game_sdk_revision": "d01f00f7b009e908965bf6da19a19a34afd07ccb",
-    "terminal_session_revision": "da9502913c0e07948a0e439c04b6765f2d8857bd",
+    "game_sdk_revision": "84ff29fff2038181e42fdb173a888376bd686287",
+    "terminal_session_revision": "662d03496e2129722e07effd39e05411ddd9ed5d",
     "input_revision": "fca32e2d0f641344eeadb8f242147225d41bff55",
 }
 EXPECTED_AUTOMATED = {
