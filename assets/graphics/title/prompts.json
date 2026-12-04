@@ -12,5 +12,26 @@
     "tool": "OpenAI built-in image generation",
     "date": "2026-12-02",
     "post_processing": "Split the 1254 × 1254 master into four quadrants, keyed out the magenta and removed its edge spill, cropped each emblem to its alpha bounds, then applied one aspect-preserving Lanczos resize per emblem to fit 88 × 88. Centered the emblems in four transparent 96 × 96 cells from left to right in a 384 × 96 RGBA PNG."
+  },
+  {
+    "file": "panel.png",
+    "prompt": "A blank interface plate for a vintage industrial maritime computer terminal in a gritty pixel art RPG. Flat orthographic front view. A single simple rectangular dark blue-black brushed gunmetal panel filling the entire square image edge to edge. Extremely dark quiet center taking up 92% of the surface for overlaid small text, very thin chamfered bronze and steel trim on the outer edges with tiny inset bolt heads, very subtle corner wear. Square corners. Absolutely no words, display contents, dials, icons or buttons. All detail concentrated in the narrow outer 4% on each side. Original pixel-painted asset.",
+    "tool": "OpenAI built-in image generation",
+    "date": "2026-12-03",
+    "post_processing": "Resize the full opaque plate to 128 × 128 with Lanczos."
+  },
+  {
+    "file": "wordmark.png",
+    "prompt": "Original flat single-line game title wordmark, exact text 'CHUMRUNNER' in broad bold uppercase condensed industrial lettering, worn old brass edges, warm ivory upper faces and amber lower faces, very dark ink shadow. Tall legible letters, slightly forward leaning, customized R and M shapes. Two small cyan inlays in the metal. Isolated type only on transparent background, no extra words, emblems, decoration, borders or other objects. Wide 6:1 composition, tightly cropped around type. Designed to remain readable at 180 by 27 pixels.",
+    "tool": "OpenAI built-in image generation",
+    "date": "2026-12-03",
+    "post_processing": "Crop to the lettering’s alpha bounds and resize to 192 × 32 with Lanczos."
+  },
+  {
+    "file": "mast.png",
+    "prompt": "Original foreground layer for a cyberpunk rooftop title painting. One narrow rooftop antenna mast in silhouette, with a small weathered metal junction box and three loose radio cables hanging down its side. Entire mast seen from its pointed top to its foot. Slender vertical composition, industrial harbor at night, near-black blue steel with a few dim turquoise and warm rain highlights, pixel-painted in fine clustered detail. No buildings, people, text or backdrop. Isolate on transparent background. Quiet peripheral framing piece for the far right edge of the scene.",
+    "tool": "OpenAI built-in image generation",
+    "date": "2026-12-03",
+    "post_processing": "Crop to the antenna silhouette and reduce to a transparent 24 by 150 foreground strip."
   }
 ]

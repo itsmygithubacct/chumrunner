@@ -115,6 +115,17 @@ static void draw_target_anchored_tag(
         compact, GAME_PROFILE.text, 1);
 }
 
+static void feedback_icon(ki_td_soft_renderer *renderer, const ki_td_view *view,
+                          float x, float y, int index, char fallback)
+{
+    ki_td_rgba8 sprite;
+    if (object_art_cell(index, &sprite))
+        ki_td_soft_rgba_resized(renderer, view, roundf(x) - 7.0f, roundf(y) - 7.0f,
+                                &sprite, 14, 14, 1.0f);
+    else
+        grid_icon(renderer, view, x, y, fallback, GAME_PROFILE.text);
+}
+
 void draw_special_feedback(
     ki_td_soft_renderer *renderer,
     const ki_td_view *world_view,
@@ -187,8 +198,8 @@ void draw_special_feedback(
             grid_circle(
                 renderer, world_view, source_x, source_y,
                 6.5f, UINT32_C(0xa87dff), 0.28f);
-            grid_icon(renderer, world_view, source_x, source_y,
-                      '*', GAME_PROFILE.text);
+            feedback_icon(renderer, world_view, source_x, source_y,
+                      spell_art_index(feedback->source_id), '*');
         }
         if (have_target &&
             feedback->outcome == CHUM_SPECIAL_RESISTED) {
@@ -230,8 +241,8 @@ void draw_special_feedback(
                 renderer, world_view,
                 source_x - 6.0f, source_y - 6.0f,
                 12.0f, 12.0f, UINT32_C(0x37e4cf), 0.22f);
-            grid_icon(renderer, world_view, source_x, source_y,
-                      '#', GAME_PROFILE.text);
+            feedback_icon(renderer, world_view, source_x, source_y,
+                      equipment_art_index(feedback->source_id), '#');
             if (!reduced) {
                 float pulse = 7.0f + (float)(elapsed % 5);
                 grid_circle(
@@ -254,8 +265,8 @@ void draw_special_feedback(
                 renderer, world_view,
                 source_x - 7.0f, source_y - 7.0f,
                 14.0f, 14.0f, UINT32_C(0xf0d36b), 0.18f);
-            grid_icon(renderer, world_view, source_x, source_y,
-                      '@', GAME_PROFILE.text);
+            feedback_icon(renderer, world_view, source_x, source_y,
+                      program_art_index(feedback->source_id), '@');
             if (!reduced)
                 grid_circle(
                     renderer, world_view, source_x, source_y,
@@ -297,8 +308,8 @@ void draw_special_feedback(
                 target_x, target_y + 2.0f,
                 target_x, target_y + reach,
                 1.5f, UINT32_C(0xffd36a), 1.0f);
-            grid_icon(renderer, world_view, target_x, target_y,
-                      '!', GAME_PROFILE.text);
+            feedback_icon(renderer, world_view, target_x, target_y,
+                      OBJECT_SYSTEM_START + 2, '!');
         }
     } else if (
         feedback->kind == CHUM_SPECIAL_FEEDBACK_RELOAD) {
@@ -319,8 +330,8 @@ void draw_special_feedback(
                     source_x - 5.5f + (float)round * 4.0f,
                     source_y - 10.0f + shift,
                     2.0f, 4.0f, UINT32_C(0xf0d36b), 1.0f);
-            grid_icon(renderer, world_view, source_x, source_y - 16.0f,
-                      '=', GAME_PROFILE.text);
+            feedback_icon(renderer, world_view, source_x, source_y - 16.0f,
+                      item_art_index(2), '=');
         }
     } else if (
         feedback->kind == CHUM_SPECIAL_FEEDBACK_MATRIX_TRAVEL) {
@@ -333,8 +344,8 @@ void draw_special_feedback(
             label, sizeof label, "> ROUTE %s",
             directions[direction]);
         if (have_source)
-            grid_icon(renderer, world_view, source_x, source_y,
-                      '>', GAME_PROFILE.text);
+            feedback_icon(renderer, world_view, source_x, source_y,
+                      OBJECT_SYSTEM_START + 5, '>');
     } else if (
         feedback->kind == CHUM_SPECIAL_FEEDBACK_MATRIX_ICE) {
         static const char *const states[] = {
@@ -347,8 +358,8 @@ void draw_special_feedback(
         (void)snprintf(
             label, sizeof label, "! ICE %s",
             states[state]);
-        grid_icon(renderer, world_view, 173.0f, 65.0f,
-                  '!', GAME_PROFILE.text);
+        feedback_icon(renderer, world_view, 173.0f, 65.0f,
+                      OBJECT_SYSTEM_START + 3, '!');
     } else {
         (void)snprintf(
             label, sizeof label, "+ SUPPORT %d RESTORE",
@@ -357,8 +368,8 @@ void draw_special_feedback(
             grid_circle(
                 renderer, world_view, source_x, source_y,
                 7.0f, UINT32_C(0x69f7b2), 0.18f);
-            grid_icon(renderer, world_view, source_x, source_y,
-                      '+', GAME_PROFILE.text);
+            feedback_icon(renderer, world_view, source_x, source_y,
+                      item_art_index(0), '+');
         }
         if (have_target) {
             float radius =
@@ -859,8 +870,6 @@ static void draw_tactical_crew_actor(
             (void)draw_foot_anchored(
                 renderer, view, &operative, px, py + 3.0f,
                 WORLD_ACTOR_WIDTH, WORLD_ACTOR_HEIGHT, 0.72f);
-            draw_runner_identity_overlay(
-                renderer, view, runner_id, px, py + 3.0f, 0.52f);
         }
         return;
     }
@@ -879,9 +888,6 @@ static void draw_tactical_crew_actor(
             renderer, view, &operative,
             px + recoil_x, py + recoil_y,
             WORLD_ACTOR_WIDTH, WORLD_ACTOR_HEIGHT, 1.0f);
-        draw_runner_identity_overlay(
-            renderer, view, runner_id,
-            px + recoil_x, py + recoil_y, 1.0f);
     } else {
         grid_rect(
             renderer, view,
@@ -954,10 +960,6 @@ static void draw_tactical_enemy_actor(
             renderer, view, &hostile,
             px, down ? py + 2.0f : py,
             WORLD_ACTOR_WIDTH, WORLD_ACTOR_HEIGHT, actor_alpha);
-        if (archetype && !down)
-            draw_enemy_role_overlay(
-                renderer, view, archetype->ai,
-                palette, px, py, surrendered ? 0.48f : 1.0f);
     } else {
         grid_rect(
             renderer, view, px - 4.0f, py - 18.0f,
@@ -965,6 +967,10 @@ static void draw_tactical_enemy_actor(
             index == game->target_enemy ? GAME_PROFILE.enemy :
                                           UINT32_C(0xa82d5b),
             actor_alpha);
+        if (archetype && !down)
+            draw_enemy_role_overlay(
+                renderer, view, archetype->ai,
+                palette, px, py, surrendered ? 0.48f : 1.0f);
     }
     if (index == game->target_enemy || enemy->hp < enemy->max_hp)
         draw_actor_vital_bar(

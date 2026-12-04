@@ -173,7 +173,7 @@ PORTRAIT_SHA256 = (
     "7f54d68a9740e07d2d4ea9ee3381e15d487c01331b2441a594fadfdde2c94315"
 )
 OBJECT_SHA256 = (
-    "408e0f17d3ad3f9eeb3ffc38aa92b80faf99e1c8a3b007bff0cf1fd8426d4cca"
+    "04afef6d3ccd5dc97c0ffd0530a8d7f4507ee75b062df23c1fe92ec03a8e8318"
 )
 PORTRAIT_ATLAS = {
     "id": "portraits-native",
@@ -262,7 +262,7 @@ CAPTURES = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "b3b104e2",
+        "crc32": "0499b572",
     },
     {
         "id": "identity-equipment-controller",
@@ -270,7 +270,7 @@ CAPTURES = [
         "width": 640,
         "height": 400,
         "device": "controller",
-        "crc32": "6209e273",
+        "crc32": "525f41b6",
     },
     {
         "id": "identity-spell-service",
@@ -278,7 +278,7 @@ CAPTURES = [
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "9646ff56",
+        "crc32": "32f522f7",
     },
     {
         "id": "identity-program-service",
@@ -286,7 +286,7 @@ CAPTURES = [
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "0309fb0c",
+        "crc32": "1ac101f0",
     },
     {
         "id": "identity-runner-service",
@@ -302,7 +302,7 @@ CAPTURES = [
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "18560b7a",
+        "crc32": "17b7ccaa",
     },
     {
         "id": "identity-encounter-effects",
@@ -310,7 +310,7 @@ CAPTURES = [
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "7f4a6a6d",
+        "crc32": "fc76e48a",
     },
     {
         "id": "identity-cinematic-speaker",
@@ -1079,7 +1079,7 @@ def validate(
             "24×24",
             "40 portrait cells",
             "96 object cells",
-            "6209e273",
+            "525f41b6",
             "384920b1",
         ),
         "identity/object documentation",

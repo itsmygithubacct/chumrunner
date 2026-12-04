@@ -139,8 +139,8 @@ EXPECTED_ATLASES = [
         "path": "assets/graphics/atlases/actors-native.png",
         "source": "tools/generate_native_actors.py",
         "sha256": (
-            "110f37c1e4096196983def22477469ec9e9a0ca3d099ddceb"
-            "fb2937ec23d81a0"
+            "31518958dd1faf19c0c725d60f72c9c5b3a9475547690e5c0"
+            "ec2a5ac3c3572e2"
         ),
         "columns": 36,
         "rows": 11,
@@ -154,8 +154,8 @@ EXPECTED_ATLASES = [
         "path": "assets/graphics/atlases/hostiles-native.png",
         "source": "tools/generate_native_actors.py",
         "sha256": (
-            "a2c467fb455be210a75cc5f9e54d2e7dfe54f7eeb766a95d1"
-            "31af51d36ea45f0"
+            "53c210a0256ee29fbcd55eccf3ab1b79a0c65e8d779f51393"
+            "6fb05b9b6d77900"
         ),
         "columns": 36,
         "rows": 12,
@@ -190,31 +190,31 @@ EXPECTED_RUNTIME = {
 }
 EXPECTED_CAPTURES = [
     {"id": "physical-direction-down", "size": [960, 540],
-     "crc32": "1fa75e34"},
+     "crc32": "f62e8a4a"},
     {"id": "physical-direction-left", "size": [960, 540],
-     "crc32": "0560cd81"},
+     "crc32": "8e362d8b"},
     {"id": "physical-direction-right", "size": [960, 540],
-     "crc32": "1944bd4b"},
+     "crc32": "49f75f17"},
     {"id": "physical-direction-up", "size": [960, 540],
-     "crc32": "ec6633f2"},
+     "crc32": "6e145609"},
     {"id": "physical-runners-a", "size": [960, 540],
-     "crc32": "ca821ff9"},
+     "crc32": "1df973fe"},
     {"id": "physical-runners-b", "size": [960, 540],
-     "crc32": "cc6c18d9"},
+     "crc32": "11b617e4"},
     {"id": "physical-runners-c", "size": [960, 540],
-     "crc32": "27394f8a"},
+     "crc32": "b954ee8b"},
     {"id": "physical-runners-d", "size": [960, 540],
-     "crc32": "460299e6"},
+     "crc32": "b3d3ba39"},
     {"id": "physical-hostiles-a", "size": [960, 540],
-     "crc32": "1a9ae7ed"},
+     "crc32": "9e767f34"},
     {"id": "physical-hostiles-b", "size": [960, 540],
-     "crc32": "e333c143"},
+     "crc32": "de96910d"},
     {"id": "physical-hostiles-c", "size": [960, 540],
-     "crc32": "a2692537"},
+     "crc32": "71ef89c5"},
     {"id": "physical-hostiles-d", "size": [960, 540],
-     "crc32": "8d5e0a2c"},
+     "crc32": "58d73b93"},
     {"id": "physical-mara", "size": [960, 540],
-     "crc32": "e95d75b9"},
+     "crc32": "4edfd531"},
 ]
 SUPPORT_PATHS = (
     "docs/physical-actors.md",
@@ -233,10 +233,10 @@ EXPECTED_ACCEPTANCE = {
 EXPECTED_OUTPUT = (
     "PASS physical-actors runners=10 principal=1 hostiles=12 "
     "directions=4 states=9 renders=13 "
-    "down=1fa75e34 left=0560cd81 right=1944bd4b up=ec6633f2 "
-    "runner-a=ca821ff9 runner-b=cc6c18d9 runner-c=27394f8a "
-    "runner-d=460299e6 hostile-a=1a9ae7ed hostile-b=e333c143 "
-    "hostile-c=a2692537 hostile-d=8d5e0a2c mara=e95d75b9\n"
+    "down=f62e8a4a left=8e362d8b right=49f75f17 up=6e145609 "
+    "runner-a=1df973fe runner-b=11b617e4 runner-c=b954ee8b "
+    "runner-d=b3d3ba39 hostile-a=9e767f34 hostile-b=de96910d "
+    "hostile-c=71ef89c5 hostile-d=58d73b93 mara=4edfd531\n"
 )
 
 
@@ -426,10 +426,9 @@ def validate(
             "HOSTILE_ROWS = len(HOSTILE_LABELS)",
             "def render_runners() -> bytes:",
             "def render_hostiles() -> bytes:",
-            "for direction in range(len(DIRECTION_LABELS)):",
-            "for state in range(len(STATE_LABELS)):",
+            "pack_rows(",
             '"--check"',
-            '"colors<=16"',
+            '"colors-per-cell<=24"',
         ),
         "native actor generator",
     )
@@ -622,19 +621,19 @@ def validate(
     )
 
     macro_tokens = (
-        ("ACTOR_DIRECTION_DOWN", "1fa75e34"),
-        ("ACTOR_DIRECTION_LEFT", "0560cd81"),
-        ("ACTOR_DIRECTION_RIGHT", "1944bd4b"),
-        ("ACTOR_DIRECTION_UP", "ec6633f2"),
-        ("RUNNER_CATALOG_A", "ca821ff9"),
-        ("RUNNER_CATALOG_B", "cc6c18d9"),
-        ("RUNNER_CATALOG_C", "27394f8a"),
-        ("RUNNER_CATALOG_D", "460299e6"),
-        ("HOSTILE_CATALOG_A", "1a9ae7ed"),
-        ("HOSTILE_CATALOG_B", "e333c143"),
-        ("HOSTILE_CATALOG_C", "a2692537"),
-        ("HOSTILE_CATALOG_D", "8d5e0a2c"),
-        ("MARA_ACTOR", "e95d75b9"),
+        ("ACTOR_DIRECTION_DOWN", "f62e8a4a"),
+        ("ACTOR_DIRECTION_LEFT", "8e362d8b"),
+        ("ACTOR_DIRECTION_RIGHT", "49f75f17"),
+        ("ACTOR_DIRECTION_UP", "6e145609"),
+        ("RUNNER_CATALOG_A", "1df973fe"),
+        ("RUNNER_CATALOG_B", "11b617e4"),
+        ("RUNNER_CATALOG_C", "b954ee8b"),
+        ("RUNNER_CATALOG_D", "b3d3ba39"),
+        ("HOSTILE_CATALOG_A", "9e767f34"),
+        ("HOSTILE_CATALOG_B", "de96910d"),
+        ("HOSTILE_CATALOG_C", "71ef89c5"),
+        ("HOSTILE_CATALOG_D", "58d73b93"),
+        ("MARA_ACTOR", "4edfd531"),
     )
     require_tokens(
         header,
@@ -842,7 +841,7 @@ def verify_generator(root: Path) -> None:
     )
     expected = (
         "PASS native-actors cell=28x32 directions=4 states=9 "
-        "runners=11 hostiles=12 colors<=16\n"
+        "runners=11 hostiles=12 colors-per-cell<=24\n"
     )
     if (
         completed.returncode != 0

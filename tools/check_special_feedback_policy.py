@@ -97,54 +97,54 @@ REDUCED = {
     "modes": 2,
 }
 RENDERS = [
-    {"id": "spell", "width": 960, "height": 540, "crc32": "3f70286c"},
+    {"id": "spell", "width": 960, "height": 540, "crc32": "209dc19a"},
     {
         "id": "spell-resisted",
         "width": 960,
         "height": 540,
-        "crc32": "56d3dd56",
+        "crc32": "ef8ab95b",
     },
     {
         "id": "spell-reduced",
         "width": 960,
         "height": 540,
-        "crc32": "18428560",
+        "crc32": "ba7e25b5",
     },
     {
         "id": "cyberware",
         "width": 960,
         "height": 540,
-        "crc32": "73b1dedb",
+        "crc32": "22d6baee",
     },
     {
         "id": "cooldown",
         "width": 960,
         "height": 540,
-        "crc32": "9a52d702",
+        "crc32": "0525a8f4",
     },
     {
         "id": "impact-reaction",
         "width": 960,
         "height": 540,
-        "crc32": "9d5ee131",
+        "crc32": "03776630",
     },
     {
         "id": "reload",
         "width": 960,
         "height": 540,
-        "crc32": "0e285047",
+        "crc32": "d3d9b1de",
     },
     {
         "id": "support",
         "width": 960,
         "height": 540,
-        "crc32": "0b9d26c0",
+        "crc32": "688c1fcb",
     },
     {
         "id": "enemy-defeated",
         "width": 960,
         "height": 540,
-        "crc32": "4975ed6b",
+        "crc32": "fd201f1d",
     },
 ]
 AUDIO_CUES = [
@@ -535,15 +535,12 @@ def validate(
             '"APPLY"',
             '"WAIT"',
             '"ARMED"',
-            "grid_icon(renderer, world_view, source_x, source_y,\n"
-            "                      '*', GAME_PROFILE.text);",
-            "grid_icon(renderer, world_view, source_x, source_y,\n"
-            "                      '#', GAME_PROFILE.text);",
-            "grid_icon(renderer, world_view, source_x, source_y,\n"
-            "                      '@', GAME_PROFILE.text);",
-            "                      '!', GAME_PROFILE.text);",
-            "                      '=', GAME_PROFILE.text);",
-            "                      '+', GAME_PROFILE.text);",
+            "spell_art_index(feedback->source_id), '*');",
+            "equipment_art_index(feedback->source_id), '#');",
+            "program_art_index(feedback->source_id), '@');",
+            "OBJECT_SYSTEM_START + 2, '!');",
+            "item_art_index(2), '=');",
+            "item_art_index(0), '+');",
             "if (!reduced && have_source)",
             "if (!reduced)",
             "draw_target_anchored_tag(",

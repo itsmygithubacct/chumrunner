@@ -74,7 +74,7 @@
       "id": "actors-native",
       "path": "assets/graphics/atlases/actors-native.png",
       "source": "tools/generate_native_actors.py",
-      "sha256": "110f37c1e4096196983def22477469ec9e9a0ca3d099ddcebfb2937ec23d81a0",
+      "sha256": "31518958dd1faf19c0c725d60f72c9c5b3a9475547690e5c0ec2a5ac3c3572e2",
       "alpha_required": true,
       "grid": {
         "columns": 36,
@@ -135,7 +135,7 @@
         "up-reload",
         "up-down"
       ],
-      "prompt_brief": "Final-resolution physical actor cells composited from authored art: the shipped cast sheet supplies Rook, Cipher, Patch and Mara Velle, and every other identity comes from a four-view turnaround drawing."
+      "prompt_brief": "Nine illustrated gameplay poses in four directions per identity, referenced to the original character turnarounds."
     },
     {
       "id": "portraits-native",
@@ -215,7 +215,7 @@
       "id": "hostiles-native",
       "path": "assets/graphics/atlases/hostiles-native.png",
       "source": "tools/generate_native_actors.py",
-      "sha256": "a2c467fb455be210a75cc5f9e54d2e7dfe54f7eeb766a95d131af51d36ea45f0",
+      "sha256": "53c210a0256ee29fbcd55eccf3ab1b79a0c65e8d779f513936fb05b9b6d77900",
       "alpha_required": true,
       "grid": {
         "columns": 36,
@@ -277,7 +277,7 @@
         "up-reload",
         "up-down"
       ],
-      "prompt_brief": "Final-resolution physical actor cells composited from authored art: the shipped cast sheet supplies Rook, Cipher, Patch and Mara Velle, and every other identity comes from a four-view turnaround drawing."
+      "prompt_brief": "Nine illustrated gameplay poses in four directions per identity, referenced to the original character turnarounds."
     },
     {
       "id": "environment",
@@ -315,7 +315,7 @@
       "id": "district-native",
       "path": "assets/graphics/atlases/null-market-native.png",
       "source": "tools/generate_native_environment.py",
-      "sha256": "23239b07fe1424f886d8cf2225cea5a87d6c28fa43d6954bdb2c199a051b7527",
+      "sha256": "d275c2d44a4326c7215b20e443e5f0e2e0464cd6c3eb2c380d666f8dfbdcfbcc",
       "alpha_required": false,
       "grid": {
         "columns": 8,
@@ -345,13 +345,13 @@
         "wall",
         "door"
       ],
-      "prompt_brief": "Sixty authored final-resolution district tiles plus four deterministic Sump Gardens fallbacks, covering eight semantic tiles for each of eight districts."
+      "prompt_brief": "Eight original painted material sets, each with two floor tiles, frontage, terminal, cover, water, wall and door."
     },
     {
       "id": "landmarks-native",
       "path": "assets/graphics/atlases/landmarks-native.png",
       "source": "tools/generate_native_landmarks.py",
-      "sha256": "d59e78697aa90e92af3c87e142594994d5ff8a63cc822cfe228aa85d8047dc6f",
+      "sha256": "a3ebfd059ba87d9f542ec36034816722109d143a3034ce78f92c22a5735f6370",
       "alpha_required": true,
       "grid": {
         "columns": 8,
@@ -386,7 +386,7 @@
       "id": "mission-sites-native",
       "path": "assets/graphics/atlases/mission-sites-native.png",
       "source": "tools/generate_native_mission_sites.py",
-      "sha256": "caaefc85e4cb63b5c5fbb61827874526331653e9cd6783e9598eab155ccd7f51",
+      "sha256": "082dfe7cd08eb95232a94481b285ec490d83fb75a8ee06ee8979145f00a98541",
       "alpha_required": true,
       "grid": {
         "columns": 6,
@@ -418,7 +418,7 @@
       "id": "matrix-native",
       "path": "assets/graphics/atlases/matrix-native.png",
       "source": "tools/generate_native_matrix.py",
-      "sha256": "8558d0894dfb7bfa5f6b5baca088d233aeb36c67d449cd95f957fdd9fea59b84",
+      "sha256": "0f80bfcb70824a378328cfd5866e3739d073b391c1ea2343e2b72b91bddaa407",
       "alpha_required": true,
       "grid": {
         "columns": 8,
@@ -517,7 +517,7 @@
       "id": "objects-native",
       "path": "assets/graphics/atlases/objects-native.png",
       "source": "tools/generate_native_identity_objects.py",
-      "sha256": "408e0f17d3ad3f9eeb3ffc38aa92b80faf99e1c8a3b007bff0cf1fd8426d4cca",
+      "sha256": "04afef6d3ccd5dc97c0ffd0530a8d7f4507ee75b062df23c1fe92ec03a8e8318",
       "alpha_required": true,
       "grid": {
         "columns": 16,

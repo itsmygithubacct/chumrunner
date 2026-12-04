@@ -31,8 +31,8 @@ CATALOG = {
     "generator": "tools/generate_locale_catalog.py",
     "compiler": "tools/compile_localization.py",
     "locales": ["en-US", "qps-ploc"],
-    "entries": 3311,
-    "kinds": {"text": 3033, "format": 277, "plural": 1},
+    "entries": 3312,
+    "kinds": {"text": 3034, "format": 277, "plural": 1},
     "stable_authored_ids": 1083,
     "source_inputs": 33,
 }
@@ -62,7 +62,7 @@ REQUIRED_CONTROLS = [
     "ui.world.keyboard-controls",
 ]
 CAPTURES = [
-    {"id": "world-small", "crc32": "d788b7d3"},
+    {"id": "world-small", "crc32": "e0835b86"},
     {"id": "dialogue-medium", "crc32": "4d575341"},
     {"id": "terminal-large", "crc32": "4234c721"},
     {"id": "safehouse-callback-medium", "crc32": "63c1e383"},
@@ -99,7 +99,7 @@ NATIVE = {
     "dynamic_fallbacks": 387,
 }
 EXPECTED_OUTPUT = (
-    "PASS localization locale=qps-ploc entries=3311 formats=1 "
+    "PASS localization locale=qps-ploc entries=3312 formats=1 "
     "plural-branches=2 glyphs=95 modes=13 viewports=3 renders=39 "
     "required-draws=15 missing=0 clipped=0 unsupported=0 dynamic=387 "
     "hashes="

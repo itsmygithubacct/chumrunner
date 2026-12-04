@@ -162,30 +162,30 @@ STORY_LABELS = [
     "foreground-railing",
 ]
 AREA_CRCS = [
-    "981bd1ea", "cdf2e5d5", "9780fd18", "e4852ad8",
-    "40f0ab3d", "5423faaf", "014482bc", "f7c0935d",
-    "d6919ca2", "da5dca7a", "a0dbbb95", "bbc7143b",
-    "023604b4", "20c180c0", "a1616a5b", "fe67de0f",
-    "9ef16051", "dfddedbd", "be780c66", "1aa4c1f5",
-    "67428672", "efa9192c", "0258d7b5", "173197d1",
-    "b50b0ed0", "d3af7176", "8e65b9f9", "d41702d7",
-    "6320e342", "d882a29c",
+    "4738f2b0", "b5cdb12e", "ef17f401", "697fc459",
+    "9d675303", "b66affeb", "b98af6da", "3ae91728",
+    "053d9317", "6d82a32b", "836c87ad", "c59a46ec",
+    "b9eb3e9e", "9d683f8e", "1e79212f", "5365db62",
+    "496a141f", "d1dccffb", "f60f31e8", "3bb96ca0",
+    "368b4c8d", "b3415c00", "322376c2", "8122234e",
+    "c3589e6f", "d9034219", "32b686d1", "e1f63c31",
+    "696cf49e", "afcf4548",
 ]
 EXTERIOR_CRCS = [
-    "0f14d399", "2194d26a", "a2c4ce42", "38b419f4",
-    "2c22b2af", "775dcc0b", "0bf90345", "d3429eb6",
-    "141ac36f", "f17c46b3", "cc84c535", "0f3bbb66",
-    "3ab83bc2", "2144f947",
+    "6d885301", "2bd2ab83", "f0c73509", "d9add260",
+    "a66830d5", "61da1436", "cf7b5897", "6faa5a6f",
+    "ee539865", "b1b94cfd", "7f3ab5ad", "05c34416",
+    "0c3078ab", "e3005b90",
 ]
 RESIDENT_CRCS = [
-    "049136a8", "d92bf23e", "130020dc", "42a7e6cb",
-    "305e3175", "2eb19694", "29aa3416", "eb0e92cb",
+    "d3af5c80", "76159e5c", "c36fc41f", "52fab8a5",
+    "98a18658", "3ddd0421", "87a57216", "1c595ac3",
 ]
 STORY_CRCS = [
-    "ac9d8cf8", "0f4cb259", "25056c1e", "0bb872a8",
+    "861830cf", "27c09fde", "a56d1d32", "9ce6b848",
 ]
 ATLAS_SHA256 = (
-    "d59e78697aa90e92af3c87e142594994d5ff8a63cc822cfe228aa85d8047dc6f"
+    "a3ebfd059ba87d9f542ec36034816722109d143a3034ce78f92c22a5735f6370"
 )
 SUPPORT_PATHS = (
     "docs/district-landmarks.md",
@@ -235,8 +235,8 @@ EXPECTED_CAPTURES = {
     "exterior_crc32": EXTERIOR_CRCS,
     "resident_crc32": RESIDENT_CRCS,
     "story_crc32": STORY_CRCS,
-    "reduced_crc32": "cdf2e5d5",
-    "aggregate_crc32": "69e95888",
+    "reduced_crc32": "b5cdb12e",
+    "aggregate_crc32": "a0cf089e",
 }
 EXPECTED_OUTPUT = (
     "PASS district-landmarks areas=30 exterior=14 residents=8 "
@@ -245,7 +245,7 @@ EXPECTED_OUTPUT = (
     f"exterior-crcs={','.join(EXTERIOR_CRCS)} "
     f"resident-crcs={','.join(RESIDENT_CRCS)} "
     f"story-crcs={','.join(STORY_CRCS)} "
-    "reduced=cdf2e5d5 aggregate=69e95888\n"
+    "reduced=b5cdb12e aggregate=a0cf089e\n"
 )
 
 
@@ -530,11 +530,7 @@ def validate(
             "CELL = 64",
             "COLUMNS = 8",
             "ROWS = 7",
-            "def draw_exterior_signature(",
-            "def draw_interior_signature(",
-            "def draw_exterior_extra(",
-            "def draw_resident_scene(",
-            "def draw_story_cluster(",
+            "pack_rows(",
             "def validate_pixels(",
             '"--check"',
             "colors<=16",

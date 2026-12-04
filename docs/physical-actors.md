@@ -1,6 +1,9 @@
 # Native Physical Actors
 
-Every cell is authored art rather than generated geometry. Rook, Cipher, Patch and Mara Velle come from the shipped cast sheet `assets/graphics/atlases/characters.png`, so the crew keeps the exact likeness the rest of the family already uses; the seven other runners and the twelve hostile roles come from four-view turnaround drawings. Both feed `assets/graphics/source/actors/`, which the generator composites with per-state treatments. Where the cast sheet supplies a real pose — the action and hit states for the authored four — that drawing is used directly instead of a treatment. The palette ceiling is enforced per cell, because twenty-three characters cannot share one sixteen-colour palette.
+Each identity has an illustrated pose sheet based on its existing four-view turnaround.
+The producer cropped the front, profile and back sequences, mirrored the opposite
+profile and aligned every frame at the feet. The reviewed rows live in
+`assets/graphics/source/painted/actors/`.
 
 Chumrunner's exploration and physical encounters use one final-resolution
 actor language. Every body is drawn as a 28×32 cell and reaches the logical
@@ -24,7 +27,7 @@ surrender use the down state. Reduced-motion mode retains direction and
 gameplay state while replacing optional alternating gait with a stable idle
 pose.
 
-The transparent atlases use no more than sixteen colors including
+The transparent atlases use up to twenty-four colors per cell including
 transparency, with fully transparent or fully opaque alpha. Every one of the
 396 runner/contact cells and 432 hostile cells is nonempty and byte-distinct.
 `tools/generate_native_actors.py` is the reproducible source and writes the

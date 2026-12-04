@@ -881,56 +881,64 @@ static void draw_matrix_perspective_stage(
         renderer, world_view, 0.0f, 18.0f,
         256.0f, 25.0f, UINT32_C(0x0a1b28), 1.0f);
 
-    matrix_fill_quad(
-        renderer, world_view, 0.0f, 18.0f, 94.0f, 47.0f,
-        94.0f, 73.0f, 0.0f, 143.0f,
-        UINT32_C(0x0e202c), 1.0f);
-    matrix_fill_quad(
-        renderer, world_view, 162.0f, 47.0f, 256.0f, 18.0f,
-        256.0f, 143.0f, 162.0f, 73.0f,
-        UINT32_C(0x101e2a), 1.0f);
-    matrix_fill_quad(
-        renderer, world_view, 0.0f, 148.0f, 94.0f, 68.0f,
-        162.0f, 68.0f, 256.0f, 148.0f,
-        UINT32_C(0x0b2530), 1.0f);
-    matrix_fill_quad(
-        renderer, world_view, 0.0f, 18.0f, 94.0f, 47.0f,
-        162.0f, 47.0f, 256.0f, 18.0f,
-        UINT32_C(0x09141f), 1.0f);
+    const kilix_asset_image *backdrop = game_backdrops[3];
+    if (kilix_asset_image_is_valid(backdrop)) {
+        ki_td_rgba8 image = ki_td_rgba8_make(backdrop->pixels, (int)backdrop->width,
+                                            (int)backdrop->height);
+        image.stride = backdrop->stride;
+        ki_td_soft_rgba_resized(renderer, world_view, 0.0f, 18.0f, &image, 256, 130, 1.0f);
+    } else {
+        matrix_fill_quad(
+            renderer, world_view, 0.0f, 18.0f, 94.0f, 47.0f,
+            94.0f, 73.0f, 0.0f, 143.0f,
+            UINT32_C(0x0e202c), 1.0f);
+        matrix_fill_quad(
+            renderer, world_view, 162.0f, 47.0f, 256.0f, 18.0f,
+            256.0f, 143.0f, 162.0f, 73.0f,
+            UINT32_C(0x101e2a), 1.0f);
+        matrix_fill_quad(
+            renderer, world_view, 0.0f, 148.0f, 94.0f, 68.0f,
+            162.0f, 68.0f, 256.0f, 148.0f,
+            UINT32_C(0x0b2530), 1.0f);
+        matrix_fill_quad(
+            renderer, world_view, 0.0f, 18.0f, 94.0f, 47.0f,
+            162.0f, 47.0f, 256.0f, 18.0f,
+            UINT32_C(0x09141f), 1.0f);
 
-    draw_matrix_pixel_strata(
-        renderer, world_view, game, accent);
+        draw_matrix_pixel_strata(
+            renderer, world_view, game, accent);
 
-    for (depth = -3; depth <= 3; ++depth)
+        for (depth = -3; depth <= 3; ++depth)
+            grid_line(
+                renderer, world_view, 128.0f, 67.0f,
+                128.0f + (float)depth * 42.0f, 148.0f,
+                depth == 0 ? 1.5f : 1.0f,
+                depth == 0 ? accent : UINT32_C(0x235064),
+                depth == 0 ? 0.64f : 0.42f);
+        for (depth = 0; depth < 5; ++depth) {
+            static const float line_y[5] = {
+                75.0f, 85.0f, 99.0f, 118.0f, 143.0f
+            };
+            float spread = (line_y[depth] - 67.0f) * 1.58f;
+            grid_line(
+                renderer, world_view,
+                128.0f - spread, line_y[depth],
+                128.0f + spread, line_y[depth],
+                1.0f, UINT32_C(0x397f96), 0.42f);
+        }
         grid_line(
-            renderer, world_view, 128.0f, 67.0f,
-            128.0f + (float)depth * 42.0f, 148.0f,
-            depth == 0 ? 1.5f : 1.0f,
-            depth == 0 ? accent : UINT32_C(0x235064),
-            depth == 0 ? 0.64f : 0.42f);
-    for (depth = 0; depth < 5; ++depth) {
-        static const float line_y[5] = {
-            75.0f, 85.0f, 99.0f, 118.0f, 143.0f
-        };
-        float spread = (line_y[depth] - 67.0f) * 1.58f;
+            renderer, world_view, 94.0f, 47.0f,
+            0.0f, 18.0f, 1.0f, accent, 0.28f);
         grid_line(
-            renderer, world_view,
-            128.0f - spread, line_y[depth],
-            128.0f + spread, line_y[depth],
-            1.0f, UINT32_C(0x397f96), 0.42f);
+            renderer, world_view, 162.0f, 47.0f,
+            256.0f, 18.0f, 1.0f, accent, 0.28f);
+        grid_line(
+            renderer, world_view, 94.0f, 73.0f,
+            0.0f, 143.0f, 1.0f, accent, 0.42f);
+        grid_line(
+            renderer, world_view, 162.0f, 73.0f,
+            256.0f, 143.0f, 1.0f, accent, 0.42f);
     }
-    grid_line(
-        renderer, world_view, 94.0f, 47.0f,
-        0.0f, 18.0f, 1.0f, accent, 0.28f);
-    grid_line(
-        renderer, world_view, 162.0f, 47.0f,
-        256.0f, 18.0f, 1.0f, accent, 0.28f);
-    grid_line(
-        renderer, world_view, 94.0f, 73.0f,
-        0.0f, 143.0f, 1.0f, accent, 0.42f);
-    grid_line(
-        renderer, world_view, 162.0f, 73.0f,
-        256.0f, 143.0f, 1.0f, accent, 0.42f);
 
     if (up_node != '#') {
         grid_rect(

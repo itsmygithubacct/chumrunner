@@ -5,6 +5,14 @@ release archives built by `make dist`.
 
 ## Unreleased
 
+### Changed
+
+- Repainted all eight district material sets, city landmarks and mission
+  fixtures. Each friendly and hostile identity has four-direction poses for
+  movement, attacks, support, reactions, reloading and incapacitation.
+- Added illustrated Matrix monuments, ICE states, inventory icons, combat
+  cues, terminal panels and a brass title wordmark.
+
 ### Fixed
 
 - Starting in a terminal that is still opening its tab no longer fails:
@@ -14,7 +22,7 @@ release archives built by `make dist`.
 ### Added
 
 - **Title screen.** The game opens on original rooftop key art with an
-  animated block logo, rain, and a menu: Continue, New Campaign, Settings,
+  brass wordmark, rain, and a menu: Continue, New Campaign, Settings,
   Controls, Dossier, Credits, and Quit. Continue shows where the last run
   stopped; New Campaign asks before replacing a save.
 - **Attract reel.** After 25 idle seconds the title plays five scripted

@@ -5,6 +5,14 @@
 
 #include "render_internal.h"
 
+static bool draw_world_fixture(ki_td_soft_renderer *renderer, const ki_td_view *view,
+                               int cell, float foot_x, float foot_y, int width, int height)
+{
+    ki_td_rgba8 image;
+    return landmark_art_cell(cell, &image) &&
+           draw_foot_anchored(renderer, view, &image, foot_x, foot_y, width, height, 1.0f);
+}
+
 static void draw_contact_actor(
     ki_td_soft_renderer *renderer, const ki_td_view *view,
     const world_palette *palette, float cx, float cy, int identity)
@@ -27,6 +35,9 @@ static void draw_contact_actor(
     int gear = (int)((seed >> 7) % UINT32_C(7));
     float foot = cy + 14.0f;
 
+    if (identity != 0 && draw_world_fixture(renderer, view, 44 + (identity & 7),
+                                            cx, foot, 60, 60))
+        return;
     if (identity == 0) {
         ki_td_rgba8 mara;
         grid_ellipse(
@@ -395,6 +406,7 @@ static void draw_null_market_resident(
     const world_palette *palette, float foot_x, float foot_y,
     int activity, uint32_t phase)
 {
+    if (draw_world_fixture(renderer, view, 44 + activity, foot_x, foot_y, 54, 54)) return;
     float motion =
         phase < UINT32_C(6) ? (float)phase :
                               (float)(UINT32_C(11) - phase);
@@ -497,6 +509,7 @@ static void draw_null_market_safehouse_landmark(
     ki_td_soft_renderer *renderer, const ki_td_view *view,
     const world_palette *palette, uint32_t phase)
 {
+    if (draw_world_fixture(renderer, view, 8, 77.0f, 95.0f, 60, 47)) return;
     uint32_t lantern =
         (phase & UINT32_C(1)) != 0u ? palette->warm :
                                       UINT32_C(0xf0c36a);
@@ -561,6 +574,7 @@ static void draw_null_market_courier_landmark(
     ki_td_soft_renderer *renderer, const ki_td_view *view,
     const world_palette *palette, uint32_t phase)
 {
+    if (draw_world_fixture(renderer, view, 53, 267.0f, 155.0f, 99, 64)) return;
     float pulse = (float)(phase % UINT32_C(3));
     int parcel;
 
@@ -716,6 +730,7 @@ static void draw_null_market_ferry_landmark(
     ki_td_soft_renderer *renderer, const ki_td_view *view,
     const world_palette *palette, uint32_t phase)
 {
+    if (draw_world_fixture(renderer, view, 12, 514.0f, 328.0f, 116, 66)) return;
     static const float centers[] = {432.0f, 496.0f, 592.0f};
     int stall;
 
@@ -774,6 +789,10 @@ static void draw_null_market_story_prop(
     ki_td_soft_renderer *renderer, const ki_td_view *view,
     const world_palette *palette, uint32_t phase, int prop)
 {
+    static const float anchors[][2] = {{174,184}, {376,162}, {459,254}, {590,347}};
+    if (prop >= 0 && prop < 4 &&
+        draw_world_fixture(renderer, view, 52 + prop, anchors[prop][0], anchors[prop][1], 32, 23))
+        return;
     if (prop == 0) {
         int coil;
         for (coil = 0; coil < 3; ++coil)
@@ -1232,6 +1251,15 @@ static void draw_world_prop(
     const game_state *game, char tile, int x, int y,
     float cx, float cy)
 {
+    ki_td_rgba8 material;
+    if (tile != 'N' && environment_cell(0, area ? area->district_id : 0, &material)) {
+        /* Solid fixtures and doorways are already present in the district tile. */
+        if (tile == 'S') draw_service_badge(renderer, view, area, palette, cx, cy);
+        if (tile == 'V') draw_vendor_badge(renderer, view, area, palette, cx, cy);
+        if (tile == 'E' || tile == 'J')
+            draw_object_art(renderer, view, OBJECT_SYSTEM_START + 5, cx + 3, cy - 13, 9, 9, 1.0f);
+        if (tile != '<' && tile != '>') return;
+    }
     switch (tile) {
     case 'N':
         if (!game ||
@@ -1628,10 +1656,6 @@ static void draw_scrolling_party_actor(
             actor->foot_x, actor->foot_y,
             WORLD_ACTOR_WIDTH, WORLD_ACTOR_HEIGHT,
             down ? 0.64f : 1.0f);
-        draw_runner_identity_overlay(
-            renderer, view, runner_id,
-            actor->foot_x, actor->foot_y,
-            down ? 0.48f : 1.0f);
     } else {
         ki_td_soft_fill_rect(
             renderer, view, actor->foot_x - 5.0f,
@@ -1921,6 +1945,8 @@ static void draw_null_market_container(
     ki_td_soft_renderer *renderer, const ki_td_view *view,
     const world_palette *palette, int x, int y)
 {
+    if (draw_world_fixture(renderer, view, 52, (float)(x * WORLD_TILE_SIZE + 16),
+                           (float)((y + 1) * WORLD_TILE_SIZE), 28, 22)) return;
     float px = (float)(x * WORLD_TILE_SIZE);
     float py = (float)(y * WORLD_TILE_SIZE);
     ki_td_soft_fill_rect(

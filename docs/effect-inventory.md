@@ -57,8 +57,8 @@ Effect art draws through the grid primitives in `src/render.c`:
 edges of a pixel through the view, so neighbouring pixels share a screen
 edge at any scale. Lines step one logical pixel at a time, with a brush
 of whole pixels. Circles and ellipses fill the pixels whose centres fall
-inside them. The banner marks that were font glyphs are five-pixel icons
-authored on the grid. Foot-anchored actor sprites, including recoil and
+inside them. Result marks draw the matching painted spell, equipment, program or system
+icon at a whole-pixel anchor. The inventory loads the shipping graphics pack. Foot-anchored actor sprites, including recoil and
 knockback offsets, land on whole logical pixels. The checker rejects an
 effect function that calls the coverage-blended `ki_td_soft_line`,
 `ki_td_soft_fill_circle` or `ki_td_soft_fill_ellipse`.

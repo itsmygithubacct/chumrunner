@@ -7942,6 +7942,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.assets-graphics-title-panel-png.ecf56bfffb",
+      "kind": "text",
+      "source": "assets/graphics/title/panel.png",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.atlas-indexes-the-core-and-opens-architecture-shortcuts.3438396ec2",
       "kind": "text",
       "source": "Atlas indexes the core and opens architecture shortcuts.",

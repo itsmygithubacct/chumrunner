@@ -17,9 +17,8 @@ cells hold idle, action, portal-travel, hit, and shield persona poses plus
 route, program, trace, barrier, objective, and collapse effects. The
 checked-in atlas is produced byte-for-byte by
 `tools/generate_native_matrix.py`, uses at most sixteen colors including
-transparency, and is drawn without an intermediate resize. Perspective
-planes, stepped towers, floor clusters, portals, meters, and trace lines are
-then composed around those hard pixel silhouettes.
+transparency, and is drawn without an intermediate resize. The painted Matrix backdrop supplies the architecture and floor. The stage
+composes portals, meters and trace lines around the actor silhouettes.
 
 The persona occupies the foreground as a complete authored silhouette with a
 head, torso, arms, legs, shadow, shield field, and selected-program implement.

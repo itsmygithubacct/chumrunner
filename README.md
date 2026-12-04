@@ -8,6 +8,8 @@ consequences.
 
 ![Title screen: the crew on a rain-soaked rooftop above Tidelock](docs/screenshots/title.png)
 
+All eight districts have painted material sets. The crew and twelve hostile roles share the same foot-anchored animation scale in exploration and combat.
+
 | | |
 |---|---|
 | ![Brine Ward at Relay Six, with the crew rail on the right](docs/screenshots/field.png) | ![A positional firefight: recoil, cover, and the action forecast](docs/screenshots/combat.png) |
@@ -1187,12 +1189,9 @@ badges, vendor fixtures, contact silhouettes, and restricted-floor markings
 add scene identity. Tall scenery, contacts, residents, and actors share one
 stable ground-contact-Y pass for deterministic occlusion without changing
 simulation.
-Null Market's canonical route adds an amber safehouse canopy, a parcel-hung
-courier spine and sorting pedestal, a three-symbol ferry arcade beneath a
-dock crane, four working residents, and route-specific cables, scrap, steam,
-lockers, counters, and refuse. Locked exploration and encounter captures use
-the same courier-spine camera position, while a third capture proves the
-exchange, ferry, and ready-room storefront silhouettes.
+The Null Market route passes the safehouse canopy, courier station and
+ferry office. Cable spools, parcels, stalls and workers share the same
+depth ordering in exploration and encounters.
 Every one of the thirty physical areas also resolves a byte-distinct 64x64
 signature. Azure Transit through Glassbank add two route landmarks per
 district, every exterior has a distinct working-resident scene, and interiors
@@ -1202,9 +1201,7 @@ Ambient motion freezes under reduced motion. The camera follows and clamps
 inside each map. Encounters retain that composition and district palette,
 replacing the detached battle frame with material cover, doors, hazards,
 terminals, objectives, full actor sprites, actor-local condition bars, twelve
-hostile-role silhouettes, and a compact 34-pixel forecast strip. All ten
-recruitable runners receive stable geometry-based identity details in the
-world and party interfaces. Matrix runs use an embodied,
+hostile-role silhouettes, and a compact 34-pixel forecast strip. The ten recruitable runners have individual pose sheets and portraits. Matrix runs use an embodied,
 forward-perspective linkspace with large directional portals, visible ICE,
 node-family architecture, stepped pixel strata, an optional topology overlay,
 and a persistent operator/program rail. Eight native node monuments, five ICE
