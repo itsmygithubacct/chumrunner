@@ -65,6 +65,13 @@ Scale a frame for delivery with
 `convert FRAME.ppm -filter point -resize 200% -strip FILE.png`. Encode a
 clip at 30 fps with FFmpeg's `scale=1920:1080:flags=neighbor` filter.
 
+The painted-art recapture uses H.264 at 30 fps, YUV 4:2:0, CRF 18 and the
+veryfast preset. The first three clips precede the Matrix still, which holds
+for 492 frames. Clips four through seven follow. The master uses the shipped
+`chumrunner_theme.wav` score with a two-second fade at the end of the 50.4-second
+cut. The media files are kept outside the repository. The manifest records
+their hashes alongside the native captures.
+
 ## What this does not close
 
 Marketing approval of the screenshots and the trailer, a physical listening

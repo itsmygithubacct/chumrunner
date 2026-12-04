@@ -3,8 +3,8 @@
   "requirement_id": "CR-PRESENT-015",
   "document": "docs/store-capture.md",
   "release": "0.66.0",
-  "capture_revision": "e8cf5c15823e5d9cbbc6beb165ca652802622282",
-  "capture_executable_sha256": "524bcc77693cc930fd281db60f21e8021630ec1384da84457747beed9203be44",
+  "capture_revision": "ac49c8272108573fa0651f3647e4b997ba083f13",
+  "capture_executable_sha256": "f024d2044554daf13f52e916dfeaeee142d9512057d9bb20831be59930e8cdd2",
   "native_size": {
     "width": 960,
     "height": 540
@@ -13,7 +13,7 @@
     "width": 1920,
     "height": 1080,
     "filter": "point",
-    "converter": "ImageMagick 7.1.1-43 convert -filter point -resize 200% -strip"
+    "converter": "ImageMagick 7.1.1-43 point resize, strip metadata"
   },
   "screenshots": [
     {
@@ -21,40 +21,40 @@
       "subject": "Positional combat, cover, crew, hostile and action log",
       "command": "--render-test",
       "frame": "core.ppm.enemy-attack.ppm",
-      "native_sha256": "2e8d3738431e80a309299f626aa7754bf3fbf49608dfdcf0d5b102aa04291aff",
-      "delivery_sha256": "a08e40cb441bb671d318484cb30df7485ba23c58fa7a17440f8ae7ee0b1c9800"
+      "native_sha256": "8f4a84cb58aee70ab38fc819d9cc2c41417a061ed7355f63ab435c47d05e9011",
+      "delivery_sha256": "0e76cbc2dfeaecdcbebe6d7aa45bcc5327ebc9ad221ce07b42ca9d965101fd39"
     },
     {
       "file": "02-spellcasting.png",
       "subject": "Spell targeting, resistance, force and drain",
       "command": "--render-test",
       "frame": "core.ppm.spell.ppm",
-      "native_sha256": "beee01ccfcb2679e29ce9cc0215b6d80c49a97e9f3ab2e4a2bd62c40a3ebdc79",
-      "delivery_sha256": "5037f2be4c78450ccbd6a434558ca7a29c9022493af6e0b2121449825b827df3"
+      "native_sha256": "18fd6cca611dddb1b0e758ec7e46b36ef0252a445786045f06751e030b81ca22",
+      "delivery_sha256": "8a0384381b12efa3dad12148064b5e4c6397b7e57547dc14dad97267132e9ead"
     },
     {
       "file": "03-district-exploration.png",
       "subject": "Null Market traversal, objective, routes and interactables",
       "command": "--render-test",
       "frame": "core.ppm.world.ppm",
-      "native_sha256": "2855a51c278b85458779c1d279ef44fe06e8c39e06900e5c7b766819c3f87e64",
-      "delivery_sha256": "af99b02b60ea4de30f67900531a8fa2bce8afd2892b619ed2cf842f3e2eba3f6"
+      "native_sha256": "6aa036fbe3ebf881d80fffaac72708a2c8634223a974109b0bfbc93afcbd7457",
+      "delivery_sha256": "537108d19a9431ea37cf4a8a6392359d8eefe32b0a08046349cf83c038c14df5"
     },
     {
       "file": "04-matrix-run.png",
       "subject": "Matrix topology, programs, ICE, trace and objective state",
       "command": "--matrix-ui-test",
       "frame": "matrix.matrix-workflow-controller.ppm",
-      "native_sha256": "f7b3c0bd8f3911cf16a0a24037379aade97092d3270b1d014c8740aef45824a9",
-      "delivery_sha256": "0ca011110dc26655d72b288780db204c313550d0126b01a2fd75dd5a18a23296"
+      "native_sha256": "8b305a6833eca43179d6e8c2890caa98341d35ec6531db53b6801230e3b0d78d",
+      "delivery_sha256": "9df74d7017d52e20dd9f6070ca5c5b51b2101f873ad2609fe8da9374cc8d88e6"
     },
     {
       "file": "05-crew-cyberware.png",
       "subject": "Safehouse cyberware comparison, capacity and installation",
       "command": "--equipment-preview-test",
       "frame": "equipment.equipment-cyberware-controller.ppm",
-      "native_sha256": "9e4b55ccb89b8fb24f1773616dd4fe297da2ab6d179d9ab23236f654f2309aab",
-      "delivery_sha256": "20a305f2e428388055ea313a9eefe9807fb8df40677741964801924d58e8ab5b"
+      "native_sha256": "23aacbf7196fdb54bf12bbd183505b1bd9e849d6f761cb0d6033961c6a613dc6",
+      "delivery_sha256": "09df21ea5593894c7b9e931361901b143729783ad629c68c79bb9801352602f3"
     },
     {
       "file": "06-dialogue-choice.png",
@@ -67,7 +67,7 @@
   ],
   "trailer": {
     "master": "chumrunner-gameplay-trailer-0.66.0.mp4",
-    "master_sha256": "21d8bbe90340b83ad2a2fb0721e463d81f84ceb53b6ffa1f71910a023482350b",
+    "master_sha256": "ceae01116b865a4dcbd147120e1922dd7e2bd8f223cacfd37cb7df0e493fff75",
     "width": 1920,
     "height": 1080,
     "fps": 30,
@@ -79,8 +79,8 @@
         "from": 323,
         "ticks": 484,
         "frames": 162,
-        "digest": "6bebd456",
-        "segment_sha256": "92ad9a4f8302fa11c7acbc196f6389b67cc397ade98428e6f951482c8e11f4e1"
+        "digest": "fb95bc91",
+        "segment_sha256": "d4bfd184d623ffdb23496f98389b0a1fa959a2a2a14fd9be323c4282011868e4"
       },
       {
         "script": "packaging/capture/trailer/02-district-exploration.replay",
@@ -88,8 +88,8 @@
         "from": 250,
         "ticks": 387,
         "frames": 138,
-        "digest": "1c9e52df",
-        "segment_sha256": "9b99931fdb4041aeb37af1f87d8f4f907d90547d169d10d16dd23cb1472a2906"
+        "digest": "61c4e21c",
+        "segment_sha256": "b0ed96a28463a733d88eedfd64602cbcffac8e3c1a5e223766dca429ef91344c"
       },
       {
         "script": "packaging/capture/trailer/03-combat-targeting.replay",
@@ -97,8 +97,8 @@
         "from": 336,
         "ticks": 497,
         "frames": 162,
-        "digest": "1fc08210",
-        "segment_sha256": "5bb50aeea6b81e68f09278f4f264e5836188123a07f8f9e39a7c2edc0e5ab4e1"
+        "digest": "723bfd6a",
+        "segment_sha256": "e70d1a5cb1f16f00fb086368058d03c7657179bb9fb52425177dbed830627201"
       },
       {
         "script": "packaging/capture/trailer/04-crew-services.replay",
@@ -107,7 +107,7 @@
         "ticks": 384,
         "frames": 144,
         "digest": "46516f3a",
-        "segment_sha256": "496ec126b1b615feeff11f3ea536a81634530aed4e09fa8419fc498b45f31437"
+        "segment_sha256": "003187e397503370d3d5ddbdaef9d5a1cef90046b916644b020132e037bd9c1c"
       },
       {
         "script": "packaging/capture/trailer/05-character-build.replay",
@@ -116,7 +116,7 @@
         "ticks": 384,
         "frames": 144,
         "digest": "0fab0be3",
-        "segment_sha256": "26fa18afbe17f5f25860b439d992f868fdf309dad68299578c5e27290cec762a"
+        "segment_sha256": "31d0014916002c21312ff14feaefbd5743e84e7f8d0d19dea2023f899f877cc3"
       },
       {
         "script": "packaging/capture/trailer/06-loadout.replay",
@@ -124,8 +124,8 @@
         "from": 241,
         "ticks": 384,
         "frames": 144,
-        "digest": "46a68f17",
-        "segment_sha256": "c5bdf4ff777bf0069f3185b419f0ad586c30a3466cefdaae5be7413fbce68066"
+        "digest": "6557c28b",
+        "segment_sha256": "e78a04bb816d4bb4303e318aabc0c6099dc43dc0f3761004430c2a85dc9c5b39"
       },
       {
         "script": "packaging/capture/trailer/07-dialogue.replay",
@@ -133,8 +133,8 @@
         "from": 300,
         "ticks": 425,
         "frames": 126,
-        "digest": "58bef523",
-        "segment_sha256": "20947f7e5a718a6f39494a34ebc94bad114b1924668da9c442035a2be7437a78"
+        "digest": "69db5234",
+        "segment_sha256": "aba220e145b77c6410f60c50c39c675744db9489e1454da94743cd73745475e5"
       }
     ],
     "stills": [
@@ -142,8 +142,8 @@
         "file": "04-matrix-stage.png",
         "command": "--matrix-ui-test",
         "frame": "matrix.matrix-travel.ppm",
-        "native_sha256": "59fc77c6b764f50b0f77ca1a2a4c7268e85669e1c2bc96fb864e6393946de61c",
-        "delivery_sha256": "538e46fd32401d0f4dcd9b5d31a38a7460a1c01943818e062a2c5770d568fe8e"
+        "native_sha256": "07017a71a1d90527ee11dac6cad9746e8b9862981bf189343bae74fa2ceaad0d",
+        "delivery_sha256": "9160b7ca276ce9f7c57c95ebc9cda3989aca7a643fca208243cbe868e1b2dd8f"
       }
     ]
   }
