@@ -1,27 +1,29 @@
 #include <math.h>
 
-/*
- * glibc 2.38 gave fmodf a new symbol version. The game kit's rasterizer
- * and mixer call fmodf, so a release linked on a newer host would refuse
- * to start on the glibc baseline the release declares. The link wraps
- * fmodf (-Wl,--wrap=fmodf), and this routes every call to the original
- * x86-64 symbol, which returns the same exact remainder.
- */
+/* glibc 2.38 changed the default symbol version of fmodf and 2.43
+ * changed sqrtf. Calls from both the game and its static libraries
+ * must stay within the release's glibc 2.34 baseline. */
 float __wrap_fmodf(float x, float y);
+float __wrap_sqrtf(float x);
 
 #if defined(__GLIBC__) && defined(__x86_64__)
 float chum_baseline_fmodf(float x, float y);
+float chum_baseline_sqrtf(float x);
 __asm__(".symver chum_baseline_fmodf,fmodf@GLIBC_2.2.5");
+__asm__(".symver chum_baseline_sqrtf,sqrtf@GLIBC_2.2.5");
+#else
+float __real_fmodf(float x, float y);
+float __real_sqrtf(float x);
+#define chum_baseline_fmodf __real_fmodf
+#define chum_baseline_sqrtf __real_sqrtf
+#endif
 
 float __wrap_fmodf(float x, float y)
 {
     return chum_baseline_fmodf(x, y);
 }
-#else
-float __real_fmodf(float x, float y);
 
-float __wrap_fmodf(float x, float y)
+float __wrap_sqrtf(float x)
 {
-    return __real_fmodf(x, y);
+    return chum_baseline_sqrtf(x);
 }
-#endif

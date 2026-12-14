@@ -41,7 +41,7 @@ PATH_MAP_CFLAGS := -ffile-prefix-map=$(CURDIR)=.
 export EXTRA_CFLAGS += $(PATH_MAP_CFLAGS)
 HARDEN_CFLAGS := -fPIE
 HARDEN_LDFLAGS := -pie -Wl,-z,relro,-z,now
-GLIBC_BASELINE_LDFLAGS := -Wl,--wrap=fmodf
+GLIBC_BASELINE_LDFLAGS := -Wl,--wrap=fmodf,--wrap=sqrtf
 LDLIBS := $(KILIX_ASSETS_LDLIBS) $(KILIX_WORLD_LDLIBS) \
 	$(KILIX_GAME_KIT_LDLIBS)
 STRICT_CFLAGS := -O2 -g -std=c11 -Wall -Wextra -Wpedantic -Werror \

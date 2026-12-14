@@ -8,9 +8,10 @@ ELF64 ABI and the glibc x86-64 loader. The executable is a position-independent
 complete dynamic-library allowlist is `libc.so.6`, `libm.so.6`, and
 `libz.so.1`; RPATH and RUNPATH are prohibited. No imported symbol may need
 a glibc version newer than 2.34, so the executable still loads on Ubuntu
-22.04 LTS (glibc 2.35) when it is built on a newer host. glibc 2.38 gave
-`fmodf` a new symbol version, and the game kit calls it; the link wraps
-`fmodf` and `src/glibc_baseline.c` binds it to the original x86-64 symbol.
+22.04 LTS (glibc 2.35) when it is built on a newer host. The default symbol
+versions changed for `fmodf` in glibc 2.38 and `sqrtf` in glibc 2.43.
+The linker wraps both functions for the game and its static libraries.
+`src/glibc_baseline.c` binds them to the original x86-64 symbols.
 The archived executable is stripped. Debug/static-symbol sections, private
 build paths, and credential markers are prohibited.
 
