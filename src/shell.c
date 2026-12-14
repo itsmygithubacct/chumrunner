@@ -776,11 +776,11 @@ chum_shell_command chum_shell_pointer_click(
     int button)
 {
     int index;
-    if (!shell) return CHUM_SHELL_CMD_NONE;
+    if (!shell || (button != 1 && button != 3)) return CHUM_SHELL_CMD_NONE;
     shell->idle_ticks = 0u;
     if (shell->screen == CHUM_SHELL_ATTRACT)
         return chum_shell_input_event(shell, settings, CHUM_SHELL_IN_OTHER);
-    if (button == 2)
+    if (button == 3)
         return chum_shell_input_event(shell, settings, CHUM_SHELL_IN_BACK);
     (void)chum_shell_pointer_move(shell, x, y);
     index = hit_item(shell, x, y);

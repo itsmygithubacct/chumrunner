@@ -26,6 +26,8 @@
 /* Cross-module declarations, grouped by defining module. */
 
 /* main.c */
+uint32_t game_pointer_key(game_mode mode, const kittyin_mouse_event *mouse,
+                          float x, float y);
 bool init_state_store(kilixstate_store *store, const char *base);
 void handle_key(const kittykb_event *event, game_state *game,
                        game_audio *audio, kilixstate_store *store,

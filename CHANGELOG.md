@@ -15,6 +15,9 @@ release archives built by `make dist`.
 
 ### Fixed
 
+- Left clicks select conversation responses and confirm menu choices.
+  Right clicks go back. Clicking outside the response rows keeps the
+  conversation open.
 - saves work when ~/.local/share is a symlink.
 - Starting in a terminal that is still opening its tab no longer fails:
   the graphics probe waits three seconds and runs once more when the

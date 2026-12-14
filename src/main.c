@@ -937,11 +937,11 @@ static bool pointer_logical(const live_session *session,
         px -= (float)kittyts_origin_x(&terminal_session);
         py -= (float)kittyts_origin_y(&terminal_session);
     } else {
-        /* Cell coordinates are 1-based. */
-        px = ((float)mouse->x - 0.5f) *
+        /* kitty-input already converted the reports to zero-based cells. */
+        px = ((float)mouse->x + 0.5f) *
                  (float)kittyts_cell_width(&terminal_session) -
              (float)kittyts_origin_x(&terminal_session);
-        py = ((float)mouse->y - 0.5f) *
+        py = ((float)mouse->y + 0.5f) *
                  (float)kittyts_cell_height(&terminal_session) -
              (float)kittyts_origin_y(&terminal_session);
     }
@@ -973,6 +973,27 @@ static bool list_mode(game_mode mode)
            mode == GAME_MODE_TERMINAL || mode == GAME_MODE_NEW_GAME;
 }
 
+/* Use the normalized kitty-input button numbers. In a conversation a
+   click outside the rows must not accept the highlighted response. */
+uint32_t game_pointer_key(game_mode mode, const kittyin_mouse_event *mouse,
+                          float x, float y)
+{
+    if (x < 0.0f || y < 0.0f || x >= (float)GAME_LOGICAL_WIDTH ||
+        y >= (float)GAME_LOGICAL_HEIGHT)
+        return 0u;
+    if (mouse->action == KITTYIN_MOUSE_WHEEL && mouse->wheel_y != 0 &&
+        list_mode(mode))
+        return mouse->wheel_y < 0 ? KITTYKB_KEY_UP : KITTYKB_KEY_DOWN;
+    if (mouse->action != KITTYIN_MOUSE_PRESS) return 0u;
+    if (mouse->button == 3u) return KITTYKB_KEY_ESCAPE;
+    if (mouse->button != 1u) return 0u;
+    if (mode == GAME_MODE_DIALOGUE) {
+        int row = chum_shell_dialogue_row_at(x, y);
+        return row < 0 ? 0u : (uint32_t)('1' + row);
+    }
+    return mode == GAME_MODE_WORLD ? 0u : KITTYKB_KEY_ENTER;
+}
+
 static void handle_mouse(live_session *session,
                          const kittyin_mouse_event *mouse)
 {
@@ -986,8 +1007,7 @@ static void handle_mouse(live_session *session,
             (void)chum_shell_pointer_move(&session->shell, x, y);
         else if (mouse->action == KITTYIN_MOUSE_PRESS)
             queue_shell_command(chum_shell_pointer_click(
-                &session->shell, &session->settings, x, y,
-                mouse->button == 2u ? 2 : 0));
+                &session->shell, &session->settings, x, y, mouse->button));
         else if (mouse->action == KITTYIN_MOUSE_WHEEL &&
                  mouse->wheel_y != 0)
             queue_shell_command(chum_shell_pointer_wheel(
@@ -995,28 +1015,8 @@ static void handle_mouse(live_session *session,
                 mouse->wheel_y < 0 ? -1 : 1));
         return;
     }
-    if (x < 0.0f || y < 0.0f || x >= (float)GAME_LOGICAL_WIDTH ||
-        y >= (float)GAME_LOGICAL_HEIGHT)
-        return;
-    if (mouse->action == KITTYIN_MOUSE_PRESS && mouse->button == 0u &&
-        session->game.mode == GAME_MODE_DIALOGUE) {
-        int row = chum_shell_dialogue_row_at(x, y);
-        if (row >= 0) {
-            synthesize_key(session, (uint32_t)('1' + row));
-            return;
-        }
-    }
-    if (mouse->action == KITTYIN_MOUSE_WHEEL && mouse->wheel_y != 0 &&
-        list_mode(session->game.mode)) {
-        synthesize_key(session, mouse->wheel_y < 0 ? KITTYKB_KEY_UP :
-                                                     KITTYKB_KEY_DOWN);
-    } else if (mouse->action == KITTYIN_MOUSE_PRESS) {
-        if (mouse->button == 2u)
-            synthesize_key(session, KITTYKB_KEY_ESCAPE);
-        else if (mouse->button == 0u &&
-                 session->game.mode != GAME_MODE_WORLD)
-            synthesize_key(session, KITTYKB_KEY_ENTER);
-    }
+    uint32_t key = game_pointer_key(session->game.mode, mouse, x, y);
+    if (key != 0u) synthesize_key(session, key);
 }
 
 /* On the onboarding drill page, Enter runs the route the build is ready

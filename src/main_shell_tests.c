@@ -387,7 +387,7 @@ static chum_shell_command click_item(chum_shell *shell,
     chum_shell_rect rect;
     if (!chum_shell_item_rect(shell, index, &rect)) return CHUM_SHELL_CMD_NONE;
     return chum_shell_pointer_click(shell, settings, rect.x + 4.0f,
-                                    rect.y + rect.h * 0.5f, 0);
+                                    rect.y + rect.h * 0.5f, 1);
 }
 
 static void shell_navigation_tests(void)
@@ -553,17 +553,17 @@ static void shell_pointer_tests(void)
     CHECK(!chum_shell_pointer_move(&shell, rect.x + 4.0f, rect.y + 3.0f),
           "moving inside the same row is not a change");
     (void)chum_shell_pointer_click(&shell, &settings, rect.x + 3.0f,
-                                   rect.y + 3.0f, 0);
+                                   rect.y + 3.0f, 1);
     CHECK(shell.screen == CHUM_SHELL_SETTINGS, "click opens SETTINGS");
     (void)chum_shell_item_rect(&shell, CHUM_SETTING_MASTER, &rect);
     settings.audio.volumes[KILIX_GAME_AUDIO_BUS_MASTER] = 50;
     CHECK(chum_shell_pointer_click(&shell, &settings,
                                    rect.x + rect.w * 0.9f, rect.y + 2.0f,
-                                   0) == CHUM_SHELL_CMD_SETTINGS_CHANGED &&
+                                   1) == CHUM_SHELL_CMD_SETTINGS_CHANGED &&
               settings.audio.volumes[KILIX_GAME_AUDIO_BUS_MASTER] == 60,
           "clicking the right of a slider raises it");
     (void)chum_shell_pointer_click(&shell, &settings,
-                                   rect.x + rect.w * 0.6f, rect.y + 2.0f, 0);
+                                   rect.x + rect.w * 0.6f, rect.y + 2.0f, 1);
     CHECK(settings.audio.volumes[KILIX_GAME_AUDIO_BUS_MASTER] == 50,
           "clicking the middle of a slider lowers it");
     CHECK(chum_shell_pointer_wheel(&shell, &settings, 1) ==
@@ -571,13 +571,16 @@ static void shell_pointer_tests(void)
               shell.settings_cursor == CHUM_SETTING_MASTER + 1,
           "wheel moves the settings cursor");
     CHECK(chum_shell_pointer_click(&shell, &settings, 0.0f, 0.0f, 2) ==
+              CHUM_SHELL_CMD_NONE && shell.screen == CHUM_SHELL_SETTINGS,
+          "middle click leaves settings open");
+    CHECK(chum_shell_pointer_click(&shell, &settings, 0.0f, 0.0f, 3) ==
               CHUM_SHELL_CMD_NONE && shell.screen == CHUM_SHELL_TITLE,
           "right click goes back");
     chum_shell_open_pause(&shell, GAME_MODE_WORLD);
     (void)chum_shell_item_rect(&shell, 0, &rect);
     shell.campaign_live = true;
     CHECK(chum_shell_pointer_click(&shell, &settings, rect.x + 2.0f,
-                                   rect.y + 2.0f, 0) ==
+                                   rect.y + 2.0f, 1) ==
               CHUM_SHELL_CMD_RESUME,
           "clicking RESUME resumes");
 }
@@ -881,6 +884,47 @@ static void shell_locale_tests(void)
     game_l10n_set_locale(previous);
 }
 
+/* Feed raw SGR reports through the same parser used in the terminal.
+   Buttons in the report are numbered differently from decoded buttons. */
+static void terminal_pointer_tests(void)
+{
+    static const char reports[] =
+        "\x1b[<0;161;176M"  /* response 2 */
+        "\x1b[<0;161;176m"  /* release */
+        "\x1b[<0;161;100M"  /* portrait */
+        "\x1b[<1;161;176M"  /* middle */
+        "\x1b[<2;161;176M"  /* right */
+        "\x1b[<64;161;176M" /* wheel up */
+        "\x1b[<65;161;176M";/* wheel down */
+    static const uint32_t keys[] = {
+        '2', 0u, 0u, 0u, KITTYKB_KEY_ESCAPE, KITTYKB_KEY_UP, KITTYKB_KEY_DOWN
+    };
+    kittyin_input input;
+    kittyin_event event;
+    size_t i = 0u;
+    kittyin_input_init(&input);
+    kittyin_input_feed(&input, reports, sizeof reports - 1u);
+    while (kittyin_input_next(&input, &event)) {
+        const kittyin_mouse_event *mouse = &event.data.mouse;
+        CHECK(event.kind == KITTYIN_EVENT_MOUSE, "mouse event %zu", i);
+        if (event.kind != KITTYIN_EVENT_MOUSE || i >= sizeof keys / sizeof keys[0]) {
+            CHECK(false, "unexpected event at %zu", i);
+            return;
+        }
+        CHECK(game_pointer_key(GAME_MODE_DIALOGUE, mouse,
+                               (float)mouse->x, (float)mouse->y) == keys[i],
+              "terminal response routing for report %zu", i);
+        if (i == 0u) {
+            CHECK(game_pointer_key(GAME_MODE_SERVICES, mouse, 160.0f, 175.0f)
+                      == KITTYKB_KEY_ENTER, "left click confirms a service");
+            CHECK(game_pointer_key(GAME_MODE_WORLD, mouse, 160.0f, 175.0f)
+                      == 0u, "left click in the field is inert");
+        }
+        ++i;
+    }
+    CHECK(i == sizeof keys / sizeof keys[0], "all reports decoded");
+}
+
 /* ---- conversation response rows under the pointer ---------------------- */
 
 /* A click must land on the response row drawn under it, at every window
@@ -1006,6 +1050,7 @@ int shell_test(void)
     records_tests(directory);
     shell_navigation_tests();
     shell_pointer_tests();
+    terminal_pointer_tests();
     controls_tests();
     attract_tests();
     wipe_tests();

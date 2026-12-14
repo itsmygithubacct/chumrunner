@@ -142,6 +142,7 @@ chum_shell_command chum_shell_input_event(
     chum_shell *shell, chum_settings *settings, chum_shell_input input);
 /* Pointer position in logical frame space; returns true if hover moved. */
 bool chum_shell_pointer_move(chum_shell *shell, float x, float y);
+/* kitty-input button 1 selects and button 3 goes back. */
 chum_shell_command chum_shell_pointer_click(
     chum_shell *shell, chum_settings *settings, float x, float y,
     int button);
