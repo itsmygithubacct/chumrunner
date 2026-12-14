@@ -126,7 +126,7 @@ ledger refuses to pick one silently.
   case comes from `packaging/feedback-latency-policy.json`, which
   `make test-feedback-latency` locks against the native six-case replay.
 - **World-layer text.** The checker walks the transitive static call closure
-  of `draw_scrolling_world` inside `src/render.c` — 65 functions today — and
+  of `draw_scrolling_world` inside `src/render.c` — 81 functions today — and
   fails if any of them draws text. A semantic letter cannot reach a default
   world frame unless one of them does.
 - **Traversal prose.** The message bar draws one control legend and a context

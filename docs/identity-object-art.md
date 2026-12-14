@@ -3,8 +3,8 @@
 Chumrunner locks recurring-character continuity and named gameplay-object
 coverage under `CR-DIALOG-005`, `CR-PRESENT-009`, `CR-PRESENT-010`,
 `CR-PRESENT-012`, `CR-PRESENT-013`, and `CR-PRESENT-014`. Both runtime sheets
-are drawn at their final logical resolution, use binary alpha, stay within a
-sixteen-color ceiling, and contain only nonempty, byte-distinct cells.
+use binary alpha and contain nonempty, byte-distinct cells. Portraits use
+at most 32 colors per cell and the object sheet uses at most 16 colors.
 Together they provide 40 portrait cells and 96 object cells.
 
 ## Portrait identity
@@ -78,13 +78,13 @@ processes and writes eight deterministic captures:
 
 | Capture | Size | CRC-32 |
 |---|---:|---:|
-| `identity-items-keyboard` | 640×400 | `b3b104e2` |
-| `identity-equipment-controller` | 640×400 | `6209e273` |
-| `identity-spell-service` | 960×540 | `9646ff56` |
-| `identity-program-service` | 960×540 | `0309fb0c` |
+| `identity-items-keyboard` | 640×400 | `0499b572` |
+| `identity-equipment-controller` | 640×400 | `525f41b6` |
+| `identity-spell-service` | 960×540 | `32f522f7` |
+| `identity-program-service` | 960×540 | `1ac101f0` |
 | `identity-runner-service` | 640×400 | `634ff174` |
-| `identity-matrix-programs` | 960×540 | `18560b7a` |
-| `identity-encounter-effects` | 960×540 | `7f4a6a6d` |
+| `identity-matrix-programs` | 960×540 | `17b7ccaa` |
+| `identity-encounter-effects` | 960×540 | `fc76e48a` |
 | `identity-cinematic-speaker` | 960×540 | `384920b1` |
 
 `packaging/identity-object-art-policy.json` also locks both atlas digests,

@@ -1580,8 +1580,6 @@ int main(int argc, char **argv)
         return special_feedback_test();
     if (argc == 2 && strcmp(argv[1], "--feedback-latency-test") == 0)
         return feedback_latency_test();
-    if (argc == 2 && strcmp(argv[1], "--effect-inventory-test") == 0)
-        return effect_inventory_test();
     if (argc == 2 && strcmp(argv[1], "--world-scroll-test") == 0)
         return world_scroll_test();
     if (argc == 2 && strcmp(argv[1], "--content-breadth-test") == 0)
@@ -1590,6 +1588,8 @@ int main(int argc, char **argv)
         return goal_lifecycle_test();
     graphics_ready = game_graphics_init();
     if (graphics_ready) (void)atexit(game_graphics_shutdown);
+    if (argc == 2 && strcmp(argv[1], "--effect-inventory-test") == 0)
+        return effect_inventory_test();
     if (argc == 1)
         return run_interactive(
             NULL, false, "accessibility.cfg", false,

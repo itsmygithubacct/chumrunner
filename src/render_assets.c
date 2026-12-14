@@ -128,6 +128,7 @@ const kilix_asset_image *game_backdrops[GAME_BACKDROP_COUNT];
 const kilix_asset_image *game_cinematics[CHUM_CINEMATIC_MAX];
 static uint8_t *game_cinematic_runtime_pixels[CHUM_CINEMATIC_MAX];
 ki_td_rgba8 game_cinematic_runtime[CHUM_CINEMATIC_MAX];
+static const kilix_asset_image *panel_art;
 static const kilix_asset_image *game_characters;
 static kilix_asset_atlas game_character_atlas;
 static const kilix_asset_image *game_environment;
@@ -370,6 +371,16 @@ int status_art_index(chum_status status)
         OBJECT_STATUS_START + (int)status : -1;
 }
 
+bool draw_panel_art(ki_td_soft_renderer *renderer, const ki_td_view *view,
+                    float x, float y, int width, int height)
+{
+    if (!panel_art) return false;
+    ki_td_rgba8 image = ki_td_rgba8_make(panel_art->pixels, 128, 128);
+    image.stride = panel_art->stride;
+    ki_td_soft_rgba_resized(renderer, view, x, y, &image, width, height, 1.0f);
+    return true;
+}
+
 void draw_object_art(
     ki_td_soft_renderer *renderer, const ki_td_view *view,
     int index, float x, float y, int width, int height, float alpha)
@@ -518,7 +529,7 @@ bool game_graphics_init(void)
     limits.max_dimension = 2048u;
     if (!kilix_asset_cache_init(
             &game_graphics_cache,
-            (size_t)GAME_BACKDROP_COUNT + CHUM_CINEMATIC_MAX + 8u,
+            (size_t)GAME_BACKDROP_COUNT + CHUM_CINEMATIC_MAX + 9u,
             GAME_GRAPHICS_CACHE_BYTES))
         return false;
     game_graphics_cache_ready = true;
@@ -531,6 +542,12 @@ bool game_graphics_init(void)
         game_graphics_shutdown();
         return false;
     }
+    if (kilix_asset_resolve(&locator, "assets/graphics/title/panel.png",
+                            path, sizeof path) == KILIX_ASSET_OK &&
+        kilix_asset_cache_load_png(&game_graphics_cache, path, &limits,
+                                   &panel_art) == KILIX_ASSET_OK &&
+        (panel_art->width != 128u || panel_art->height != 128u))
+        panel_art = NULL;
     enemies = kilix_asset_manifest_find_atlas(
         &game_graphics_manifest, "hostiles-native");
     if (!enemies ||
@@ -767,6 +784,7 @@ void game_graphics_shutdown(void)
         game_cinematic_runtime_pixels[index] = NULL;
         game_cinematic_runtime[index] = (ki_td_rgba8){0};
     }
+    panel_art = NULL;
     game_characters = NULL;
     (void)memset(&game_character_atlas, 0, sizeof game_character_atlas);
     game_environment = NULL;

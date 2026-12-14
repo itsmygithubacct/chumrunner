@@ -17,20 +17,20 @@
       "function": "draw_tactical",
       "trigger": "standard_attack_ticks",
       "measure": {
-        "world": 214,
+        "world": 580,
         "hud": 0,
         "split": 0,
-        "colors": 6,
+        "colors": 53,
         "text": 0,
         "box": [
-          118,
-          105,
-          251,
-          122
+          114,
+          94,
+          249,
+          123
         ]
       },
       "reduced": {
-        "world": 119,
+        "world": 565,
         "hud": 0,
         "split": 0,
         "text": 0
@@ -41,20 +41,20 @@
       "function": "draw_tactical",
       "trigger": "game_standard_attack_melee_target",
       "measure": {
-        "world": 186,
+        "world": 457,
         "hud": 0,
         "split": 0,
-        "colors": 7,
+        "colors": 53,
         "text": 0,
         "box": [
           120,
-          105,
-          140,
-          122
+          94,
+          145,
+          123
         ]
       },
       "reduced": {
-        "world": 21,
+        "world": 467,
         "hud": 0,
         "split": 0,
         "text": 0
@@ -65,16 +65,16 @@
       "function": "draw_enemy_attack",
       "trigger": "enemy_attack_ticks",
       "measure": {
-        "world": 523,
+        "world": 967,
         "hud": 0,
         "split": 0,
-        "colors": 13,
+        "colors": 142,
         "text": 0,
         "box": [
-          121,
-          105,
+          120,
+          94,
           255,
-          118
+          123
         ]
       },
       "reduced": {
@@ -89,20 +89,20 @@
       "function": "draw_special_feedback",
       "trigger": "CHUM_SPECIAL_FEEDBACK_SPELL",
       "measure": {
-        "world": 624,
+        "world": 1128,
         "hud": 0,
         "split": 0,
-        "colors": 19,
+        "colors": 173,
         "text": 1386,
         "box": [
           115,
-          99,
-          224,
+          94,
+          236,
           124
         ]
       },
       "reduced": {
-        "world": 124,
+        "world": 894,
         "hud": 0,
         "split": 0,
         "text": 1386
@@ -113,20 +113,20 @@
       "function": "draw_special_feedback",
       "trigger": "CHUM_SPECIAL_FEEDBACK_CYBERWARE",
       "measure": {
-        "world": 384,
+        "world": 952,
         "hud": 0,
         "split": 0,
-        "colors": 10,
+        "colors": 150,
         "text": 1518,
         "box": [
-          117,
-          101,
-          138,
-          122
+          116,
+          94,
+          236,
+          123
         ]
       },
       "reduced": {
-        "world": 144,
+        "world": 894,
         "hud": 0,
         "split": 0,
         "text": 1518
@@ -140,7 +140,7 @@
         "world": 220,
         "hud": 0,
         "split": 0,
-        "colors": 13,
+        "colors": 42,
         "text": 1122,
         "box": [
           99,
@@ -150,7 +150,7 @@
         ]
       },
       "reduced": {
-        "world": 196,
+        "world": 194,
         "hud": 0,
         "split": 0,
         "text": 1122
@@ -161,20 +161,20 @@
       "function": "draw_special_feedback",
       "trigger": "CHUM_SPECIAL_FEEDBACK_IMPACT",
       "measure": {
-        "world": 290,
+        "world": 927,
         "hud": 0,
         "split": 0,
-        "colors": 7,
+        "colors": 147,
         "text": 1188,
         "box": [
-          123,
-          104,
-          232,
-          120
+          116,
+          94,
+          236,
+          123
         ]
       },
       "reduced": {
-        "world": 194,
+        "world": 897,
         "hud": 0,
         "split": 0,
         "text": 1188
@@ -185,20 +185,20 @@
       "function": "draw_special_feedback",
       "trigger": "CHUM_SPECIAL_FEEDBACK_RELOAD",
       "measure": {
-        "world": 148,
+        "world": 504,
         "hud": 0,
         "split": 0,
-        "colors": 8,
+        "colors": 49,
         "text": 1188,
         "box": [
-          120,
-          95,
-          135,
-          107
+          117,
+          90,
+          137,
+          123
         ]
       },
       "reduced": {
-        "world": 148,
+        "world": 504,
         "hud": 0,
         "split": 0,
         "text": 1188
@@ -209,20 +209,20 @@
       "function": "draw_special_feedback",
       "trigger": "CHUM_SPECIAL_FEEDBACK_SUPPORT",
       "measure": {
-        "world": 460,
+        "world": 745,
         "hud": 0,
         "split": 0,
-        "colors": 16,
+        "colors": 146,
         "text": 1320,
         "box": [
-          215,
-          41,
-          232,
+          214,
+          30,
+          235,
           120
         ]
       },
       "reduced": {
-        "world": 364,
+        "world": 653,
         "hud": 0,
         "split": 0,
         "text": 1320
@@ -233,20 +233,20 @@
       "function": "draw_special_feedback",
       "trigger": "CHUM_SPECIAL_FEEDBACK_MATRIX_TRAVEL",
       "measure": {
-        "world": 1444,
+        "world": 2865,
         "hud": 0,
         "split": 0,
-        "colors": 36,
+        "colors": 1019,
         "text": 924,
         "box": [
           31,
-          80,
-          128,
+          87,
+          129,
           147
         ]
       },
       "reduced": {
-        "world": 8,
+        "world": 1467,
         "hud": 0,
         "split": 0,
         "text": 924
@@ -257,20 +257,20 @@
       "function": "draw_special_feedback",
       "trigger": "CHUM_SPECIAL_FEEDBACK_MATRIX_ICE",
       "measure": {
-        "world": 8,
+        "world": 2757,
         "hud": 0,
         "split": 0,
-        "colors": 2,
+        "colors": 850,
         "text": 858,
         "box": [
-          173,
-          63,
-          174,
-          68
+          84,
+          60,
+          196,
+          141
         ]
       },
       "reduced": {
-        "world": 8,
+        "world": 2736,
         "hud": 0,
         "split": 0,
         "text": 858
@@ -281,21 +281,21 @@
       "function": "encounter_crew_state",
       "trigger": "PHYSICAL_ACTOR_DOWN",
       "measure": {
-        "world": 214,
-        "hud": 42,
+        "world": 442,
+        "hud": 492,
         "split": 0,
-        "colors": 3,
+        "colors": 232,
         "text": 0,
         "box": [
-          59,
-          165,
-          73,
-          186
+          49,
+          158,
+          74,
+          189
         ]
       },
       "reduced": {
-        "world": 214,
-        "hud": 42,
+        "world": 442,
+        "hud": 492,
         "split": 0,
         "text": 0
       }
@@ -305,20 +305,20 @@
       "function": "encounter_enemy_state",
       "trigger": "PHYSICAL_ACTOR_DOWN",
       "measure": {
-        "world": 272,
+        "world": 551,
         "hud": 0,
         "split": 0,
-        "colors": 4,
+        "colors": 170,
         "text": 0,
         "box": [
-          215,
+          214,
           91,
-          232,
+          239,
           126
         ]
       },
       "reduced": {
-        "world": 272,
+        "world": 551,
         "hud": 0,
         "split": 0,
         "text": 0

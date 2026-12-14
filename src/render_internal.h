@@ -271,6 +271,8 @@ int program_art_index(int program_id);
 int equipment_art_index(int equipment_id);
 int spell_art_index(int spell_id);
 int status_art_index(chum_status status);
+bool draw_panel_art(ki_td_soft_renderer *renderer, const ki_td_view *view,
+                    float x, float y, int width, int height);
 void draw_object_art(
     ki_td_soft_renderer *renderer, const ki_td_view *view,
     int index, float x, float y, int width, int height, float alpha);

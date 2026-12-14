@@ -39,7 +39,7 @@
       "id": "actors-native",
       "path": "assets/graphics/atlases/actors-native.png",
       "source": "tools/generate_native_actors.py",
-      "sha256": "110f37c1e4096196983def22477469ec9e9a0ca3d099ddcebfb2937ec23d81a0",
+      "sha256": "31518958dd1faf19c0c725d60f72c9c5b3a9475547690e5c0ec2a5ac3c3572e2",
       "columns": 36,
       "rows": 11,
       "width": 1008,
@@ -63,7 +63,7 @@
       "id": "hostiles-native",
       "path": "assets/graphics/atlases/hostiles-native.png",
       "source": "tools/generate_native_actors.py",
-      "sha256": "a2c467fb455be210a75cc5f9e54d2e7dfe54f7eeb766a95d131af51d36ea45f0",
+      "sha256": "53c210a0256ee29fbcd55eccf3ab1b79a0c65e8d779f513936fb05b9b6d77900",
       "columns": 36,
       "rows": 12,
       "width": 1008,
@@ -121,7 +121,7 @@
         960,
         540
       ],
-      "crc32": "1fa75e34"
+      "crc32": "f62e8a4a"
     },
     {
       "id": "physical-direction-left",
@@ -129,7 +129,7 @@
         960,
         540
       ],
-      "crc32": "0560cd81"
+      "crc32": "8e362d8b"
     },
     {
       "id": "physical-direction-right",
@@ -137,7 +137,7 @@
         960,
         540
       ],
-      "crc32": "1944bd4b"
+      "crc32": "49f75f17"
     },
     {
       "id": "physical-direction-up",
@@ -145,7 +145,7 @@
         960,
         540
       ],
-      "crc32": "ec6633f2"
+      "crc32": "6e145609"
     },
     {
       "id": "physical-runners-a",
@@ -153,7 +153,7 @@
         960,
         540
       ],
-      "crc32": "ca821ff9"
+      "crc32": "1df973fe"
     },
     {
       "id": "physical-runners-b",
@@ -161,7 +161,7 @@
         960,
         540
       ],
-      "crc32": "cc6c18d9"
+      "crc32": "11b617e4"
     },
     {
       "id": "physical-runners-c",
@@ -169,7 +169,7 @@
         960,
         540
       ],
-      "crc32": "27394f8a"
+      "crc32": "b954ee8b"
     },
     {
       "id": "physical-runners-d",
@@ -177,7 +177,7 @@
         960,
         540
       ],
-      "crc32": "460299e6"
+      "crc32": "b3d3ba39"
     },
     {
       "id": "physical-hostiles-a",
@@ -185,7 +185,7 @@
         960,
         540
       ],
-      "crc32": "1a9ae7ed"
+      "crc32": "9e767f34"
     },
     {
       "id": "physical-hostiles-b",
@@ -193,7 +193,7 @@
         960,
         540
       ],
-      "crc32": "e333c143"
+      "crc32": "de96910d"
     },
     {
       "id": "physical-hostiles-c",
@@ -201,7 +201,7 @@
         960,
         540
       ],
-      "crc32": "a2692537"
+      "crc32": "71ef89c5"
     },
     {
       "id": "physical-hostiles-d",
@@ -209,7 +209,7 @@
         960,
         540
       ],
-      "crc32": "8d5e0a2c"
+      "crc32": "58d73b93"
     },
     {
       "id": "physical-mara",
@@ -217,7 +217,7 @@
         960,
         540
       ],
-      "crc32": "e95d75b9"
+      "crc32": "4edfd531"
     }
   ],
   "acceptance": {

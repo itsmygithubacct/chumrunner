@@ -650,7 +650,7 @@ test-local-telemetry: $(BIN) | build
 test-fixtures: $(BIN)
 	./$(BIN) --fixture-test tests/fixtures
 
-test-content: $(CONTENT_GENERATED) $(CINEMATIC_GENERATED)
+test-content: $(BIN) $(CONTENT_GENERATED) $(CINEMATIC_GENERATED)
 	$(PYTHON) $(CONTENT_SCHEMA_CHECKER) $(CONTENT_SOURCE) \
 		$(CINEMATIC_SOURCE) --project-root .
 	$(PYTHON) $(CONTENT_COMPILER) $(CONTENT_SOURCE) $(CONTENT_GENERATED) --check

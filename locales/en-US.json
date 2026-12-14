@@ -8054,9 +8054,27 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.assets-graphics-title-mast-png.ab7eb6701b",
+      "kind": "text",
+      "source": "assets/graphics/title/mast.png",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.assets-graphics-title-panel-png.ecf56bfffb",
+      "kind": "text",
+      "source": "assets/graphics/title/panel.png",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.assets-graphics-title-title-keyart-png.b1ae4376ab",
       "kind": "text",
       "source": "assets/graphics/title/title-keyart.png",
+      "context": "runtime-presentation"
+    },
+    {
+      "id": "source.assets-graphics-title-wordmark-png.f030cd4f23",
+      "kind": "text",
+      "source": "assets/graphics/title/wordmark.png",
       "context": "runtime-presentation"
     },
     {

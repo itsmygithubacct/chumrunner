@@ -5,27 +5,27 @@
       "id": "chumrunner",
       "label": "Chumrunner",
       "kind": "game",
-      "icon": "",
-      "description": "A crew-driven cyberpunk tactical RPG campaign.",
+      "icon": "games",
+      "description": "Lead a three-runner cyberpunk crew through tactical fights, matrix operations, and contracts that change who stays loyal.",
       "source": {
         "type": "git",
         "repository": "https://github.com/itsmygithubacct/chumrunner",
-        "ref": "e8f539c60ae035051dba1c1e5d3bf7cbd9430515"
+        "ref": "2a03d4479bc123b5b883d3e624daddf690e052eb"
       },
       "binary": "chumrunner",
       "build": [
-        "make"
+        "make",
+        "all"
       ],
-      "dependency_hint": "needs a C compiler, make, and zlib",
+      "dependency_hint": "needs a C11 compiler, make, Python 3, zlib, libm, and pthreads",
       "capabilities": [
         "kitty-graphics",
         "kitty-keyboard",
-        "audio",
-        "persistent-state"
+        "kitty-mouse",
+        "audio"
       ],
       "launch": {
-        "mode": "terminal",
-        "preferred_size": "100x35"
+        "mode": "terminal"
       }
     }
   ]

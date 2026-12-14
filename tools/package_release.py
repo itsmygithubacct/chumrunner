@@ -146,6 +146,7 @@ STATIC_FILES = (
     "tools/generate_adaptive_audio.py",
     "assets/graphics/README.md",
     "assets/graphics/manifest.json",
+    "tools/painted_sheets.py",
     "tools/generate_native_actors.py",
     "tools/generate_native_landmarks.py",
     "tools/generate_native_mission_sites.py",
@@ -281,6 +282,8 @@ def package_files(root: Path, binary: Path) -> list[tuple[Path, PurePosixPath, i
         for path in sorted(audio_root.rglob("*.wav"))
     )
     graphics_roots = (
+        root / "assets/graphics/source/painted",
+        root / "assets/graphics/source/portraits",
         root / "assets/graphics/atlases",
         root / "assets/graphics/bitmaps",
         root / "assets/graphics/cinematics",

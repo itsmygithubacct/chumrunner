@@ -54,6 +54,14 @@ class AudioProvenanceTests(unittest.TestCase):
             ).read_text(encoding="utf-8")
         )
 
+    def test_release_gate_uses_the_audited_generator(self):
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        revision = self.policy_source["generator_checkout"]["revision"]
+        self.assertRegex(
+            workflow,
+            rf"repository: itsmygithubacct/python-sound-generator\s+ref: {revision}\s",
+        )
+
     def write_audio_archive(
         self, path: Path, *, extra: tuple[str, bytes] | None = None
     ) -> None:

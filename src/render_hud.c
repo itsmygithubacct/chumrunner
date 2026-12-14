@@ -164,6 +164,7 @@ void draw_world_party_rail(
         ki_td_soft_fill_rect(
             renderer, view, 258.0f, top + 2.0f, 60.0f, 66.0f,
             UINT32_C(0x101b22), 1.0f);
+        (void)draw_panel_art(renderer, view, 258.0f, top + 2.0f, 60, 66);
         ki_td_soft_fill_rect(
             renderer, view, 258.0f, top + 2.0f, 60.0f, 1.0f,
             border, 1.0f);

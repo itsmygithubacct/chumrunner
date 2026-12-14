@@ -21,15 +21,30 @@
 static kilix_asset_cache shell_cache;
 static bool shell_cache_ready;
 static const kilix_asset_image *title_art;
+static const kilix_asset_image *mast_art;
+static const kilix_asset_image *wordmark_art;
 static const kilix_asset_image *emblem_art;
 
 /* ---- assets ------------------------------------------------------------ */
+
+static const kilix_asset_image *load_shell_art(const kilix_asset_locator *locator,
+                                              const kilix_asset_limits *limits,
+                                              const char *asset, unsigned width,
+                                              unsigned height)
+{
+    char path[512];
+    const kilix_asset_image *image = NULL;
+    if (kilix_asset_resolve(locator, asset, path, sizeof path) != KILIX_ASSET_OK ||
+        kilix_asset_cache_load_png(&shell_cache, path, limits, &image) != KILIX_ASSET_OK ||
+        !image || image->width != width || image->height != height)
+        return NULL;
+    return image;
+}
 
 bool chum_shell_graphics_init(void)
 {
     kilix_asset_locator locator;
     kilix_asset_limits limits;
-    char path[512];
     chum_shell_graphics_shutdown();
     kilix_asset_locator_init(&locator);
     locator.environment_variable = "CHUMRUNNER_ASSET_ROOT";
@@ -41,28 +56,20 @@ bool chum_shell_graphics_init(void)
     if (!kilix_asset_cache_init(&shell_cache, 4u, 16u * 1024u * 1024u))
         return false;
     shell_cache_ready = true;
-    if (kilix_asset_resolve(&locator,
-                            "assets/graphics/title/title-keyart.png",
-                            path, sizeof path) == KILIX_ASSET_OK &&
-        kilix_asset_cache_load_png(&shell_cache, path, &limits,
-                                   &title_art) == KILIX_ASSET_OK &&
-        (!title_art || title_art->width != TITLE_ART_WIDTH ||
-         title_art->height != TITLE_ART_HEIGHT))
-        title_art = NULL;
-    if (kilix_asset_resolve(&locator,
-                            "assets/graphics/title/ending-emblems.png",
-                            path, sizeof path) == KILIX_ASSET_OK &&
-        kilix_asset_cache_load_png(&shell_cache, path, &limits,
-                                   &emblem_art) == KILIX_ASSET_OK &&
-        (!emblem_art || emblem_art->width != EMBLEM_CELL * 4u ||
-         emblem_art->height != EMBLEM_CELL))
-        emblem_art = NULL;
+    title_art = load_shell_art(&locator, &limits, "assets/graphics/title/title-keyart.png",
+                               TITLE_ART_WIDTH, TITLE_ART_HEIGHT);
+    emblem_art = load_shell_art(&locator, &limits, "assets/graphics/title/ending-emblems.png",
+                                EMBLEM_CELL * 4u, EMBLEM_CELL);
+    wordmark_art = load_shell_art(&locator, &limits, "assets/graphics/title/wordmark.png", 192, 32);
+    mast_art = load_shell_art(&locator, &limits, "assets/graphics/title/mast.png", 24, 150);
     return title_art != NULL;
 }
 
 void chum_shell_graphics_shutdown(void)
 {
+    mast_art = NULL;
     title_art = NULL;
+    wordmark_art = NULL;
     emblem_art = NULL;
     if (shell_cache_ready) kilix_asset_cache_clear(&shell_cache);
     shell_cache_ready = false;
@@ -223,6 +230,7 @@ static void frame_rect(ki_td_soft_renderer *renderer,
 static void panel(ki_td_soft_renderer *renderer, const ki_td_view *view,
                   float x, float y, float w, float h, uint32_t edge)
 {
+    if (draw_panel_art(renderer, view, x, y, (int)w, (int)h)) return;
     fill(renderer, view, x, y, w, h, 0x0a0d12u, 0.94f);
     frame_rect(renderer, view, x, y, w, h, 0x26313cu, 1.0f);
     fill(renderer, view, x, y, w, 2.0f, edge, 1.0f);
@@ -305,6 +313,12 @@ static void draw_title_backdrop(ki_td_soft_renderer *renderer,
             TITLE_ART_HEIGHT);
         crop.stride = title_art->stride;
         ki_td_soft_rgba_backdrop(renderer, view, &crop, 1.0f);
+        if (mast_art) {
+            ki_td_rgba8 mast = ki_td_rgba8_make(mast_art->pixels, 24, 150);
+            mast.stride = mast_art->stride;
+            ki_td_soft_rgba_resized(renderer, view, 318.0f - phase * 32.0f, 91.0f,
+                                    &mast, 24, 150, 1.0f);
+        }
     } else {
         draw_fallback_sky(renderer, view);
     }
@@ -373,6 +387,12 @@ static void draw_logo(ki_td_soft_renderer *renderer, const ki_td_view *view,
                       float x, float y, float cell, uint32_t ticks,
                       bool reduced)
 {
+    if (wordmark_art) {
+        ki_td_rgba8 image = ki_td_rgba8_make(wordmark_art->pixels, 192, 32);
+        image.stride = wordmark_art->stride;
+        ki_td_soft_rgba_resized(renderer, view, x, y - 3.0f, &image, 192, 32, 1.0f);
+        return;
+    }
     static const char word[] = "CHUMRUNNER";
     const float advance = cell * 6.0f;
     float sweep = reduced ? -1000.0f :

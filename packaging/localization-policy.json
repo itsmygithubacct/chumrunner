@@ -9,9 +9,9 @@
       "en-US",
       "qps-ploc"
     ],
-    "entries": 3534,
+    "entries": 3537,
     "kinds": {
-      "text": 3244,
+      "text": 3247,
       "format": 289,
       "plural": 1
     },
@@ -68,7 +68,7 @@
     "captures": [
       {
         "id": "world-small",
-        "crc32": "d788b7d3"
+        "crc32": "e0835b86"
       },
       {
         "id": "dialogue-medium",
