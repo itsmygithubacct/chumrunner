@@ -440,6 +440,25 @@ static void shell_navigation_tests(void)
     CHECK(press(&shell, &settings, CHUM_SHELL_IN_CONFIRM) ==
               CHUM_SHELL_CMD_NONE,
           "inputs with no shell open are ignored");
+    {
+        static const game_mode modes[] = {
+            GAME_MODE_WORLD, GAME_MODE_ENCOUNTER, GAME_MODE_MATRIX
+        };
+        size_t i;
+        for (i = 0; i < sizeof modes / sizeof modes[0]; ++i) {
+            CHECK(chum_shell_pause_on_back(&shell, modes[i], true) &&
+                      shell.screen == CHUM_SHELL_PAUSE &&
+                      shell.help_mode == modes[i] && shell.pause_cursor == 0,
+                  "Escape opens pause on Resume");
+            CHECK(press(&shell, &settings, CHUM_SHELL_IN_BACK) ==
+                      CHUM_SHELL_CMD_RESUME && !chum_shell_active(&shell),
+                  "Escape returns to the same game");
+        }
+        CHECK(!chum_shell_pause_on_back(&shell, GAME_MODE_ENCOUNTER, false) &&
+                  !chum_shell_pause_on_back(&shell, GAME_MODE_MATRIX, false) &&
+                  !chum_shell_pause_on_back(&shell, GAME_MODE_DIALOGUE, true),
+              "controller and dialogue cancel keep their local actions");
+    }
     chum_shell_open_pause(&shell, GAME_MODE_WORLD);
     CHECK(shell.screen == CHUM_SHELL_PAUSE && shell.pause_cursor == 0,
           "pause opens on RESUME");

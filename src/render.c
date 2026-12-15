@@ -894,12 +894,12 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
         text_at(
             canvas, &ui_view, 22.0f, 212.0f,
             game->standard_aim_actor >= 0 ?
-            "6 TARGET  ENTER/Z FIRE  ESC CANCEL" :
+            "6 TARGET  ENTER/Z FIRE  BKSP CANCEL  ESC PAUSE" :
             "Z/9 BUTT 1AIM 2ROLE 3CVR 4SW 5OW 6TGT 7ITEM 8RLD 0TAKE EINT CSEL LCAST UREL",
             GAME_PROFILE.text, 1);
     else if (game->mode == GAME_MODE_MATRIX)
         text_at(canvas, &ui_view, 22.0f, 212.0f,
-                "WASD ROUTE M MAP Q/E SELECT ENTER RUN L LOAD 1/2/3 QUICK ESC OUT",
+                "WASD MOVE M MAP Q/E SELECT ENTER RUN L LOAD BKSP OUT ESC PAUSE",
                 GAME_PROFILE.text, 1);
     else
         text_at(canvas, &ui_view, 22.0f, 212.0f,

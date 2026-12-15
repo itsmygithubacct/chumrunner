@@ -1349,6 +1349,28 @@ static bool input_walk_prompts_differ(
     return differs;
 }
 
+static bool check_quit_shortcuts(game_input *input)
+{
+    kittyin_action_event events[GAME_INPUT_EVENT_CAPACITY];
+    kittykb_event key = {0};
+    static const uint32_t letters[] = {3u, 'c', 'C', 0x0441u};
+    size_t letter;
+
+    key.action = KITTYKB_ACTION_PRESS;
+    for (letter = 0u; letter < sizeof letters / sizeof letters[0]; ++letter) {
+        key.key = letters[letter];
+        key.modifiers = letter == 0u ? 0u : KITTYKB_MOD_CTRL;
+        key.base_layout_key = letter == 3u ? 'c' : KITTYKB_KEY_NONE;
+        if (game_input_key(input, &key, events,
+                           GAME_INPUT_EVENT_CAPACITY) != 0u)
+            return false;
+    }
+    key.key = 'q';
+    key.base_layout_key = KITTYKB_KEY_NONE;
+    return game_input_key(input, &key, events, GAME_INPUT_EVENT_CAPACITY) ==
+               1u && events[0].action == GAME_INPUT_QUIT;
+}
+
 int controller_input_test(void)
 {
     game_input_mapper_report mapper = {0};
@@ -1357,6 +1379,15 @@ int controller_input_test(void)
     int prompts = 0;
     int mode;
 
+    game_input input = {0};
+    if (!game_input_init(&input)) return EXIT_FAILURE;
+    if (!check_quit_shortcuts(&input)) {
+        (void)fprintf(stderr, "FAIL controller input: Ctrl+C must stay in "
+                              "the game and Ctrl+Q must quit\n");
+        game_input_shutdown(&input);
+        return EXIT_FAILURE;
+    }
+    game_input_shutdown(&input);
     if (!game_input_mapper_selftest(
             error, sizeof error, &mapper)) {
         (void)fprintf(

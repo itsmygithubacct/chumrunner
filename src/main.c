@@ -100,7 +100,7 @@ void handle_key(const kittykb_event *event, game_state *game,
         return;
     }
     if (event->action == KITTYKB_ACTION_RELEASE) return;
-    if (event_letter(event, 'c') &&
+    if (event_letter(event, 'q') &&
         (event->modifiers & KITTYKB_MOD_CTRL) != 0u) {
         game->quit = true;
         return;
@@ -608,9 +608,10 @@ static bool shell_route_action(
         if (action->action != GAME_INPUT_CANCEL ||
             action->phase != KITTYIN_ACTION_PRESS)
             return false;
-        if (game->mode == GAME_MODE_WORLD) {
+        if (chum_shell_pause_on_back(
+                interactive_shell, game->mode,
+                action->device == KITTYIN_DEVICE_KEYBOARD)) {
             game->movement_held = 0;
-            chum_shell_open_pause(interactive_shell, game->mode);
             return true;
         }
         if (game->mode == GAME_MODE_NEW_GAME &&
@@ -1347,6 +1348,15 @@ static int run_interactive(
                 continue;
             }
             if (event.kind != KITTYIN_EVENT_KEY) continue;
+            if (event.data.key.key == KITTYKB_KEY_BACKSPACE &&
+                !chum_shell_active(&session.shell) &&
+                (session.game.mode == GAME_MODE_ENCOUNTER ||
+                 session.game.mode == GAME_MODE_MATRIX)) {
+                if (event.data.key.action == KITTYKB_ACTION_PRESS)
+                    play_event(&session.audio, &session.game,
+                               game_back(&session.game));
+                continue;
+            }
             if (help_key(&event.data.key)) {
                 if (event.data.key.action == KITTYKB_ACTION_PRESS) {
                     if (chum_shell_active(&session.shell))

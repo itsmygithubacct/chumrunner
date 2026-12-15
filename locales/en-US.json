@@ -6860,9 +6860,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.6-target-enter-z-fire-esc-cancel.ca88049797",
+      "id": "source.6-target-enter-z-fire-bksp-cancel-esc.5124fe0b74",
       "kind": "text",
-      "source": "6 TARGET  ENTER/Z FIRE  ESC CANCEL",
+      "source": "6 TARGET  ENTER/Z FIRE  BKSP CANCEL  ESC PAUSE",
       "context": "runtime-presentation"
     },
     {
@@ -11714,6 +11714,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.enter-or-z-confirms-backspace-cancels-esc-pauses.d554b0ba53",
+      "kind": "text",
+      "source": "Enter or Z confirms. Backspace cancels. Esc pauses.",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.enter-requests-a-seeded-offer-from-a-known.b0d99e6446",
       "kind": "text",
       "source": "ENTER REQUESTS A SEEDED OFFER FROM A KNOWN CONTACT.",
@@ -11954,9 +11960,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.exit-node-reached-escape-disconnects-voluntarily.ae342ef13d",
+      "id": "source.exit-node-reached-backspace-disconnects-esc-pauses.c1e3918b1b",
       "kind": "text",
-      "source": "Exit node reached; Escape disconnects voluntarily.",
+      "source": "Exit node reached. Backspace disconnects. Esc pauses.",
       "context": "runtime-presentation"
     },
     {
@@ -12323,12 +12329,6 @@
       "id": "source.fire-if-aiming-otherwise-melee.fcdc039220",
       "kind": "text",
       "source": "Fire if aiming, otherwise melee",
-      "context": "runtime-presentation"
-    },
-    {
-      "id": "source.fire-targeting-active-enter-z-confirms-escape-cancels.964dddafee",
-      "kind": "text",
-      "source": "Fire targeting active. Enter/Z confirms; Escape cancels.",
       "context": "runtime-presentation"
     },
     {
@@ -21152,9 +21152,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.wasd-route-m-map-q-e-select-enter.781186daaa",
+      "id": "source.wasd-move-m-map-q-e-select-enter.58dce8b250",
       "kind": "text",
-      "source": "WASD ROUTE M MAP Q/E SELECT ENTER RUN L LOAD 1/2/3 QUICK ESC OUT",
+      "source": "WASD MOVE M MAP Q/E SELECT ENTER RUN L LOAD BKSP OUT ESC PAUSE",
       "context": "runtime-presentation"
     },
     {

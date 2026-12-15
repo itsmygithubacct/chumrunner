@@ -2120,7 +2120,7 @@ static game_event move_tactical(game_state *game, int dx, int dy)
         return GAME_EVENT_NONE;
     if (game->standard_aim_actor >= 0) {
         set_message(game,
-                    "Fire targeting active. Enter/Z confirms; Escape cancels.");
+                    "Enter or Z confirms. Backspace cancels. Esc pauses.");
         return GAME_EVENT_NONE;
     }
     actor = &game->crew[game->active_crew];

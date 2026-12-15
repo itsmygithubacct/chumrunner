@@ -7,6 +7,10 @@ release archives built by `make dist`.
 
 ### Changed
 
+- Escape now pauses in the Matrix and during encounters as well as in the
+  field. Backspace cancels targeting, requests retreat or disconnects.
+  The controller keeps its previous back action.
+- Ctrl+C leaves the game running. Use Quit Game or Ctrl+Q to exit.
 - Widened the physical playfield to 258 pixels by trimming the party rail
   margins. The world now occupies 75.25% of the complete frame. The message
   bar retains both its space and the control legend.

@@ -19,13 +19,16 @@ disconnecting it releases held actions and returns prompts to keyboard.
 |---|---|---|
 | Move or select | Arrows or WASD | Left stick A0/A1 or D-pad A6/A7 |
 | Confirm or primary action | Enter or Space | B0 / south face button |
-| Cancel or back | Escape | B1 / east face button |
+| Pause in the field | Escape | B1 / east face button |
+| Pause in an encounter or the Matrix | Escape | Use the keyboard |
+| Cancel aim, retreat or disconnect | Backspace | B1 / east face button |
+| Back in a panel | Escape | B1 / east face button |
 | Execute selected command | Context key | B2 or B3 / west or north face button |
 | Previous command | Context key | B4 / left shoulder |
 | Next command | Context key | B5 / right shoulder |
 | Save | F5 | Select `SAVE` in the command strip |
 | Load | F9 | Select `LOAD` in the command strip |
-| Quit | Ctrl+C | Select `QUIT` in the command strip |
+| Quit | Ctrl+Q | Select `QUIT` in the command strip |
 
 The default analog dead-zone is 12000. A held direction starts repeating
 after 320 ms and repeats every 85 ms. These values and every binding are

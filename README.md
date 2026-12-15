@@ -48,9 +48,9 @@ reel: real campaign states, a walk, a firefight, a Matrix run, a
 conversation, and a story plate, driven by a fixed script. Any key returns
 to the menu. Set `CHUMRUNNER_SKIP_TITLE=1` to go straight into the campaign.
 
-In the field, **Esc opens the pause menu** instead of quitting: resume, save,
-reload the last save, settings, the controls reference, the dossier, quit to
-the title, or quit the game. F1 or `?` opens the controls page for whatever
+In the field, during encounters and in the Matrix, **Esc opens the pause
+menu**. Resume, save or reload the game, change settings, view the controls
+or dossier, return to the title or quit. F1 or `?` opens the controls page for whatever
 you are doing. Mode changes play a short wipe, and saves, loads, and settings
 changes show a brief toast. Reduced motion disables the wipe and the title
 camera drift.
@@ -88,7 +88,8 @@ responses can be clicked directly.
 |---|---|---|
 | Move / select | WASD or arrows | Left stick or D-pad |
 | Confirm, talk, use | Enter or Space | South button |
-| Back, pause | Esc | East button |
+| Pause or go back | Esc | East button in the field or in a panel |
+| Cancel aim, retreat or disconnect | Backspace | East button |
 | Controls help | F1 or `?` | - |
 | Pocket terminal / inventory / sheet | `T` / `I` / `K` | Command strip |
 | Jack in | `M` | Command strip |
@@ -720,8 +721,8 @@ operative through the same authored district at actor scale; crossing a world
 cell spends one AP. `1` enters Fire targeting and raises the visible sight.
 The preview shows hit
 chance, final damage range, armor, cover, range, and line of sight. `6` cycles
-targets, Enter/Space or `Z` confirms the displayed shot, and Escape cancels
-targeting. Away from a marked district or interior exit, Escape explains the
+targets, Enter/Space or `Z` confirms the displayed shot, and Backspace cancels
+targeting. Away from a marked district or interior exit, Backspace explains the
 physical retreat route instead of teleporting the party. `8` reloads the
 current weapon for one AP from its compatible personal reserve; an empty
 weapon cannot fire or arm overwatch.
@@ -766,10 +767,10 @@ Matrix run. In the Matrix, use WASD/arrows to route, Q/E to select a licensed
 program, Enter to run it, and `L` to hot-load a stored program at its displayed
 AP and trace cost. `M` toggles the zero-cost topology overlay. `1` runs Spoof,
 `2` Sleaze, and `3` Spike as shortcuts.
-Escape backs out of dialogue
-or matrix mode and withdraws from combat with the current objective and alarm
-state. F5 saves, F9 loads, and Ctrl+C quits. In the field, Escape opens the
-pause menu, and F1 or `?` opens the in-game controls reference.
+Escape opens the pause menu in the field, in the Matrix and during combat.
+Press it again to resume. In dialogue it still goes back. Backspace leaves
+the Matrix or requests withdrawal from combat. F5 saves, F9 loads, and
+Ctrl+Q quits. Ctrl+C leaves the game running. Use F1 or `?` for controls.
 
 During an illustrated cinematic, Enter or Space advances the current caption
 page, holding `S` skips after a short confirmation delay, `M` toggles reduced

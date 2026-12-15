@@ -128,7 +128,7 @@ static const game_input_command TERMINAL_COMMANDS[] = {
 static const game_input_command SYSTEM_COMMANDS[] = {
     {KITTYKB_KEY_F5, 0u, "SAVE"},
     {KITTYKB_KEY_F9, 0u, "LOAD"},
-    {'c', KITTYKB_MOD_CTRL, "QUIT"}
+    {'q', KITTYKB_MOD_CTRL, "QUIT"}
 };
 
 const char *game_input_action_name(game_input_action action)
@@ -178,7 +178,7 @@ static bool bind_default_actions(kittyin_action_map *map)
         {GAME_INPUT_CANCEL, KITTYKB_KEY_ESCAPE, 0u},
         {GAME_INPUT_SAVE, KITTYKB_KEY_F5, 0u},
         {GAME_INPUT_LOAD, KITTYKB_KEY_F9, 0u},
-        {GAME_INPUT_QUIT, 'c', KITTYKB_MOD_CTRL},
+        {GAME_INPUT_QUIT, 'q', KITTYKB_MOD_CTRL},
         {GAME_INPUT_KEY_X, 'x', 0u},
         {GAME_INPUT_KEY_Z, 'z', 0u},
         {GAME_INPUT_KEY_C, 'c', 0u},
@@ -654,7 +654,13 @@ bool game_input_load_config(game_input *input, const char *path,
 size_t game_input_key(game_input *input, const kittykb_event *key,
                       kittyin_action_event *events, size_t capacity)
 {
-    if (!input || !input->initialized) return 0u;
+    if (!input || !input->initialized || !key) return 0u;
+    /* Older user controls files may still have Ctrl+C bound to Quit. */
+    if (key->key == 3u ||
+        ((key->modifiers & KITTYKB_MOD_CTRL) != 0u &&
+         (kittykb_event_matches_key(key, 'c') ||
+          kittykb_event_matches_key(key, 'C'))))
+        return 0u;
     return kittyin_action_map_key(
         &input->actions, key, events, capacity);
 }
@@ -836,7 +842,7 @@ static uint32_t direct_action_key(game_input_action action)
     static const uint32_t keys[GAME_INPUT_ACTION_COUNT] = {
         [GAME_INPUT_SAVE] = KITTYKB_KEY_F5,
         [GAME_INPUT_LOAD] = KITTYKB_KEY_F9,
-        [GAME_INPUT_QUIT] = 'c',
+        [GAME_INPUT_QUIT] = 'q',
         [GAME_INPUT_KEY_X] = 'x',
         [GAME_INPUT_KEY_Z] = 'z',
         [GAME_INPUT_KEY_C] = 'c',

@@ -79,7 +79,8 @@ static const controls_row TACTICAL_ROWS[] = {
     {"L  C  U", "Cast, cycle, or release a spell"},
     {"P", "Change posture (aggressive, careful, support)"},
     {"T", "Tactical pause: plan without the clock"},
-    {"ESC", "Cancel aim, or retreat from an exit cell"}
+    {"ESC", "Pause menu"},
+    {"BACKSPACE", "Cancel aim, or retreat from an exit cell"}
 };
 
 static const controls_row MATRIX_ROWS[] = {
@@ -89,7 +90,8 @@ static const controls_row MATRIX_ROWS[] = {
     {"L", "Load the selected program into memory"},
     {"M", "Toggle the host map"},
     {"ENTER", "Act on the current node or objective"},
-    {"ESC", "Disconnect (trace stays with you)"}
+    {"ESC", "Pause menu"},
+    {"BACKSPACE", "Disconnect (trace stays with you)"}
 };
 
 static const controls_row STORY_ROWS[] = {
@@ -211,6 +213,19 @@ void chum_shell_open_pause(chum_shell *shell, game_mode mode)
     shell->pause_cursor = PAUSE_RESUME;
     shell->back_screen = CHUM_SHELL_PAUSE;
     set_screen(shell, CHUM_SHELL_PAUSE);
+}
+
+bool chum_shell_pause_on_back(chum_shell *shell, game_mode mode,
+                              bool keyboard)
+{
+    if (!shell || chum_shell_active(shell)) return false;
+    /* The east button still cancels targeting or leaves the Matrix. */
+    if (mode != GAME_MODE_WORLD &&
+        !(keyboard && (mode == GAME_MODE_ENCOUNTER ||
+                       mode == GAME_MODE_MATRIX)))
+        return false;
+    chum_shell_open_pause(shell, mode);
+    return true;
 }
 
 void chum_shell_open_controls(chum_shell *shell, game_mode mode)

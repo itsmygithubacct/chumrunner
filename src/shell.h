@@ -133,6 +133,8 @@ void chum_shell_init(chum_shell *shell, game_state *demo_storage,
                      bool has_save);
 void chum_shell_open_title(chum_shell *shell);
 void chum_shell_open_pause(chum_shell *shell, game_mode mode);
+bool chum_shell_pause_on_back(chum_shell *shell, game_mode mode,
+                              bool keyboard);
 void chum_shell_open_controls(chum_shell *shell, game_mode mode);
 bool chum_shell_active(const chum_shell *shell);
 /* Whether gameplay should advance under the shell this frame. */

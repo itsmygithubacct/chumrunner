@@ -686,7 +686,7 @@ game_event move_matrix(game_state *game, int dx, int dy)
             "Objective reached // run %s.",
             required ? required->name : "the required program");
     } else if (node == 'E') {
-        set_message(game, "Exit node reached; Escape disconnects voluntarily.");
+        set_message(game, "Exit node reached. Backspace disconnects. Esc pauses.");
     } else {
         (void)snprintf(
             game->message, sizeof game->message,
