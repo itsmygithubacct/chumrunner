@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import importlib.util
+import inspect
 import json
 from pathlib import Path
 import unittest
@@ -58,18 +59,18 @@ class PresentationParityPolicyTests(unittest.TestCase):
         self.assertEqual(report["priorities"], {"P0": 14, "P1": 11})
         self.assertEqual(
             report["statuses"],
-            {"DONE": 10, "PARTIAL": 2, "HUMAN-GATE": 13, "FAIL": 0},
+            {"DONE": 10, "PARTIAL": 0, "HUMAN-GATE": 15, "FAIL": 0},
         )
         self.assertEqual(
             report["by_priority"]["P0"],
-            {"DONE": 6, "PARTIAL": 2, "HUMAN-GATE": 6, "FAIL": 0},
+            {"DONE": 6, "PARTIAL": 0, "HUMAN-GATE": 8, "FAIL": 0},
         )
         self.assertEqual(
             report["by_priority"]["P1"],
             {"DONE": 4, "PARTIAL": 0, "HUMAN-GATE": 7, "FAIL": 0},
         )
         self.assertEqual(report["thresholds"], 9)
-        self.assertEqual(report["thresholds_met"], 8)
+        self.assertEqual(report["thresholds_met"], 9)
         self.assertFalse(report["complete"])
         self.assertEqual(len(report["outstanding"]), 15)
 
@@ -77,16 +78,16 @@ class PresentationParityPolicyTests(unittest.TestCase):
         split = self.threshold(self.policy, "world-hud-frame-split")
         whole, action = split["bases"]
         self.assertEqual(whole["id"], "whole_frame")
-        self.assertEqual(whole["world_percent"], "74.667")
-        self.assertEqual(whole["hud_percent"], "25.333")
-        self.assertFalse(whole["meets_threshold"])
+        self.assertEqual(whole["world_percent"], "75.250")
+        self.assertEqual(whole["hud_percent"], "24.750")
+        self.assertTrue(whole["meets_threshold"])
         self.assertEqual(action["id"], "action_frame")
-        self.assertEqual(action["world_percent"], "80.000")
-        self.assertEqual(action["hud_percent"], "20.000")
+        self.assertEqual(action["world_percent"], "80.625")
+        self.assertEqual(action["hud_percent"], "19.375")
         self.assertTrue(action["meets_threshold"])
         self.assertEqual(split["judged_basis"], "whole_frame")
-        self.assertEqual(split["shortfall_percentage_points"], "0.333")
-        self.assertFalse(split["meets_threshold"])
+        self.assertEqual(split["shortfall_percentage_points"], "0.000")
+        self.assertTrue(split["meets_threshold"])
         self.assertEqual(
             split["world"]["area"] + split["party_rail"]["area"]
             + split["message_bar"]["area"],
@@ -187,14 +188,47 @@ class PresentationParityPolicyTests(unittest.TestCase):
     def test_rejects_a_done_row_that_references_an_unmet_threshold(
         self,
     ) -> None:
+        # Restore the old split in the source and its companion policy.
+        # It meets the action-frame threshold but misses the full frame.
+        inputs = dict(self.inputs)
+        render = inputs["render_source"].replace(
+            "#define WORLD_VIEW_WIDTH 258", "#define WORLD_VIEW_WIDTH 256"
+        ).replace("258.0f, 0.0f, 62.0f,", "256.0f, 0.0f, 64.0f,")
+        scroll = copy.deepcopy(inputs["world_scroll_policy"])
+        scroll["extent"]["view_width"] = 256
+        inputs.update(render_source=render, world_scroll_policy=scroll)
+        measured = LEDGER.build_thresholds(**{
+            key: inputs[key]
+            for key in inspect.signature(LEDGER.build_thresholds).parameters
+        })
         changed = self.changed()
+        for threshold in changed["measurable_thresholds"]:
+            threshold.update(measured[threshold["id"]])
+        split = self.threshold(changed, "world-hud-frame-split")
+        self.assertEqual(split["shortfall_percentage_points"], "0.333")
+        self.assertFalse(split["bases"][0]["meets_threshold"])
+        self.assertTrue(split["bases"][1]["meets_threshold"])
         self.row(changed, "CR-PRESENT-002")["thresholds"].append(
             "world-hud-frame-split"
         )
         with self.assertRaisesRegex(
             ValueError, "claims DONE while these thresholds are unmet"
         ):
-            self.validate(changed)
+            self.validate(changed, **inputs)
+
+    def test_layout_measurements_cannot_approve_a_capture(self) -> None:
+        for identifier in ("CR-PRESENT-001", "CR-PRESENT-008"):
+            with self.subTest(identifier=identifier):
+                changed = self.changed()
+                row = self.row(changed, identifier)
+                self.assertEqual(row["status"], "HUMAN-GATE")
+                self.assertTrue(row["human_protocol"])
+                row["blocker"] = None
+                row["status"] = "DONE"
+                with self.assertRaisesRegex(
+                    ValueError, "claims DONE behind a human protocol"
+                ):
+                    self.validate(changed)
 
     def test_rejects_a_human_gate_row_without_a_protocol(self) -> None:
         changed = self.changed()
@@ -208,7 +242,7 @@ class PresentationParityPolicyTests(unittest.TestCase):
         changed = self.changed()
         self.row(changed, "CR-PRESENT-001")["blocker"] = None
         with self.assertRaisesRegex(
-            ValueError, "CR-PRESENT-001 is PARTIAL without a blocker"
+            ValueError, "CR-PRESENT-001 is HUMAN-GATE without a blocker"
         ):
             self.validate(changed)
 
@@ -270,7 +304,7 @@ class PresentationParityPolicyTests(unittest.TestCase):
     def test_rejects_a_flattered_frame_percentage(self) -> None:
         changed = self.changed()
         split = self.threshold(changed, "world-hud-frame-split")
-        split["bases"][0]["world_percent"] = "75.000"
+        split["bases"][0]["world_percent"] = "76.000"
         with self.assertRaisesRegex(
             ValueError,
             "world-hud-frame-split disagrees with the source measurement",
@@ -280,7 +314,7 @@ class PresentationParityPolicyTests(unittest.TestCase):
     def test_rejects_a_flipped_frame_verdict(self) -> None:
         changed = self.changed()
         split = self.threshold(changed, "world-hud-frame-split")
-        split["meets_threshold"] = True
+        split["meets_threshold"] = False
         with self.assertRaisesRegex(
             ValueError,
             "world-hud-frame-split disagrees with the source measurement",
@@ -470,10 +504,10 @@ class PresentationParityPolicyTests(unittest.TestCase):
         ):
             self.validate(makefile=makefile)
 
-    def test_rejects_documentation_that_hides_the_shortfall(self) -> None:
-        document = self.inputs["document"].replace("74.667", "75.000")
+    def test_rejects_documentation_that_omits_the_frame_measurement(self) -> None:
+        document = self.inputs["document"].replace("75.250", "75.000")
         with self.assertRaisesRegex(
-            ValueError, "documentation is missing: 74.667"
+            ValueError, "documentation is missing: 75.250"
         ):
             self.validate(document=document)
 

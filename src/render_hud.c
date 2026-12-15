@@ -122,10 +122,10 @@ static void draw_active_goal_bar(
         kind, name, state, completed, goal_count);
     canvas = ki_td_soft_canvas(renderer);
     ki_td_soft_fill_rect(
-        renderer, view, 0.0f, 187.0f, 256.0f, 37.0f,
+        renderer, view, 0.0f, 187.0f, (float)WORLD_VIEW_WIDTH, 37.0f,
         UINT32_C(0x071015), 0.96f);
     ki_td_soft_fill_rect(
-        renderer, view, 0.0f, 187.0f, 256.0f, 1.0f,
+        renderer, view, 0.0f, 187.0f, (float)WORLD_VIEW_WIDTH, 1.0f,
         GAME_PROFILE.accent, 1.0f);
     text_at(
         canvas, view, 4.0f, 190.0f,
@@ -140,12 +140,13 @@ void draw_world_party_rail(
     const game_state *game)
 {
     sr_canvas *canvas = ki_td_soft_canvas(renderer);
+    const float panel_x = (float)WORLD_VIEW_WIDTH + 1.0f;
     int index;
     ki_td_soft_fill_rect(
-        renderer, view, 256.0f, 0.0f, 64.0f, 224.0f,
+        renderer, view, 258.0f, 0.0f, 62.0f, 224.0f,
         UINT32_C(0x0d0b0a), 1.0f);
     ki_td_soft_fill_rect(
-        renderer, view, 256.0f, 0.0f, 2.0f, 224.0f,
+        renderer, view, (float)WORLD_VIEW_WIDTH, 0.0f, 1.0f, 224.0f,
         GAME_PROFILE.accent, 1.0f);
     for (index = 0; index < CHUM_CREW_COUNT; ++index) {
         const chum_crew_member *member = &game->crew[index];
@@ -162,14 +163,14 @@ void draw_world_party_rail(
             index == game->active_crew ?
             GAME_PROFILE.player : UINT32_C(0x263640);
         ki_td_soft_fill_rect(
-            renderer, view, 258.0f, top + 2.0f, 60.0f, 66.0f,
+            renderer, view, panel_x, top + 2.0f, 60.0f, 66.0f,
             UINT32_C(0x101b22), 1.0f);
-        (void)draw_panel_art(renderer, view, 258.0f, top + 2.0f, 60, 66);
+        (void)draw_panel_art(renderer, view, panel_x, top + 2.0f, 60, 66);
         ki_td_soft_fill_rect(
-            renderer, view, 258.0f, top + 2.0f, 60.0f, 1.0f,
+            renderer, view, panel_x, top + 2.0f, 60.0f, 1.0f,
             border, 1.0f);
         ki_td_soft_fill_rect(
-            renderer, view, 258.0f, top + 67.0f, 60.0f, 1.0f,
+            renderer, view, panel_x, top + 67.0f, 60.0f, 1.0f,
             border, 1.0f);
         if (index == game->active_crew) {
             ki_td_soft_line(
@@ -224,7 +225,7 @@ void draw_world_party_rail(
                 0.42f : 0.92f);
         text_at(
             canvas, view, 274.0f, top + 45.0f,
-            detail, GAME_PROFILE.wall, 1);
+            detail, GAME_PROFILE.muted_text, 1);
     }
     {
         char footer[24];

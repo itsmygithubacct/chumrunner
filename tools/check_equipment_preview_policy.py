@@ -112,7 +112,7 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "controller",
-        "crc32": "b88976a7",
+        "crc32": "26c29785",
     },
     {
         "id": "equipment-armor-keyboard",
@@ -120,7 +120,7 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "8e6aca1d",
+        "crc32": "a9fdc8fa",
     },
     {
         "id": "equipment-cyberware-controller",
@@ -128,7 +128,7 @@ RENDERS = [
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "b8e868c1",
+        "crc32": "88bbf1fe",
     },
 ]
 NATIVE = {

@@ -62,8 +62,8 @@ its measurement basis in the ledger.
 
 | Threshold | Measured | Required | Met |
 |---|---|---|:-:|
-| `world-hud-frame-split` | 74.667% world / 25.333% HUD (whole frame) | >= 75% / <= 25% | no |
-| `scroll-extent-viewports` | 2.500 x 2.286 viewports | > 2 x > 2 | yes |
+| `world-hud-frame-split` | 75.250% world / 24.750% HUD (whole frame) | >= 75% / <= 25% | yes |
+| `scroll-extent-viewports` | 2.481 x 2.286 viewports | > 2 x > 2 | yes |
 | `runner-identity-count` | 10 of 10 | 10 | yes |
 | `enemy-visual-family-count` | 36 records over 12 families | 36 / >= 12 | yes |
 | `input-to-feedback-ticks` | worst 0 visible, 0 audible | <= 2 at 30 Hz | yes |
@@ -74,41 +74,29 @@ its measurement basis in the ledger.
 
 ### The frame split, on both bases
 
-This is the number most easily flattered, so both denominators are recorded.
+The 320x240 logical frame contains a 258x224 world, a 62x224 party rail
+and a 320x16 message bar. The world gained two columns by trimming the
+outer margins of the rail to one pixel each. All three crew panels keep
+their width. The labels, portraits, meters and control legend keep their
+coordinates. Secondary text uses a blue-gray ink distinct from wall art.
 
-The canonical frame is 320x240 logical pixels. It is composed of a 256x224
-world viewport, a persistent 64x224 party rail that `draw_world_party_rail`
-fills at x=256, and a persistent 320x16 message bar that
-`draw_bottom_message_bar` fills at y=224. The checker reads those three
-rectangles out of `src/render.c`, proves both functions are actually called
-from the interactive frame rather than merely defined, and asserts the three
-areas sum exactly to the frame.
-
-| Basis | Denominator | World | HUD |
+| Basis | Pixels | World | HUD |
 |---|---:|---:|---:|
-| Whole frame (320x240) | 76800 px | **74.667%** | **25.333%** |
-| Action frame (320x224, message bar excluded) | 71680 px | **80.000%** | **20.000%** |
+| Whole frame (320x240) | 76,800 | **75.250%** | **24.750%** |
+| Action frame (320x224, message bar excluded) | 71,680 | **80.625%** | **19.375%** |
 
-`CR-PRESENT-001` is judged against the **whole frame**. The message bar is
-persistent chrome inside the canonical frame that a player sees, so excluding
-it would be choosing the flattering denominator. On that basis the world holds
-74.667% against a >= 75% requirement: a shortfall of 0.333 percentage points,
-recorded in the ledger as `shortfall_percentage_points`. The action-frame
-basis clears the threshold at 80.000%, and it is recorded too, because it is
-the honest way to describe the world-versus-rail split during play. Neither
-number is rounded in the checker: both are exact fractions (56/75 and 4/5)
-rendered half-up to three decimals.
-
-Closing this row is a design decision, not a measurement fix. Either the
-message bar retracts during ordinary traversal, or the world viewport grows
-into it, or the review's threshold is restated against the action frame. The
-ledger refuses to pick one silently.
+The whole frame determines `CR-PRESENT-001`. The 57,792 world pixels,
+13,888 rail pixels and 5,120 message-bar pixels add up to 76,800. The
+checker reads the viewport and both active HUD rectangles from the
+renderer, checks that they fit together and uses the exact area ratios.
+The action frame shows the rail split separately. Both measures pass.
+A reviewer still has to judge the native capture.
 
 ### The other quantitative bases
 
 - **Scroll extent.** `GAME_WORLD_COLUMNS` x `GAME_WORLD_ROWS` cells of
-  `WORLD_TILE_SIZE` gives 640x512 logical pixels against a 256x224 viewport:
-  exactly 5/2 and 16/7 viewports, both strictly greater than two. The same
+  `WORLD_TILE_SIZE` gives 640x512 logical pixels against a 258x224 viewport.
+  That gives exactly 320/129 and 16/7 viewports, both greater than two. The same
   constants are cross-checked against `packaging/world-scroll-policy.json`, so
   the two ledgers cannot drift apart.
 - **Runner identities.** `CHUM_RECRUITABLE_RUNNER_COUNT`, the
@@ -139,8 +127,7 @@ ledger refuses to pick one silently.
   `CHUM_MESSAGE_HOLD_TICKS_PER_CHARACTER` per character (fifteen characters a
   second), doubled at slow text speed, and then clears. Outside traversal the
   bar keeps its context. Section 11.3's "0 persistent prose lines" is
-  therefore met. `CR-PRESENT-008` stays `PARTIAL` only because it shares the
-  whole-frame split above.
+  therefore met. `CR-PRESENT-008` still needs a 30-second traversal review.
 - **Store revision lock.** The scan reads every store capture manifest
   under `packaging/store-capture-*.json` and counts the screenshots and
   trailers it locks. `packaging/store-capture-0.66.0.json` locks six
@@ -157,15 +144,17 @@ ledger refuses to pick one silently.
 
 ## What remains, and why automation cannot close it
 
-Fifteen of the twenty-five rows are not `DONE`. They fall into two groups.
+Ten rows are complete. All nine measurable thresholds pass. The other
+fifteen rows need a recorded human decision. Two of these, the native
+frame and traversal checks, previously shared the layout shortfall.
 
-### Human protocols (thirteen rows)
-
-No test this repository can run will ever close these. They need a person.
+### Human protocols (fifteen rows)
 
 | Row | Protocol that would close it |
 |---|---|
+| `CR-PRESENT-001` | Inspect the 1x action frame for visible world edges, rail readability and the complete message bar. |
 | `CR-PRESENT-003` | No-marker navigation record that the materials in `docs/collision-materials.md` read as collision. |
+| `CR-PRESENT-008` | Watch 30 seconds of traversal. Verify the rail, expiry of context messages and absence of a routine prose log. |
 | `CR-PRESENT-009` | Signed native-1x readability approval of the dialogue composition. |
 | `CR-PRESENT-010` | Native-scale readability and hierarchy audit of every service screen. |
 | `CR-PRESENT-011` | Reference-blind classification panel: >= 80% "embodied Matrix, not menu/map". |
@@ -187,13 +176,6 @@ The automated half of most of these rows is already locked — the atlases, the
 capture sets, the deterministic replays. What is missing is a response, a
 signature, or a recorded session. Those belong in the release qualification
 record, not in a checker.
-
-### Engineering work remains (two rows)
-
-| Row | What is still missing in code or content |
-|---|---|
-| `CR-PRESENT-001` | 0.333 percentage points of world area on the whole-frame basis. |
-| `CR-PRESENT-008` | The whole-frame split it shares with `CR-PRESENT-001`. |
 
 ## Release review
 

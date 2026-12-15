@@ -68,7 +68,7 @@
     "captures": [
       {
         "id": "world-small",
-        "crc32": "e0835b86"
+        "crc32": "9420b040"
       },
       {
         "id": "dialogue-medium",
@@ -76,19 +76,19 @@
       },
       {
         "id": "terminal-large",
-        "crc32": "4234c721"
+        "crc32": "34c970e4"
       },
       {
         "id": "safehouse-callback-medium",
-        "crc32": "63c1e383"
+        "crc32": "8b6f29dd"
       },
       {
         "id": "safehouse-callback-controller-medium",
-        "crc32": "8c3db05e"
+        "crc32": "64937a00"
       },
       {
         "id": "safehouse-callback-archive-medium",
-        "crc32": "90933157"
+        "crc32": "828e9483"
       },
       {
         "id": "glyph-repertoire",

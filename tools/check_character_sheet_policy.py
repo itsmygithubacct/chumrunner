@@ -160,8 +160,8 @@ EXPECTED_NATIVE = {
 EXPECTED_RENDER = {
     "width": 960,
     "height": 540,
-    "attribute_crc32": "5ad11818",
-    "derived_crc32": "632cb422",
+    "attribute_crc32": "6bd95b0a",
+    "derived_crc32": "2663d618",
 }
 EXPECTED_OUTPUT = (
     "PASS character-sheet stats=10 explanations=10 attributes=6 skills=6 "
@@ -321,9 +321,9 @@ def validate(
             "game_character_upgrade_preview(",
             "game_character_sheet_selftest(",
             "#define GAME_EXPECTED_CHARACTER_RENDER_CRC "
-            "UINT32_C(0x5ad11818)",
+            "UINT32_C(0x6bd95b0a)",
             "#define GAME_EXPECTED_CHARACTER_DERIVED_RENDER_CRC "
-            "UINT32_C(0x632cb422)",
+            "UINT32_C(0x2663d618)",
         ),
         "character-sheet API",
     )

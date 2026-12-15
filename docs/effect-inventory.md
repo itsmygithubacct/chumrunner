@@ -30,8 +30,9 @@ the effect when any of its screen pixels differs between the two frames.
 The art is rendered with the UI-font result tags hidden, then once more
 with them shown. For each family the test records:
 
-- `world` and `hud`: effect logical pixels inside and outside the 256x224
-  world view;
+- `world` and `hud` count logical pixels inside and outside the playfield.
+  Encounters use 258x224. Cooldown, Matrix travel and Matrix ICE use
+  the separate 256x224 Matrix view.
 - `split`: effect logical pixels whose 2x2 block holds more than one
   colour. Art drawn on the logical pixel grid never splits a block;
 - `colors`: distinct colours among the changed screen pixels;

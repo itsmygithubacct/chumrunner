@@ -140,6 +140,20 @@ class EffectInventoryPolicyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "not drawn in the world"):
             self.validate(changed)
 
+    def test_box_stops_at_the_active_rail(self) -> None:
+        for name, width in (
+            ("spell", 258), ("cooldown", 256),
+            ("matrix-travel", 256), ("matrix-ice", 256),
+        ):
+            with self.subTest(name=name):
+                changed = self.changed()
+                box = self.family(changed, name)["measure"]["box"]
+                box[2] = width - 1
+                self.validate(changed)
+                box[2] = width
+                with self.assertRaisesRegex(ValueError, "leaves the world view"):
+                    self.validate(changed)
+
     def test_rejects_a_box_outside_the_world_view(self) -> None:
         changed = self.changed()
         self.family(changed, "spell")["measure"]["box"] = [0, 0, 300, 10]

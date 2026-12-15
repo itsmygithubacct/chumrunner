@@ -462,8 +462,8 @@ replay. The complete mapping and 1× review checklist are in
 ### Scrolling extent and response latency
 
 Every authored area is 20x16 tiles of 32 logical pixels, so the world is
-640x512 against the 256x224 playfield: 2.50 viewport widths and 2.29 viewport
-heights. Rows 11 through 15 are an authored south band of district material
+640x512 against the 258x224 playfield. That spans about 2.48 viewport
+widths and 2.29 viewport heights. Rows 11 through 15 are an authored south band of district material
 and water that extends each place without changing the walkable playfield,
 any authored coordinate, or the encounter arena. The camera clamps to the
 world on both axes and lands on whole logical pixels, so integer scaling
@@ -1185,7 +1185,7 @@ is also exported as a 320x180 PNG and load-ready P6 PPM. Eighteen illustrated
 The runtime resolves the versioned graphics manifest with `kilix-assets`, then
 loads and caches the four PNG backdrops, crew, enemy, environment, and
 portrait atlases, and the story plates. World exploration uses an opaque,
-scrolling 256x224 playfield with district-specific material palettes,
+scrolling 258x224 playfield with district-specific material palettes,
 recognizable prop silhouettes, a fixed 64-pixel party rail, and all three
 active runners visible in formation. Every district resolves its own row of a
 project-generated 32-pixel material atlas, with distinct floors, frontage,

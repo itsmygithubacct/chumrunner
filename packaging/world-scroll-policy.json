@@ -12,10 +12,10 @@
     "tile_size": 32,
     "world_width": 640,
     "world_height": 512,
-    "view_width": 256,
+    "view_width": 258,
     "view_height": 224,
     "minimum_viewports": 2,
-    "extent_x_centi": 250,
+    "extent_x_centi": 248,
     "extent_y_centi": 228
   },
   "camera": {
@@ -27,7 +27,7 @@
     "focus_y": "game_player_world_position_y",
     "clamped_before_floor": true,
     "floor_call": "floorf",
-    "clamp_x": 384,
+    "clamp_x": 382,
     "clamp_y": 288
   },
   "route": {
@@ -49,12 +49,12 @@
   },
   "measured": {
     "camera_min_x": 0,
-    "camera_max_x": 384,
+    "camera_max_x": 382,
     "camera_min_y": 0,
     "camera_max_y": 228,
-    "travel_x": 384,
+    "travel_x": 382,
     "travel_y": 228,
-    "travel_x_centi": 150,
+    "travel_x_centi": 148,
     "travel_y_centi": 101,
     "integer_samples": 5,
     "clamped_samples": 5,

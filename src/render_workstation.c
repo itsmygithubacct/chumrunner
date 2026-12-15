@@ -73,7 +73,7 @@ static void draw_workstation_footer(
             GAME_PROFILE.text, 1);
     if (secondary && secondary[0] != '\0')
         text_at(canvas, view, 7.0f, 229.0f, secondary,
-                GAME_PROFILE.wall, 1);
+                GAME_PROFILE.muted_text, 1);
 }
 
 void draw_workstation_wrapped(
@@ -456,7 +456,7 @@ void draw_character_sheet(ki_td_soft_renderer *renderer,
                 preview.current_rank);
         text_at(canvas, view, 9.0f, 166.0f, line,
                 preview.available ?
-                GAME_PROFILE.player : GAME_PROFILE.wall, 1);
+                GAME_PROFILE.player : GAME_PROFILE.muted_text, 1);
         format_character_preview_deltas(
             &preview, line, sizeof line);
         text_at(canvas, view, 9.0f, 181.0f, line,
@@ -508,7 +508,7 @@ void draw_character_sheet(ki_td_soft_renderer *renderer,
     }
     draw_workstation_wrapped(
         canvas, view, 9.0f, 204.0f, game->message,
-        50u, 1, 11.0f, GAME_PROFILE.wall);
+        50u, 1, 11.0f, GAME_PROFILE.muted_text);
     draw_workstation_footer(
         renderer, view, line, "", accent);
 }
@@ -709,7 +709,7 @@ static void draw_equipment_preview(
         equipment_derived_change_line(
             &preview, line, sizeof line);
     text_at(canvas, view, 18.0f, y + 24.0f, line,
-            GAME_PROFILE.wall, 1);
+            GAME_PROFILE.muted_text, 1);
 }
 
 void draw_inventory(ki_td_soft_renderer *renderer,
@@ -863,7 +863,7 @@ void draw_inventory(ki_td_soft_renderer *renderer,
     }
     draw_workstation_wrapped(
         canvas, view, 9.0f, 204.0f, game->message,
-        50u, 1, 11.0f, GAME_PROFILE.wall);
+        50u, 1, 11.0f, GAME_PROFILE.muted_text);
     draw_workstation_footer(
         renderer, view, controls, secondary, accent);
 }
@@ -980,7 +980,7 @@ void draw_vendor(ki_td_soft_renderer *renderer,
             canvas, view, 97.0f,
             45.0f + (float)(index - first_visible) * 14.0f,
                 line, selected ? accent :
-                (stocked ? GAME_PROFILE.text : GAME_PROFILE.wall), 1);
+                (stocked ? GAME_PROFILE.text : GAME_PROFILE.muted_text), 1);
     }
     if (game->economy_section == CHUM_INVENTORY_EQUIPMENT) {
         draw_equipment_preview(
@@ -1009,7 +1009,7 @@ void draw_vendor(ki_td_soft_renderer *renderer,
         "ROUTE %dH F%d // COSTS APPLY ONLY AFTER A VALID BUY.",
         vendor->fulfillment_hours, vendor->faction_favor_cost);
     text_at(canvas, view, 9.0f, 204.0f, line,
-            GAME_PROFILE.wall, 1);
+            GAME_PROFILE.muted_text, 1);
     draw_workstation_footer(
         renderer, view, controls, "", accent);
 }
@@ -1089,7 +1089,7 @@ static void draw_safehouse_callback(
             GAME_PROFILE.player, 1);
     text_at(canvas, view, 17.0f, 183.0f,
             "NO COST // NO CLOCK // NO CONTRACT MUTATION",
-            GAME_PROFILE.wall, 1);
+            GAME_PROFILE.muted_text, 1);
     text_at(canvas, view, 7.0f, 221.0f,
             controls, GAME_PROFILE.text, 1);
 }
@@ -1185,7 +1185,7 @@ void draw_services(ki_td_soft_renderer *renderer,
     text_at(
         canvas, view, 9.0f, 143.0f,
         game_runner_state_name(member->runner_state),
-        GAME_PROFILE.wall, 1);
+        GAME_PROFILE.muted_text, 1);
     (void)snprintf(line, sizeof line,
                    "HP %d/%d STUN %d/%d CYBER %d/%d MAGIC %d // %s // L%d %s",
                    member->hp, member->max_hp, member->stun,
@@ -1256,7 +1256,7 @@ void draw_services(ki_td_soft_renderer *renderer,
             selected, available, accent);
         text_at(canvas, view, 85.0f, 31.0f + (float)index * 11.0f,
                 line, selected ? accent :
-                (available ? GAME_PROFILE.text : GAME_PROFILE.wall), 1);
+                (available ? GAME_PROFILE.text : GAME_PROFILE.muted_text), 1);
     }
     if (game->service_cursor == CHUM_SERVICE_RUNNER_CONTRACT) {
         int runner_id =
@@ -1287,7 +1287,7 @@ void draw_services(ki_td_soft_renderer *renderer,
         if (runner && game_safehouse_callback_seen(game, runner_id)) {
             text_at(canvas, view, 9.0f, 175.0f,
                     "ACT I ARCHIVE // LOW TIDE RESPONSE",
-                    GAME_PROFILE.wall, 1);
+                    GAME_PROFILE.muted_text, 1);
             draw_workstation_wrapped(
                 canvas, view, 9.0f, 186.0f,
                 runner->low_tide_callback, 35u, 3, 10.0f,
@@ -1298,7 +1298,7 @@ void draw_services(ki_td_soft_renderer *renderer,
                 runner ? runner->preferred_tactics :
                 "Select a runner with X/Z.");
             text_at(canvas, view, 9.0f, 181.0f, line,
-                    GAME_PROFILE.wall, 1);
+                    GAME_PROFILE.muted_text, 1);
         }
     } else if (game->service_cursor == CHUM_SERVICE_CYBERWARE_INSTALL) {
         const chum_equipment *equipment =
@@ -1331,7 +1331,7 @@ void draw_services(ki_td_soft_renderer *renderer,
             equipment_derived_change_line(
                 &preview, line, sizeof line);
             text_at(canvas, view, 9.0f, 181.0f, line,
-                    GAME_PROFILE.wall, 1);
+                    GAME_PROFILE.muted_text, 1);
         }
     } else if (game->service_cursor == CHUM_SERVICE_SPELL_TRAINING) {
         const chum_spell *spell =
@@ -1583,7 +1583,7 @@ void draw_terminal(ki_td_soft_renderer *renderer,
                 color = goal.status == CHUM_GOAL_SUCCESS ?
                     GAME_PROFILE.player :
                     (goal.status == CHUM_GOAL_FAILURE ?
-                     GAME_PROFILE.wall : accent);
+                     GAME_PROFILE.muted_text : accent);
                 (void)snprintf(
                     line, sizeof line, "%s %-7s",
                     goal.optional ? "SIDE" : "GOAL",
@@ -1886,7 +1886,7 @@ void draw_terminal(ki_td_soft_renderer *renderer,
     (void)snprintf(line, sizeof line, "%.70s", game->message);
     draw_workstation_wrapped(
         canvas, view, 9.0f, active_goal_rows ? 194.0f : 190.0f, line,
-        50u, 2, 11.0f, GAME_PROFILE.wall);
+        50u, 2, 11.0f, GAME_PROFILE.muted_text);
     if (controller_prompts(game)) {
         (void)snprintf(
             controls, sizeof controls,

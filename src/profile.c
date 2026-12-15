@@ -57,5 +57,6 @@ const game_profile GAME_PROFILE = {
     .accent = UINT32_C(0xf2a53c),
     .player = UINT32_C(0xffd166),
     .enemy = UINT32_C(0xff477e),
-    .text = UINT32_C(0xf0e8d8)
+    .text = UINT32_C(0xf0e8d8),
+    .muted_text = UINT32_C(0x99b2c4)
 };

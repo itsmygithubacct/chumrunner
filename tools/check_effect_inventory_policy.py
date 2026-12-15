@@ -45,9 +45,11 @@ EXPECTED_FRAME = {
     "canvas_height": 540,
     "logical_width": 320,
     "logical_height": 240,
-    "world_width": 256,
+    "world_width": 258,
+    "matrix_width": 256,
     "world_height": 224,
 }
+MATRIX_FAMILIES = {"cooldown", "matrix-travel", "matrix-ice"}
 # Effect families drawn outside the special-feedback banner, with the
 # function that owns each one.
 STATE_FAMILIES = {
@@ -251,12 +253,15 @@ def validate(
             fail(f"effect family is not drawn in the world: {family_id}")
         if measure["split"] != 0:
             fail(f"effect family leaves the logical grid: {family_id}")
+        width = EXPECTED_FRAME[
+            "matrix_width" if family_id in MATRIX_FAMILIES else "world_width"
+        ]
         box = measure["box"]
         if (
             not isinstance(box, list)
             or len(box) != 4
             or not all(isinstance(value, int) for value in box)
-            or not 0 <= box[0] <= box[2] < EXPECTED_FRAME["world_width"]
+            or not 0 <= box[0] <= box[2] < width
             or not 0 <= box[1] <= box[3] < EXPECTED_FRAME["world_height"]
         ):
             fail(f"effect family box leaves the world view: {family_id}")

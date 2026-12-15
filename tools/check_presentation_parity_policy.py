@@ -1213,8 +1213,8 @@ def validate(
         "FAIL",
         "make presentation-parity-policy",
         "make presentation-parity-complete",
-        "74.667",
-        "80.000",
+        "75.250",
+        "80.625",
         "## What remains, and why automation cannot close it",
     ):
         if token not in document:

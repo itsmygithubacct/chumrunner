@@ -62,17 +62,17 @@ REQUIRED_CONTROLS = [
     "ui.world.keyboard-controls",
 ]
 CAPTURES = [
-    {"id": "world-small", "crc32": "e0835b86"},
+    {"id": "world-small", "crc32": "9420b040"},
     {"id": "dialogue-medium", "crc32": "4d575341"},
-    {"id": "terminal-large", "crc32": "4234c721"},
-    {"id": "safehouse-callback-medium", "crc32": "63c1e383"},
+    {"id": "terminal-large", "crc32": "34c970e4"},
+    {"id": "safehouse-callback-medium", "crc32": "8b6f29dd"},
     {
         "id": "safehouse-callback-controller-medium",
-        "crc32": "8c3db05e",
+        "crc32": "64937a00",
     },
     {
         "id": "safehouse-callback-archive-medium",
-        "crc32": "90933157",
+        "crc32": "828e9483",
     },
     {"id": "glyph-repertoire", "crc32": "5a467744"},
 ]

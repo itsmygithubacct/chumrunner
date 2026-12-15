@@ -24,7 +24,7 @@
 #define MAP_Y 38.0f
 #define TILE_W 14.0f
 #define TILE_H 10.0f
-#define WORLD_VIEW_WIDTH 256
+#define WORLD_VIEW_WIDTH 258
 #define WORLD_VIEW_HEIGHT 224
 #define WORLD_TILE_SIZE 32
 #define WORLD_ACTOR_WIDTH 28

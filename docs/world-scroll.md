@@ -19,9 +19,9 @@ from those macros rather than restating them.
 | Measure | Value |
 |---|---|
 | World | 640x512 logical px (20 x 16 cells of 32) |
-| Viewport | 256x224 logical px |
-| Extent | 2.50 viewport widths, 2.28 viewport heights |
-| Camera clamp | 384 x 288 logical px (world minus viewport) |
+| Viewport | 258x224 logical px |
+| Extent | 2.48 viewport widths, 2.28 viewport heights |
+| Camera clamp | 382 x 288 logical px (world minus viewport) |
 
 Both ratios must be strictly greater than two. A world exactly two
 viewports wide or tall fails the gate, and shrinking the row count back
@@ -60,9 +60,14 @@ the camera.
 |---|---|---|
 | west | hold left to the authored wall | 0, 0 |
 | north | hold up to the authored wall | 0, 0 |
-| east | hold right along the north lane | 384, 0 |
+| east | hold right along the north lane | 382, 0 |
 | south | hold left, then hold down | 0, 228 |
-| centre | hold up, hold right, then a short diagonal | 200, 84 |
+| centre | north lane, east to column 10, south to row 5, short diagonal | 199, 56 |
+
+A targeted walk fails if collision stops the player before the requested
+cell. On the former route, a turn at the west wall could leave the player
+in column 2. The north lane provides a clear approach. The final sample
+also requires both target coordinates after the diagonal.
 
 The final leg is diagonal on purpose. Cardinal traversal advances 512
 position units per update, which is a whole number of logical pixels, so
@@ -74,18 +79,16 @@ subcell position whose raw camera is fractional. The replay reports
 
 ## What the route proves, and what it does not
 
-Across the five stops the camera origin ranges over 0..384 horizontally
-and 0..228 vertically: 384 px is 1.50 viewport widths of travel and 228
-px is 1.01 viewport heights. Both exceed one whole viewport, so the
-declared extent is camera-reachable rather than merely declared, and the
-horizontal maximum lands exactly on the 384 px clamp.
+Across the five stops the camera moves 382 px horizontally and 228 px
+vertically. That is 1.48 viewport widths and 1.01 viewport heights when
+truncated to hundredths, as in the native report. The east stop reaches
+the horizontal clamp. The southern stop stays 60 px inside the vertical
+clamp.
 
-Two extents therefore exist and the difference matters. The authored map
-is 640 x 512 logical pixels, or 2.50 x 2.29 viewports. The union of what
-the camera can actually bring on screen is 640 x 460 px, or 2.50 x 2.05
-viewports, because the vertical camera stops 52 px short of its bound.
-Both figures clear the "more than two viewports on both axes" threshold,
-and the smaller one is the honest measure of what a player can see.
+The authored map spans 640 by 512 logical pixels, about 2.48 by 2.29
+viewports. The route sees 382 + 258 = 640 horizontal pixels and
+228 + 224 = 452 vertical pixels along its two axes, about 2.48 by 2.02
+viewports. Both measurements exceed two viewports on each axis.
 
 The route walks one area, Null Market. The "every major area" half of the
 requirement is carried by `tools/compile_game_content.py`, which runs as
@@ -103,9 +106,7 @@ same-world encounter arena: one open row makes the release-readiness soak
 fail its `crew and hostile tactical positions overlap` invariant, and two
 open rows additionally break the scripted high campaign route at its
 eleventh mission. Both are recorded in the parity pass notes as a latent
-spawn-placement defect to fix before the playfield is ever enlarged. A
-correct invariant is worth more than 52 px of camera travel. The policy
-records this as
+spawn-placement defect to fix before the playfield is ever enlarged. The policy records the remaining 60 px gap as
 `"south_clamp_reached": false` instead of hiding it, and the checker
 cross-checks that flag against the measured maximum, so a future change
 that opens the band must update the recorded evidence. Every sample is
@@ -122,7 +123,7 @@ make test-world-scroll
 The binary prints exactly one line:
 
 ```
-PASS world-scroll world=640x512 view=256x224 extent=2.50x2.28 clamp=384x288 stops=5 camera-x=0..384 camera-y=0..228 travel=384x228 views=1.50x1.01 integer=5 clamped=5 subcell=1
+PASS world-scroll world=640x512 view=258x224 extent=2.48x2.28 clamp=382x288 stops=5 camera-x=0..382 camera-y=0..228 travel=382x228 views=1.48x1.01 integer=5 clamped=5 subcell=1
 ```
 
 `tools/check_world_scroll_policy.py` mirrors every value in

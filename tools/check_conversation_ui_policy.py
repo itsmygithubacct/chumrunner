@@ -120,7 +120,7 @@ RENDERS = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "7635a297",
+        "crc32": "2957e5c8",
     },
     {
         "id": "conversation-ready-controller",

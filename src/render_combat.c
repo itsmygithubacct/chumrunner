@@ -1013,6 +1013,7 @@ void draw_tactical(ki_td_soft_renderer *renderer,
     const chum_area *area = game_content_area(game->area_id);
     const world_palette *palette = palette_for_area(area);
     sr_canvas *canvas = ki_td_soft_canvas(renderer);
+    const float bar_width = (float)WORLD_VIEW_WIDTH;
     chum_shot_preview aim_preview = {0};
     char label[96];
     bool has_aim_preview = false;
@@ -1138,18 +1139,18 @@ void draw_tactical(ki_td_soft_renderer *renderer,
     draw_noir_scene_grade(renderer, world_view);
     grid_rect(
         renderer, ui_view, 0.0f, 190.0f,
-        256.0f, 34.0f, UINT32_C(0x0e0b09), 0.96f);
+        bar_width, 34.0f, UINT32_C(0x0e0b09), 0.96f);
     grid_rect(
         renderer, ui_view, 0.0f, 190.0f,
-        256.0f, 2.0f, palette->wall_shadow, 1.0f);
+        bar_width, 2.0f, palette->wall_shadow, 1.0f);
     if (game->combat_paused) {
         grid_rect(
             renderer, ui_view, 0.0f, 190.0f,
-            256.0f, 2.0f, palette->warm, 1.0f);
+            bar_width, 2.0f, palette->warm, 1.0f);
     } else {
         grid_rect(
             renderer, ui_view, 0.0f, 190.0f,
-            256.0f *
+            bar_width *
                 (float)game->combat_cadence_ticks /
                 (float)CHUM_COMBAT_CADENCE_TICKS,
             2.0f, palette->accent, 1.0f);

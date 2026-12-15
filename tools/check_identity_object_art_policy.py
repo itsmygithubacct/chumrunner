@@ -262,7 +262,7 @@ CAPTURES = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "0499b572",
+        "crc32": "851d8656",
     },
     {
         "id": "identity-equipment-controller",
@@ -270,7 +270,7 @@ CAPTURES = [
         "width": 640,
         "height": 400,
         "device": "controller",
-        "crc32": "525f41b6",
+        "crc32": "e46430e0",
     },
     {
         "id": "identity-spell-service",
@@ -278,7 +278,7 @@ CAPTURES = [
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "32f522f7",
+        "crc32": "da05c74c",
     },
     {
         "id": "identity-program-service",
@@ -286,7 +286,7 @@ CAPTURES = [
         "width": 960,
         "height": 540,
         "device": "controller",
-        "crc32": "1ac101f0",
+        "crc32": "f5b16679",
     },
     {
         "id": "identity-runner-service",
@@ -294,7 +294,7 @@ CAPTURES = [
         "width": 640,
         "height": 400,
         "device": "keyboard",
-        "crc32": "634ff174",
+        "crc32": "83a84ec4",
     },
     {
         "id": "identity-matrix-programs",
@@ -310,7 +310,7 @@ CAPTURES = [
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "fc76e48a",
+        "crc32": "51795a01",
     },
     {
         "id": "identity-cinematic-speaker",
@@ -318,7 +318,7 @@ CAPTURES = [
         "width": 960,
         "height": 540,
         "device": "keyboard",
-        "crc32": "384920b1",
+        "crc32": "e5e0e56a",
     },
 ]
 SUPPORT_PATHS = (
@@ -1079,8 +1079,8 @@ def validate(
             "24×24",
             "40 portrait cells",
             "96 object cells",
-            "525f41b6",
-            "384920b1",
+            "e46430e0",
+            "e5e0e56a",
         ),
         "identity/object documentation",
     )

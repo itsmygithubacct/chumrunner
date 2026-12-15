@@ -16,12 +16,14 @@
       "priority": "P0",
       "requirement": "The canonical action frame gives at least 75% of its area to the physical world and no more than 25% to persistent HUD",
       "required_evidence": "Layout unit test plus native capture",
-      "status": "PARTIAL",
+      "status": "HUMAN-GATE",
       "evidence": [
         "src/game.h",
         "src/render.c",
         "packaging/presentation-parity-policy.json",
-        "docs/presentation-parity.md"
+        "docs/presentation-parity.md",
+        "src/render_internal.h",
+        "src/render_hud.c"
       ],
       "evidence_pointer": "measurable_thresholds/world-hud-frame-split, recomputed from GAME_LOGICAL_WIDTH/GAME_LOGICAL_HEIGHT and the draw_world_party_rail and draw_bottom_message_bar rectangles in src/render.c.",
       "make_targets": [
@@ -30,9 +32,9 @@
       "thresholds": [
         "world-hud-frame-split"
       ],
-      "blocker": "The world holds 74.667% of the canonical 320x240 frame and persistent HUD holds 25.333%, so the whole-frame basis misses both clauses by 0.333 percentage points. The action-frame basis, which leaves out the 320x16 message bar, measures 80% and 20% and passes. Closing the whole-frame gap is the geometry decision recorded in the note, and the native capture review is a human step.",
-      "human_protocol": null,
-      "note": "Two reclamation routes were built and measured, and both were rejected on evidence rather than left unexamined. Giving the message bar's eight rows to the world reaches 77.333% but shrinks camera travel to exactly one viewport and drops the CR-PRESENT-002 visible extent from 2.054 to exactly 2.000 viewports. Taking eight columns from the party rail reaches 77.000% but relocates roughly forty rail-interior coordinates for a row whose remaining clause is a human capture review either way. Trading a measured property on another P0 row for 0.333 points here is a bad trade, so the shipped geometry stands and both bases remain recorded.",
+      "blocker": "The full frame meets the area thresholds. A reviewer still needs to inspect a native capture.",
+      "human_protocol": "Inspect the native action frame at 1x. Record whether the extra world columns are visible and the party rail and message bar are legible.",
+      "note": "The party rail uses one-pixel outer margins. The world gained two columns. The party labels, portraits and meters stayed at the same coordinates. The message bar kept its height. The measured camera route still travels more than one viewport in each direction.",
       "external_evidence": null
     },
     {
@@ -184,12 +186,14 @@
       "priority": "P0",
       "requirement": "The gameplay HUD uses the approved right-rail composition and contains no routine prose log",
       "required_evidence": "Layout assertions and 30-second capture",
-      "status": "PARTIAL",
+      "status": "HUMAN-GATE",
       "evidence": [
         "src/render.c",
         "src/game.c",
         "packaging/presentation-parity-policy.json",
-        "docs/presentation-parity.md"
+        "docs/presentation-parity.md",
+        "src/render_internal.h",
+        "src/render_hud.c"
       ],
       "evidence_pointer": "measurable_thresholds/world-hud-frame-split and measurable_thresholds/traversal-prose-lines, recomputed from the draw_world_party_rail and draw_bottom_message_bar rectangles and text draws in src/render.c and the game_message_visible traversal hold in src/game.c.",
       "make_targets": [
@@ -199,9 +203,9 @@
         "world-hud-frame-split",
         "traversal-prose-lines"
       ],
-      "blocker": "The 64x224 right rail is present and proven called from the interactive frame, no routine prose log exists (zero log lines, no log structure in src/game.h), and the context line now clears after a bounded hold during ordinary traversal, so traversal-prose-lines is met. The row still shares the CR-PRESENT-001 whole-frame shortfall in world-hud-frame-split, because the 320x16 bar and its control legend stay on screen, and the 30-second capture review is a human step.",
-      "human_protocol": null,
-      "note": "The requirement's own 'no routine prose log' clause and the stricter section 11.3 line count are both met; the frame split is not.",
+      "blocker": "The area and prose checks pass. The 30-second review of the live HUD is still open.",
+      "human_protocol": "Watch 30 seconds of traversal in a native capture. Check that temporary context clears, the party rail remains readable and a prose log never takes over the playfield.",
+      "note": "The rail keeps the three crew panels and meters. The message bar shows the control legend and temporary context. The new text color separates secondary information from the dark panel.",
       "external_evidence": null
     },
     {
@@ -605,7 +609,7 @@
         "CR-PRESENT-008"
       ],
       "threshold": "world >= 75% of the canonical action frame and persistent HUD <= 25%",
-      "measurement_basis": "The canonical 320x240 logical frame is composed of a 256x224 world viewport, a 64x224 persistent party rail drawn by draw_world_party_rail at x=256, and a 320x16 persistent message bar drawn by draw_bottom_message_bar at y=224. Areas are exact integers; percentages are exact fractions rendered half-up to three decimals. Both denominators are recorded: whole_frame divides by the full 320x240 frame, action_frame divides by the 320x224 region above the message bar. Two reclamation routes were built and measured, and both were rejected on evidence: giving the eight rows to the world reaches 77.333% but shrinks camera travel to exactly one viewport, dropping the CR-PRESENT-002 visible extent from 2.054 to exactly 2.000 viewports; taking them from the party rail reaches 77.000% but requires relocating roughly forty rail-interior coordinates for a row whose remaining clause is a human capture review either way. The shipped geometry is therefore unchanged and both bases stay on the record.",
+      "measurement_basis": "The 320x240 logical frame consists of a 258x224 world, a 62x224 party rail and a 320x16 message bar. The whole frame counts both persistent panels as HUD. The second measure excludes the message bar for comparison.",
       "sources": [
         "src/game.h",
         "src/render.c"
@@ -616,16 +620,16 @@
         "area": 76800
       },
       "world": {
-        "width": 256,
+        "width": 258,
         "height": 224,
-        "area": 57344
+        "area": 57792
       },
       "party_rail": {
-        "x": 256,
+        "x": 258,
         "y": 0,
-        "width": 64,
+        "width": 62,
         "height": 224,
-        "area": 14336,
+        "area": 13888,
         "function": "draw_world_party_rail"
       },
       "message_bar": {
@@ -642,39 +646,39 @@
           "denominator_area": 76800,
           "includes_message_bar": true,
           "world_fraction": [
-            56,
-            75
+            301,
+            400
           ],
           "hud_fraction": [
-            19,
-            75
+            99,
+            400
           ],
-          "world_percent": "74.667",
-          "hud_percent": "25.333",
-          "meets_threshold": false
+          "world_percent": "75.250",
+          "hud_percent": "24.750",
+          "meets_threshold": true
         },
         {
           "id": "action_frame",
           "denominator_area": 71680,
           "includes_message_bar": false,
           "world_fraction": [
-            4,
-            5
+            129,
+            160
           ],
           "hud_fraction": [
-            1,
-            5
+            31,
+            160
           ],
-          "world_percent": "80.000",
-          "hud_percent": "20.000",
+          "world_percent": "80.625",
+          "hud_percent": "19.375",
           "meets_threshold": true
         }
       ],
       "judged_basis": "whole_frame",
       "world_percent_required": "75.000",
       "hud_percent_maximum": "25.000",
-      "shortfall_percentage_points": "0.333",
-      "meets_threshold": false
+      "shortfall_percentage_points": "0.000",
+      "meets_threshold": true
     },
     {
       "id": "scroll-extent-viewports",
@@ -696,19 +700,19 @@
         "height": 512
       },
       "viewport": {
-        "width": 256,
+        "width": 258,
         "height": 224
       },
       "minimum_viewports": 2,
       "viewports_x_fraction": [
-        5,
-        2
+        320,
+        129
       ],
       "viewports_y_fraction": [
         16,
         7
       ],
-      "viewports_x": "2.500",
+      "viewports_x": "2.481",
       "viewports_y": "2.286",
       "meets_threshold": true
     },

@@ -90,7 +90,7 @@ controller interruption, durable history, and three deterministic captures:
 
 | Capture | Size | Device | CRC-32 |
 |---|---:|---|---|
-| `conversation-reveal-keyboard` | 640×400 | keyboard | `7635a297` |
+| `conversation-reveal-keyboard` | 640×400 | keyboard | `2957e5c8` |
 | `conversation-ready-controller` | 960×540 | controller | `0490ac54` |
 | `conversation-principal-keyboard` | 640×400 | keyboard | `8b4e41ee` |
 

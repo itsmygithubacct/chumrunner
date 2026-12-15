@@ -97,24 +97,24 @@ REDUCED = {
     "modes": 2,
 }
 RENDERS = [
-    {"id": "spell", "width": 960, "height": 540, "crc32": "209dc19a"},
+    {"id": "spell", "width": 960, "height": 540, "crc32": "fc994df6"},
     {
         "id": "spell-resisted",
         "width": 960,
         "height": 540,
-        "crc32": "ef8ab95b",
+        "crc32": "f51243ab",
     },
     {
         "id": "spell-reduced",
         "width": 960,
         "height": 540,
-        "crc32": "ba7e25b5",
+        "crc32": "3367f703",
     },
     {
         "id": "cyberware",
         "width": 960,
         "height": 540,
-        "crc32": "22d6baee",
+        "crc32": "83d4de03",
     },
     {
         "id": "cooldown",
@@ -126,25 +126,25 @@ RENDERS = [
         "id": "impact-reaction",
         "width": 960,
         "height": 540,
-        "crc32": "03776630",
+        "crc32": "1d56bf5b",
     },
     {
         "id": "reload",
         "width": 960,
         "height": 540,
-        "crc32": "d3d9b1de",
+        "crc32": "b810c7cb",
     },
     {
         "id": "support",
         "width": 960,
         "height": 540,
-        "crc32": "688c1fcb",
+        "crc32": "57bf7b92",
     },
     {
         "id": "enemy-defeated",
         "width": 960,
         "height": 540,
-        "crc32": "fd201f1d",
+        "crc32": "9c84af93",
     },
 ]
 AUDIO_CUES = [

@@ -76,11 +76,11 @@ class WorldScrollPolicyTests(unittest.TestCase):
             {
                 "world": 640,
                 "height": 512,
-                "view": 256,
-                "extent_x_centi": 250,
+                "view": 258,
+                "extent_x_centi": 248,
                 "extent_y_centi": 228,
                 "stops": 5,
-                "travel_x": 384,
+                "travel_x": 382,
                 "travel_y": 228,
                 "subcell": 1,
                 "support": 2,
@@ -274,6 +274,22 @@ class WorldScrollPolicyTests(unittest.TestCase):
             ValueError, "walk the player, not teleport it"
         ):
             self.validate(main_source=changed)
+
+    def test_rejects_a_walk_that_accepts_an_early_collision(self) -> None:
+        marker = "(dx != 0 ? game->player_x : game->player_y) != target_cell)"
+        self.assertIn(marker, self.inputs["main_source"])
+        changed = self.inputs["main_source"].replace(marker, "false)", 1)
+        with self.assertRaisesRegex(ValueError, "world scroll walk"):
+            self.validate(main_source=changed)
+
+    def test_requires_both_coordinates_at_the_centre_stop(self) -> None:
+        for axis, target in (("x", "COLUMN"), ("y", "ROW")):
+            with self.subTest(axis=axis):
+                marker = f"game.player_{axis} != WORLD_SCROLL_CENTRE_{target} ||"
+                self.assertIn(marker, self.inputs["main_source"])
+                changed = self.inputs["main_source"].replace(marker, "", 1)
+                with self.assertRaisesRegex(ValueError, "world scroll route"):
+                    self.validate(main_source=changed)
 
     def test_rejects_dropping_the_diagonal_leg(self) -> None:
         changed = self.inputs["main_source"].replace(

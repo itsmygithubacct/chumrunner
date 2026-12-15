@@ -115,10 +115,10 @@ EXPECTED_EXTENT = {
     "tile_size": 32,
     "world_width": 640,
     "world_height": 512,
-    "view_width": 256,
+    "view_width": 258,
     "view_height": 224,
     "minimum_viewports": 2,
-    "extent_x_centi": 250,
+    "extent_x_centi": 248,
     "extent_y_centi": 228,
 }
 EXPECTED_CAMERA = {
@@ -130,7 +130,7 @@ EXPECTED_CAMERA = {
     "focus_y": "game_player_world_position_y",
     "clamped_before_floor": True,
     "floor_call": "floorf",
-    "clamp_x": 384,
+    "clamp_x": 382,
     "clamp_y": 288,
 }
 EXPECTED_ROUTE = {
@@ -146,12 +146,12 @@ EXPECTED_ROUTE = {
 }
 EXPECTED_MEASURED = {
     "camera_min_x": 0,
-    "camera_max_x": 384,
+    "camera_max_x": 382,
     "camera_min_y": 0,
     "camera_max_y": 228,
-    "travel_x": 384,
+    "travel_x": 382,
     "travel_y": 228,
-    "travel_x_centi": 150,
+    "travel_x_centi": 148,
     "travel_y_centi": 101,
     "integer_samples": 5,
     "clamped_samples": 5,
@@ -178,9 +178,9 @@ EXPECTED_ACCEPTANCE = {
     "support_files": list(SUPPORT_PATHS),
 }
 EXPECTED_OUTPUT = (
-    "PASS world-scroll world=640x512 view=256x224 extent=2.50x2.28 "
-    "clamp=384x288 stops=5 camera-x=0..384 camera-y=0..228 "
-    "travel=384x228 views=1.50x1.01 integer=5 clamped=5 subcell=1\n"
+    "PASS world-scroll world=640x512 view=258x224 extent=2.48x2.28 "
+    "clamp=382x288 stops=5 camera-x=0..382 camera-y=0..228 "
+    "travel=382x228 views=1.48x1.01 integer=5 clamped=5 subcell=1\n"
 )
 BOGUS_ASSET_DIRECTORY = "no-such-asset-root"
 
@@ -537,6 +537,7 @@ def validate(
             "(game, dx, dy, true)) return false;",
             "game_update(game);",
             "if (game->mode != GAME_MODE_WORLD) break;",
+            "(dx != 0 ? game->player_x : game->player_y) != target_cell)",
             f"(void){EXPECTED_ROUTE['held_movement']}"
             "(game, dx, dy, false);",
             "return game->mode == GAME_MODE_WORLD && "
@@ -572,6 +573,8 @@ def validate(
             f"{EXPECTED_ROUTE['walk']}(&game, 1, 0, -1)",
             f"{EXPECTED_ROUTE['walk']}(&game, 0, 1, -1)",
             f"{EXPECTED_ROUTE['diagonal_walk']}(",
+            "game.player_x != WORLD_SCROLL_CENTRE_COLUMN ||",
+            "game.player_y != WORLD_SCROLL_CENTRE_ROW ||",
             "camera->origin_x > (float)camera->max_x",
             "camera->origin_y > (float)camera->max_y",
             "camera->clamped_x > (float)camera->max_x",
@@ -674,7 +677,7 @@ def validate(
             f"`{COLUMNS_MACRO}`",
             f"`{ROWS_MACRO}`",
             "640x512",
-            "256x224",
+            "258x224",
             "two viewport",
             "clamped integer camera tracking",
             "subcell",

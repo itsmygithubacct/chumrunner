@@ -217,7 +217,7 @@ SAFEHOUSE_CALLBACK = {
         "delivery_surface": "services-modal-overlay",
         "replay_surface": "runner-contract-act-i-archive",
         "archive_selection": "all-runner-ids-0..9",
-        "render_crc32": "8344f021",
+        "render_crc32": "8cb11a12",
         "translation_columns_per_line": 35,
         "translation_lines": 3,
         "translation_max_columns": 105,

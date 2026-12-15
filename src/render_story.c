@@ -458,7 +458,7 @@ void draw_dialogue(ki_td_soft_renderer *renderer,
             label,
             selected ? (available ? GAME_PROFILE.accent :
                                     GAME_PROFILE.hazard) :
-                       (available ? GAME_PROFILE.text : GAME_PROFILE.wall),
+                       (available ? GAME_PROFILE.text : GAME_PROFILE.muted_text),
             1);
         text_at(
             canvas, ui_view, 222.0f, row_y + 2.0f,
@@ -478,7 +478,7 @@ void draw_dialogue(ki_td_soft_renderer *renderer,
         text_at(
             canvas, ui_view, 12.0f, 210.0f,
             selected_summary,
-            text_complete ? GAME_PROFILE.text : GAME_PROFILE.wall, 1);
+            text_complete ? GAME_PROFILE.text : GAME_PROFILE.muted_text, 1);
     ki_td_soft_fill_rect(
         renderer, world_view, 0.0f, 220.0f, 320.0f, 20.0f,
         palette->wall_shadow, 1.0f);
@@ -976,7 +976,7 @@ void draw_new_game(ki_td_soft_renderer *renderer,
         }
     }
     (void)snprintf(line, sizeof line, "%.70s", game->message);
-    text_at(canvas, view, 22.0f, 219.0f, line, GAME_PROFILE.wall, 1);
+    text_at(canvas, view, 22.0f, 219.0f, line, GAME_PROFILE.muted_text, 1);
 }
 
 void format_character_preview_deltas(

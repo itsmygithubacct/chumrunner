@@ -155,7 +155,7 @@ kilix_ui_style game_ui_style(uint32_t panel, uint32_t border)
     style.panel_color = panel;
     style.border_color = border;
     style.text_color = GAME_PROFILE.text;
-    style.muted_color = GAME_PROFILE.wall;
+    style.muted_color = GAME_PROFILE.muted_text;
     style.accent_color = GAME_PROFILE.accent;
     style.meter_color = GAME_PROFILE.player;
     style.panel_alpha = 0.98f;

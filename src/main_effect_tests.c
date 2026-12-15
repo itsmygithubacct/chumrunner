@@ -10,7 +10,8 @@
 
 #define EFFECT_CANVAS_WIDTH 960
 #define EFFECT_CANVAS_HEIGHT 540
-#define EFFECT_WORLD_WIDTH 256
+#define EFFECT_WORLD_WIDTH 258
+#define EFFECT_MATRIX_WIDTH 256
 #define EFFECT_WORLD_HEIGHT 224
 #define EFFECT_COLOR_SLOTS 8192u
 #define EFFECT_COLOR_EMPTY UINT32_MAX
@@ -325,9 +326,11 @@ static bool effect_add_color(uint32_t *slots, int *unique, uint32_t color)
  */
 static bool effect_measure_frames(
     const uint8_t *effect, const uint8_t *baseline,
-    const ki_td_view *view, effect_measure *measure)
+    const ki_td_view *view, game_mode mode, effect_measure *measure)
 {
     static uint32_t colors[EFFECT_COLOR_SLOTS];
+    int width = mode == GAME_MODE_MATRIX ?
+        EFFECT_MATRIX_WIDTH : EFFECT_WORLD_WIDTH;
     int scale = (int)ki_td_screen_scale(view, 1.0f);
     int origin_x = ki_td_screen_x(view, 0.0f);
     int origin_y = ki_td_screen_y(view, 0.0f);
@@ -374,7 +377,7 @@ static bool effect_measure_frames(
             }
             if (!changed) continue;
             if (split) measure->split_cells++;
-            if (lx < EFFECT_WORLD_WIDTH && ly < EFFECT_WORLD_HEIGHT) {
+            if (lx < width && ly < EFFECT_WORLD_HEIGHT) {
                 measure->world_cells++;
                 if (lx < measure->left) measure->left = lx;
                 if (ly < measure->top) measure->top = ly;
@@ -496,7 +499,7 @@ int effect_inventory_test(void)
                                baseline_rgba) ||
                 !effect_render(&renderer, &effect, true, tagged_rgba) ||
                 !effect_measure_frames(effect_rgba, baseline_rgba,
-                                       &view, measure)) {
+                                       &view, effect.mode, measure)) {
                 (void)fprintf(stderr, "FAIL effect measurement %s\n",
                               EFFECT_FAMILIES[family].id);
                 goto done;

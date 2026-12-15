@@ -190,31 +190,31 @@ EXPECTED_RUNTIME = {
 }
 EXPECTED_CAPTURES = [
     {"id": "physical-direction-down", "size": [960, 540],
-     "crc32": "f62e8a4a"},
+     "crc32": "3d6a3ea6"},
     {"id": "physical-direction-left", "size": [960, 540],
-     "crc32": "8e362d8b"},
+     "crc32": "0fcdcf6f"},
     {"id": "physical-direction-right", "size": [960, 540],
-     "crc32": "49f75f17"},
+     "crc32": "e52a6c54"},
     {"id": "physical-direction-up", "size": [960, 540],
-     "crc32": "6e145609"},
+     "crc32": "a7768c70"},
     {"id": "physical-runners-a", "size": [960, 540],
-     "crc32": "1df973fe"},
+     "crc32": "825225f4"},
     {"id": "physical-runners-b", "size": [960, 540],
-     "crc32": "11b617e4"},
+     "crc32": "feab7e8a"},
     {"id": "physical-runners-c", "size": [960, 540],
-     "crc32": "b954ee8b"},
+     "crc32": "8b17aff8"},
     {"id": "physical-runners-d", "size": [960, 540],
-     "crc32": "b3d3ba39"},
+     "crc32": "3bd709eb"},
     {"id": "physical-hostiles-a", "size": [960, 540],
-     "crc32": "9e767f34"},
+     "crc32": "713d8014"},
     {"id": "physical-hostiles-b", "size": [960, 540],
-     "crc32": "de96910d"},
+     "crc32": "ecd5006c"},
     {"id": "physical-hostiles-c", "size": [960, 540],
-     "crc32": "71ef89c5"},
+     "crc32": "bfb17e22"},
     {"id": "physical-hostiles-d", "size": [960, 540],
-     "crc32": "58d73b93"},
+     "crc32": "1cd4d442"},
     {"id": "physical-mara", "size": [960, 540],
-     "crc32": "4edfd531"},
+     "crc32": "1bac7eea"},
 ]
 SUPPORT_PATHS = (
     "docs/physical-actors.md",
@@ -233,10 +233,10 @@ EXPECTED_ACCEPTANCE = {
 EXPECTED_OUTPUT = (
     "PASS physical-actors runners=10 principal=1 hostiles=12 "
     "directions=4 states=9 renders=13 "
-    "down=f62e8a4a left=8e362d8b right=49f75f17 up=6e145609 "
-    "runner-a=1df973fe runner-b=11b617e4 runner-c=b954ee8b "
-    "runner-d=b3d3ba39 hostile-a=9e767f34 hostile-b=de96910d "
-    "hostile-c=71ef89c5 hostile-d=58d73b93 mara=4edfd531\n"
+    "down=3d6a3ea6 left=0fcdcf6f right=e52a6c54 up=a7768c70 "
+    "runner-a=825225f4 runner-b=feab7e8a runner-c=8b17aff8 "
+    "runner-d=3bd709eb hostile-a=713d8014 hostile-b=ecd5006c "
+    "hostile-c=bfb17e22 hostile-d=1cd4d442 mara=1bac7eea\n"
 )
 
 
@@ -621,19 +621,19 @@ def validate(
     )
 
     macro_tokens = (
-        ("ACTOR_DIRECTION_DOWN", "f62e8a4a"),
-        ("ACTOR_DIRECTION_LEFT", "8e362d8b"),
-        ("ACTOR_DIRECTION_RIGHT", "49f75f17"),
-        ("ACTOR_DIRECTION_UP", "6e145609"),
-        ("RUNNER_CATALOG_A", "1df973fe"),
-        ("RUNNER_CATALOG_B", "11b617e4"),
-        ("RUNNER_CATALOG_C", "b954ee8b"),
-        ("RUNNER_CATALOG_D", "b3d3ba39"),
-        ("HOSTILE_CATALOG_A", "9e767f34"),
-        ("HOSTILE_CATALOG_B", "de96910d"),
-        ("HOSTILE_CATALOG_C", "71ef89c5"),
-        ("HOSTILE_CATALOG_D", "58d73b93"),
-        ("MARA_ACTOR", "4edfd531"),
+        ("ACTOR_DIRECTION_DOWN", "3d6a3ea6"),
+        ("ACTOR_DIRECTION_LEFT", "0fcdcf6f"),
+        ("ACTOR_DIRECTION_RIGHT", "e52a6c54"),
+        ("ACTOR_DIRECTION_UP", "a7768c70"),
+        ("RUNNER_CATALOG_A", "825225f4"),
+        ("RUNNER_CATALOG_B", "feab7e8a"),
+        ("RUNNER_CATALOG_C", "8b17aff8"),
+        ("RUNNER_CATALOG_D", "3bd709eb"),
+        ("HOSTILE_CATALOG_A", "713d8014"),
+        ("HOSTILE_CATALOG_B", "ecd5006c"),
+        ("HOSTILE_CATALOG_C", "bfb17e22"),
+        ("HOSTILE_CATALOG_D", "1cd4d442"),
+        ("MARA_ACTOR", "1bac7eea"),
     )
     require_tokens(
         header,

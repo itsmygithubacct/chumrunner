@@ -7,6 +7,13 @@ release archives built by `make dist`.
 
 ### Changed
 
+- Widened the physical playfield to 258 pixels by trimming the party rail
+  margins. The world now occupies 75.25% of the complete frame. The message
+  bar retains both its space and the control legend.
+- Improved the contrast of secondary text in crew panels, shops, dialogue
+  and other menus. The palette for walls and borders stays unchanged.
+- Made the camera test reach its target cell on foot and reject a blocked
+  approach. Native capture and traversal reviews still need a player.
 - Repainted all eight district material sets, city landmarks and mission
   fixtures. Each friendly and hostile identity has four-direction poses for
   movement, attacks, support, reactions, reloading and incapacitation.
@@ -20,14 +27,14 @@ release archives built by `make dist`.
 - Left clicks select conversation responses and confirm menu choices.
   Right clicks go back. Clicking outside the response rows keeps the
   conversation open.
-- saves work when ~/.local/share is a symlink.
+- Saves work when `~/.local/share` is a symlink.
 - Starting in a terminal that is still opening its tab no longer fails:
   the graphics probe waits three seconds and runs once more when the
   reply comes late, so `kilix games play` reaches the title screen.
 
 ### Added
 
-- **Title screen.** The game opens on original rooftop key art with an
+- **Title screen.** The game opens on original rooftop key art with a
   brass wordmark, rain, and a menu: Continue, New Campaign, Settings,
   Controls, Dossier, Credits, and Quit. Continue shows where the last run
   stopped; New Campaign asks before replacing a save.

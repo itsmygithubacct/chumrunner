@@ -570,6 +570,11 @@ static bool world_scroll_walk(
             break;
     }
     (void)game_set_movement_input(game, dx, dy, false);
+    /* A collision is a valid end for an open walk. A targeted walk
+       must actually reach its cell before the next leg starts. */
+    if (target_cell >= 0 &&
+        (dx != 0 ? game->player_x : game->player_y) != target_cell)
+        return false;
     return game->mode == GAME_MODE_WORLD && game->area_id == 0;
 }
 
@@ -686,15 +691,20 @@ static bool world_scroll_selftest(
         !world_scroll_record(&game, &stops[3], "south"))
         return world_scroll_fail(
             error, error_size, "south leg left the authored world");
-    if (!world_scroll_walk(
-            &game, 0, -1, WORLD_SCROLL_CENTRE_ROW) ||
+    /* Approach along the north lane. Walking east from the west
+       wall on row five can stop at column two, outside the centre. */
+    if (!world_scroll_walk(&game, 0, -1, -1) ||
         !world_scroll_walk(
             &game, 1, 0, WORLD_SCROLL_CENTRE_COLUMN) ||
+        !world_scroll_walk(
+            &game, 0, 1, WORLD_SCROLL_CENTRE_ROW) ||
         !world_scroll_walk_diagonal(
             &game, 1, 1, WORLD_SCROLL_DIAGONAL_UPDATES) ||
+        game.player_x != WORLD_SCROLL_CENTRE_COLUMN ||
+        game.player_y != WORLD_SCROLL_CENTRE_ROW ||
         !world_scroll_record(&game, &stops[4], "centre"))
         return world_scroll_fail(
-            error, error_size, "centre leg left the authored world");
+            error, error_size, "centre leg did not reach its target cell");
 
     for (index = 0; index < WORLD_SCROLL_STOPS; ++index) {
         const game_world_camera *camera = &stops[index].camera;
