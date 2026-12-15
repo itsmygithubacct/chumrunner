@@ -9566,9 +9566,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.confirm-the-aimed-shot-or-press-escape-to.c44864c52d",
+      "id": "source.confirm-the-aimed-shot-or-press-backspace-to.695b3b8ca5",
       "kind": "text",
-      "source": "Confirm the aimed shot or press Escape to cancel it.",
+      "source": "Confirm the aimed shot or press Backspace to cancel it.",
       "context": "runtime-presentation"
     },
     {
@@ -17840,9 +17840,9 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.s-line-of-sight-blocked-6-target-esc.353bedca05",
+      "id": "source.s-line-of-sight-blocked-6-target-backspace.59503e0c78",
       "kind": "format",
-      "source": "%s: line of sight blocked. 6 target; Esc cancel.",
+      "source": "%s: line of sight blocked. 6 target. Backspace cancels.",
       "context": "runtime-presentation"
     },
     {
@@ -21146,15 +21146,15 @@
       "context": "runtime-presentation"
     },
     {
-      "id": "source.wasd-move-exit-enter-fire-t-pause.9b4602d058",
+      "id": "source.wasd-m-map-q-e-pick-enter-run.534553bc5a",
       "kind": "text",
-      "source": "WASD MOVE/EXIT  ENTER FIRE  T PAUSE",
+      "source": "WASD M MAP Q/E PICK ENTER RUN L LOAD 1/2/3 QUICK BKSP OUT ESC PAUSE",
       "context": "runtime-presentation"
     },
     {
-      "id": "source.wasd-move-m-map-q-e-select-enter.58dce8b250",
+      "id": "source.wasd-move-exit-enter-fire-t-pause.9b4602d058",
       "kind": "text",
-      "source": "WASD MOVE M MAP Q/E SELECT ENTER RUN L LOAD BKSP OUT ESC PAUSE",
+      "source": "WASD MOVE/EXIT  ENTER FIRE  T PAUSE",
       "context": "runtime-presentation"
     },
     {

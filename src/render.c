@@ -899,7 +899,7 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game)
             GAME_PROFILE.text, 1);
     else if (game->mode == GAME_MODE_MATRIX)
         text_at(canvas, &ui_view, 22.0f, 212.0f,
-                "WASD MOVE M MAP Q/E SELECT ENTER RUN L LOAD BKSP OUT ESC PAUSE",
+                "WASD M MAP Q/E PICK ENTER RUN L LOAD 1/2/3 QUICK BKSP OUT ESC PAUSE",
                 GAME_PROFILE.text, 1);
     else
         text_at(canvas, &ui_view, 22.0f, 212.0f,

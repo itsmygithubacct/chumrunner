@@ -1719,7 +1719,7 @@ static void set_standard_aim_message(game_state *game)
     archetype = game_content_enemy(target->archetype);
     if (!preview.line_of_sight)
         (void)snprintf(game->message, sizeof game->message,
-                       "%s: line of sight blocked. 6 target; Esc cancel.",
+                       "%s: line of sight blocked. 6 target. Backspace cancels.",
                        archetype->name);
     else if (!preview.in_range)
         (void)snprintf(game->message, sizeof game->message,
@@ -2173,7 +2173,7 @@ game_event game_tactical_action(game_state *game, chum_action action)
         action != CHUM_ACTION_FIRE &&
         action != CHUM_ACTION_RELOAD) {
         set_message(game,
-                    "Confirm the aimed shot or press Escape to cancel it.");
+                    "Confirm the aimed shot or press Backspace to cancel it.");
         return GAME_EVENT_NONE;
     }
     if (action == CHUM_ACTION_RELOAD)

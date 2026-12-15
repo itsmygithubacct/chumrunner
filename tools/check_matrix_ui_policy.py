@@ -810,7 +810,7 @@ def validate(
         render_source,
         (
             "D-PAD MOVE/SELECT A ACT B BACK LB/RB CMD X %.24s",
-            "WASD MOVE M MAP Q/E SELECT ENTER RUN L LOAD BKSP OUT ESC PAUSE",
+            "WASD M MAP Q/E PICK ENTER RUN L LOAD 1/2/3 QUICK BKSP OUT ESC PAUSE",
             '"PAD X CMD"',
             '"KEY M MAP"',
         ),
