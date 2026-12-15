@@ -15,6 +15,8 @@ release archives built by `make dist`.
 
 ### Fixed
 
+- Normal exits no longer send redundant frame resets to Kitty. An
+  interrupted frame still triggers terminal recovery.
 - Left clicks select conversation responses and confirm menu choices.
   Right clicks go back. Clicking outside the response rows keeps the
   conversation open.

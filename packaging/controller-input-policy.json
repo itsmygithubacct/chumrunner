@@ -174,8 +174,8 @@
     "mode_commands": "context-command-strip"
   },
   "shared_runtime": {
-    "game_sdk_revision": "248bc4d4d37f2e8b94405968b6f5e8c465c7035a",
-    "terminal_session_revision": "1f7bdd98fbf6d083f352ce8c2c6077ebcc6be99a",
+    "game_sdk_revision": "ee81af41e80573ea8669ae443629f6c0b176b070",
+    "terminal_session_revision": "cc483bf620c11c63d083efd688e2ebdffb2f75ca",
     "input_revision": "eb7f73e38d20c795740515a97adcf964d29c83f4"
   },
   "automated_test": {
