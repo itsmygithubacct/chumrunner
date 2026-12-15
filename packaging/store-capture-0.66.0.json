@@ -3,8 +3,8 @@
   "requirement_id": "CR-PRESENT-015",
   "document": "docs/store-capture.md",
   "release": "0.66.0",
-  "capture_revision": "ac49c8272108573fa0651f3647e4b997ba083f13",
-  "capture_executable_sha256": "f024d2044554daf13f52e916dfeaeee142d9512057d9bb20831be59930e8cdd2",
+  "capture_revision": "d6a23deb67fc9dfdff092d48614c19538e4bf3b1",
+  "capture_executable_sha256": "cdb1ec95b060f53d70db7ec206059d1fbb6a1e275e7d3a5d06428b5c2e9f4cde",
   "native_size": {
     "width": 960,
     "height": 540
@@ -21,24 +21,24 @@
       "subject": "Positional combat, cover, crew, hostile and action log",
       "command": "--render-test",
       "frame": "core.ppm.enemy-attack.ppm",
-      "native_sha256": "8f4a84cb58aee70ab38fc819d9cc2c41417a061ed7355f63ab435c47d05e9011",
-      "delivery_sha256": "0e76cbc2dfeaecdcbebe6d7aa45bcc5327ebc9ad221ce07b42ca9d965101fd39"
+      "native_sha256": "10c06a6654ea7819287479c5b8784a8a858eb75797fa9ff7c16a300a6aadca23",
+      "delivery_sha256": "f52d5695f1b07ec33539ae2733f5aaa6ddb22ad215fafd55cafb27b73b412cd8"
     },
     {
       "file": "02-spellcasting.png",
       "subject": "Spell targeting, resistance, force and drain",
       "command": "--render-test",
       "frame": "core.ppm.spell.ppm",
-      "native_sha256": "18fd6cca611dddb1b0e758ec7e46b36ef0252a445786045f06751e030b81ca22",
-      "delivery_sha256": "8a0384381b12efa3dad12148064b5e4c6397b7e57547dc14dad97267132e9ead"
+      "native_sha256": "9c73152f238c876a09237fe9e90d1184ce921dd94fec46cc5b094bf9b649890b",
+      "delivery_sha256": "9e19253b739a014143f0491500603d28a009c0d26d4b7e640114dfcb401d7798"
     },
     {
       "file": "03-district-exploration.png",
       "subject": "Null Market traversal, objective, routes and interactables",
       "command": "--render-test",
       "frame": "core.ppm.world.ppm",
-      "native_sha256": "6aa036fbe3ebf881d80fffaac72708a2c8634223a974109b0bfbc93afcbd7457",
-      "delivery_sha256": "537108d19a9431ea37cf4a8a6392359d8eefe32b0a08046349cf83c038c14df5"
+      "native_sha256": "69a81930ce1ebff3a7e73f8d498553a116ab92864bb8a6d7b33b6cc17becdced",
+      "delivery_sha256": "db658cda8c22994f0a3d9ef12a06e47abf52ed7615e44abfca1d416cb0ff16ae"
     },
     {
       "file": "04-matrix-run.png",
@@ -53,8 +53,8 @@
       "subject": "Safehouse cyberware comparison, capacity and installation",
       "command": "--equipment-preview-test",
       "frame": "equipment.equipment-cyberware-controller.ppm",
-      "native_sha256": "23aacbf7196fdb54bf12bbd183505b1bd9e849d6f761cb0d6033961c6a613dc6",
-      "delivery_sha256": "09df21ea5593894c7b9e931361901b143729783ad629c68c79bb9801352602f3"
+      "native_sha256": "380ace13bf3f232cfe86c983adaaf104409c626f5c43aa77fe3f817f68a0c5c0",
+      "delivery_sha256": "e1abcfd938de8a3cb6b5bc707cf2ee9e95ee6a60777c8e44b24ff0410d24372a"
     },
     {
       "file": "06-dialogue-choice.png",
@@ -67,7 +67,7 @@
   ],
   "trailer": {
     "master": "chumrunner-gameplay-trailer-0.66.0.mp4",
-    "master_sha256": "ceae01116b865a4dcbd147120e1922dd7e2bd8f223cacfd37cb7df0e493fff75",
+    "master_sha256": "ea5827b0005cd0d4496bdf366c25eaef91122512bf983b148581f79bd991b830",
     "width": 1920,
     "height": 1080,
     "fps": 30,
@@ -79,8 +79,8 @@
         "from": 323,
         "ticks": 484,
         "frames": 162,
-        "digest": "fb95bc91",
-        "segment_sha256": "d4bfd184d623ffdb23496f98389b0a1fa959a2a2a14fd9be323c4282011868e4"
+        "digest": "e56afd6a",
+        "segment_sha256": "92129f60c8a2dfa6b6727f7826afc4bb6e8bf7e2fff51a5f3f1c2a989a9b2860"
       },
       {
         "script": "packaging/capture/trailer/02-district-exploration.replay",
@@ -88,8 +88,8 @@
         "from": 250,
         "ticks": 387,
         "frames": 138,
-        "digest": "61c4e21c",
-        "segment_sha256": "b0ed96a28463a733d88eedfd64602cbcffac8e3c1a5e223766dca429ef91344c"
+        "digest": "7a45289b",
+        "segment_sha256": "2bb6280435c49816db5d2af6306ecacb33e899c36994f7e96a5d33cc0514cbcb"
       },
       {
         "script": "packaging/capture/trailer/03-combat-targeting.replay",
@@ -97,8 +97,8 @@
         "from": 336,
         "ticks": 497,
         "frames": 162,
-        "digest": "723bfd6a",
-        "segment_sha256": "e70d1a5cb1f16f00fb086368058d03c7657179bb9fb52425177dbed830627201"
+        "digest": "70901d34",
+        "segment_sha256": "42a1372d708a8f33f210928e30fff12073288992747afff093288dc7bfe5a242"
       },
       {
         "script": "packaging/capture/trailer/04-crew-services.replay",
@@ -106,8 +106,8 @@
         "from": 241,
         "ticks": 384,
         "frames": 144,
-        "digest": "46516f3a",
-        "segment_sha256": "003187e397503370d3d5ddbdaef9d5a1cef90046b916644b020132e037bd9c1c"
+        "digest": "e8c12d72",
+        "segment_sha256": "6fd89f9aaa749905ad61256fec112f761547ad4f5e5d9177bdb94853764bb337"
       },
       {
         "script": "packaging/capture/trailer/05-character-build.replay",
@@ -115,8 +115,8 @@
         "from": 241,
         "ticks": 384,
         "frames": 144,
-        "digest": "0fab0be3",
-        "segment_sha256": "31d0014916002c21312ff14feaefbd5743e84e7f8d0d19dea2023f899f877cc3"
+        "digest": "15c9590f",
+        "segment_sha256": "9b7541269efce9bbff7821f8aa3edfcc81b18d51d35932766f6b080468bea8bd"
       },
       {
         "script": "packaging/capture/trailer/06-loadout.replay",
@@ -124,8 +124,8 @@
         "from": 241,
         "ticks": 384,
         "frames": 144,
-        "digest": "6557c28b",
-        "segment_sha256": "e78a04bb816d4bb4303e318aabc0c6099dc43dc0f3761004430c2a85dc9c5b39"
+        "digest": "9017f6ef",
+        "segment_sha256": "1c4cbb8d6ba2a007fd4fac966e6e6897e9c79b6f06aee41dbcfc4b5922774aa5"
       },
       {
         "script": "packaging/capture/trailer/07-dialogue.replay",
@@ -133,8 +133,8 @@
         "from": 300,
         "ticks": 425,
         "frames": 126,
-        "digest": "69db5234",
-        "segment_sha256": "aba220e145b77c6410f60c50c39c675744db9489e1454da94743cd73745475e5"
+        "digest": "80d74a50",
+        "segment_sha256": "b5cac3eca31e5fe9a405676ebe64fbb1ed25e3edf34c84bd9d706c1a1704bf85"
       }
     ],
     "stills": [
