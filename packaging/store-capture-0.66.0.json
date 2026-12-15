@@ -3,8 +3,8 @@
   "requirement_id": "CR-PRESENT-015",
   "document": "docs/store-capture.md",
   "release": "0.66.0",
-  "capture_revision": "75145c6caf6865bab0e2cb3e65c4a78d93d6c500",
-  "capture_executable_sha256": "171537a719e8be18ccf8e77646ecba084eb59d6ec548f1c062c1e081d514aefc",
+  "capture_revision": "212263f363f43de08db0e0509ff3bd7dee96714a",
+  "capture_executable_sha256": "05f5deaa96b3d369c09fc32318654fe41973f9a78c25ee2262fdad1beeb42815",
   "native_size": {
     "width": 960,
     "height": 540
