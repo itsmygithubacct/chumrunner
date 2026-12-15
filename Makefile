@@ -257,6 +257,7 @@ $(RELEASE_BIN): $(BIN) | build
 
 build/%.o: src/%.c src/game.h src/game_internal.h src/main_internal.h \
 	src/render_internal.h src/input.h src/accessibility.h src/audio.h \
+	src/shell.h src/settings.h src/records.h \
 	src/telemetry.h src/localization.h src/release.h src/save_corruption.h \
 	$(KILIX_TD_PUBLIC_HEADERS) \
 	$(KILIX_ASSETS_ROOT)/include/kilix_assets.h \

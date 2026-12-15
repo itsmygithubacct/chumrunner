@@ -646,6 +646,13 @@ bool game_input_load_config(game_input *input, const char *path,
             "controls must retain keyboard commands and controller navigation");
         valid = false;
     }
+    /* Keep plain Escape available alongside a custom Back key. */
+    if (valid && !bind_key(
+            &candidate, GAME_INPUT_CANCEL, KITTYKB_KEY_ESCAPE, 0u)) {
+        set_config_error(error, error_size, 0u,
+                         "no room for the Escape menu binding");
+        valid = false;
+    }
     if (!valid) return false;
     input->actions = candidate;
     return true;
@@ -654,6 +661,9 @@ bool game_input_load_config(game_input *input, const char *path,
 size_t game_input_key(game_input *input, const kittykb_event *key,
                       kittyin_action_event *events, size_t capacity)
 {
+    size_t count;
+    bool escape;
+
     if (!input || !input->initialized || !key) return 0u;
     /* Older user controls files may still have Ctrl+C bound to Quit. */
     if (key->key == 3u ||
@@ -661,8 +671,18 @@ size_t game_input_key(game_input *input, const kittykb_event *key,
          (kittykb_event_matches_key(key, 'c') ||
           kittykb_event_matches_key(key, 'C'))))
         return 0u;
-    return kittyin_action_map_key(
+    escape = key->key == KITTYKB_KEY_ESCAPE &&
+        (key->modifiers & ~(uint32_t)(KITTYKB_MOD_CAPS_LOCK |
+                                     KITTYKB_MOD_NUM_LOCK)) == 0u;
+    if (escape && key->action == KITTYKB_ACTION_REPEAT) return 0u;
+    count = kittyin_action_map_key(
         &input->actions, key, events, capacity);
+    /* A conflicting binding must not also quit or act on the new menu. */
+    if (escape && count != 0u) {
+        events[0].action = GAME_INPUT_CANCEL;
+        return 1u;
+    }
+    return count;
 }
 
 static size_t append_mapped_count(size_t count, size_t capacity,

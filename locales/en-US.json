@@ -15200,6 +15200,12 @@
       "context": "runtime-presentation"
     },
     {
+      "id": "source.no-room-for-the-escape-menu-binding.27495070d5",
+      "kind": "text",
+      "source": "no room for the Escape menu binding",
+      "context": "runtime-presentation"
+    },
+    {
       "id": "source.no-runner.f187f65682",
       "kind": "text",
       "source": "NO RUNNER",

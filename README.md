@@ -578,8 +578,9 @@ label, including contextual actions and Save, Load, or Quit. Prompts switch to
 the last active device. Controllers can be connected or disconnected during a
 session, and disconnecting releases held input. The default dead-zone, repeat
 timing, keyboard map, and controller map are in `controls.cfg`; start with
-`./chumrunner --controls FILE` to use a complete remapped copy. The supported
-layouts and physical release checklist are in
+`./chumrunner --controls FILE` to use a complete remapped copy. Plain Esc
+remains available alongside a custom Back key. Holding Esc opens the
+menu once. Release and press it again to resume. The supported layouts and physical release checklist are in
 `docs/controller-device-matrix.md`.
 
 Presentation preferences are in `accessibility.cfg`. Text can reveal at slow,

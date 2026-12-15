@@ -1349,6 +1349,34 @@ static bool input_walk_prompts_differ(
     return differs;
 }
 
+static bool check_escape_shortcut(game_input *input)
+{
+    kittyin_action_event events[GAME_INPUT_EVENT_CAPACITY];
+    kittykb_event key = {0};
+
+    key.key = KITTYKB_KEY_ESCAPE;
+    key.action = KITTYKB_ACTION_PRESS;
+    if (game_input_key(input, &key, events,
+                       GAME_INPUT_EVENT_CAPACITY) != 1u ||
+        events[0].action != GAME_INPUT_CANCEL)
+        return false;
+    key.action = KITTYKB_ACTION_REPEAT;
+    if (game_input_key(input, &key, events,
+                       GAME_INPUT_EVENT_CAPACITY) != 0u)
+        return false;
+    key.action = KITTYKB_ACTION_RELEASE;
+    if (game_input_key(input, &key, events,
+                       GAME_INPUT_EVENT_CAPACITY) != 1u ||
+        events[0].phase != KITTYIN_ACTION_RELEASE)
+        return false;
+    if (!kittyin_action_map_bind_key(
+            &input->actions, GAME_INPUT_QUIT, KITTYKB_KEY_ESCAPE, 0u))
+        return false;
+    key.action = KITTYKB_ACTION_PRESS;
+    return game_input_key(input, &key, events, GAME_INPUT_EVENT_CAPACITY) ==
+               1u && events[0].action == GAME_INPUT_CANCEL;
+}
+
 static bool check_quit_shortcuts(game_input *input)
 {
     kittyin_action_event events[GAME_INPUT_EVENT_CAPACITY];
@@ -1381,6 +1409,12 @@ int controller_input_test(void)
 
     game_input input = {0};
     if (!game_input_init(&input)) return EXIT_FAILURE;
+    if (!check_escape_shortcut(&input)) {
+        (void)fprintf(stderr, "FAIL controller input: Escape must open the "
+                              "menu once per press\n");
+        game_input_shutdown(&input);
+        return EXIT_FAILURE;
+    }
     if (!check_quit_shortcuts(&input)) {
         (void)fprintf(stderr, "FAIL controller input: Ctrl+C must stay in "
                               "the game and Ctrl+Q must quit\n");

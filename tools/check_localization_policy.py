@@ -31,8 +31,8 @@ CATALOG = {
     "generator": "tools/generate_locale_catalog.py",
     "compiler": "tools/compile_localization.py",
     "locales": ["en-US", "qps-ploc"],
-    "entries": 3537,
-    "kinds": {"text": 3247, "format": 289, "plural": 1},
+    "entries": 3538,
+    "kinds": {"text": 3248, "format": 289, "plural": 1},
     "stable_authored_ids": 1083,
     "source_inputs": 37,
 }
@@ -99,7 +99,7 @@ NATIVE = {
     "dynamic_fallbacks": 387,
 }
 EXPECTED_OUTPUT = (
-    "PASS localization locale=qps-ploc entries=3537 formats=1 "
+    "PASS localization locale=qps-ploc entries=3538 formats=1 "
     "plural-branches=2 glyphs=95 modes=13 viewports=3 renders=39 "
     "required-draws=15 missing=0 clipped=0 unsupported=0 dynamic=387 "
     "hashes="

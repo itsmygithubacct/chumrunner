@@ -40,7 +40,7 @@ class LocalizationPolicyTests(unittest.TestCase):
 
     def test_current_policy_covers_every_acceptance_dimension(self) -> None:
         report = self.validate()
-        self.assertEqual(report["entries"], 3537)
+        self.assertEqual(report["entries"], 3538)
         self.assertEqual(report["authored_ids"], 1083)
         self.assertEqual(report["formats"], 289)
         self.assertEqual(report["plurals"], 1)
